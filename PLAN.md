@@ -12,8 +12,8 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **Next: the script that moves the old data over (step 4e).** Sharing by file and over the same Wi-Fi are built and can be tried in
-   Settings. All of it is described in [docs/data-and-sync.md](docs/data-and-sync.md).
+1. **The script that moves the old data over (step 4e) is built.** Left: Norman tries it with the real backup; see "Running it" in
+   [docs/data-and-sync.md](docs/data-and-sync.md). Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
 2. Still open from step 1: Norman installs the app on both phones.
 3. Still open from step 4: sharing by file on real phones, and the connection test with an iPhone. That is the biggest risk for
    sharing over Wi-Fi.
@@ -44,6 +44,7 @@ feature needs a situation that really happens in the group.
 
 | When | What |
 |---|---|
+| Now | Run the script of step 4e with the real backup and open its file on a phone. |
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
 | Before steps 6 and 7 | Look at mockups of the Atlas and Chronicle screens. |
 | On moving day | Make a last backup on the old page, then join with the key that the script shows; see "Moving over from the old page". |
@@ -144,7 +145,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     standings, are in `tools/move-old-data/` for the script.
   - [x] **3b. Games and ranking functions.** Done on 2026-12-15. Live and entered games have the same form. `resultsOf`, `pick`, `winRate` and
     `ranking` from [docs/chronicle-design.md](docs/chronicle-design.md) are in `src/core/ranking.ts`, without screens. Games and wins match the
-    old standings, except for a deck that was given away (see "Its test" in [docs/data-and-sync.md](docs/data-and-sync.md)).
+    old standings (see "Its test" in [docs/data-and-sync.md](docs/data-and-sync.md)).
 - [ ] **4. Sharing.** Simplified with Norman on 2026-12-15, from the story of an evening in
   [docs/data-and-sync.md](docs/data-and-sync.md).
   - [x] **4a. Simpler data.** Done on 2026-12-15. No change history, signatures or conflict reports. Per field the owner's edit wins, otherwise the newest.
@@ -153,7 +154,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   - [ ] **4c. Connection test with an iPhone** on the same Wi-Fi, also after it was locked, with `connection-test/`. Waits for Norman.
   - [x] **4d. Over the same Wi-Fi.** Done on 2026-12-15, tried on the Fairphone and the Jelly Star; the iPhone is 4c. With the same import; the relays are allowed in the
     security policy in `index.html`.
-  - [ ] **4e. The script** that turns an old backup into such a file, tried with the real one.
+  - [ ] **4e. The script** that turns an old backup into such a file. Built, tests pass with the made-up backup. Left: Norman tries it with the real one.
 
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
   opened on an empty phone brings everything back.

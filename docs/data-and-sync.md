@@ -194,8 +194,11 @@ group in the app before the next try.
 
 **Settled for the script:** nobody has answered "Who are you?" yet, so every record has `edits` with `byOwner: false`, and players have
 `usesApp: false`. One listed deck has "//" in its commander's name. That is one two-sided card, so `secondCommander` stays empty. The file is
-written with `pack()` from `src/sync/file.ts`. Files in `src/` import each other without endings, so plain Node can't run them; find the simplest way.
+written with `pack()` from `src/sync/file.ts`. Files in `src/` import each other without endings, so plain Node can't run them; `run.mjs` lets Vite do it.
 Never copy, print or commit the real backup, the file made from it or the group key.
+
+**Running it:** `node tools/move-old-data/run.mjs backup.json` writes a new `deck-atlas-moved-….txt` in the home folder, never inside this repo, and
+shows the group key, the numbers of players, decks and games, and what was left behind.
 
 **What the script does**
 
@@ -211,12 +214,15 @@ Never copy, print or commit the real backup, the file made from it or the group 
 them from Scryfall), theme, key cards, game plan, land counts and other numbers, type line, mana cost. The old backup file keeps them.
 
 **It stops with a message** instead of guessing when something is different from the backup of 2026-12-15: an unknown field, a claim, a moved or
-deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a team game. Then look at the case. The code in
-`tools/move-old-data/` that reads a backup still handles most of these cases, and can lose that once the script stops instead.
+deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a team game. Then look at the case. Cases that weren't foreseen here
+stop it too: a deleted player, two players with the same name, a running game, several winners without a draw, and a deck that isn't listed and
+has two different names. It names all problems at once and writes no file.
+
+Planechase and who went first aren't moved. The script says in how many games they were set.
 
 **Its test:** numbers of players, decks and games are right, and games and wins are the same as with the old page's `standings()`: all games of each player,
-and the owner's games of each deck. `new-ranking.test.ts` already compares this, with one difference in the made-up backup: a deck that was given
-away counts for its new owner, so a game its old owner played with it is a borrowed one now. The real backup has no such deck. Draws and games without a winner are left out
+and the owner's games of each deck. The script compares this on every run, and writes no file if something differs. Its copy of `standings()` is tested
+against what the page itself gives for the made-up backup. Draws and games without a winner are left out
 of both, since the new ranking doesn't count them. The old "+/−" is not wanted any more. Real backups hold the group's names, so they never go into this repo;
 only the made-up one does. The script and its tests are deleted after the move.
 

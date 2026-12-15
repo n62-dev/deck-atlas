@@ -1,64 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import madeUp from './made-up-backup.json?raw'
-import madeUpStandings from './made-up-standings.json'
-import { hasOldPage, oldPageStandings, realBackups } from './old-page.mjs'
-import { readOldBackup } from './old-backup'
-import { nightOf, standings, type CountedGame, type StandingsRow } from './old-standings'
+import { expect, it } from 'vitest'
+import backup from './made-up-backup.json'
+import oldPage from './made-up-standings.json'
+import { standings, type OldGame } from './old-standings'
 
-type Table = Record<'players' | 'decks' | 'ownDecks', Record<string, StandingsRow>>
-interface OldStandings {
-  all: Table
-  night: Record<string, Table>
-  pod: Record<string, Table>
-  format: Record<string, Table>
-}
-
-/** The same tables the old page gives: for all games, and for each night, pod size and format. */
-function newStandings(json: string): OldStandings {
-  const backup = readOldBackup(json)
-  const games = backup.games.filter(game => game.deletedAt === null)
-  const table = (some: CountedGame[]) => {
-    const { players, decks, ownDecks } = standings(some)
-    return { players: Object.fromEntries(players), decks: Object.fromEntries(decks), ownDecks: Object.fromEntries(ownDecks) }
-  }
-  const each = (key: (game: CountedGame) => string) =>
-    Object.fromEntries(games.map(key).map(value => [value, table(games.filter(game => key(game) === value))]))
-  return {
-    all: table(games),
-    night: each(game => nightOf(game.playedAt)),
-    pod: each(({ seats }) => (seats.length >= 5 ? '5' : String(seats.length))),
-    format: each(game => game.format),
-  }
-}
-
-/** Equal up to 1e-9, since adding up the same shares in another order gives other last digits. */
-function expectSame(actual: unknown, expected: unknown) {
-  const rounded = (value: unknown) =>
-    JSON.parse(JSON.stringify(value, (_, part) => (typeof part === 'number' ? Math.round(part * 1e9) / 1e9 + 0 : part)))
-  expect(rounded(actual)).toEqual(rounded(expected))
-}
-
-describe('standings', () => {
-  it('match the old page on the made-up backup', () => {
-    expectSame(newStandings(madeUp), madeUpStandings)
-  })
-
-  it('leave out running and deleted games', () => {
-    const { games } = readOldBackup(madeUp)
-    const leftOut = games.filter(game => !game.finished || game.deletedAt !== null)
-    expect(leftOut).toHaveLength(2)
-    expect(standings(leftOut).players.size).toBe(0)
-  })
-})
-
-// The old page is in a repo next to this one, so these run on Norman's computer and not in CI.
-describe.runIf(hasOldPage)('standings of the old page itself', () => {
-  it('are what made-up-standings.json says', () => {
-    expectSame(oldPageStandings(JSON.parse(madeUp)), madeUpStandings)
-  })
-
-  it.for(realBackups())('match on $name', ({ text }) => {
-    expectSame(newStandings(text), oldPageStandings(JSON.parse(text)))
-    expect(readOldBackup(text)).toMatchObject({ skipped: [], incomplete: [] })
-  })
+it('counts games and wins as the old page did', () => {
+  const games = backup.games.filter(game => game.status === 'done' && !('deletedAt' in game)) as OldGame[]
+  const { players, ownDecks } = standings(games)
+  expect({ players: Object.fromEntries(players), ownDecks: Object.fromEntries(ownDecks) }).toEqual(oldPage)
 })
