@@ -72,7 +72,7 @@ export function readOldBackup(json: string): OldBackup {
     decks: decks.flatMap(({ id, area, player, raw }) => {
       const content = readOldDeck(raw)
       if (!content) skipped.push(`deck ${id}, which has no commander`)
-      return content ? [{ id: newId('decks', area, id), player, deletedAt: time(raw.deletedAt), ...content }] : []
+      return content ? [{ id: newId('decks', area, id), player, deletedAt: time(raw.deletedAt), mergedInto: null, ...content }] : []
     }),
     games: backup.games.flatMap(raw => {
       if (!isFields(raw) || !hasId('game', raw.id)) return []

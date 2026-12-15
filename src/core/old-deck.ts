@@ -14,7 +14,7 @@ const KNOWN = [
 ]
 
 /** What an old deck says about itself. Whose it is and whether it was deleted comes from where it is in the file. */
-export type OldDeckContent = Omit<DeckRecord, 'id' | 'player' | 'deletedAt'>
+export type OldDeckContent = Omit<DeckRecord, 'id' | 'player' | 'deletedAt' | 'mergedInto'>
 
 export function readOldDeck(raw: Fields): OldDeckContent | null {
   const commander = text(raw.commander, 120)

@@ -1,0 +1,22 @@
+interface Mergeable {
+  id: string
+  mergedInto: string | null
+}
+
+/**
+ * Finds the record that stands for another one after merging. Two phones can merge in opposite directions, which forms a
+ * circle; then the smallest id in it stays.
+ */
+export function mergeFinder(records: Mergeable[]): (id: string) => string {
+  const next = new Map(records.map(record => [record.id, record.mergedInto]))
+  return id => {
+    const path = [id]
+    for (;;) {
+      const following = next.get(path[path.length - 1])
+      if (!following) return path[path.length - 1]
+      const circle = path.indexOf(following)
+      if (circle >= 0) return path.slice(circle).reduce((a, b) => (a < b ? a : b))
+      path.push(following)
+    }
+  }
+}

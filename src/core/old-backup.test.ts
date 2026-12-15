@@ -47,6 +47,7 @@ describe('reading an old backup', () => {
       artist: 'Nobody',
       deckUrl: 'https://example.com/decks/engine',
       deletedAt: null,
+      mergedInto: null,
       extra: { sleeves: 'green', stats: { artifacts: 31 } },
     })
   })

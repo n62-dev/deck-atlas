@@ -52,5 +52,7 @@ export interface DeckRecord {
   /** Link to the list on Moxfield, Archidekt or similar; empty if there is none. */
   deckUrl: string
   deletedAt: number | null
+  /** This is the same deck as the one with this id, whose games and standings it joins. */
+  mergedInto: string | null
   extra: Record<string, unknown>
 }
