@@ -23,7 +23,7 @@ export function offline(): Plugin {
       const files = readdirSync(dir, { recursive: true, withFileTypes: true })
         .filter(entry => entry.isFile())
         .map(entry => join(entry.parentPath, entry.name).slice(join(dir, '/').length))
-        .filter(name => name !== '_headers' && name !== 'sw.js')
+        .filter(name => name !== 'sw.js')
         .sort()
         .map(name => ({ name, content: readFileSync(join(dir, name)) }))
       const template = readFileSync(new URL('./service-worker.js', import.meta.url), 'utf8')

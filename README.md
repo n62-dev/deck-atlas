@@ -1,6 +1,6 @@
 # Deck Atlas app
 
-**A**tlas, **B**attlefield, **C**hronicle. It will live at `atlas.n62.dev`.
+**A**tlas, **B**attlefield, **C**hronicle. It will live at `atlas.n62.dev`, served by GitHub Pages.
 
 An installable web app for a Commander group: a life counter that records your games, your group's decks, and the
 statistics that follow. No accounts and no server that holds data: phones in a group will share by sending a
@@ -26,7 +26,8 @@ npm run preview   # serve dist/
 | `npm run check` | types and Svelte |
 | `npm run test:e2e` | simulated Android and iPhone browsers (first `npm run test:e2e:install`) |
 
-GitHub runs all of them, plus a security check of the packages, on every push to `main`.
+GitHub runs all of them, plus a security check of the packages, on every push to `main`. If they pass, it publishes the
+app to GitHub Pages.
 
 ### On your own phone
 Phones need HTTPS for offline use and for keeping the screen awake. With Tailscale on both devices: `npm run build`, serve

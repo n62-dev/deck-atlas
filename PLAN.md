@@ -37,14 +37,14 @@ feature needs a situation that really happens in the group.
 | When | What |
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
-| Before real data goes on phones | Set up `atlas.n62.dev` with a host (see below). |
+| Before real data goes on phones | Set up `atlas.n62.dev` on GitHub Pages: move the repo to the `n62-dev` organisation, make it public, turn on Pages and add the DNS entry (see below). |
 | Before steps 6 and 7 | Look at mockups of the Atlas and Chronicle screens. |
 | On moving day | Make a last backup on the old page; see "Moving over from the old page". |
 
 **The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `atlas.n62.dev`
-can move between hosts without that. The host only delivers the app's files and never sees group data. Recommended:
-Netlify, since `netlify.toml` and `public/_headers` are already here and the repo can stay private. GitHub Pages ignores
-`public/_headers` and needs a public repo on the free plan.
+can move between hosts without that. The host only delivers the app's files and never sees group data. It is GitHub
+Pages (decided 2026-12-15): `.github/workflows/deploy.yml` publishes every push to `main` that passes CI. Pages can't send
+our own headers, so the security policy is a tag in `index.html`.
 
 **The name.** Keep "Magic" out of it and of the texts around it, since it is a Wizards of the Coast trademark. Check their Fan Content Policy before the app is public.
 
@@ -138,7 +138,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     the old standings, for players and for decks played by their owner.
 - [ ] **4. Sharing.** Create a group, or join one by entering its key.
   **First by file:** save a file, send it through a messenger, open it. Only missing changes are added. The same file is the backup.
-  **Then over the same Wi-Fi,** with the same changes and the same merge code. Allow the chosen relays in `public/_headers`.
+  **Then over the same Wi-Fi,** with the same changes and the same merge code. Allow the chosen relays in the security policy in `index.html`.
   **And the script** that turns an old backup into such a file, tried with the real one.
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
   opened on an empty phone brings everything back.
@@ -151,7 +151,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 - [ ] **7. Chronicle.** Ranking, player pages, list of games, add or correct a game, how games are won, from
   [docs/chronicle-design.md](docs/chronicle-design.md). Mockups first.
   Done: with the real data, games and wins are the same as on the old page, and a forgotten game is added in under a minute.
-- [ ] **8. Moving in.** The key as a QR code with a scanner (allow the camera in `public/_headers`), restoring deleted things, the "unofficial
+- [ ] **8. Moving in.** The key as a QR code with a scanner, restoring deleted things, the "unofficial
   fan content" notice. Then publish, move the group's data over, make the old page read-only, and delete `tools/move-old-data/`.
 
 ## Later

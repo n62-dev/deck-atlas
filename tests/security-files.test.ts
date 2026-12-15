@@ -4,15 +4,12 @@ import { describe, expect, it } from 'vitest'
 const readProjectFile = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
 describe('deployed security boundaries', () => {
-  it('keeps scripts same-origin and frames disabled', () => {
-    const headers = readProjectFile('public/_headers')
+  it('keeps scripts same-origin', () => {
+    const policy = readProjectFile('index.html').match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1]
 
-    expect(headers).toContain("script-src 'self'")
-    expect(headers).not.toContain("script-src 'self' 'unsafe-inline'")
-    expect(headers).not.toContain('unsafe-eval')
-    expect(headers).toContain("frame-ancestors 'none'")
-    expect(headers).toContain('Permissions-Policy:')
-    expect(headers).toContain('screen-wake-lock=(self)')
+    expect(policy).toContain("default-src 'self'")
+    expect(policy).toContain("script-src 'self';")
+    expect(policy).not.toContain('unsafe-eval')
   })
 
   it('caches only the app itself and never replaces a running version unasked', () => {
