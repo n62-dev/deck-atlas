@@ -1,4 +1,4 @@
-import { isFields, numberIn } from './old-values'
+import { isFields, numberIn } from './values'
 import type { DeckRecord, PlayerRecord } from './records'
 
 /** The fields of each kind of record: which values are allowed, since other phones can send anything, and the default. */
@@ -40,7 +40,7 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     colors: { allows: value => typeof value === 'string' && /^W?U?B?R?G?$/.test(value), empty: '' },
     manaCost: { allows: textUpTo(80), empty: '' },
     typeLine: { allows: textUpTo(100), empty: '' },
-    mix: { allows: isMix, empty: { aggro: 0, control: 0, combo: 0, midrange: 100 } },
+    mix: { allows: nothingOr(isMix), empty: null },
     gamePlan: { allows: value => typeof value === 'string', empty: '' },
     keyCards: { allows: value => Array.isArray(value) && value.every(textUpTo(80)), empty: [] },
     stats: { allows: isStats, empty: { lands: null, creatures: null, instantsSorceries: null, avgManaValue: null } },

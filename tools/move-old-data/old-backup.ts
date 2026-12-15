@@ -1,27 +1,42 @@
-import type { DeckRecord, PlayerRecord } from './records'
-import { validClaims, type OldPlayer } from './old-claims'
-import { readOldDeck } from './old-deck'
+import { isFields, type Fields } from '../../src/core/values'
+import { readOldDeck, type OldDeckContent } from './old-deck'
 import { readOldGame, type OldGame } from './old-game'
 import { idFinder, newId, type FindId } from './old-ids'
-import { isFields, text, time, unknownFields, type Fields } from './old-values'
+import { text, time, unknownFields } from './old-values'
 
 /** Reads "Back up everything" of the old Deck Atlas page. Format: playgroup/SCHEMA.md in the deck-atlas repo. */
 
 export interface OldBackup {
   exported: number
-  players: PlayerRecord[]
-  decks: DeckRecord[]
+  players: OldPlayer[]
+  decks: OldDeck[]
   games: OldGame[]
   /** Records that couldn't be read, and what the page itself said was missing when it made the file. Both for people. */
   skipped: string[]
   incomplete: string[]
 }
 
-const PLAYER_FIELDS = ['name', 'area', 'createdBy', 'createdAt', 'deletedAt', 'claims', 'decks']
+export interface OldPlayer {
+  id: string
+  name: string
+  createdAt: number
+  deletedAt: number | null
+  /** Fields this code doesn't know. */
+  extra: Fields
+}
+
+export interface OldDeck extends OldDeckContent {
+  id: string
+  /** Id of the player it belongs to. */
+  player: string
+  deletedAt: number | null
+}
+
+const PLAYER_FIELDS = ['name', 'area', 'createdBy', 'createdAt', 'deletedAt', 'decks']
 /** What the old page allowed in ids and areas. */
 const ID = /^[A-Za-z0-9_\-.~:@+]{1,200}$/
 
-interface OldDeck {
+interface RawDeck {
   id: string
   area: string
   /** New id of the player it belongs to. */
@@ -39,15 +54,15 @@ export function readOldBackup(json: string): OldBackup {
     return good
   }
 
-  const players: OldPlayer[] = []
-  const decks: OldDeck[] = []
+  const players: { id: string; area: string; raw: Fields }[] = []
+  const decks: RawDeck[] = []
   for (const [key, raw] of Object.entries(backup.players)) {
     const id = key.split('|')[0] // "id|area" where two areas hold the same id
     if (!isFields(raw) || !hasId('player', id)) continue
     const area = areaOf(raw.area)
     const player = newId('players', area, id)
     const own = Object.values(isFields(raw.decks) ? raw.decks : {}).filter(isFields).filter(deck => hasId('deck', deck.id))
-    players.push({ id, area, newId: player, deleted: time(raw.deletedAt) !== null, hasDecks: own.length > 0, raw })
+    players.push({ id, area, raw })
     for (const deck of own) decks.push({ id: deck.id as string, area: areaOf(deck.area), player, raw: deck })
   }
   const findPlayer = idFinder('players', players, ownerArea)
@@ -58,21 +73,19 @@ export function readOldBackup(json: string): OldBackup {
   }
   const findDeck = followMoves(decks, idFinder('decks', decks, ownerArea))
 
-  const claims = validClaims(players, ownerArea)
   return {
     exported: Date.parse(text(backup.exported, 30)),
-    players: players.map(({ newId, raw }) => ({
-      id: newId,
+    players: players.map(({ id, area, raw }) => ({
+      id: newId('players', area, id),
       name: text(raw.name, 40) || 'Unnamed player',
       createdAt: time(raw.createdAt) ?? 0,
       deletedAt: time(raw.deletedAt),
-      mergedInto: claims.get(newId) ?? null,
       extra: unknownFields(raw, PLAYER_FIELDS),
     })),
     decks: decks.flatMap(({ id, area, player, raw }) => {
       const content = readOldDeck(raw)
       if (!content) skipped.push(`deck ${id}, which has no commander`)
-      return content ? [{ id: newId('decks', area, id), player, deletedAt: time(raw.deletedAt), mergedInto: null, ...content }] : []
+      return content ? [{ id: newId('decks', area, id), player, deletedAt: time(raw.deletedAt), ...content }] : []
     }),
     games: backup.games.flatMap(raw => {
       if (!isFields(raw) || !hasId('game', raw.id)) return []
@@ -109,7 +122,7 @@ function areaOf(value: unknown): string {
  * Giving a deck to another player left a deleted copy behind, which names the new one. Games played before that still
  * point at the copy; here they get the deck as it is now.
  */
-function followMoves(decks: OldDeck[], find: FindId): FindId {
+function followMoves(decks: RawDeck[], find: FindId): FindId {
   const moves = new Map(decks.filter(deck => time(deck.raw.deletedAt) !== null).map(({ id, area, raw }) =>
     [newId('decks', area, id), find(raw.movedTo, raw.movedArea ?? area)]
   ))

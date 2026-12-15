@@ -1,6 +1,6 @@
 export type OldKind = 'players' | 'decks' | 'games'
 
-/** Imported records get fixed ids, so importing twice or on two phones gives the same records. */
+/** Names a record within a backup, where two areas can hold the same id. The app's own ids are random. */
 export function newId(kind: OldKind, area: string, id: string): string {
   return `old/${kind}/${area}/${id}`
 }

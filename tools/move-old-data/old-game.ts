@@ -1,13 +1,11 @@
+import { isFields, type Fields } from '../../src/core/values'
 import { newId, type FindId, type OldKind } from './old-ids'
-import { isFields, text, time, type Fields } from './old-values'
-import type { CountedGame, CountedSeat } from './standings'
+import { text, time } from './old-values'
+import type { CountedGame, CountedSeat } from './old-standings'
 
 const FORMATS = ['ffa', 'duel', '2hg', 'emperor', 'star', 'archenemy', 'other']
 
-/**
- * A game from an old backup, with the parts the standings need. This is not how the app stores games: that isn't
- * settled yet. Until then `raw` keeps the whole old game, such as notes, turns and the Verified mark.
- */
+/** A game from an old backup: what the old standings need, and the whole of it as `raw`. */
 export interface OldGame extends CountedGame {
   id: string
   raw: Fields

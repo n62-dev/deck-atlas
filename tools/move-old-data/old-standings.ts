@@ -1,6 +1,3 @@
-import { mergeFinder } from './merged-into'
-import type { DeckRecord, PlayerRecord } from './records'
-
 /** The standings as the old page counted them: games, wins, and wins above par. */
 
 /** What the standings need to know about a game. */
@@ -45,17 +42,10 @@ export interface Standings {
 
 /**
  * A draw or a game without a winner counts as played but adds no par. Everyone on a winning team gets a whole win.
- * Several winners without teams each get a win, but share it in the score. Merged players and decks count as the one
- * they were merged into.
+ * Several winners without teams each get a win, but share it in the score.
  */
-export function standings(
-  games: CountedGame[],
-  players: Pick<PlayerRecord, 'id' | 'mergedInto'>[],
-  decks: Pick<DeckRecord, 'id' | 'mergedInto'>[],
-): Standings {
+export function standings(games: CountedGame[]): Standings {
   const result: Standings = { players: new Map(), decks: new Map(), ownDecks: new Map() }
-  const personOf = mergeFinder(players)
-  const deckOf = mergeFinder(decks)
 
   for (const game of games) {
     if (!game.finished || game.deletedAt !== null) continue
@@ -76,14 +66,13 @@ export function standings(
         })
       }
 
-      if (seat.player) add(result.players, personOf(seat.player))
+      if (seat.player) add(result.players, seat.player)
       if (seat.deck) {
-        const deck = deckOf(seat.deck)
-        add(result.decks, deck)
-        if (!seat.borrowed) add(result.ownDecks, deck)
+        add(result.decks, seat.deck)
+        if (!seat.borrowed) add(result.ownDecks, seat.deck)
       } else if (seat.label && seat.player) {
         const lender = seat.borrowed ? seat.ownerPlayer : null
-        const key = `unlisted:${personOf(lender ?? seat.player)}:${seat.label.toLowerCase()}`
+        const key = `unlisted:${lender ?? seat.player}:${seat.label.toLowerCase()}`
         add(result.decks, key)
         if (!lender) add(result.ownDecks, key)
       }

@@ -1,4 +1,4 @@
-import { isFields } from './old-values'
+import { isFields } from './values'
 
 /** Version of the data format. Raise it when older app versions couldn't read what this one writes. */
 export const SCHEMA = 1

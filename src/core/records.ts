@@ -43,7 +43,8 @@ export interface DeckRecord {
   colors: string
   manaCost: string
   typeLine: string
-  mix: ArchetypeMix
+  /** The deck's style; null as long as nobody entered one. */
+  mix: ArchetypeMix | null
   gamePlan: string
   keyCards: string[]
   stats: DeckStats

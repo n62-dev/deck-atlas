@@ -42,7 +42,6 @@
       "area": "u_brik",
       "createdBy": "u_brik",
       "createdAt": 1788264120000,
-      "claims": {"id": "brik", "area": "u_owner", "at": 1791028800000},
       "decks": {
         "tide": {
           "commander": "Tidecaller Oona",
@@ -70,7 +69,6 @@
       "area": "u_cleo",
       "createdBy": "u_cleo",
       "createdAt": 1788264240000,
-      "claims": {"id": "cleo", "area": "u_owner", "at": 1791032400000},
       "decks": {
         "moth": {
           "commander": "Moth Queen",
@@ -97,7 +95,6 @@
       "area": "u_other",
       "createdBy": "u_other",
       "createdAt": 1788264300000,
-      "claims": {"id": "cleo", "area": "u_owner", "at": 1791036000000},
       "decks": {}
     },
     "dora": {
@@ -265,7 +262,7 @@
       "winners": [0],
       "draw": false,
       "winning_move": "",
-      "notes": "Borrowed deck that isn't listed; its owner is a claimed player",
+      "notes": "Borrowed deck that isn't listed",
       "turns": 9,
       "startedAt": 1790978400000,
       "endedAt": 1790982900000,
@@ -433,7 +430,7 @@
       "winners": [5],
       "draw": false,
       "winning_move": "",
-      "notes": "Seven seats; the contested claim",
+      "notes": "Seven seats",
       "turns": 9,
       "startedAt": 1793383200000,
       "endedAt": 1793387700000,

@@ -12,7 +12,7 @@ export default defineConfig({
     environment: 'node',
     // Node has no IndexedDB. Loaded first, because Dexie looks for it when it is imported.
     setupFiles: ['fake-indexeddb/auto'],
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'tools/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/{core,db}/*.ts', 'src/features/battlefield/scryfall.ts'],

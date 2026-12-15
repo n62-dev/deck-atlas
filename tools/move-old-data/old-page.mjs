@@ -6,7 +6,7 @@ import vm from 'node:vm'
 /*
  * Runs a backup through the old Deck Atlas page's own standings(). The page lives in a repo next to this one, so CI
  * can't do it; it compares with made-up-standings.json instead. After changing made-up-backup.json, write that again:
- *   node tests/old-page/old-page.mjs
+ *   node tools/move-old-data/old-page.mjs
  */
 const here = new URL('.', import.meta.url)
 const playgroup = new URL('../../../deck-atlas/playgroup/', here)

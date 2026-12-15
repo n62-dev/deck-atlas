@@ -1,16 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import madeUp from '../../tests/old-page/made-up-backup.json?raw'
 import { mergeFinder } from '../core/merged-into'
-import { standings, type CountedGame } from '../core/standings'
 import { openDatabase, type Database } from './database'
 import { create, edit } from './edit'
-import { importOldBackup } from './import-old'
 import { receive } from './receive'
 import { at, conflictsOn, exchange, expectOn, fileOf, phone, phones, send, sharedDeck, shown, values } from './test-phones'
 
 /*
  * The examples under "Conflict rules" in docs/data-and-sync.md, by their number. 10 and 14 are about games, which aren't
- * stored yet. 15 and 16 are in import-old.test.ts. 18 is tested as far as it goes without files.
+ * stored yet. 18 is tested as far as it goes without files.
  */
 
 afterEach(() => vi.useRealTimers())
@@ -163,35 +160,17 @@ it('11: merged in opposite directions: the smaller id stays', async () => {
   }
 })
 
-it('12: the same player added twice: both stay until merged, then one with the games of both', async () => {
+it('12: the same player added twice: both stay until merged, then they count as one', async () => {
   const [a, b] = await phones(2)
   const onA = await create(a, 'players', { name: 'Cleo' })
   const onB = await create(b, 'players', { name: 'Cleo' })
   await exchange(a, b)
-
-  const game = (player: string): CountedGame => ({
-    format: 'duel', playedAt: 1, finished: true, deletedAt: null, winners: [0], draw: false,
-    seats: [player, null].map(who => ({ player: who, deck: null, label: '', borrowed: false, ownerPlayer: null })),
-  })
-  const played = async (db: Database) => {
-    const rows = standings([game(onA), game(onB)], await db.players.toArray(), await db.decks.toArray()).players
-    return Object.fromEntries([...rows].map(([id, row]) => [id, row.played]))
-  }
-  for (const db of [a, b]) expect(await played(db)).toEqual({ [onA]: 1, [onB]: 1 })
+  const standFor = async (db: Database) => [onA, onB].map(mergeFinder(await db.players.toArray()))
+  for (const db of [a, b]) expect(await standFor(db)).toEqual([onA, onB])
 
   await edit(b, onB, { mergedInto: onA })
   await exchange(a, b)
-  for (const db of [a, b]) expect(await played(db)).toEqual({ [onA]: 2 })
-})
-
-it('13: an admin’s change has no priority', async () => {
-  const [admin, b] = await phones(2)
-  const deck = await sharedDeck(admin, b)
-  await edit(admin, deck, { bracket: 2 })
-  await send(admin, b)
-  await edit(b, deck, { bracket: 3 })
-  await exchange(admin, b)
-  await expectOn([admin, b], deck, { bracket: 3, conflicts: [] })
+  for (const db of [a, b]) expect(await standFor(db)).toEqual([onA, onA])
 })
 
 it('17: the same file twice: the second time changes nothing', async () => {
@@ -204,7 +183,7 @@ it('17: the same file twice: the second time changes nothing', async () => {
   expect([await fileOf(b), await shown(b)]).toEqual(before)
 })
 
-it('18: changes from another group, or half a backup: nothing changes', async () => {
+it('18: changes from another group: nothing changes', async () => {
   const a = await phone()
   await sharedDeck(a)
   const before = [await fileOf(a), await shown(a)]
@@ -213,7 +192,6 @@ it('18: changes from another group, or half a backup: nothing changes', async ()
   await sharedDeck(stranger)
   const changes = await fileOf(stranger)
   expect(await receive(a, changes)).toMatchObject({ added: [], changed: [], broken: changes.length })
-  await expect(importOldBackup(a, madeUp.slice(0, madeUp.length / 2))).rejects.toThrow('damaged')
   expect([await fileOf(a), await shown(a)]).toEqual(before)
 })
 

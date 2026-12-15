@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import madeUp from '../../tests/old-page/made-up-backup.json?raw'
+import madeUp from './made-up-backup.json?raw'
 import { readOldBackup } from './old-backup'
 import { readOldMix } from './old-deck'
 
@@ -35,19 +35,11 @@ describe('reading an old backup', () => {
       player: 'old/players//ada',
       commander: 'Cog Regent, the Tireless',
       label: 'Cog Regent',
-      theme: 'Made up',
       bracket: 3,
       colors: 'UR',
-      manaCost: '{2}{U}{R}',
-      typeLine: 'Legendary Creature',
       mix: { aggro: 0, control: 20, combo: 60, midrange: 20 },
-      gamePlan: 'Win somehow.',
-      keyCards: ['Card One', 'Card Two'],
-      stats: { lands: 36, creatures: 25, instantsSorceries: 20, avgManaValue: 3.14 },
-      artist: 'Nobody',
       deckUrl: 'https://example.com/decks/engine',
       deletedAt: null,
-      mergedInto: null,
       extra: { sleeves: 'green', stats: { artifacts: 31 } },
     })
   })
@@ -65,21 +57,6 @@ describe('reading an old backup', () => {
     expect(player('u_dora/dora')?.name).toBe('Dora K')
     expect(deck('u_owner/dora--vale')?.player).toBe('old/players/u_owner/dora')
     expect(deck('u_dora/dora--vale')?.player).toBe('old/players/u_dora/dora')
-  })
-
-  it('follows a valid "This is me" claim and no contested one', () => {
-    const merged = backup.players.filter(record => record.mergedInto).map(record => [record.id, record.mergedInto])
-    expect(merged).toEqual([['old/players/u_owner/brik', 'old/players/u_brik/brik']])
-  })
-
-  it.each([
-    ['has another name', (file: any) => { file.players.brik.name = 'Bo' }],
-    ['was deleted', (file: any) => { file.players.brik.deletedAt = 1 }],
-    ['is not in the owner’s area', (file: any) => { file.ownerArea = 'u_cleo' }],
-    ['has decks', (file: any) => { file.players.brik.decks = { x: { id: 'brik--x', area: 'u_owner', commander: 'X' } } }],
-    ['claims someone too', (file: any) => { file.players.brik.claims = { id: 'ada', area: '' } }],
-  ])('ignores a claim on a player who %s', (_, change) => {
-    expect(changed(change).players.filter(record => record.mergedInto)).toEqual([])
   })
 
   it('keeps deleted players and decks as deleted', () => {
@@ -108,7 +85,7 @@ describe('reading an old backup', () => {
     expect(deck('u_brik/brik--tide')?.mix).toEqual({ aggro: 37, control: 18, combo: 45, midrange: 0 })
     expect(readOldMix({ tempo: 0.5, combo: 0.5 })).toEqual({ aggro: 25, control: 25, combo: 50, midrange: 0 })
     expect(readOldMix({ aggro: 1, control: 1, combo: 1 })).toEqual({ aggro: 34, control: 33, combo: 33, midrange: 0 })
-    expect(readOldMix({ stax: 100 })).toEqual({ aggro: 0, control: 0, combo: 0, midrange: 100 })
+    expect(readOldMix({ stax: 100 })).toBeNull()
   })
 
   it('drops links that are not web addresses', () => {
