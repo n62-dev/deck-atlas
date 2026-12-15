@@ -1,6 +1,6 @@
 # Data, sharing and import
 
-Decisions to follow in steps 2, 3, 4 and 8 of [the plan](../PLAN.md). They are hard to change once phones hold data.
+Decisions to follow in steps 3, 4 and 8 of [the plan](../PLAN.md). They are hard to change once phones hold data.
 
 ## One database
 
@@ -12,6 +12,8 @@ with the tables `players`, `decks`, `games` and `changes`; not one per topic, si
 Everything is stored as a list of changes; the current records are worked out from it. A change is never edited.
 
 `{ id, device, seq, counter, record, field, value, schema, signature }`
+
+**Draft:** task 1 in [BACKLOG.md](../BACKLOG.md) may add fields and change which value wins. Don't build this before it is settled.
 
 - `device`: the public key of this installation (ECDSA P-256 through Web Crypto; it has wider support than Ed25519).
   `seq` counts that device's changes: 1, 2, 3 …
@@ -40,18 +42,50 @@ not only the opponent: 21 damage counts per commander. The running game stays on
 
 ## Sharing
 
+Both ways carry the same changes and use the same merge code. `sync` hands over a list of changes; where it came from
+doesn't matter.
+
+**What happens on import** is the same for both. Check each change (below), skip those already there (same `device` and
+`seq`), save the rest, and work out the affected records again. Importing twice changes nothing, and the order doesn't
+matter. What wins when two phones changed the same field is only drafted under "Changes"; task 1 in
+[BACKLOG.md](../BACKLOG.md) settles it.
+
+Before storing anything received: check the signature, the shape, a size limit, and that `counter` isn't absurdly far ahead
+of the own one. Otherwise one faulty phone could win every field for good.
+
+### By file (the main way, works everywhere)
+- The file holds **every** change the phone knows, also those it got from others. So there are never gaps, nobody has to
+  know what the other phone has, and one person can pass on the news of several.
+- Encrypt it with the group key, because it travels through a messenger. Only members can open it.
+- Export through the phone's share menu, with a plain download as the fallback. Check which file endings browsers let through
+  the share menu. Import with a file picker in Settings; an installed web app on an iPhone can't be picked as the target.
+
+### Over the same Wi-Fi
 - Trystero's `makeAction` carries the messages. Its shared state isn't used: at most 64 KiB, last writer wins.
 - On connecting, each side sends the highest `seq` it has **without gaps** for every device; the other returns the rest.
-  That also covers weeks offline. Check signatures on receipt.
-- Before storing anything received: check the signature, the shape, a size limit, and that `counter` isn't absurdly far
-  ahead of the own one. Otherwise one faulty phone could win every field for good.
+  That also covers weeks offline.
+- Both phones must have the app open. Say so in Settings, and that it needs the same Wi-Fi.
 - Reconnect whenever the app becomes visible again. If that fails, reload the page: leaving and joining again on an open
   page failed every second time with Trystero 0.27.0 (2026-12-15, `connection-test/`), a fresh page 10 times out of 10.
-- Public relays limit how much one address may send (two of six did during the test), so use several.
-- Without an always-on peer, two phones share only while both have the app open. Say so in Settings.
-- Fixed relay list through `relayConfig.urls`, also allowed in the security policy. The README must say that public relays
-  and STUN servers help phones find each other; group data doesn't pass through them unencrypted.
-- Second way to share: export changes to a file and import it, in the same format.
+- The phones need internet to find each other, since a web app can't search the local network. This goes through public
+  relays, which see IP addresses but no group data. Use several: they limit how much one address may send.
+- Fixed relay list through `relayConfig.urls`, also allowed in the security policy. The README must mention the relays.
+- Try it without STUN servers. They only help across networks, and without them fewer strangers see an IP address.
+
+### Connection test, 2026-12-15
+Fairphone 6 (Brave, Android 16) and Jelly Star (Firefox, Android 13), Trystero 0.27.0, no VPN.
+
+| Connection | Result |
+|---|---|
+| Both on the same home Wi-Fi | connected in 1.5 s (one try) |
+| Fairphone on mobile data, Jelly Star on home Wi-Fi | 0 of 10 |
+| Fairphone on mobile data, `pi.mjs` on a computer at home | failed (one try) |
+| Fairphone provides the hotspot, Jelly Star is its guest | 0 of 10 |
+
+In every failure the phones found each other through the relays, and then the direct connection failed. On mobile data the
+Fairphone got a different outside port for each STUN server, in both Brave and Firefox, so others can't predict where to
+reach it. Only a relay gets around that, and Norman doesn't want one. For the hotspot see task 2 in
+[BACKLOG.md](../BACKLOG.md).
 
 Why not a library: Yjs solves catching up, but signatures and a readable history per field would have to be built around
 it; Automerge and Evolu are much larger than this needs.
@@ -59,7 +93,8 @@ it; Automerge and Evolu are much larger than this needs.
 Why not [iroh](https://github.com/n0-computer/iroh) (checked 2026-12-15): it is strong for native apps, but in a browser
 [all its traffic goes through a relay server](https://docs.iroh.computer/deployment/wasm-browser-support), there is no official
 browser package, and using it means writing a Rust/WebAssembly wrapper. Its free public relays aren't meant for production.
-Look again if the connection test fails or the app ever becomes a native one; `sync` is separate so it can be swapped.
+The connection test failed on mobile data, but iroh would also need a relay there. Look again if the app ever becomes a
+native one; `sync` is separate so it can be swapped.
 
 ## Group key and admin
 
@@ -103,5 +138,5 @@ Checked on 2026-12-15: Trystero 0.27 limits, relay settings and Node support (it
 accepts browser requests and returns types, mana values and colours; Moxfield blocks automated access (developer reports);
 Archidekt's API answers only its own site. Trystero's docs put connections that need a TURN relay at about 10–15%.
 
-Not checked: real connections between phones, `werift` on the Pi, how iPhones treat connections in the background,
-Scryfall's documented request limits (its page refused automated access).
+Not checked: connections with an iPhone, recovery after a phone was locked, two guests of one hotspot, two different Wi-Fi
+networks, Scryfall's documented request limits (its page refused automated access).

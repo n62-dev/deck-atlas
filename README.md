@@ -1,10 +1,13 @@
-# Deck Atlas app
+# magic-abc
+
+**A**tlas, **B**attlefield, **C**hronicle. The app still calls itself Deck Atlas until it is renamed.
 
 An installable web app for a Commander group: a life counter that records your games, your group's decks, and the
-statistics that follow. No accounts and no central server; phones in a group will share data directly.
+statistics that follow. No accounts and no server that holds data: phones in a group will share by sending a
+file, or directly on the same Wi-Fi.
 
 **Status: early.** Only the life counter works so far. The road ahead is in [PLAN.md](PLAN.md), the data design in
-[docs/data-and-sync.md](docs/data-and-sync.md).
+[docs/data-and-sync.md](docs/data-and-sync.md), and tasks for later in [BACKLOG.md](BACKLOG.md).
 
 ## Run it
 

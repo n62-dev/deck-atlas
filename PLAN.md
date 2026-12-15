@@ -1,11 +1,24 @@
-# Deck Atlas app: the plan
+# The plan
 
-Agreed with Norman on 2026-12-15, after an independent review. **Now: step 1, the skeleton.** It is built and passes the
-automated tests; what is missing for its "done" is installing it on an iPhone and an Android phone.
+Agreed with Norman on 2026-12-15, after an independent review and a connection test on real phones.
 
 An installable web app (iPhone and Android) for a Commander group: the group's decks, a life counter that records games,
-and the statistics that follow. Groups share data directly between their phones. There is no central server, and nobody
-but the group holds its data.
+and the statistics that follow. It is plug and play: no accounts, no server that holds data, nothing to set up except
+entering the group key once. Every phone keeps all of the group's data. Phones share by **sending a file through any
+messenger**, and directly when they are **on the same Wi-Fi**.
+
+**Name:** magic-abc, for **A**tlas, **B**attlefield, **C**hronicle. **Address:** `abc.n62.dev`. The code still says "Deck Atlas".
+
+## Start here
+
+1. **Finish step 1:** rename the app, then Norman installs it on both phones.
+2. **Begin step 3** with the parts that don't depend on how conflicts are settled: the record types in `core`, reading an
+   old Deck Atlas backup, and the made-up backup for its test.
+3. **Stop before the `changes` table and the merge code.** They need task 1 in [BACKLOG.md](BACKLOG.md), which starts when
+   Norman says so.
+
+The Battlefield screens are being designed separately in [docs/battlefield-design.md](docs/battlefield-design.md). Its list
+"What a game must record" is a draft until all screens are approved, so don't fix the stored form of a game before that.
 
 Stack: TypeScript, Svelte 5, Vite, IndexedDB through Dexie, Trystero for the connection between phones. No React, no
 SvelteKit, no Rust. The life counter started from [forty-life](https://github.com/slicedearth/forty-life) (MIT, keep its
@@ -17,14 +30,19 @@ notice in `LICENSE`).
 
 | When | What |
 |---|---|
-| Before step 3 | Export a fresh backup in the current Deck Atlas (Decks tab, footer, **Back up everything**) and save it in `deck-atlas/playgroup/backups/`, never in this repo. The only copy there is from 2026-11-13, has no games and can't be restored. |
-| Step 2 | Two phones, ideally one iPhone and one Android, with mobile data, and the Raspberry Pi. Which Pi model is it? |
-| Before real data goes on phones | Choose the web address (see below). |
+| Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
+| Before step 3 is done | Export a fresh backup in the current Deck Atlas (Decks tab, footer, **Back up everything**) and save it in `deck-atlas/playgroup/backups/`, never in this repo. The only copy there is from 2026-11-13, has no games and can't be restored. |
+| During step 3 | Say when the conflict task in [BACKLOG.md](BACKLOG.md) may start, and answer its questions. |
+| Before real data goes on phones | Set up `abc.n62.dev` with a host, and settle the name (see below). |
 | Before step 5 | Say what the standings should show. It decides what the end-of-game form must record. |
 
-**The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind.
-Recommended: an own domain, because it can move between hosts. GitHub Pages needs this repo to be public on the free
-plan and ignores `public/_headers`; Netlify (`netlify.toml` is already here) and Cloudflare Pages work with a private repo.
+**The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `abc.n62.dev`
+can move between hosts without that. The host only delivers the app's files and never sees group data. Recommended:
+Netlify, since `netlify.toml` and `public/_headers` are already here and the repo can stay private. GitHub Pages ignores
+`public/_headers` and needs a public repo on the free plan.
+
+**The name.** "Magic" is a Wizards of the Coast trademark. Check their Fan Content Policy before the app is public; "ABC" with
+the subtitle "Atlas, Battlefield, Chronicle" would avoid the question.
 
 ## Screens
 
@@ -35,7 +53,7 @@ Four tabs at the bottom of the screen, in this order. The tab bar hides while a 
 | **Atlas** | deck grid with commander art, search and filters; deck page (colours, archetype mix, bracket, land count, average mana value, record, link); triangle map; import by pasting a list |
 | **Battlefield** | start a game, life counter, end-of-game form; enter a game by hand; list of games with notes and editing |
 | **Chronicle** | standings, player pages, how games are won |
-| **Settings** (far right) | group (key, join, members), who you are, sharing status, backup and restore, game defaults, admin, credits |
+| **Settings** (far right) | group (key, join, members), who you are, share and import a file, sharing over Wi-Fi, backup and restore, game defaults, admin, credits |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
 description is the only reference. Don't go through the Lifetap app or reproduce its screens. Ask Norman when building step 5.
@@ -66,7 +84,6 @@ src/
   sync/       exchanges changes with other phones through a small store interface; knows neither Dexie nor screens
   features/   atlas/  battlefield/  chronicle/  settings/
   ui/         shared parts: tab bar, buttons, dialogs, colours
-pi/           optional always-on peer: core + sync with its own store (SQLite), because Node has no IndexedDB
 ```
 
 There is **one database** with a table each for players, decks, games and changes. Games point to decks and players, so
@@ -83,22 +100,25 @@ How data is stored, merged, signed and imported: [docs/data-and-sync.md](docs/da
 
 Each step ends with something to try on a phone. Tick it here when its "done" is met.
 
-- [ ] **1. Skeleton.** The folders above; `App.svelte`, `CommanderPicker.svelte` and `PlayerCounter.svelte` split up;
+- [ ] **1. Skeleton.** Built, tests pass. Left: the new name and the test on two phones. The folders above; `App.svelte`, `CommanderPicker.svelte` and `PlayerCounter.svelte` split up;
   `game.ts` moved to `core`; the four tabs, with Atlas and Chronicle still empty and the life counter in Battlefield;
   Settings with credits and forty-life's licence text; our own name and icon instead of Forty Life;
   Android's back button closes panels; relative paths, so it works at any address; our own small service worker in
   `offline/` (chosen over `vite-plugin-pwa`, which adds 324 packages) with an "update available" prompt that never appears
   during a game. A test for the folder rules.
+  Rename: every "Deck Atlas" that a user sees, the manifest, the package name, the cache prefix in `offline/` and the tests.
   Done: it installs on both kinds of phone and the life counter works as before.
-- [ ] **2. Connection test.** A throwaway Trystero page, no app code: `connection-test/`, with its own packages. Two phones on mobile data **without** the Pi, then
-  with it; installed from the Home Screen; lock a phone, then resume.
-  Allow the chosen relays in `public/_headers`.
-  Done: we know how often it connects and how quickly it recovers. If phones can't connect reliably without the Pi, decide
-  between a relay (TURN), iroh through relays and "send changes as a file" before building on it.
-- [ ] **3. Data.** Database, signed changes, import of an old Deck Atlas backup, **backup and restore**.
+- [x] **2. Connection test.** Done on 2026-12-15 with two Android phones; results in
+  [docs/data-and-sync.md](docs/data-and-sync.md). Same Wi-Fi works. Mobile data and a hotspot don't, and a Pi at home wouldn't
+  help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. Not tested: an iPhone, and
+  recovery after a phone was locked; both belong to step 4. `connection-test/` stays until then.
+- [ ] **3. Data.** Database, signed changes, import of an old Deck Atlas backup, **backup and restore**. Needs task 1 in
+  [BACKLOG.md](BACKLOG.md) before the `changes` table and the merge code.
   Done: the import test in `docs/data-and-sync.md` passes and a backup restores on another phone.
-- [ ] **4. Sharing.** Step 2's connection with step 3's data. Join by entering the group key.
-  Done: edits made offline on two phones end up the same on both, with and without the Pi.
+- [ ] **4. Sharing.** Create a group, or join one by entering its key.
+  **First by file:** export, send it through a messenger, import. Only missing changes are added.
+  **Then over the same Wi-Fi,** with the same changes and the same merge code. Allow the chosen relays in `public/_headers`.
+  Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi.
 - [ ] **5. Battlefield.** Game timeline with full undo that survives a reload, the new commander damage, next turn,
   knock-outs, end form, entering a game by hand, game list. Live table for 2 to 6 players and Two-Headed Giant; larger or
   unusual formats are entered by hand.
@@ -110,9 +130,10 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 
 ## Later
 
-Life charts (the data is recorded from step 5), trends, a packaged Pi program, Emperor, Star and Archenemy on
+Life charts (the data is recorded from step 5), trends, sharing over a hotspot (task 2 in [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy on
 the live table, following a running game on another phone.
 
 ## Not doing
 
-Accounts, a hosted server, tournaments, card collections, energy and experience counters, who caused ordinary life loss.
+Accounts, any server that holds or passes on group data (also an encrypted mailbox or relay; decided 2026-12-15), an
+always-on Raspberry Pi, Bluetooth (web apps can't link two phones with it), tournaments, card collections, energy and experience counters, who caused ordinary life loss.

@@ -179,6 +179,11 @@ setInterval(async () => {
   const names = others().map(peer => peer.name).join(' and ')
   $('status').textContent = `${names ? `Connected to ${names}` : 'Waiting for the other phone'}${ms.length ? `, ${Math.round(Math.min(...ms))} ms` : ''}\n${openRelays().length} relays${repeating ? '\nRepeating, keep both phones open' : ''}`
 }, 1000)
+navigator.serviceWorker.register('./sw.js').catch(error => ($('saved').textContent = `Could not save this page: ${error.message}`))
+void navigator.serviceWorker.ready.then(() => {
+  $('saved').textContent = "Saved. Unplug the cable, and turn Tailscale and any other VPN off on both phones, or the result doesn't count."
+})
+
 const run = loadRun()
 const recovery = JSON.parse(localStorage.getItem('recovery') ?? 'null')
 if (run) void continueRun(run)
