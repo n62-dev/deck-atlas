@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { mergeFinder } from '../../core/merged-into'
+  import { listed, mergeFinder } from '../../core/merged-into'
   import { db, live } from '../../db/database'
   import { forgetMe, leaveGroup } from '../../db/group'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
@@ -14,9 +14,7 @@
 
   const own = $derived($stored?.own)
   const players = $derived($stored?.players ?? [])
-  const listed = $derived(
-    players.filter(player => player.deletedAt === null && player.mergedInto === null).sort((a, b) => a.name.localeCompare(b.name))
-  )
+  const choices = $derived(listed(players).sort((a, b) => a.name.localeCompare(b.name)))
   const me = $derived(own?.me ? players.find(player => player.id === mergeFinder(players)(own.me!)) : null)
   let leaving = $state(false)
 </script>
@@ -31,7 +29,7 @@
     <p>Only you can change your decks.</p>
     <button type="button" class="settings-button mt-3" onclick={() => forgetMe(db)}>That’s not me</button>
   {:else}
-    <WhoAreYou players={listed} />
+    <WhoAreYou players={choices} />
   {/if}
 
   <SameWifi {nearby} />

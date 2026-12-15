@@ -21,7 +21,7 @@ interface Field<Value> {
 type FieldsOf<K extends Kind> = { [Name in Exclude<keyof Records[K], 'id'>]: Field<Records[K][Name]> }
 
 const textUpTo = (max: number) => (value: unknown) => typeof value === 'string' && value.length <= max
-const filled = (max: number) => (value: unknown) => textUpTo(max)(value) && value !== ''
+const filled = (max: number) => (value: unknown) => textUpTo(max)(value) && (value as string).trim() !== ''
 const within = (min: number, max: number) => (value: unknown) => numberIn(value, min, max) !== null
 const nothingOr = (allows: (value: unknown) => boolean) => (value: unknown) => value === null || allows(value)
 const wholeWithin = (min: number, max: number) => (value: unknown) => Number.isInteger(value) && within(min, max)(value)
@@ -43,7 +43,7 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     commander: { allows: filled(120) },
     secondCommander: { allows: textUpTo(120), empty: '' },
     label: { allows: textUpTo(40), empty: '' },
-    bracket: { allows: nothingOr(within(1, 5)), empty: null },
+    bracket: { allows: nothingOr(wholeWithin(1, 5)), empty: null },
     mix: { allows: nothingOr(isMix), empty: null },
     deckUrl: { allows: isWebLinkOrEmpty, empty: '' },
     deletedAt: { allows: nothingOr(isTime), empty: null },

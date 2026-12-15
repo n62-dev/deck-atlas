@@ -20,3 +20,9 @@ export function mergeFinder(records: Mergeable[]): (id: string) => string {
     }
   }
 }
+
+/** The records to offer in a list: not deleted, and not merged into another one. */
+export function listed<T extends Mergeable & { deletedAt: number | null }>(records: T[]): T[] {
+  const find = mergeFinder(records)
+  return records.filter(record => record.deletedAt === null && find(record.id) === record.id)
+}

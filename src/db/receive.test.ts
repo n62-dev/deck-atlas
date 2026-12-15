@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { create, edit } from './edit'
-import { chooseMe, forgetMe, joinGroup, leaveGroup, startGroup } from './group'
+import { addMe, chooseMe, forgetMe, joinGroup, leaveGroup, startGroup } from './group'
 import { everything, onSaved, receive } from './receive'
 import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
 
@@ -53,7 +53,8 @@ it('leaves out records it can’t use, and takes the rest', async () => {
     null, 'text', {}, { ...goodDeck, id: 'lists/x' }, { ...goodDeck, edits: null },
     { ...goodDeck, edits: { bracket: { time: 'now', byOwner: true } } }, { ...goodDeck, edits: { bracket: { time: 1 } } },
     { ...goodDeck, deckUrl: 'javascript:alert(1)' }, { ...goodDeck, mergedInto: 'players/x' },
-    { ...goodDeck, mix: { aggro: 50, control: 0, combo: 0, midrange: 0 } }, { ...goodDeck, commander: undefined },
+    { ...goodDeck, mix: { aggro: 50, control: 0, combo: 0, midrange: 0 } }, { ...goodDeck, commander: undefined }, { ...goodDeck, commander: ' ' },
+    { ...goodDeck, bracket: 2.5 },
     ...results.map(value => ({ ...goodGame, result: value })),
   ]
   expect(await receive(anna, [...wrong, goodDeck])).toMatchObject({ unreadable: wrong.length, added: { decks: 1, games: 0 } })
@@ -103,6 +104,37 @@ it('takes back a wrong answer to "Who are you?", and what others then edit stays
   await chooseMe(anna, ids.anna)
   await exchange(anna, ben)
   await expect(edit(ben, deck, { bracket: 4 })).rejects.toThrow('Only the owner')
+})
+
+it('keeps Anna’s decks hers when another phone takes back the answer that it is hers', async () => {
+  const { ben, anna, ids } = await group()
+  const deck = await create(anna, 'decks', { player: ids.anna, commander: 'Tide', bracket: 2 })
+  const other = aPhone()
+  await joinGroup(other, 'key')
+  await send(anna, other)
+
+  // Someone picked her name by mistake.
+  await chooseMe(other, ids.anna)
+  await forgetMe(other)
+  await exchange(other, anna)
+  await exchange(anna, ben)
+  await expect(edit(ben, deck, { bracket: 5 })).rejects.toThrow('Only the owner')
+
+  // She has a new phone, and takes back the answer on the old one.
+  await chooseMe(other, ids.anna)
+  await exchange(other, anna)
+  await forgetMe(anna)
+  await exchange(anna, ben)
+  await expect(edit(ben, deck, { bracket: 5 })).rejects.toThrow('Only the owner')
+})
+
+it('adds someone once, however often they tap', async () => {
+  const { ben } = await group()
+  const finn = aPhone()
+  await joinGroup(finn, 'key')
+  await send(ben, finn)
+  await Promise.all([addMe(finn, 'Finn'), addMe(finn, 'Finn')])
+  expect((await finn.players.toArray()).filter(player => player.name === 'Finn')).toHaveLength(1)
 })
 
 it('gets everything back on a new phone, and leaving removes it from one phone only', async () => {

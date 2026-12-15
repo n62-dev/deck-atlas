@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { PlayerRecord } from '../../core/records'
   import { db } from '../../db/database'
-  import { create } from '../../db/edit'
-  import { chooseMe } from '../../db/group'
+  import { addMe, chooseMe } from '../../db/group'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
 
   const { players }: { players: PlayerRecord[] } = $props()
@@ -18,7 +17,7 @@
 
   async function add(event: SubmitEvent) {
     event.preventDefault()
-    await chooseMe(db, await create(db, 'players', { name: name.trim(), createdAt: Date.now() }))
+    await addMe(db, name.trim())
   }
 </script>
 

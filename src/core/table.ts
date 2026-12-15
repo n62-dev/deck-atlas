@@ -17,6 +17,18 @@ export interface TableSetup {
   commanders: number[]
 }
 
+/**
+ * The setup of a finished game. The number of commanders comes from its timeline and not from the decks, because those can change
+ * later, and the game must not change with them.
+ */
+export function setupOf(startingLife: number, seats: number, timeline: Entry[]): TableSetup {
+  const usesSecond = (seat: number) => timeline.some(entry =>
+    (entry.kind === 'commander-damage' && entry.commander === 1 && entry.from === seat)
+    || (entry.kind === 'commander-tax' && entry.commander === 1 && entry.seat === seat))
+  const commanders = Array.from({ length: seats }, (_, seat) => (usesSecond(seat) ? 2 : 1))
+  return { startingLife, commanders }
+}
+
 /** How bad it was when someone said "Still in". */
 interface Level {
   life: number
@@ -25,7 +37,10 @@ interface Level {
 }
 
 export interface SeatState {
-  /** Can go below 0: what commander damage takes beyond that is remembered, so a correction gives back the right amount. */
+  /**
+   * Can go below 0: what commander damage takes beyond that is remembered, so a correction gives back the right amount. Gaining life
+   * forgets it and counts up from 0.
+   */
   life: number
   poison: number
   /** `damage[from][commander]`: taken from that commander of the player in seat `from`. */
@@ -94,8 +109,8 @@ export function isAsking(seat: SeatState): boolean {
 }
 
 /** A change cut down to what really happens: nothing goes below 0 or past the most, and life stops at 0. */
-function fitted(current: number, delta: number, least = 0): number {
-  return Math.min(Math.max(current + delta, least), MOST) - current
+function fitted(current: number, delta: number): number {
+  return Math.min(Math.max(current + delta, 0), MOST) - current
 }
 
 /** The same entry with its delta cut to fit this table, or null if it would change nothing. Used for every entry that comes in. */
@@ -106,7 +121,7 @@ export function fit(table: Table, entry: Entry): Entry | null {
 
   switch (entry.kind) {
     case 'life':
-      return sized(fitted(seat!.life, entry.delta, Math.min(0, seat!.life)))
+      return sized(fitted(shownLife(seat!), entry.delta))
     case 'poison':
       return sized(fitted(seat!.poison, entry.delta))
     case 'commander-damage': {
@@ -155,7 +170,7 @@ function nextTurn(table: Table): Table {
 export function apply(table: Table, entry: Entry): Table {
   switch (entry.kind) {
     case 'life':
-      return changeSeat(table, entry.seat, seat => ({ ...seat, life: seat.life + entry.delta }))
+      return changeSeat(table, entry.seat, seat => ({ ...seat, life: shownLife(seat) + entry.delta }))
     case 'poison':
       return changeSeat(table, entry.seat, seat => ({ ...seat, poison: seat.poison + entry.delta }))
     case 'commander-damage':
@@ -170,8 +185,10 @@ export function apply(table: Table, entry: Entry): Table {
       return { ...table, first: entry.seat, active: entry.seat, direction: entry.direction, turn: 1 }
     case 'next-turn':
       return nextTurn(table)
-    case 'knock-out':
-      return changeSeat(table, entry.seat, seat => ({ ...seat, out: { turn: table.turn, how: entry.how } }))
+    case 'knock-out': {
+      const after = changeSeat(table, entry.seat, seat => ({ ...seat, out: { turn: table.turn, how: entry.how } }))
+      return entry.seat === table.active && after.seats.some(seat => !seat.out) ? nextTurn(after) : after
+    }
     case 'back-in':
       // Back in with a limit still reached is not asked about again, until it gets worse.
       return changeSeat(table, entry.seat, seat => ({ ...seat, out: null, ignored: levelOf(seat) }))

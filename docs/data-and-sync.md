@@ -103,14 +103,17 @@ nothing marks it, and no statistic needs to ask.
   | `commander-tax` | `seat`, `commander`, `delta` | in mana |
   | `first` | `seat`, `direction` | who goes first and which way the turn goes; turn 1 |
   | `next-turn` | | to the next seat in the direction that is still in; one turn more when it passes the first seat |
-  | `knock-out` | `seat`, `how` | `how`: `life`, `commander-damage`, `poison`, `empty-library`, `gave-up`, `card-effect`, `other`; the turn comes from the replay |
+  | `knock-out` | `seat`, `how` | `how`: `life`, `commander-damage`, `poison`, `empty-library`, `gave-up`, `card-effect`, `other`; the turn comes from the replay. If it was their turn, it passes as with `next-turn` |
   | `back-in` | `seat` | an out player is in again |
   | `still-in` | `seat` | the answer to "Out?"; running game only, left out when the game is saved (`recorded` in `src/core/timeline.ts`) |
 
-  Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount. More kinds
+  Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount;
+  gaining life by hand counts up from 0. More kinds
   come with their step: counters and the winner's choice in 5d and 5e, scry and bonus mana in 5f. A received game's timeline must be made of
   valid entries (`isEntry`).
-- **While the game runs** it is only on that phone: the setup and the timeline in `localStorage` (`src/db/running-game.ts`), so a reload loses nothing.
+
+  To replay a finished game, use `setupOf` in `src/core/table.ts`: it takes the number of commanders from the timeline, because the deck may have changed since.
+- **While the game runs** it is only on that phone: the setup, the names (until step 5c) and the timeline in `localStorage` (`src/db/running-game.ts`), so a reload loses nothing.
 - Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
   per commander.
 - How the ranking counts games is in [chronicle-design.md](chronicle-design.md).
@@ -196,6 +199,7 @@ native one; `sync` is separate so it can be swapped.
 - **Starting a group** asks for your name. **Joining** asks for the key, then for the group's data, and only then "Who are you?" with the
   names in it. Otherwise everyone who joins would add themselves a second time.
 - Picking someone who already uses the app asks first: it is right for a new phone.
+- "That's not me" gives the player back to everyone, but only if no other phone belongs to them: a wrong tap on Anna's name must not unlock Anna's decks.
 - Leaving the group deletes its data from this phone, for whoever started one instead of joining.
 - A lost phone: install, enter the key, get the data from anyone, pick your name.
 - iPhones keep an installed app's storage separate from Safari's, so joining happens inside the app. Bundle a QR decoder,

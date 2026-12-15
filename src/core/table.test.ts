@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { begin, change, isChoosingSecond, resume, turnsOf, undo, type Running } from './running'
-import { COMMANDER_DAMAGE_LIMIT, isAsking, limitsReached, shownLife, worstDamage } from './table'
+import { COMMANDER_DAMAGE_LIMIT, isAsking, limitsReached, setupOf, shownLife, worstDamage } from './table'
 import type { Entry } from './timeline'
 
 type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
@@ -62,6 +62,17 @@ describe('commander damage', () => {
     expect(g.running.table.seats[1].life).toBe(0)
     g.do({ kind: 'commander-damage', seat: 1, from: 0, commander: 0, delta: -3 })
     expect(g.running.table.seats[1].life).toBe(3)
+  })
+
+  it('counts life that is gained from 0, also in quick taps', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 1, delta: -35 }, { kind: 'commander-damage', seat: 1, from: 0, commander: 0, delta: 8 })
+    expect(g.do({ kind: 'life', seat: 1, delta: -1 }).timeline).toHaveLength(2)
+    expect(g.do({ kind: 'life', seat: 1, delta: 1 }).table.seats[1].life).toBe(1)
+    expect(g.do({ kind: 'life', seat: 1, delta: 1 }).table.seats[1].life).toBe(2)
+    expect(resume(g.running.setup, g.running.timeline)).toEqual(g.running)
+    g.running = undo(g.running)
+    expect(g.running.table.seats[1].life).toBe(-3)
   })
 
   it('counts each commander on its own, and not from oneself', () => {
@@ -135,7 +146,17 @@ describe('turns', () => {
       g.do({ kind: 'next-turn' })
       seen.push([g.running.table.active, g.running.table.turn])
     }
-    expect(seen).toEqual([[2, 1], [3, 1], [2, 2], [3, 2]])
+    expect(seen).toEqual([[3, 1], [2, 2], [3, 2], [2, 3]])
+  })
+
+  it('pass when the one whose turn it is goes out, and come back with undo', () => {
+    const g = game()
+    g.do({ kind: 'first', seat: 0, ...north }, { kind: 'next-turn' }, { kind: 'knock-out', seat: 1, how: 'gave-up' })
+    expect(g.running.table).toMatchObject({ active: 2, turn: 1 })
+    expect(undo(g.running).table).toMatchObject({ active: 1, turn: 1 })
+    g.do({ kind: 'next-turn' }, { kind: 'knock-out', seat: 3, how: 'life' })
+    expect(g.running.table).toMatchObject({ active: 0, turn: 2 })
+    expect(g.running.table.seats[3].out?.turn).toBe(1)
   })
 
   it('stay with the last one who is in', () => {
@@ -282,6 +303,19 @@ describe('resume', () => {
       { at, kind: 'life', seat: 0, delta: -1 },
     ])
     expect(running.timeline).toEqual([{ at, kind: 'life', seat: 0, delta: -40 }])
+  })
+})
+
+describe('setupOf', () => {
+  it('replays a finished game without asking how many commanders the decks have now', () => {
+    const g = game()
+    g.do(
+      { kind: 'commander-damage', seat: 0, from: 2, commander: 1, delta: 21 }, { kind: 'commander-tax', seat: 2, commander: 1, delta: 2 },
+      { kind: 'life', seat: 3, delta: -4 },
+    )
+    const { timeline, table } = g.running
+    expect(resume(setupOf(40, 4, timeline), timeline).table).toEqual(table)
+    expect(setupOf(40, 4, []).commanders).toEqual([1, 1, 1, 1])
   })
 })
 

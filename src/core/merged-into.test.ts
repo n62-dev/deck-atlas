@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeFinder } from './merged-into'
+import { listed, mergeFinder } from './merged-into'
 
 /** Merges written as "a>b": a was merged into b. */
 function finder(...merges: string[]) {
@@ -29,4 +29,10 @@ describe('following merges', () => {
     const find = finder('c>b', 'b>d', 'd>c', 'a>c', 'e>e')
     expect(['a', 'b', 'c', 'd', 'e'].map(find)).toEqual(['b', 'b', 'b', 'b', 'e'])
   })
+})
+
+it('lists one record of a circle, and no deleted or merged ones', () => {
+  const record = (id: string, mergedInto: string | null = null, deletedAt: number | null = null) => ({ id, mergedInto, deletedAt })
+  const records = [record('a', 'b'), record('b', 'a'), record('c'), record('d', 'c'), record('e', null, 1)]
+  expect(listed(records).map(({ id }) => id)).toEqual(['a', 'c'])
 })
