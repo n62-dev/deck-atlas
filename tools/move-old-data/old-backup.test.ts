@@ -36,7 +36,6 @@ describe('reading an old backup', () => {
       commander: 'Cog Regent, the Tireless',
       label: 'Cog Regent',
       bracket: 3,
-      colors: 'UR',
       mix: { aggro: 0, control: 20, combo: 60, midrange: 20 },
       deckUrl: 'https://example.com/decks/engine',
       deletedAt: null,

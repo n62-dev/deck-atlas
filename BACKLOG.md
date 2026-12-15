@@ -26,8 +26,3 @@ else waits for it, because files work everywhere.
 - Test an iPhone as the provider.
 - Chromium may offer all its addresses once a page has camera permission, which the QR scanner needs anyway. Test before
   relying on it.
-
-## Look at the conflict rules again
-
-Once the group has shared real games for a while. The rules in [docs/data-and-sync.md](docs/data-and-sync.md) are a first
-version: did conflicts happen at all, did the right value win, and does anyone miss picking the other one?

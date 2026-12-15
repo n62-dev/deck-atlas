@@ -31,7 +31,7 @@ function compare({ games, players, decks }: OldBackup) {
   const results = resultsOf(
     counted.map(game => game.new), unmerged(players) as PlayerRecord[], unmerged([...decks, ...unlisted]) as DeckRecord[],
   )
-  const now = (some: Result[], keyOf: (result: Result) => string | null) =>
+  const now = (some: Result[], keyOf: (result: Result) => string) =>
     Object.fromEntries(ranking(some, keyOf).map(({ id, games, wins }) => [id, [games, wins]]))
   const before = (rows: Map<string, StandingsRow>) => Object.fromEntries([...rows].map(([id, row]) => [id, [row.played, row.won]]))
   const old = standings(counted.map(game => game.old))

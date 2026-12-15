@@ -1,7 +1,7 @@
 # Chronicle design
 
 For steps 3 and 7 of [the plan](../PLAN.md). Chronicle holds everything about games that are over: the ranking, the list of
-games, adding and correcting a game, and a page for each player. **Agreed** comes from Norman (2026-12-15, after an analysis
+games, adding a game, and a page for each player. **Agreed** comes from Norman (2026-12-15, after an analysis
 with the group's real games and simulations); **Proposed** waits for his answer. There are no mockups yet. All names are made up.
 
 ## Ranking
@@ -88,7 +88,7 @@ head-to-head matrix. One evening is answered by the list of games.
 | Nobody knows who won | the same | proposed |
 | Same percentage as shown | same place: 1, 1, 3 | proposed |
 | Guest | an ordinary player, below the line until 5 games. Their games count for the others | agreed with the number |
-| Empty seat or unknown deck | the seat counts for the table size | proposed |
+| Seat without a player or deck | can't be saved | agreed |
 | Merged player or deck | counts as the one it was merged into, also as the owner of a deck | as built |
 | Deleted game | doesn't count | as built |
 | Deleted player or deck | still counts | as built |
@@ -132,16 +132,17 @@ ranking(results, keyOf, table = 4): Row[]    // group, count, place
 
 Agreed
 - In Chronicle, not in Battlefield. Grouped by night; a night runs until 6 in the morning.
-- A finished game can be corrected or deleted.
+- In a finished game only the winning move and the description can be changed (Norman, 2026-12-15). Everything else has to be right before it is
+  saved. Two phones recorded the same game, or the winner is wrong: see "Who may change what" in [data-and-sync.md](data-and-sync.md).
 
 Proposed: each night is one line with its date and the wins per player; a tap on a game shows it.
 
-## Adding and correcting a game
+## Adding a game
 
 Agreed
 - For games nobody recorded live: players (2 to 8) with their decks, who won or a draw, the date (today unless changed), and an
   optional note. Everyone plays for themselves, or it is a duel.
-- The same form corrects any finished game. A live game keeps its timeline; only player, deck, winner, date and note change.
+- Once saved it is final, like a live game. So Save first shows the game in one sentence and asks.
 
 ```
  Add a game                     Tue 15 Dec v
@@ -154,7 +155,6 @@ Agreed
 ```
 
 - Players and decks are chosen as on the game table, including "someone new" and a new deck.
-- The seats of a live game can't be added or removed, because its timeline refers to them.
 
 Left out: entering team games, Emperor, Star and Archenemy; turns, life and places of an entered game; renaming a deck across
-games (decks are records, so one correction is enough); merging two recordings of the same game (delete one).
+games (decks are records, so one correction is enough); correcting the result of a saved game; merging two recordings of the same game.

@@ -1,61 +1,58 @@
-import { canonical, type Change } from './changes'
-import { allows, fieldsOf, kindOf, type Records } from './fields'
+import { allows, fieldsOf, isTime, kindOf, type Kind, type Records } from './fields'
+import { canonical, isFields, type Fields } from './values'
 
-/** Works out records from changes. The rules and examples are under "Conflict rules" in docs/data-and-sync.md. */
+/** Which version of a field wins when two phones share. The rules are under "Which version wins" in docs/data-and-sync.md. */
 
-/** People set a field to different values without knowing of each other. */
-export interface Conflict {
-  record: string
-  field: string
-  /** One change for each value, the one in use first. */
-  open: Change[]
+/** When a field was last edited, and whether its owner did it. Nobody overrides an owner. */
+export interface Edit {
+  time: number
+  byOwner: boolean
 }
 
-/** Whether this version can show a change. Others are kept and passed on. */
-export function isUsable(change: Change, schema: number): boolean {
-  return change.schema <= schema && allows(change.record, change.field, change.value)
-}
+/** A record as it is stored and shared: with the last edit of each field. */
+export type Stored<K extends Kind = Kind> = Records[K] & { edits: Record<string, Edit> }
 
-/** The record that these usable changes make, or null as long as a needed field is missing. */
-export function workOut(id: string, changes: Change[]): { record: Records[keyof Records] | null; conflicts: Conflict[] } {
-  const kind = kindOf(id)
-  if (!kind) return { record: null, conflicts: [] }
+const NEVER: Edit = { time: 0, byOwner: false }
 
-  const record: Record<string, unknown> = { id }
-  const conflicts: Conflict[] = []
-  for (const [field, { empty }] of fieldsOf(kind)) {
-    const ofField = changes.filter(change => change.field === field).sort(strongestFirst)
-    record[field] = ofField.length > 0 ? ofField[0].value : empty
-
-    const values = new Map<string, Change>()
-    for (const change of openOnes(ofField)) {
-      const value = comparable(change)
-      if (!values.has(value)) values.set(value, change)
-    }
-    if (values.size > 1) conflicts.push({ record: id, field, open: [...values.values()] })
+/** The winning version of every field. The same on every phone, whatever came first. */
+export function merge<K extends Kind>(mine: Stored<K>, theirs: Stored<K>): Stored<K> {
+  const merged: Fields = { ...mine }
+  const edits = { ...mine.edits }
+  for (const [name] of fieldsOf(kindOf(mine.id)!)) {
+    if (!beats(theirs, mine, name)) continue
+    merged[name] = valueOf(theirs, name)
+    edits[name] = theirs.edits[name]
   }
-  const complete = Object.values(record).every(value => value !== undefined)
-  return { record: complete ? (record as unknown as Records[keyof Records]) : null, conflicts }
+  return { ...merged, edits } as Stored<K>
 }
 
-/** What a new change to a field replaces: everything open that this phone can show. */
-export function replacedBy(changes: Change[], field: string): string[] {
-  return openOnes(changes.filter(change => change.field === field)).map(change => change.id)
+function beats(a: Stored, b: Stored, field: string): boolean {
+  const [x, y] = [a.edits[field] ?? NEVER, b.edits[field] ?? NEVER]
+  if (x.byOwner !== y.byOwner) return x.byOwner
+  if (x.time !== y.time) return x.time > y.time
+  return canonical(valueOf(a, field)) > canonical(valueOf(b, field))
 }
 
-function openOnes(changes: Change[]): Change[] {
-  const replaced = new Set(changes.flatMap(change => change.replaces))
-  return changes.filter(change => !replaced.has(change.id))
+function valueOf(record: Stored, field: string): unknown {
+  return (record as unknown as Fields)[field]
 }
 
-/** The newest. The rest only makes sure that every phone picks the same one. */
-function strongestFirst(a: Change, b: Change): number {
-  if (a.time !== b.time) return b.time - a.time
-  if (a.device !== b.device) return a.device > b.device ? -1 : 1
-  return a.id > b.id ? -1 : 1
-}
+/** A record from another phone, or null if this version can't use it. Fields that this version doesn't know are left out. */
+export function readStored(raw: unknown): Stored | null {
+  const kind = isFields(raw) && typeof raw.id === 'string' && raw.id.length <= 100 ? kindOf(raw.id) : null
+  if (!kind || !isFields(raw) || !isFields(raw.edits)) return null
 
-/** Two phones that both deleted a record agree, even though each stored its own time. */
-function comparable({ field, value }: Change): string {
-  return canonical(field === 'deletedAt' ? value !== null : value)
+  const record: Fields = { id: raw.id }
+  const edits: Record<string, Edit> = {}
+  for (const [name, { empty }] of fieldsOf(kind)) {
+    const value = raw[name] === undefined ? empty : raw[name]
+    if (!allows(kind, name, value)) return null
+    record[name] = value
+
+    const edit = raw.edits[name]
+    if (edit === undefined) continue
+    if (!isFields(edit) || !isTime(edit.time) || typeof edit.byOwner !== 'boolean') return null
+    edits[name] = { time: edit.time as number, byOwner: edit.byOwner }
+  }
+  return { ...record, edits } as unknown as Stored
 }

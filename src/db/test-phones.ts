@@ -1,34 +1,22 @@
 import { expect, vi } from 'vitest'
-import { SCHEMA, type Change } from '../core/changes'
-import { workOut, type Conflict } from '../core/merge'
 import type { GameResult } from '../core/records'
-import { openDatabase, type Database } from './database'
+import { Database } from './database'
 import { create } from './edit'
-import { receive } from './receive'
-import { usableChanges } from './work-out'
+import { chooseMe, joinGroup, startGroup } from './group'
+import { everything, receive, type Received } from './receive'
 
-/** Simulated phones for tests: each is a database of its own, all in one group unless another is given. */
+/** Simulated phones for tests: each is a database of its own. */
 
-export function phone({ group = 'made-up group', schema = SCHEMA } = {}): Promise<Database> {
-  return openDatabase(group, crypto.randomUUID(), schema)
-}
+export const aPhone = () => new Database(crypto.randomUUID())
 
-export async function phones(count: number): Promise<Database[]> {
-  return Promise.all(Array.from({ length: count }, () => phone()))
-}
-
-/** Sets the clock that the next actions see, on an evening in December 2026 unless a date is given. */
+/** Sets the clock that the next actions see, on a Friday in December 2026 unless a date is given. */
 export function at(clock: string, date = '2026-12-18') {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${date}T${clock}`) })
 }
 
-/** What an exported file will hold: every change the phone knows. */
-export async function fileOf(db: Database): Promise<Change[]> {
-  return JSON.parse(JSON.stringify(await db.changes.toArray()))
-}
-
-export async function send(from: Database, to: Database) {
-  return receive(to, await fileOf(from))
+/** Like a file or a connection: the other phone gets copies, not the same objects. */
+export async function send(from: Database, to: Database): Promise<Received> {
+  return receive(to, JSON.parse(JSON.stringify(await everything(from))))
 }
 
 export async function exchange(a: Database, b: Database) {
@@ -36,41 +24,38 @@ export async function exchange(a: Database, b: Database) {
   await send(b, a)
 }
 
-/** A player with one deck on the first phone, which the others import. Returns the deck's id. */
-export async function sharedDeck(first: Database, ...others: Database[]): Promise<string> {
-  const player = await create(first, 'players', { name: 'Ada' })
-  const deck = await create(first, 'decks', { player, commander: 'Cog Regent' })
-  for (const other of others) await send(first, other)
-  return deck
+/** The phones of Ben, Anna and Gorge, who are all in the group and know of each other. */
+export async function group() {
+  const [ben, anna, gorge] = [aPhone(), aPhone(), aPhone()]
+  await startGroup(ben, 'key', 'Ben')
+  const ids = {
+    ben: (await ben.own.get('own'))!.me!,
+    anna: await create(ben, 'players', { name: 'Anna' }),
+    gorge: await create(ben, 'players', { name: 'Gorge' }),
+  }
+  for (const [db, me] of [[anna, ids.anna], [gorge, ids.gorge]] as const) {
+    await joinGroup(db, 'key')
+    await send(ben, db)
+    await chooseMe(db, me)
+    await send(db, ben)
+  }
+  await send(ben, anna)
+  return { ben, anna, gorge, ids }
 }
 
-/** A game as it is entered afterwards, won by the first seat. */
-export function enteredGame(...players: (string | null)[]): { result: GameResult; playedAt: number } {
-  const seats = players.map((player, side) => ({ player, deck: null, side }))
-  return { result: { type: 'free-for-all', seats, winners: [0], firstSeat: null, direction: null }, playedAt: Date.now() }
-}
-
-/** The records a phone shows. */
-export async function shown(db: Database) {
+/** A finished game that the first seat won. */
+export function aGame(...seats: [player: string, deck: string][]): { result: GameResult; playedAt: number } {
   return {
-    players: await db.players.orderBy('id').toArray(),
-    decks: await db.decks.orderBy('id').toArray(),
-    games: await db.games.orderBy('id').toArray(),
+    playedAt: Date.now(),
+    result: {
+      type: 'free-for-all', winners: [0], firstSeat: 0, direction: 'clockwise',
+      seats: seats.map(([player, deck], side) => ({ player, deck, side })),
+    },
   }
 }
 
-/** Conflicts as [field, value in use, other values …]. */
-export function values(conflicts: Conflict[]) {
-  return conflicts.map(({ field, open }) => [field, ...open.map(change => change.value)])
-}
-
-export async function conflictsOn(db: Database, id: string) {
-  return values(workOut(id, (await usableChanges(db, [id])).get(id)!).conflicts)
-}
-
-export async function expectOn(all: Database[], deck: string, expected: { bracket: number; conflicts: unknown[] }) {
-  for (const db of all) {
-    const bracket = (await db.decks.get(deck))?.bracket
-    expect({ bracket, conflicts: await conflictsOn(db, deck) }).toEqual(expected)
-  }
+/** Checks that all phones hold exactly the same. */
+export async function expectSame(...phones: Database[]) {
+  const all = await Promise.all(phones.map(async db => (await everything(db)).sort((a, b) => (a.id < b.id ? -1 : 1))))
+  for (const other of all) expect(other).toEqual(all[0])
 }

@@ -3,7 +3,7 @@ import {
   DIRECTIONS, GAME_TYPES, WINNING_MOVE_TYPES, type DeckRecord, type GameRecord, type PlayerRecord,
 } from './records'
 
-/** The fields of each kind of record: which values are allowed, since other phones can send anything, and the default. */
+/** The fields of each kind of record: which values are allowed, and the default. */
 
 export interface Records {
   players: PlayerRecord
@@ -14,7 +14,7 @@ export type Kind = keyof Records
 
 interface Field<Value> {
   allows: (value: unknown) => boolean
-  /** Used when no change sets the field. Without it, the record isn't shown until a change does. */
+  /** Used when the field is missing. Without it, the record needs a value. */
   empty?: Value
 }
 type FieldsOf<K extends Kind> = { [Name in Exclude<keyof Records[K], 'id'>]: Field<Records[K][Name]> }
@@ -26,13 +26,14 @@ const nothingOr = (allows: (value: unknown) => boolean) => (value: unknown) => v
 const wholeWithin = (min: number, max: number) => (value: unknown) => Number.isInteger(value) && within(min, max)(value)
 const oneOf = (known: readonly string[]) => (value: unknown) => known.some(one => one === value)
 const isYesOrNo = (value: unknown) => typeof value === 'boolean'
-const isTime = within(0, Number.MAX_SAFE_INTEGER)
+export const isTime = wholeWithin(0, Number.MAX_SAFE_INTEGER)
 const idOf = (kind: Kind) => (value: unknown) => typeof value === 'string' && kindOf(value) === kind
 
 const FIELDS: { [K in Kind]: FieldsOf<K> } = {
   players: {
     name: { allows: filled(40) },
     createdAt: { allows: isTime, empty: 0 },
+    usesApp: { allows: isYesOrNo, empty: false },
     deletedAt: { allows: nothingOr(isTime), empty: null },
     mergedInto: { allows: nothingOr(idOf('players')), empty: null },
   },
@@ -42,9 +43,7 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     secondCommander: { allows: textUpTo(120), empty: '' },
     label: { allows: textUpTo(40), empty: '' },
     bracket: { allows: nothingOr(within(1, 5)), empty: null },
-    colors: { allows: value => typeof value === 'string' && /^W?U?B?R?G?$/.test(value), empty: '' },
     mix: { allows: nothingOr(isMix), empty: null },
-    artist: { allows: textUpTo(80), empty: '' },
     deckUrl: { allows: isWebLinkOrEmpty, empty: '' },
     deletedAt: { allows: nothingOr(isTime), empty: null },
     mergedInto: { allows: nothingOr(idOf('decks')), empty: null },
@@ -75,9 +74,8 @@ export function fieldsOf(kind: Kind): [name: string, field: Field<unknown>][] {
   return Object.entries(FIELDS[kind])
 }
 
-export function allows(record: string, field: string, value: unknown): boolean {
-  const kind = kindOf(record)
-  return kind !== null && fieldsOf(kind).some(([name, { allows }]) => name === field && allows(value))
+export function allows(kind: Kind, field: string, value: unknown): boolean {
+  return fieldsOf(kind).some(([name, { allows }]) => name === field && allows(value))
 }
 
 function isMix(value: unknown): boolean {
@@ -100,7 +98,7 @@ function isResult(value: unknown): boolean {
 
 function isSeat(value: unknown): boolean {
   return isFields(value) && Object.keys(value).length === 3
-    && nothingOr(idOf('players'))(value.player) && nothingOr(idOf('decks'))(value.deck) && wholeWithin(0, 7)(value.side)
+    && idOf('players')(value.player) && idOf('decks')(value.deck) && wholeWithin(0, 7)(value.side)
 }
 
 /** The app shows it as a link, so nothing but a web address. */

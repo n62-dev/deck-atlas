@@ -10,8 +10,8 @@ export interface Result {
   /** How many sides played: 4 in a four-player game, 2 in Two-Headed Giant. */
   sides: number
   side: number
-  player: string | null
-  deck: string | null
+  player: string
+  deck: string
   /** Whose deck it is. A borrowed one belongs to someone other than the player. */
   owner: string | null
   won: boolean
@@ -48,15 +48,15 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
     .flatMap(({ id, playedAt, result: { seats, winners } }) => {
       const sides = new Set(seats.map(seat => seat.side)).size
       return seats.map(seat => {
-        const deck = seat.deck && deckOf(seat.deck)
+        const deck = deckOf(seat.deck)
         return {
           game: id,
           playedAt,
           sides,
           side: seat.side,
-          player: seat.player && personOf(seat.player),
+          player: personOf(seat.player),
           deck,
-          owner: (deck && owners.get(deck)) ?? null,
+          owner: owners.get(deck) ?? null,
           won: seat.side === winners[0],
         }
       })
@@ -95,11 +95,10 @@ export function winRate(results: Result[], table = 4): number {
 }
 
 /** One row for each key, best first, then those with too few games. The same percentage is the same place: 1, 1, 3. */
-export function ranking(results: Result[], keyOf: (result: Result) => string | null, table = 4): Row[] {
+export function ranking(results: Result[], keyOf: (result: Result) => string, table = 4): Row[] {
   const groups = new Map<string, Result[]>()
   for (const result of results) {
     const key = keyOf(result)
-    if (key === null) continue
     const group = groups.get(key)
     if (group) group.push(result)
     else groups.set(key, [result])

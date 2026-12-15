@@ -6,13 +6,13 @@ const player = (id: string, rest: Partial<PlayerRecord> = {}) => ({ id, deletedA
 const deck = (id: string, owner: string, rest: Partial<DeckRecord> = {}) =>
   ({ id, player: owner, deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
 
-/** Seats as "player" or "player:deck", empty for nobody. Everyone for themselves unless sides are given. */
+/** Seats as "player" or "player:deck". Everyone for themselves unless sides are given. */
 function game(seats: string[], winners: number[], rest: Partial<GameRecord> = {}, sides = seats.map((_, index) => index)) {
   const result = {
     type: 'free-for-all', winners, firstSeat: null, direction: null,
     seats: seats.map((seat, index) => {
       const [who, what] = seat.split(':')
-      return { player: who || null, deck: what || null, side: sides[index] }
+      return { player: who, deck: what ?? 'unknown', side: sides[index] }
     }),
   }
   return { id: crypto.randomUUID(), playedAt: new Date('2026-12-18T20:00').getTime(), deletedAt: null, result, ...rest } as GameRecord
@@ -27,7 +27,7 @@ const records = (results: Result[], keyOf = byPlayer) =>
 /** Someone's results: so many games with that many sides, and how many of them were won. */
 function results(...groups: [sides: number, games: number, wins: number][]): Result[] {
   return groups.flatMap(([sides, games, wins]) => Array.from({ length: games }, (_, index): Result =>
-    ({ game: '', playedAt: 0, sides, side: 0, player: 'ada', deck: null, owner: null, won: index < wins })
+    ({ game: '', playedAt: 0, sides, side: 0, player: 'ada', deck: 'regent', owner: null, won: index < wins })
   ))
 }
 
@@ -133,10 +133,10 @@ describe('special cases', () => {
     expect(resultsOf([game(table, [0, 1]), game(table, []), game(table, [0], { deletedAt: 1 })], [], [])).toEqual([])
   })
 
-  it('counts an empty seat and an unknown deck for the table size', () => {
-    const all = resultsOf([game(['ada:unknown', '', 'cleo'], [0])], [], [])
+  it('counts a game whose deck this phone doesn’t know', () => {
+    const all = resultsOf([game(['ada:unknown', 'brik', 'cleo'], [0])], [], [])
     expect(all[0]).toMatchObject({ sides: 3, deck: 'unknown', owner: null })
-    expect(records(all)).toEqual({ ada: [1, 1], cleo: [1, 0] })
+    expect(records(all)).toEqual({ ada: [1, 1], brik: [1, 0], cleo: [1, 0] })
   })
 
   it('counts merged players and decks as the one they were merged into, also as the owner of a deck', () => {

@@ -1,50 +1,37 @@
-import { Dexie, type EntityTable } from 'dexie'
-import { SCHEMA, type Change } from '../core/changes'
-import type { DeckRecord, GameRecord, PlayerRecord } from '../core/records'
-import { newDevice } from '../core/signing'
-import { workOutAll } from './work-out'
+import { Dexie, liveQuery, type EntityTable } from 'dexie'
+import type { Kind } from '../core/fields'
+import type { Stored } from '../core/merge'
 
-/** What belongs to this installation alone. It is never shared or backed up. */
-interface Own {
+/** What belongs to this phone alone. It is never shared or backed up. */
+export interface Own {
   id: 'own'
-  device: string
-  privateKey: CryptoKey
-  /** The data format the records were worked out with. */
-  schema: number
+  /** The group key as it is shown. */
+  key: string
+  /** The player whose phone this is; null until "Who are you?" is answered. */
+  me: string | null
 }
 
-/** All of the group's data on this phone. `changes` is the truth; the records are worked out from it. */
+/** All of the group's data on this phone. See docs/data-and-sync.md. */
 export class Database extends Dexie {
-  players!: EntityTable<PlayerRecord, 'id'>
-  decks!: EntityTable<DeckRecord, 'id'>
-  games!: EntityTable<GameRecord, 'id'>
-  changes!: EntityTable<Change, 'id'>
+  players!: EntityTable<Stored<'players'>, 'id'>
+  decks!: EntityTable<Stored<'decks'>, 'id'>
+  games!: EntityTable<Stored<'games'>, 'id'>
   own!: EntityTable<Own, 'id'>
 
-  constructor(name: string, readonly group: string, readonly schema: number) {
+  constructor(name: string) {
     super(name)
-    this.version(1).stores({
-      players: 'id',
-      decks: 'id',
-      games: 'id',
-      changes: 'id, record, time, [device+seq]',
-      own: 'id',
-    })
+    this.version(1).stores({ players: 'id', decks: 'id', games: 'id', own: 'id' })
+  }
+
+  records(kind: Kind): EntityTable<Stored, 'id'> {
+    return this.table(kind)
   }
 }
 
-/** Changes are signed for `group`. Name and schema are only given by tests, which need several phones and versions. */
-export async function openDatabase(group: string, name = 'commander-group', schema = SCHEMA): Promise<Database> {
-  const db = new Database(name, group, schema)
-  const fresh = (await db.own.get('own')) ? null : await newDevice()
-  await db.transaction('rw', db.tables, async () => {
-    const own = await db.own.get('own')
-    if (!own && fresh) await db.own.add({ id: 'own', ...fresh, schema })
-    // After an update, this version may be able to show changes that the last one only kept.
-    if (own && own.schema !== schema) {
-      await workOutAll(db)
-      await db.own.update('own', { schema })
-    }
-  })
-  return db
+/** This phone's database. Functions take the database as a parameter, because tests need several phones. */
+export const db = new Database('deck-atlas')
+
+/** A store for screens: the answer to this query, again after every change of what it read. undefined until the first one. */
+export function live<T>(query: () => Promise<T>): { subscribe: (run: (value: T | undefined) => void) => { unsubscribe: () => void } } {
+  return liveQuery(query)
 }

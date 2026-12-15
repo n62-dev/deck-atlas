@@ -15,6 +15,8 @@ export interface PlayerRecord {
   name: string
   /** Milliseconds since 1970, like every time in a record. */
   createdAt: number
+  /** Someone's phone belongs to this player. Until then everyone looks after the player and their decks. */
+  usesApp: boolean
   /** Set instead of removing the record, so an offline phone can't bring it back. */
   deletedAt: number | null
   /** This is the same person as the player with this id, whose games and standings it joins. */
@@ -32,12 +34,8 @@ export interface DeckRecord {
   label: string
   /** Wizards' Commander Brackets, 1 to 5. */
   bracket: number | null
-  /** Letters of "WUBRG" in that order; empty for colourless. */
-  colors: string
   /** The deck's style; null as long as nobody entered one. */
   mix: ArchetypeMix | null
-  /** Who painted the commander's picture. */
-  artist: string
   /** Link to the list on Moxfield, Archidekt or similar; empty if there is none. */
   deckUrl: string
   deletedAt: number | null
@@ -52,8 +50,8 @@ export const WINNING_MOVE_TYPES = [
 ] as const
 
 export interface Seat {
-  player: string | null
-  deck: string | null
+  player: string
+  deck: string
   /** Teammates have the same one, otherwise every seat has its own. */
   side: number
 }

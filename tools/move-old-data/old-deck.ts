@@ -12,7 +12,7 @@ const KNOWN = [
 ]
 
 /** What an old deck says about itself. Whose it is and whether it was deleted comes from where it is in the file. */
-export interface OldDeckContent extends Pick<DeckRecord, 'commander' | 'label' | 'bracket' | 'colors' | 'mix' | 'deckUrl'> {
+export interface OldDeckContent extends Pick<DeckRecord, 'commander' | 'label' | 'bracket' | 'mix' | 'deckUrl'> {
   /** Fields this code doesn't know. */
   extra: Fields
 }
@@ -32,7 +32,6 @@ export function readOldDeck(raw: Fields): OldDeckContent | null {
     commander,
     label: text(raw.label, 40) || commander.split(/\/\/|,/)[0].trim().slice(0, 40),
     bracket: numberIn(raw.bracket, 1, 5),
-    colors: [...'WUBRG'].filter(color => text(raw.colors, 10).includes(color)).join(''),
     mix: readOldMix(mix),
     deckUrl: webLink(raw.deck_url),
     extra,

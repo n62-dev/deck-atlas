@@ -1,146 +1,148 @@
-import { expect, it } from 'vitest'
-import type { Change } from '../core/changes'
-import type { GameResult } from '../core/records'
-import { sign } from '../core/signing'
-import { openDatabase, type Database } from './database'
+import { afterEach, expect, it, vi } from 'vitest'
 import { create, edit } from './edit'
-import { receive } from './receive'
-import { enteredGame, exchange, fileOf, phone, phones, send, sharedDeck, shown } from './test-phones'
+import { chooseMe, forgetMe, joinGroup, leaveGroup, startGroup } from './group'
+import { everything, receive } from './receive'
+import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
 
-/** A change signed by this phone although the app would never make it. */
-async function forge(db: Database, parts: Partial<Change>): Promise<Change> {
-  const own = (await db.own.get('own'))!
-  const { signature: _, ...change } = (await fileOf(db))[0]
-  const id = crypto.randomUUID()
-  return sign({ ...change, id, seq: 999, time: Date.now(), replaces: [], ...parts }, own.privateKey, db.group)
-}
+afterEach(() => vi.useRealTimers())
 
-it.each([
-  ['value', { value: 'Bob' }],
-  ['time', { time: 1 }],
-  ['record', { record: 'players/other' }],
-  ['device', { device: 'someone' }],
-  ['replaces', { replaces: ['x'] }],
-  ['signature', { signature: 'not base64!' }],
-])('leaves out a change whose %s was altered, and takes the rest', async (_, altered) => {
-  const [a, b] = await phones(2)
-  const player = await create(a, 'players', { name: 'Ada' })
-  const changes = await fileOf(a)
-  const index = changes.findIndex(change => change.field === 'deletedAt')
-  changes[index] = { ...changes[index], ...altered }
-  expect(await receive(b, changes)).toMatchObject({ broken: 1, added: [player] })
-  expect(await b.changes.count()).toBe(changes.length - 1)
+it('beats what its author saw, even when their clock is slow', async () => {
+  const { ben, anna } = await group()
+  at('20:10')
+  const guest = await create(ben, 'players', { name: 'Finn' })
+  await send(ben, anna)
+  at('20:00')
+  await edit(anna, guest, { name: 'Fynn' })
+  await exchange(ben, anna)
+  expect((await ben.players.get(guest))?.name).toBe('Fynn')
+  await expectSame(ben, anna)
 })
 
-it('leaves out what isn’t a change or has a value that isn’t allowed, though signed', async () => {
-  const [a, b] = await phones(2)
-  const deck = await sharedDeck(a, b)
-  const before = await shown(b)
-  const wrong = [
-    null, 'text', {}, { ...(await forge(a, {})), seq: 0 },
-    await forge(a, { record: deck, field: 'deckUrl', value: 'javascript:alert(1)' }),
-    await forge(a, { record: deck, field: 'mix', value: { aggro: 50, control: 0, combo: 0, midrange: 0 } }),
-    await forge(a, { record: deck, field: 'mergedInto', value: 'players/x' }),
-    await forge(a, { record: deck, field: 'deckUrl', value: `https://example.com/${'x'.repeat(300_000)}` }),
-    await forge(a, { record: deck, field: 'sleeves', value: 'green' }),
-    await forge(a, { record: 'lists/x', field: 'name', value: 'x' }),
+it('keeps edits to different fields, and a deleted deck stays deleted', async () => {
+  const { ben, anna } = await group()
+  const guest = await create(ben, 'players', { name: 'Finn' })
+  const deck = await create(ben, 'decks', { player: guest, commander: 'Ember' })
+  await send(ben, anna)
+  await edit(ben, deck, { deletedAt: 5 })
+  await edit(anna, deck, { bracket: 4, mix: { aggro: 10, control: 20, combo: 30, midrange: 40 } })
+  await exchange(ben, anna)
+  for (const db of [ben, anna]) expect(await db.decks.get(deck)).toMatchObject({ deletedAt: 5, bracket: 4, mix: { combo: 30 } })
+})
+
+it('changes nothing when everything is known already', async () => {
+  const { ben, anna } = await group()
+  await exchange(ben, anna)
+  const nothing = { players: 0, decks: 0, games: 0 }
+  expect(await send(ben, anna)).toEqual({ added: nothing, changed: nothing, unreadable: 0 })
+})
+
+it('leaves out records it can’t use, and takes the rest', async () => {
+  const { ben, anna, ids } = await group()
+  const deck = await create(ben, 'decks', { player: ids.ben, commander: 'Cog Regent' })
+  const game = await create(ben, 'games', aGame([ids.ben, deck], [ids.anna, deck], [ids.gorge, deck]))
+  const all = JSON.parse(JSON.stringify(await everything(ben)))
+  const [goodDeck, goodGame] = [deck, game].map(id => all.find((record: { id: string }) => record.id === id))
+  const { result } = goodGame
+  const results = [
+    { ...result, type: 'chess' }, { ...result, extra: 1 }, { ...result, seats: result.seats.slice(0, 1) },
+    { ...result, seats: [{ ...result.seats[0], player: null }, result.seats[1]] },
+    { ...result, seats: [{ ...result.seats[0], deck: ids.ben }, result.seats[1]] },
+    { ...result, winners: [3] }, { ...result, winners: [1, 0] }, { ...result, firstSeat: 3 }, { ...result, direction: 'left' },
   ]
-  expect(await receive(b, wrong)).toMatchObject({ broken: wrong.length, added: [], changed: [] })
-  expect(await shown(b)).toEqual(before)
-})
-
-it('leaves out a game whose result doesn’t fit together', async () => {
-  const [a, b] = await phones(2)
-  const { result } = enteredGame(null, null, null)
-  const { seats } = result
   const wrong = [
-    { ...result, type: 'chess' }, { ...result, extra: 1 },
-    { ...result, seats: seats.slice(0, 1) }, { ...result, seats: seats.map(seat => ({ ...seat, side: 0 })) },
-    { ...result, seats: [{ ...seats[0], player: 'decks/x' }, seats[1]] }, { ...result, seats: [null, ...seats] },
-    { ...result, winners: [3] }, { ...result, winners: [1, 0] }, { ...result, winners: [1, 1] }, { ...result, winners: null },
-    { ...result, firstSeat: 3 }, { ...result, direction: 'left' },
+    null, 'text', {}, { ...goodDeck, id: 'lists/x' }, { ...goodDeck, edits: null },
+    { ...goodDeck, edits: { bracket: { time: 'now', byOwner: true } } }, { ...goodDeck, edits: { bracket: { time: 1 } } },
+    { ...goodDeck, deckUrl: 'javascript:alert(1)' }, { ...goodDeck, mergedInto: 'players/x' },
+    { ...goodDeck, mix: { aggro: 50, control: 0, combo: 0, midrange: 0 } }, { ...goodDeck, commander: undefined },
+    ...results.map(value => ({ ...goodGame, result: value })),
   ]
-  for (const value of wrong) {
-    await expect(create(a, 'games', { result: value as GameResult, playedAt: 1 })).rejects.toThrow('result')
-  }
-  await create(a, 'games', { result: { ...result, winners: [0, 2], firstSeat: 2, direction: 'clockwise' }, playedAt: 1 })
-  expect(await send(a, b)).toMatchObject({ broken: 0, added: [expect.stringMatching(/^games\//)] })
+  expect(await receive(anna, [...wrong, goodDeck])).toMatchObject({ unreadable: wrong.length, added: { decks: 1, games: 0 } })
+  expect(await anna.decks.get(deck)).toEqual(goodDeck)
 })
 
-it('stores a game that was entered afterwards and a live one in the same form', async () => {
-  const [a, b] = await phones(2)
-  const entered = await create(a, 'games', enteredGame(null, null))
-  const live = await create(a, 'games', {
-    ...enteredGame(null, null), endedAt: 2, turns: 9, startingLife: 40, planechase: false, turnOrderBalance: true,
-    winningMove: 'Ten copies of something', winningMoveType: 'combo', timeline: [{ kind: 'made up' }],
-  })
-  await send(a, b)
-  expect(await b.games.get(entered)).toEqual({
-    id: entered, ...enteredGame(null, null), playedAt: expect.any(Number), note: '', winningMove: '', winningMoveType: null,
-    endedAt: null, turns: null, startingLife: null, planechase: null, turnOrderBalance: null, timeline: null, deletedAt: null,
-  })
-  expect(Object.keys((await b.games.get(live))!)).toEqual(Object.keys((await b.games.get(entered))!))
-  expect(await b.games.get(live)).toMatchObject({ turns: 9, timeline: [{ kind: 'made up' }] })
+it('ignores a field from a newer app, and gets it after the update', async () => {
+  const { ben, anna, ids } = await group()
+  const deck = await create(ben, 'decks', { player: ids.ben, commander: 'Cog Regent' })
+  const stored = (await ben.decks.get(deck))!
+  const newer = { ...stored, sleeves: 'green', edits: { ...stored.edits, sleeves: { time: 1, byOwner: true } } }
+  expect(await receive(anna, [newer])).toMatchObject({ unreadable: 0, added: { decks: 1 } })
+  expect(await anna.decks.get(deck)).toEqual(stored)
 })
 
-it('adds a deck with only an owner and a commander, and its style can be emptied again', async () => {
-  const a = await phone()
-  const deck = await sharedDeck(a)
-  expect(await a.decks.get(deck)).toEqual({
-    id: deck, player: expect.any(String), commander: 'Cog Regent', secondCommander: '', label: '', bracket: null,
-    colors: '', mix: null, artist: '', deckUrl: '', deletedAt: null, mergedInto: null,
-  })
-  await edit(a, deck, { mix: { aggro: 0, control: 0, combo: 0, midrange: 100 }, secondCommander: 'Cog Squire' })
-  await edit(a, deck, { mix: null })
-  expect(await a.decks.get(deck)).toMatchObject({ mix: null, secondCommander: 'Cog Squire' })
+it('fills in a field that an older app doesn’t have yet', async () => {
+  const { ben, anna, ids } = await group()
+  const deck = await create(ben, 'decks', { player: ids.ben, commander: 'Cog Regent', label: 'Cog' })
+  const { label: _, ...older } = (await ben.decks.get(deck))!
+  const { label: __, ...edits } = older.edits
+  await receive(anna, [{ ...older, edits }])
+  expect((await anna.decks.get(deck))?.label).toBe('')
+  await send(ben, anna)
+  expect((await anna.decks.get(deck))?.label).toBe('Cog')
 })
 
-it('doesn’t show a wrong value from a newer app, also after updating', async () => {
-  const [a, b] = [await phone({ schema: 2 }), await phone({ schema: 2 })]
-  const deck = await sharedDeck(a, b)
-  await receive(b, [await forge(a, { record: deck, field: 'deckUrl', value: 'javascript:alert(1)', schema: 3 })])
-  b.close()
-  const updated = await openDatabase(b.group, b.name, 3)
-  expect((await updated.decks.get(deck))?.deckUrl).toBe('')
+it('is all or nothing when something fails halfway', async () => {
+  const { ben, anna, ids } = await group()
+  await create(ben, 'players', { name: 'Finn' })
+  await create(ben, 'decks', { player: ids.ben, commander: 'Cog Regent' })
+  const before = await everything(anna)
+  anna.decks.hook('creating', () => { throw new Error('storage is full') })
+  await expect(send(ben, anna)).rejects.toThrow('storage is full')
+  expect(await everything(anna)).toEqual(before)
+  await expect(create(ben, 'decks', { player: ids.ben })).rejects.toThrow('commander')
+  await expect(edit(ben, 'decks/unknown', { bracket: 3 })).rejects.toThrow("doesn't exist")
 })
 
-it('is all or nothing: a failure halfway leaves the database as it was', async () => {
-  const [a, b] = await phones(2)
-  const deck = await sharedDeck(a)
-  b.decks.hook('creating', () => { throw new Error('storage is full') })
-  await expect(send(a, b)).rejects.toThrow('storage is full')
-  expect([await b.changes.count(), await b.players.count()]).toEqual([0, 0])
-  await expect(edit(a, deck, { bracket: 9 })).rejects.toThrow('bracket')
-  await expect(edit(a, 'decks/unknown', { bracket: 3 })).rejects.toThrow('doesn\'t exist')
-  expect(await a.changes.where('record').equals('decks/unknown').count()).toBe(0)
+it('takes back a wrong answer to "Who are you?", and what others then edit stays', async () => {
+  const { ben, anna, ids } = await group()
+  const deck = await create(anna, 'decks', { player: ids.anna, commander: 'Tide', bracket: 2 })
+  await forgetMe(anna)
+  await exchange(anna, ben)
+  await edit(ben, deck, { bracket: 3 })
+  await exchange(ben, anna)
+  for (const db of [ben, anna]) expect((await db.decks.get(deck))?.bracket).toBe(3)
+  await chooseMe(anna, ids.anna)
+  await exchange(anna, ben)
+  await expect(edit(ben, deck, { bracket: 4 })).rejects.toThrow('Only the owner')
 })
 
-it('numbers and dates changes without a gap or a double, also when several are saved at once', async () => {
-  const [a, b] = await phones(2)
-  const deck = await sharedDeck(a, b)
-  await Promise.all([1, 2, 3, 4, 5].map(bracket => edit(a, deck, { bracket })))
-  const changes = (await fileOf(a)).sort((x, y) => x.seq - y.seq)
-  expect(changes.map(change => change.seq)).toEqual(changes.map((_, index) => index + 1))
-  expect(new Set(changes.filter(change => change.field === 'bracket').map(change => change.time)).size).toBe(6)
-  const [first, second] = await Promise.all([send(a, b), send(a, b)])
-  expect([first.changed, second.changed].flat()).toEqual([deck])
+it('gets everything back on a new phone, and leaving removes it from one phone only', async () => {
+  const { ben, ids } = await group()
+  const deck = await create(ben, 'decks', { player: ids.ben, commander: 'Cog Regent' })
+  const fresh = aPhone()
+  await joinGroup(fresh, 'key')
+  await expect(startGroup(fresh, 'other key', 'Ben')).rejects.toThrow()
+  await send(ben, fresh)
+  await expectSame(ben, fresh)
+  await chooseMe(fresh, ids.ben)
+  await edit(fresh, deck, { bracket: 4 })
+  await send(fresh, ben)
+  expect((await ben.decks.get(deck))?.bracket).toBe(4)
+
+  await leaveGroup(fresh)
+  expect([await everything(fresh), await fresh.own.count()]).toEqual([[], 0])
+  expect((await everything(ben)).length).toBe(4)
 })
 
-it('ends the same on every phone, whatever the order of edits and files', async () => {
+it('ends the same on every phone, whatever the order of edits and exchanges', async () => {
   let seed = 7
   const random = (below: number) => (seed = (seed * 48271) % 2147483647) % below
-  const all = await phones(3)
-  const deck = await sharedDeck(all[0], all[1], all[2])
+  const { ben, anna, gorge, ids } = await group()
+  const all = [ben, anna, gorge]
+  const guest = await create(ben, 'players', { name: 'Finn' })
+  const decks = [
+    await create(ben, 'decks', { player: guest, commander: 'Ember' }), await create(ben, 'decks', { player: ids.anna, commander: 'Tide' }),
+  ]
+  for (const db of [anna, gorge]) await send(ben, db)
 
-  for (let step = 0; step < 60; step++) {
+  let edits = 0
+  for (let step = 0; step < 150; step++) {
+    at(`20:0${random(10)}`) // clocks that jump back and forth
     const db = all[random(3)]
-    const action = random(4)
-    if (action === 0) await edit(db, deck, { bracket: 1 + random(5) })
-    if (action === 1) await edit(db, deck, { label: `Label ${random(3)}` })
-    if (action === 2) await edit(db, deck, { deletedAt: random(2) ? Date.now() : null })
-    if (action === 3) await receive(db, (await fileOf(all[random(3)])).sort(() => random(3) - 1))
+    const values = [{ bracket: 1 + random(5) }, { label: `Label ${random(3)}` }, { deletedAt: random(2) ? 1 : null }][random(3)]
+    if (random(3) === 0) await send(all[random(3)], db)
+    else await edit(db, decks[random(2)], values).then(() => edits++, () => {})
   }
+  expect(edits).toBeGreaterThan(50)
   for (const [x, y] of [[0, 1], [1, 2], [0, 1]]) await exchange(all[x], all[y])
-  const [first, ...others] = await Promise.all(all.map(shown))
-  for (const other of others) expect(other).toEqual(first)
+  await expectSame(...all)
 })

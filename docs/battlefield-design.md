@@ -58,7 +58,8 @@ Agreed with the mockup
 - Planechase can be switched on now and is saved with the game. Plane cards follow later.
 - After a deck is chosen, everything closes. (The next seat used to open by itself; Norman found closing it disruptive.)
 - Drag a tile onto another to swap seats. Choosing someone who is already seated swaps too.
-- Nothing is required: a game can start with "Player 3" or without a deck, to be filled in afterwards.
+- **Every seat needs a player and a deck before the game can start** (changed 2026-12-15), because a saved game is final. Someone new or a new deck is
+  added right there. The mockup still allows empty seats.
 - A new deck can have a second commander, since commander damage counts for each. The mockup still asks with a tick box; the app asks
   for the name, and whose deck it is unless it belongs to whoever sits there.
 - A button in the middle draws who goes first; it can also be set on a seat. Seats run clockwise, which is the turn order.
@@ -170,8 +171,8 @@ Agreed
 - **How it was won:** the cause is saved per player who went out, as the table already does, so different causes are no
   problem. The optional type only describes the final move. It is filled in when the last knock-out was poison, commander
   damage, an empty library or giving up. 0 life can be several things, so there it stays empty.
-- **Saving:** the game is saved the moment it ends, and every change after that by itself. Closing the app loses nothing, so
-  there is **Done** instead of a save button. Nothing is required.
+- **Saving:** closing the app loses nothing, also on this screen. **Done** stores the game and shares it (changed 2026-12-15); until then "Back to
+  game", the winner and the number of turns can be corrected. After Done only the winning move and the description can change.
 - **Back to game** takes back the ending, including the knock-out that caused it.
 - If the last player is being asked "Out?" too, the game waits for the answer. If they go out, everyone who went out during
   that turn draws.
@@ -225,8 +226,8 @@ entries can be added later.
 | Type of game | start | agreed |
 | Planechase, yes or no | start | agreed |
 | Starting life | start | agreed |
-| Seats in clockwise order, each with a player; may be empty | start | agreed |
-| Deck per seat; may be empty. Whose it is and its commanders belong to the deck | start | agreed |
+| Seats in clockwise order, each with a player | start | agreed |
+| Deck per seat. Whose it is and its commanders belong to the deck | start | agreed |
 | Teams | start | agreed |
 | Who goes first; may be chosen at the table | start | agreed |
 | Direction of play | start | agreed |

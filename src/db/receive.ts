@@ -1,46 +1,40 @@
-import { readChange, type Change } from '../core/changes'
-import { allows } from '../core/fields'
-import { signatureCheck } from '../core/signing'
+import { kindOf, type Kind } from '../core/fields'
+import { merge, readStored, type Stored } from '../core/merge'
+import { canonical } from '../core/values'
 import type { Database } from './database'
-import { save, type Saved } from './work-out'
 
-const ONE_DAY = 24 * 60 * 60 * 1000
+const KINDS: Kind[] = ['players', 'decks', 'games']
 
-/** What an import did, and how many changes were special. */
-export interface Received extends Saved {
-  /** Left out: not the shape of a change, a value that isn't allowed, or a wrong signature (also from another group). */
-  broken: number
-  /** Left out: dated more than a day ahead of this phone's clock. */
-  tooFarAhead: number
-  /** Kept and passed on, but only shown once this app is updated. */
-  needUpdate: number
+/** What an exchange brought: how many records of each kind are new or changed. */
+export interface Received {
+  added: Record<Kind, number>
+  changed: Record<Kind, number>
+  /** Left out, because this version can't read them. */
+  unreadable: number
 }
 
-/** Takes in changes from another phone. Their order doesn't matter, and known ones are skipped. */
+/** Everything this phone gives to others. */
+export async function everything(db: Database): Promise<Stored[]> {
+  return db.transaction('r', db.tables, async () => (await Promise.all(KINDS.map(kind => db.records(kind).toArray()))).flat())
+}
+
+/** Takes in records from another phone: all of them or, if something fails, none. */
 export async function receive(db: Database, incoming: unknown[]): Promise<Received> {
-  const read = incoming.map(readChange).filter(change => change !== null)
-  const fresh = await unknownOnes(db, read)
-
-  const isSigned = signatureCheck(db.group)
-  const trusted = await Promise.all(fresh.map(async change =>
-    (change.schema > db.schema || allows(change.record, change.field, change.value)) && (await isSigned(change))
-  ))
-  const good = fresh.filter((_, index) => trusted[index])
-  const latest = Date.now() + ONE_DAY
-  const accepted = good.filter(change => change.time <= latest)
-
-  // Asked again, in case another import finished since.
-  const saved = await db.transaction('rw', db.tables, async () => save(db, await unknownOnes(db, accepted)))
-  return {
-    ...saved,
-    broken: incoming.length - read.length + fresh.length - good.length,
-    tooFarAhead: good.length - accepted.length,
-    needUpdate: accepted.filter(change => change.schema > db.schema).length,
+  const records = incoming.map(readStored).filter(record => record !== null)
+  const received: Received = {
+    added: { players: 0, decks: 0, games: 0 },
+    changed: { players: 0, decks: 0, games: 0 },
+    unreadable: incoming.length - records.length,
   }
-}
-
-async function unknownOnes(db: Database, changes: Change[]): Promise<Change[]> {
-  const byId = new Map(changes.map(change => [change.id, change]))
-  for (const id of await db.changes.where('id').anyOf([...byId.keys()]).primaryKeys()) byId.delete(id)
-  return [...byId.values()]
+  await db.transaction('rw', db.tables, async () => {
+    for (const record of records) {
+      const kind = kindOf(record.id)!
+      const mine = await db.records(kind).get(record.id)
+      const merged = mine ? merge(mine, record) : record
+      if (mine && canonical(mine) === canonical(merged)) continue
+      await db.records(kind).put(merged)
+      received[mine ? 'changed' : 'added'][kind]++
+    }
+  })
+  return received
 }

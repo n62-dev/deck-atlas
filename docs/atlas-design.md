@@ -19,7 +19,9 @@ Agreed
 | Bracket | 1 to 5, optional |
 | Link | to the list on Moxfield, Archidekt or similar, optional. Everything else about the deck is there |
 
-- Colours, the picture and its artist come from Scryfall by themselves, later if the phone was offline. No uploads.
+- Colours, the picture and its artist come from Scryfall by themselves, later if the phone was offline. Every phone looks them up for itself; they
+  aren't stored with the deck or shared. No uploads.
+- **Only the owner can change a deck.** If they don't use the app, everyone can. On other decks there is no edit button, only whose deck it is.
 - A deck that gets a **new commander stays the same deck** and keeps its games.
 - Not tracked: land count, average mana value, card counts, theme, key cards, game plan, mana cost, type line. No AI prompt, no
   pasted deck lists.
