@@ -13,7 +13,7 @@ Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `at
 - `docs/battlefield-design.md` and `mockups/` may be open in a separate design session. Check `git status` before editing them.
 - Keep the folder rules in `PLAN.md`. The old page mixed everything in one file, which is what this project avoids.
 - Before committing: `npm test`, `npm run check`, `npm run build`. After pushing, check the CI run with
-  `gh run list -R buerlino/deck-atlas`. Without `-R`, `gh` uses the original forty-life repo, also for pull requests.
+  `gh run list -R n62-dev/deck-atlas`. Without `-R`, `gh` uses the original forty-life repo, also for pull requests.
 - The iPhone (WebKit) browser tests can't start on Norman's computer (missing system libraries); CI runs them.
 - Touch input has broken before: overlapping fingers made life run away. Keep `src/features/battlefield/press.test.ts` and `e2e/touch.spec.ts` passing, and test
   changes to the life counter with several fingers at once.
