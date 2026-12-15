@@ -7,11 +7,12 @@ and the statistics that follow. It is plug and play: no accounts, no server that
 entering the group key once. Every phone keeps all of the group's data. Phones share by **sending a file through any
 messenger**, and directly when they are **on the same Wi-Fi**.
 
-**Name:** magic-abc, for **A**tlas, **B**attlefield, **C**hronicle. **Address:** `abc.n62.dev`. The code still says "Deck Atlas".
+**Name:** not decided; the code still says "Deck Atlas". **Address:** `abc.n62.dev`, for **A**tlas, **B**attlefield, **C**hronicle,
+unless the name changes it. All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **Finish step 1:** rename the app, then Norman installs it on both phones.
+1. **Finish step 1:** Norman installs the app on both phones. Rename it once the name is decided.
 2. **Begin step 3** with the parts that don't depend on how conflicts are settled: the record types in `core`, reading an
    old Deck Atlas backup, and the made-up backup for its test.
 3. **Stop before the `changes` table and the merge code.** They need task 1 in [BACKLOG.md](BACKLOG.md), which starts when
@@ -41,8 +42,7 @@ can move between hosts without that. The host only delivers the app's files and 
 Netlify, since `netlify.toml` and `public/_headers` are already here and the repo can stay private. GitHub Pages ignores
 `public/_headers` and needs a public repo on the free plan.
 
-**The name.** "Magic" is a Wizards of the Coast trademark. Check their Fan Content Policy before the app is public; "ABC" with
-the subtitle "Atlas, Battlefield, Chronicle" would avoid the question.
+**The name.** Leave "Magic" out, since it is a Wizards of the Coast trademark. Check their Fan Content Policy before the app is public.
 
 ## Screens
 
@@ -65,6 +65,24 @@ description is the only reference. Don't go through the Lifetap app or reproduce
 - One tap: next turn. Confirmed when it happens: who is out, when and how (suggested at 0 life, 10 poison, 21 damage
   from one commander; can also be set by hand).
 - At the end: winner or draw, how, notes; the number of turns can be corrected.
+
+### What comes over from the old page
+The claude.ai page is the reference for how decks, games and standings behave, not for its code or layout. Read these in
+`../deck-atlas/playgroup/` before the step that needs them. Newer decisions in this repo win.
+
+| For | Read | Comes over |
+|---|---|---|
+| Step 3 | `SCHEMA.md`; `standings()` in `deck_pentagon_playgroup.html` | all records, unknown fields, "This is me" claims, par and +/− |
+| Step 5 | `README.md`, "Games" and versions 19 to 22 | borrowed decks, decks not listed and whose they are, one deck per seat, games belong to the whole table, the date played can be edited, Verified is cleared by an edit |
+| Step 6 | `README.md`, "The map" and "Archetype rulings" | four archetypes, triangle map with its zones, tempo folded in, exact ties show both, claiming earlier "not listed" games for a new deck |
+| Step 7 | `stats-plan.md`; `README.md`, version 21 | +/− against par, any pilot or owner only, filters, games grouped by night |
+
+Not coming over: accounts and areas, the AI prompt as the main way to import, the Storage panel.
+
+**Open, ask Norman before the step:**
+- Step 6: where a new deck's archetype mix, bracket and game plan come from. A pasted list and Scryfall give colours, types
+  and mana values, but not these. Also whether own pictures (alters) can be uploaded.
+- Step 7: what the standings should show. Norman isn't happy with the current ones.
 
 ### Commander damage
 Tap the swords on your own tile. Every opponent's tile then shows the damage you have taken from their commander, with −

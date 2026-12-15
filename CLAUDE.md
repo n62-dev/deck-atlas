@@ -1,6 +1,6 @@
 # Working in this repository
 
-Norman's Commander group app magic-abc (Atlas, Battlefield, Chronicle), the successor of the claude.ai page in
+Norman's Commander group app (Atlas, Battlefield, Chronicle; name not decided), the successor of the claude.ai page in
 `../deck-atlas`. Read `PLAN.md` first, from "Start here": it says what is next and what Norman has to provide. Read `docs/data-and-sync.md` before touching stored data or sharing.
 
 - Work one step at a time and tick it in `PLAN.md` when its "done" is met. Ask Norman before changing the plan's decisions.

@@ -3,6 +3,24 @@
 Tasks for a later session. Start one only when Norman says so. When it is done, move its result into the docs it names and
 delete it here.
 
+## Open questions
+
+Everything that still needs Norman's answer. Remove a line once its answer is in the docs.
+
+| Question | Needed before | Settled in |
+|---|---|---|
+| The app's name, and whether the address stays `abc.n62.dev`. "magic-abc" is dropped | the rename in step 1; the address before real data goes on phones | questions session |
+| Conflict rules, task 1 below | the `changes` table and merge code in step 3 | questions session |
+| Where a new deck's archetype mix, bracket and game plan come from | step 6 | questions session |
+| May people upload their own deck pictures (alters)? They would make shared files much larger | step 6, and the file format in step 4 | questions session |
+| Is "bonus mana used, scry done" recorded? Last open line of "What a game must record" | storing games in step 3 | design session |
+| Look of the gravestones; what the mana button does | step 5 | design session |
+| Entering a game by hand, the game list | step 5 | design session |
+| What the standings show | step 5, since it may affect the end-of-game form; built in step 7 | design session |
+
+Also to do in the questions session: bring `PLAN.md` in line with "Differences from PLAN.md" in
+[docs/battlefield-design.md](docs/battlefield-design.md), for example the "Commander damage" section and the counters under "Not doing".
+
 ## 1. Conflict rules: what wins when two phones changed the same thing
 
 **Needed before** the `changes` table and the merge code in step 3 of [the plan](PLAN.md) are written. It decides what a

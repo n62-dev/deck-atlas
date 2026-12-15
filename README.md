@@ -1,6 +1,6 @@
-# magic-abc
+# Deck Atlas app
 
-**A**tlas, **B**attlefield, **C**hronicle. The app still calls itself Deck Atlas until it is renamed.
+**A**tlas, **B**attlefield, **C**hronicle. The name will change.
 
 An installable web app for a Commander group: a life counter that records your games, your group's decks, and the
 statistics that follow. No accounts and no server that holds data: phones in a group will share by sending a
