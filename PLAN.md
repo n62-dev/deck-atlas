@@ -14,8 +14,9 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
    Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
-2. Still open from step 1: Norman installs the app on both phones.
-3. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
+2. **Next: step 5c,** the start screen with players and decks from the database.
+3. Still open from step 1: Norman installs the app on both phones.
+4. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
    share with each other, and see each other in the group made by the script.
 
 Decided with Norman on 2026-12-15:
@@ -139,8 +140,8 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   Done: it installs on both kinds of phone and the life counter works as before.
 - [x] **2. Connection test.** Done on 2026-12-15 with two Android phones; results in
   [docs/data-and-sync.md](docs/data-and-sync.md). Same Wi-Fi works. Mobile data and a hotspot don't, and a Pi at home wouldn't
-  help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. Not tested: an iPhone, and
-  recovery after a phone was locked; both belong to step 4. `connection-test/` stays until then.
+  help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. An iPhone
+  connected later, in the app itself; what is left to try with it is in 4c. The test page `connection-test/` is deleted, the app does the same.
 - [x] **3. Data.** Done on 2026-12-15. Players, decks and games are stored. The changes and conflict rules built here were replaced in step 4a.
   - [x] **3a. Clean up.** Done on 2026-12-15. Deck fields as in [docs/atlas-design.md](docs/atlas-design.md), with a second commander
     and a style that may be empty. Nothing in `src/` knows the old page any more; the code that reads a backup, and the old
@@ -171,12 +172,13 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     back the latest entry, without a limit and also after a reload. Done on 2026-12-15: `src/core/timeline.ts`, `src/core/table.ts`,
     `src/db/running-game.ts`; the entries are in [docs/data-and-sync.md](docs/data-and-sync.md#games). Two-Headed Giant (teams) is left for 5f.
   - [x] **5b. Table** for 3 and 4 players: tiles, life, warnings, "End turn", the menu. Built on 2026-12-15, tried in Chromium with several fingers
-    at once; left: Norman tries it on a phone. Poison and commander damage can't be entered until 5d, and the players still come from the old start screen until 5c.
+    at once; left: Norman tries it on a phone, at [atlas.n62.dev](https://atlas.n62.dev). Poison and commander damage can't be entered until 5d, and the players still come from the old start screen until 5c.
   - [ ] **5c. Start:** seats with players and decks from the database, adding a new one right there, who goes first and the direction.
   - [ ] **5d. Player window:** commander damage, counters (monarch, initiative, ascend, day/night, energy, experience, treasure, rad: not saved),
     knock-outs.
   - [ ] **5e. End of game:** winner or draw, winning move, places, gravestones, Done. Then the first game night, 3 or 4 players. There is no
-    burn-in protection yet, so use a phone without an OLED screen.
+    burn-in protection yet, so use a phone without an OLED screen. Delete whatever is still left of forty-life's life counter by then; its
+    notice in `LICENSE` stays.
   - [ ] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance.
   - [ ] **5g. Look:** the atlas device as home screen and its window for a new game, the first-start OLED question, AMOLED mode, commander art on
     the tiles. Until then the tab bar is the only way around.
