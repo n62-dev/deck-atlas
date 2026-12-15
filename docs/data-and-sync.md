@@ -102,7 +102,7 @@ Two phones give each other **everything they have**, and each keeps the winning 
 doesn't matter, and any phone can pass on the news of others. Sending everything is simpler than working out what the other one lacks, and
 small enough: 600 made-up games with long timelines are 1.5 MB compressed.
 
-- An import is one database transaction: all of it or nothing.
+- An import, which is a file or one message, is one database transaction: all of it or nothing.
 - Every record is checked when it arrives. One with a value this version doesn't allow is left out, and the app says how many and suggests
   updating. Fields it doesn't know are ignored. Both come back with the next exchange after an update.
 - `FORMAT` is raised only when an older app would misunderstand the data. It then refuses the file and asks for the update.
@@ -118,18 +118,23 @@ small enough: 600 made-up games with long timelines are 1.5 MB compressed.
 - Importing uses a file picker; an installed web app on an iPhone can't be picked as the target.
 
 ### Over the same Wi-Fi
-Not built yet.
+Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`. Not tried on real phones yet.
 - On connecting, both phones send everything; after that, each edit and each finished game as it is saved. The phone at the table has its app
   open all evening, so the others can catch up whenever they open theirs.
-- Sharing must never disturb a running game.
+- What a phone receives and didn't know, also from a file, it passes on to the others. If nothing is new it stays quiet, so this ends.
+- A message is packed like a file. It holds at most 50 records, because sharing must never disturb a running game. Measured on a processor slowed
+  down six times: the longest pause is 0.1 s with 100 long games and 0.4 s with 600. In one message it was 0.9 s.
 - Trystero's `makeAction` carries the messages. Its shared state isn't used: at most 64 KiB, last writer wins.
-- Both phones must have the app open. Say so in Settings, and that it needs the same Wi-Fi.
-- Reconnect whenever the app becomes visible again. If that fails, reload the page: leaving and joining again on an open
-  page failed every second time with Trystero 0.27.0 (2026-12-15, `connection-test/`), a fresh page 10 times out of 10.
+- Both phones must have the app open. Settings says so, and that it needs the same Wi-Fi.
+- Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
+  on an open page failed every second time with Trystero 0.27.0 (2026-12-15, `connection-test/`), a fresh page 10 times out of 10. The app
+  doesn't reload by itself, because it can't tell a failure from nobody being there, and a half-filled setup would be lost.
 - The phones need internet to find each other, since a web app can't search the local network. This goes through public
   relays, which see IP addresses but no group data. Use several: they limit how much one address may send.
-- Fixed relay list through `relayConfig.urls`, also allowed in the security policy. The README must mention the relays.
-- Try it without STUN servers. They only help across networks, and without them fewer strangers see an IP address.
+- The relays are a fixed list of six in `connection.ts`, also allowed in the security policy; a test compares the two. Of Trystero's 30,
+  20 delivered every message on 2026-12-15.
+- No STUN servers. They only help across networks, and without them fewer strangers see an IP address. `connection-test/` does use them, so if two
+  phones connect there but not in the app, this is the first thing to look at: a browser that hides its local address may need them.
 - No connection without internet, on a guest Wi-Fi that keeps phones apart, or with one phone on mobile data. Then send the file.
 
 ### Connection test, 2026-12-15
@@ -160,7 +165,7 @@ native one; `sync` is separate so it can be swapped.
 - **The key** is 128 random bits, shown as 36 characters in groups of four. The last four are a check, so a typo is noticed instead of
   opening an empty group. Entering it as text is the basic way to join; the QR code (step 8) is only faster. In a link it goes after `#`, so it isn't
   sent to the host.
-- The group's id, the encryption key and later the room name are worked out from the key, so nothing else has to be entered.
+- The group's id, the encryption key and the room where phones meet are worked out from the key, so nothing else has to be entered.
 - **Starting a group** asks for your name. **Joining** asks for the key, then for the group's data, and only then "Who are you?" with the
   names in it. Otherwise everyone who joins would add themselves a second time.
 - Picking someone who already uses the app asks first: it is right for a new phone.

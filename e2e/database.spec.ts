@@ -1,19 +1,7 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { join, openSettings, phone, startGroup } from './phones.js'
 
 /* Two phones in real browsers: the unit tests run on an imitation of IndexedDB. */
-
-async function phone(browser: Browser): Promise<Page> {
-  const page = await (await browser.newContext({ acceptDownloads: true })).newPage()
-  // Without a share menu the file is downloaded, which a test can catch.
-  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }))
-  await openSettings(page)
-  return page
-}
-
-async function openSettings(page: Page) {
-  await page.goto('/')
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
-}
 
 async function savedFile(page: Page): Promise<string> {
   const download = page.waitForEvent('download')
@@ -24,19 +12,12 @@ async function savedFile(page: Page): Promise<string> {
 
 test('Ben starts a group, Anna joins with the key and his file, and both are in it', async ({ browser }) => {
   const ben = await phone(browser)
-  await ben.getByRole('textbox', { name: 'Or start a new group' }).fill('Ben')
-  await ben.getByRole('button', { name: 'Start', exact: true }).click()
-  await expect(ben.getByRole('heading', { name: 'You are Ben' })).toBeVisible()
-  await ben.getByText('Show the key').click()
-  const key = (await ben.locator('code').textContent())!
+  const key = await startGroup(ben, 'Ben')
 
   const anna = await phone(browser)
-  const keyField = anna.getByRole('textbox', { name: 'Join your group' })
-  await keyField.fill(key.slice(1))
-  await anna.getByRole('button', { name: 'Join' }).click()
+  await join(anna, key.slice(1))
   await expect(anna.getByRole('alert')).toContainText('typo')
-  await keyField.fill(key)
-  await anna.getByRole('button', { name: 'Join' }).click()
+  await join(anna, key)
   // She can't add herself before she has the group's data, or there might be two of her.
   await expect(anna.getByText('First get your group’s data')).toBeVisible()
   await expect(anna.getByRole('button', { name: 'Add me' })).toBeHidden()
@@ -68,10 +49,7 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
 
 test('refuses a file from another group', async ({ browser }) => {
   const [ben, stranger] = [await phone(browser), await phone(browser)]
-  for (const page of [ben, stranger]) {
-    await page.getByRole('textbox', { name: 'Or start a new group' }).fill('Ben')
-    await page.getByRole('button', { name: 'Start', exact: true }).click()
-  }
+  for (const page of [ben, stranger]) await startGroup(page, 'Ben')
   await ben.getByLabel('File to open').setInputFiles(await savedFile(stranger))
   await expect(ben.getByRole('alert')).toHaveText('This file is from another group.')
 })

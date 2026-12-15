@@ -22,7 +22,11 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile-chromium',
-      use: { ...devices['Pixel 5'] },
+      use: {
+        ...devices['Pixel 5'],
+        // Chromium on a computer hides its address behind a name that other phones look up on the network. That fails here.
+        launchOptions: { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] },
+      },
     },
     {
       name: 'mobile-webkit',

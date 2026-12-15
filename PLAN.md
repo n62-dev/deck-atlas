@@ -12,10 +12,11 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **Next: sharing over the same Wi-Fi (step 4d).** Sharing by file is built and can be tried in Settings. All of it is described in
-   [docs/data-and-sync.md](docs/data-and-sync.md), with the script that moves the old data over.
+1. **Next: the script that moves the old data over (step 4e).** Sharing by file and over the same Wi-Fi are built and can be tried in
+   Settings. All of it is described in [docs/data-and-sync.md](docs/data-and-sync.md).
 2. Still open from step 1: Norman installs the app on both phones.
-3. Still open from step 4: the connection test with an iPhone. It is the biggest risk for sharing over Wi-Fi.
+3. Still open from step 4: sharing on real phones, by file and over Wi-Fi, and the connection test with an iPhone. That is the biggest risk for
+   sharing over Wi-Fi.
 
 No phone holds real data yet, so stored data may still change freely.
 
@@ -101,7 +102,7 @@ before it is saved. There is no admin. Details: "Who may change what" in [docs/d
 src/
   core/       rules, records, statistics. Plain TypeScript: no browser, no Svelte, no database
   db/         the only code that reads or writes the database; versions and upgrades
-  sync/       the group key, the file, and later the connection to other phones; knows neither Dexie nor screens
+  sync/       the group key, the file, and the connection to other phones; knows neither Dexie nor screens
   features/   atlas/  battlefield/  chronicle/  settings/
   ui/         shared parts: tab bar, buttons, dialogs, colours
 ```
@@ -144,7 +145,8 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   - [ ] **4b. By file.** Built, tests pass. Left: try the share menu and opening a file on real phones. In Settings: start or join a group, who you are, send and open the file, leave the group. The same file is the backup.
     The evening is a test with three simulated phones.
   - [ ] **4c. Connection test with an iPhone** on the same Wi-Fi, also after it was locked, with `connection-test/`. Waits for Norman.
-  - [ ] **4d. Over the same Wi-Fi,** with the same import. Allow the chosen relays in the security policy in `index.html`.
+  - [ ] **4d. Over the same Wi-Fi.** Built, tests pass. Left: try it on real phones. With the same import; the relays are allowed in the
+    security policy in `index.html`.
   - [ ] **4e. The script** that turns an old backup into such a file, tried with the real one.
 
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file

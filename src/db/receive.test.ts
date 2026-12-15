@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { create, edit } from './edit'
 import { chooseMe, forgetMe, joinGroup, leaveGroup, startGroup } from './group'
-import { everything, receive } from './receive'
+import { everything, onSaved, receive } from './receive'
 import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
 
 afterEach(() => vi.useRealTimers())
@@ -145,4 +145,28 @@ it('ends the same on every phone, whatever the order of edits and exchanges', as
   expect(edits).toBeGreaterThan(50)
   for (const [x, y] of [[0, 1], [1, 2], [0, 1]]) await exchange(all[x], all[y])
   await expectSame(...all)
+})
+
+it('tells what was saved, and stays quiet when an import brings nothing new', async () => {
+  const { ben, anna, ids } = await group()
+  const told: string[][] = []
+  const stop = onSaved(anna, records => told.push(records.map(record => record.id).sort()))
+  const next = (count: number) => vi.waitFor(() => expect(told).toHaveLength(count))
+
+  const tide = await create(anna, 'decks', { player: ids.anna, commander: 'Tide' })
+  await next(1)
+  await edit(anna, tide, { bracket: 3 })
+  await next(2)
+  const [regent, storm] = [
+    await create(ben, 'decks', { player: ids.ben, commander: 'Cog Regent' }), await create(ben, 'decks', { player: ids.ben, commander: 'Storm' }),
+  ]
+  await send(ben, anna)
+  await send(ben, anna)
+  await next(3)
+  await leaveGroup(anna)
+  await joinGroup(anna, 'other key')
+  await startGroup(aPhone(), 'key', 'Dora')
+  await new Promise(resolve => setTimeout(resolve, 20))
+  expect(told).toEqual([[tide], [tide], [regent, storm].sort()])
+  stop()
 })

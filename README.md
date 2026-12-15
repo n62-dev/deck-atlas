@@ -1,13 +1,21 @@
 # Deck Atlas app
 
-**A**tlas, **B**attlefield, **C**hronicle. It will live at `atlas.n62.dev`, served by GitHub Pages.
+**A**tlas, **B**attlefield, **C**hronicle. It lives at [atlas.n62.dev](https://atlas.n62.dev), served by GitHub Pages.
 
 An installable web app for a Commander group: a life counter that records your games, your group's decks, and the
 statistics that follow. No accounts and no server that holds data: phones in a group share by sending a
-file, and later also directly on the same Wi-Fi.
+file, or directly on the same Wi-Fi.
 
-**Status: early.** The life counter works, and a group can share by file. Decks and recorded games have no screens yet. The road ahead is in [PLAN.md](PLAN.md), the data design in
+**Status: early.** The life counter works, and a group can share by file and over Wi-Fi. Decks and recorded games have no screens yet. The road ahead is in [PLAN.md](PLAN.md), the data design in
 [docs/data-and-sync.md](docs/data-and-sync.md), and tasks for later in [BACKLOG.md](BACKLOG.md).
+
+## What others can see
+
+- **The relays.** To find each other on the same Wi-Fi, phones in a group use [Trystero](https://github.com/dmotz/trystero) over six public Nostr
+  relays run by others; they are listed in [src/sync/connection.ts](src/sync/connection.ts). Relays see your IP address and encrypted messages about
+  how to connect, but no group data. That goes directly from phone to phone, encrypted. A phone that isn't in a group doesn't contact them.
+- **Scryfall** sees which cards you search for.
+- **GitHub Pages** delivers the app and never gets any group data.
 
 ## Run it
 

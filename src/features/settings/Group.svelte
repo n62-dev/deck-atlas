@@ -4,8 +4,11 @@
   import { forgetMe, leaveGroup } from '../../db/group'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
   import JoinOrStart from './JoinOrStart.svelte'
+  import SameWifi, { type Nearby } from './SameWifi.svelte'
   import ShareFile from './ShareFile.svelte'
   import WhoAreYou from './WhoAreYou.svelte'
+
+  const { nearby }: { nearby: Nearby } = $props()
 
   const stored = live(async () => ({ own: await db.own.get('own'), players: await db.players.toArray() }))
 
@@ -31,6 +34,7 @@
     <WhoAreYou players={listed} />
   {/if}
 
+  <SameWifi {nearby} />
   <ShareFile groupKey={own.key} />
 
   <h2>Group key</h2>

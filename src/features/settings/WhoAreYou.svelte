@@ -24,7 +24,7 @@
 
 <h2>Who are you?</h2>
 {#if players.length === 0}
-  <p>First get your group’s data: ask someone to send their file, and open it below.</p>
+  <p>First get your group’s data: open the app on the same Wi-Fi as someone who has it, or open their file below.</p>
 {:else}
   <p>Only you can change your decks then.</p>
   <div class="mt-3 flex flex-wrap gap-2">

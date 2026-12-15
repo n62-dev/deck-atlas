@@ -1,6 +1,6 @@
 # Working in this repository
 
-Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `atlas.n62.dev` once it is hosted; the successor of the claude.ai page in
+Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `atlas.n62.dev`; the successor of the claude.ai page in
 `../deck-atlas`. Read `PLAN.md` first, from "Start here": it says what is next and what Norman has to provide. Read `docs/data-and-sync.md` before touching stored data or sharing.
 
 - Work one step at a time and tick it in `PLAN.md` when its "done" is met. Ask Norman before changing the plan's decisions.
@@ -17,7 +17,7 @@ Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `at
 - The iPhone (WebKit) browser tests can't start on Norman's computer (missing system libraries); CI runs them.
 - Touch input has broken before: overlapping fingers made life run away. Keep `src/features/battlefield/press.test.ts` and `e2e/touch.spec.ts` passing, and test
   changes to the life counter with several fingers at once.
-- Never commit the group's data (names, games, backups). This repo is private now but meant to become public.
+- Never commit the group's data (names, games, backups) or a group key. This repo is public, and every push to `main` that passes CI goes live.
 - Keep forty-life's notice in `LICENSE`. The life counter is our own design, built from what Norman
   describes. Don't inspect or copy Lifetap, and don't use LifeTrinket's code (AGPL).
 - npm 10 crashes on `npm audit fix` and `npm update` here ("edgesOut"); `npx npm@11 …` works.

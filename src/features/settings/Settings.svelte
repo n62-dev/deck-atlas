@@ -1,13 +1,16 @@
 <script lang="ts">
   import licence from '../../../LICENSE?raw'
   import Group from './Group.svelte'
+  import type { Nearby } from './SameWifi.svelte'
+
+  const { nearby }: { nearby: Nearby } = $props()
 </script>
 
 <div class="h-full overflow-y-auto">
   <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
     <h1 class="text-3xl font-bold text-white">Settings</h1>
 
-    <Group />
+    <Group {nearby} />
 
     <h2>Credits</h2>
     <p>

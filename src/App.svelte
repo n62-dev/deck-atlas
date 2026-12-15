@@ -5,6 +5,7 @@
   import { RunningGame } from './features/battlefield/running-game.svelte'
   import Chronicle from './features/chronicle/Chronicle.svelte'
   import Settings from './features/settings/Settings.svelte'
+  import { nearby } from './nearby.svelte'
   import TabBar, { type Tab } from './ui/TabBar.svelte'
 
   const game = new RunningGame()
@@ -25,7 +26,7 @@
     {:else if tab === 'chronicle'}
       <Chronicle />
     {:else if tab === 'settings'}
-      <Settings />
+      <Settings {nearby} />
     {/if}
   </div>
 

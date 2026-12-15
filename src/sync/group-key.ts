@@ -23,6 +23,11 @@ export async function groupId(key: string): Promise<string> {
   return toHex(await digest(`group ${key}`)).slice(0, 16)
 }
 
+/** Where the group's phones meet to connect. Unlike the id it isn't in the file, so only the group knows it. */
+export async function roomName(key: string): Promise<string> {
+  return toHex(await digest(`room ${key}`)).slice(0, 32)
+}
+
 export async function encryptionKey(key: string): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', await digest(`encryption ${key}`), 'AES-GCM', false, ['encrypt', 'decrypt'])
 }

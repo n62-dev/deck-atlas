@@ -1,0 +1,37 @@
+import { expect, test } from '@playwright/test'
+import { FakeRelay } from './fake-relay.js'
+import { join, openTab, phone, startGroup } from './phones.js'
+
+test('phones on the same Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const relay = new FakeRelay()
+  const relays = relay.serve.bind(relay)
+
+  const ben = await phone(browser, relays)
+  const key = await startGroup(ben, 'Ben')
+  await expect(ben.getByText('No other phone found yet')).toBeVisible()
+  await openTab(ben, 'Battlefield')
+  await ben.getByRole('button', { name: 'Start game' }).click()
+  await ben.getByRole('button', { name: "Decrease Player 1's life" }).click()
+
+  // On connecting, both send everything.
+  const [anna, gorge] = [await phone(browser, relays), await phone(browser, relays)]
+  for (const page of [anna, gorge]) {
+    await join(page, key)
+    await expect(page.getByRole('button', { name: 'Ben', exact: true })).toBeVisible({ timeout: 20_000 })
+  }
+  await expect(gorge.getByText('Connected to 2 phones.')).toBeVisible({ timeout: 20_000 })
+
+  // After that, each change as it is saved.
+  await anna.getByRole('textbox', { name: 'Not in the list?' }).fill('Anna')
+  await anna.getByRole('button', { name: 'Add me' }).click()
+  await expect(gorge.getByRole('button', { name: 'Anna', exact: true })).toBeVisible()
+
+  // Ben's game went on undisturbed, and his phone passes on what it got from Anna's.
+  await Promise.all([anna.context().close(), gorge.context().close()])
+  const dora = await phone(browser, relays)
+  await join(dora, key)
+  await expect(dora.getByRole('button', { name: 'Anna', exact: true })).toBeVisible({ timeout: 20_000 })
+  await expect(ben.locator('[data-player-id="0"] [data-life-total]')).toHaveText('39')
+  await expect(ben.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
+})

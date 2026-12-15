@@ -1,3 +1,4 @@
+import { Dexie, RangeSet, type ObservabilitySet } from 'dexie'
 import { kindOf, type Kind } from '../core/fields'
 import { merge, readStored, type Stored } from '../core/merge'
 import type { Database } from './database'
@@ -36,4 +37,22 @@ export async function receive(db: Database, incoming: unknown[]): Promise<Receiv
     }
   })
   return received
+}
+
+/**
+ * Calls back with the records that were just saved, by an edit or from another phone, and returns how to stop it. It stays quiet when
+ * nothing changed, so phones that pass on what they get don't go on forever.
+ */
+export function onSaved(db: Database, listener: (records: Stored[]) => void): () => void {
+  const saved = async (parts: ObservabilitySet) => {
+    const records: Stored[] = []
+    for (const kind of KINDS) {
+      const ids = parts[`idb://${db.name}/${kind}/`]
+      if (!ids) continue
+      for (const { from, to } of RangeSet(ids)) records.push(...(await db.records(kind).where('id').between(from, to, true, true).toArray()))
+    }
+    if (records.length) listener(records)
+  }
+  Dexie.on('storagemutated', saved)
+  return () => Dexie.on.storagemutated.unsubscribe(saved)
 }
