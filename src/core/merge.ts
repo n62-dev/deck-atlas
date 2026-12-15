@@ -30,7 +30,7 @@ export function workOut(id: string, changes: Change[]): { record: Records[keyof 
     const values = new Map<string, Change>()
     for (const change of openOnes(ofField)) {
       const value = comparable(change)
-      if (!change.imported && !values.has(value)) values.set(value, change)
+      if (!values.has(value)) values.set(value, change)
     }
     if (values.size > 1) conflicts.push({ record: id, field, open: [...values.values()] })
   }
@@ -38,14 +38,9 @@ export function workOut(id: string, changes: Change[]): { record: Records[keyof 
   return { record: complete ? (record as unknown as Records[keyof Records]) : null, conflicts }
 }
 
-/**
- * What a new change to a field replaces: everything open that this phone can show. An imported value replaces only
- * imported ones, so importing a backup doesn't settle a conflict.
- */
-export function replacedBy(changes: Change[], field: string, imported: boolean): string[] {
-  return openOnes(changes.filter(change => change.field === field))
-    .filter(change => change.imported || !imported)
-    .map(change => change.id)
+/** What a new change to a field replaces: everything open that this phone can show. */
+export function replacedBy(changes: Change[], field: string): string[] {
+  return openOnes(changes.filter(change => change.field === field)).map(change => change.id)
 }
 
 function openOnes(changes: Change[]): Change[] {
@@ -53,9 +48,8 @@ function openOnes(changes: Change[]): Change[] {
   return changes.filter(change => !replaced.has(change.id))
 }
 
-/** Edits before imported values, then the newest. The rest only makes sure that every phone picks the same one. */
+/** The newest. The rest only makes sure that every phone picks the same one. */
 function strongestFirst(a: Change, b: Change): number {
-  if (a.imported !== b.imported) return a.imported ? 1 : -1
   if (a.time !== b.time) return b.time - a.time
   if (a.device !== b.device) return a.device > b.device ? -1 : 1
   return a.id > b.id ? -1 : 1

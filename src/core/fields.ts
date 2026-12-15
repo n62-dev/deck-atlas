@@ -29,7 +29,6 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     createdAt: { allows: isTime, empty: 0 },
     deletedAt: { allows: nothingOr(isTime), empty: null },
     mergedInto: { allows: nothingOr(idOf('players')), empty: null },
-    extra: { allows: isFields, empty: {} },
   },
   decks: {
     player: { allows: idOf('players') },
@@ -48,13 +47,12 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     deckUrl: { allows: isWebLinkOrEmpty, empty: '' },
     deletedAt: { allows: nothingOr(isTime), empty: null },
     mergedInto: { allows: nothingOr(idOf('decks')), empty: null },
-    extra: { allows: isFields, empty: {} },
   },
 }
 
-/** A record's id says what it is: `decks/…`, or `old/decks/…` for an imported one. */
+/** A record's id says what it is: `players/…` or `decks/…`. */
 export function kindOf(id: string): Kind | null {
-  const kind = id.match(/^(?:old\/)?(players|decks)\/./)?.[1]
+  const kind = id.match(/^(players|decks)\/./)?.[1]
   return (kind as Kind | undefined) ?? null
 }
 

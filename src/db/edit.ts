@@ -25,26 +25,26 @@ export async function edit(db: Database, id: string, values: Values<'players'> |
     const before = (await usableChanges(db, [id])).get(id)!
     const newest = await db.changes.orderBy('time').last()
     const drafts = Object.entries(values).map(([field, value]) =>
-      ({ record: id, field, value, replaces: replacedBy(before, field, false) })
+      ({ record: id, field, value, replaces: replacedBy(before, field) })
     )
     // Later than everything this phone knows, also when its clock is slow.
     const time = Math.max(Date.now(), (newest?.time ?? 0) + 1)
-    await save(db, await signAll(db, drafts, time, false))
+    await save(db, await signAll(db, drafts, time))
     if (!(await db.table(kindOf(id)!).get(id))) throw new Error(`${id} doesn't exist or misses a field it needs.`)
   })
 }
 
-export type Draft = Pick<Change, 'record' | 'field' | 'value' | 'replaces'>
+type Draft = Pick<Change, 'record' | 'field' | 'value' | 'replaces'>
 
 /** Makes this phone's next changes. Inside the transaction that saves them, so no number is used twice. */
-export async function signAll(db: Database, drafts: Draft[], time: number, imported: boolean): Promise<Change[]> {
+async function signAll(db: Database, drafts: Draft[], time: number): Promise<Change[]> {
   const wrong = drafts.find(({ record, field, value }) => !allows(record, field, value))
   if (wrong) throw new Error(`${wrong.record} can't have this ${wrong.field}.`)
 
   const { device, privateKey } = (await db.own.get('own'))!
   const last = await db.changes.where('[device+seq]').between([device, Dexie.minKey], [device, Dexie.maxKey]).last()
   const changes = drafts.map((draft, index) => ({
-    ...draft, id: crypto.randomUUID(), device, seq: (last?.seq ?? 0) + 1 + index, time, imported, schema: db.schema,
+    ...draft, id: crypto.randomUUID(), device, seq: (last?.seq ?? 0) + 1 + index, time, schema: db.schema,
   }))
   // Signing isn't part of the database, so the transaction has to be kept open for it.
   return Dexie.waitFor(Promise.all(changes.map(change => sign(change, privateKey, db.group))))

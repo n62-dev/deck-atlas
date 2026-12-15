@@ -25,8 +25,6 @@ export interface PlayerRecord {
   deletedAt: number | null
   /** This is the same person as the player with this id, whose games and standings it joins. */
   mergedInto: string | null
-  /** Fields an imported record had that this app doesn't know. */
-  extra: Record<string, unknown>
 }
 
 export interface DeckRecord {
@@ -55,5 +53,4 @@ export interface DeckRecord {
   deletedAt: number | null
   /** This is the same deck as the one with this id, whose games and standings it joins. */
   mergedInto: string | null
-  extra: Record<string, unknown>
 }

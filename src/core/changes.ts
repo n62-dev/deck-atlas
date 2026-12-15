@@ -11,8 +11,6 @@ export interface Change {
   /** Counts that device's changes: 1, 2, 3 … */
   seq: number
   time: number
-  /** The value comes from an old Deck Atlas backup. */
-  imported: boolean
   record: string
   field: string
   value: unknown
@@ -28,12 +26,12 @@ const MAX_SIZE = 200_000
 /** Takes a change from outside apart. null if it doesn't have the shape of one; the value itself isn't checked here. */
 export function readChange(raw: unknown): Change | null {
   if (!isFields(raw)) return null
-  const { id, device, seq, time, imported, record, field, value, replaces, schema, signature } = raw
+  const { id, device, seq, time, record, field, value, replaces, schema, signature } = raw
   const good = [id, device, record, field, signature].every(isShortText)
     && [seq, time, schema].every(number => Number.isSafeInteger(number) && (number as number) > 0)
-    && typeof imported === 'boolean' && value !== undefined && Array.isArray(replaces) && replaces.every(isShortText)
+    && value !== undefined && Array.isArray(replaces) && replaces.every(isShortText)
   if (!good) return null
-  const change = { id, device, seq, time, imported, record, field, value, replaces, schema, signature } as Change
+  const change = { id, device, seq, time, record, field, value, replaces, schema, signature } as Change
   return canonical(change).length <= MAX_SIZE ? change : null
 }
 

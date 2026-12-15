@@ -35,7 +35,6 @@ export async function usableChanges(db: Database, records: string[]): Promise<Ma
 async function workOutRecords(db: Database, ids: string[], added: Change[]): Promise<Saved> {
   const saved: Saved = { added: [], changed: [], deleted: [], conflicts: [] }
   const isNew = new Set(added.map(change => change.id))
-  const edited = new Set(added.filter(change => !change.imported).map(change => change.record))
 
   for (const [id, changes] of await usableChanges(db, ids)) {
     const { record, conflicts } = workOut(id, changes)
@@ -46,7 +45,7 @@ async function workOutRecords(db: Database, ids: string[], added: Change[]): Pro
 
     if (!before) saved.added.push(id)
     else if (canonical(before) !== canonical(record)) saved.changed.push(id)
-    if (before && record.deletedAt !== null && edited.has(id)) saved.deleted.push(id)
+    if (before && record.deletedAt !== null) saved.deleted.push(id)
     saved.conflicts.push(...conflicts.filter(({ open }) => open.some(change => isNew.has(change.id))))
   }
   return saved

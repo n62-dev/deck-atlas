@@ -4,7 +4,7 @@ import { signatureCheck } from '../core/signing'
 import type { Database } from './database'
 import { save, type Saved } from './work-out'
 
-export const ONE_DAY = 24 * 60 * 60 * 1000
+const ONE_DAY = 24 * 60 * 60 * 1000
 
 /** What an import did, and how many changes were special. */
 export interface Received extends Saved {

@@ -41,9 +41,9 @@ async function importKey(device: string): Promise<CryptoKey> {
 
 /** All fields and the group's id, so a change can't be altered or moved to another group. */
 function signedPart(change: Omit<Change, 'signature'>, group: string): Uint8Array<ArrayBuffer> {
-  const { id, device, seq, time, imported, record, field, value, replaces, schema } = change
+  const { id, device, seq, time, record, field, value, replaces, schema } = change
   return new TextEncoder().encode(
-    canonical([group, id, device, seq, time, imported, record, field, value, replaces, schema])
+    canonical([group, id, device, seq, time, record, field, value, replaces, schema])
   )
 }
 
