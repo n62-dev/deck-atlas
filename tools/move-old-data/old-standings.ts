@@ -70,19 +70,25 @@ export function standings(games: CountedGame[]): Standings {
       if (seat.deck) {
         add(result.decks, seat.deck)
         if (!seat.borrowed) add(result.ownDecks, seat.deck)
-      } else if (seat.label && seat.player) {
-        const lender = seat.borrowed ? seat.ownerPlayer : null
-        const key = `unlisted:${lender ?? seat.player}:${seat.label.toLowerCase()}`
-        add(result.decks, key)
-        if (!lender) add(result.ownDecks, key)
+      } else {
+        const unlisted = unlistedDeck(seat)
+        if (unlisted) add(result.decks, unlisted.key)
+        if (unlisted && unlisted.owner === seat.player) add(result.ownDecks, unlisted.key)
       }
     })
   }
   return result
 }
 
+/** A deck that isn't in the Atlas belongs to its `ownerPlayer`, or else to whoever played it. */
+export function unlistedDeck({ player, label, borrowed, ownerPlayer }: CountedSeat): { key: string; owner: string } | null {
+  if (!label || !player) return null
+  const owner = (borrowed && ownerPlayer) || player
+  return { key: `unlisted:${owner}:${label.toLowerCase()}`, owner }
+}
+
 /** Formats played in teams; null where everyone plays for themselves. */
-function teamCount(format: string, seats: number): number | null {
+export function teamCount(format: string, seats: number): number | null {
   const inTeams = (format === '2hg' && seats === 4) || (format === 'emperor' && seats === 6) || (format === 'archenemy' && seats >= 3)
   return inTeams ? 2 : null
 }
