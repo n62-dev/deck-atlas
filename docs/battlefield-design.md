@@ -12,7 +12,8 @@ For whoever builds step 5 of [the plan](../PLAN.md). Work in progress since 2026
 | End of game | `mockups/end-game.js`, on the game table | approved 2026-12-15 |
 | Turn order and its balance | `mockups/turn-order.js`, on both screens | approved 2026-12-15 |
 | Gravestones | `mockups/gravestone.js`, on the game table | asked for by Norman, look not confirmed yet |
-| Entering a game by hand, game list, standings | | next, not discussed yet |
+
+The list of games, adding a game and the ranking are in Chronicle: [chronicle-design.md](chronicle-design.md).
 
 ## How to continue with the mockups
 
@@ -46,8 +47,9 @@ Agreed
 - The type of game limits the number of players. Planechase is an addition to any type.
 - The screen shows the table itself, not a list of players, so the seats match the real table before the game starts.
 - Tiles face the long sides of the phone. With 3 or 5 players the odd one sits at the short end.
-- A seat gets a player from the database, then a deck: their own, borrowed from someone, or a placeholder name for a deck
-  that is added later.
+- A seat gets a player from the database, then a deck: their own, someone else's, or a new one. A new deck needs only its commander's
+  name and is a real deck from then on, to be filled in later (changed 2026-12-15, see [atlas-design.md](atlas-design.md)). A guest is
+  a player like everyone else.
 - Names are turned towards their players, as in the game.
 
 Agreed with the mockup
@@ -57,7 +59,8 @@ Agreed with the mockup
 - After a deck is chosen, everything closes. (The next seat used to open by itself; Norman found closing it disruptive.)
 - Drag a tile onto another to swap seats. Choosing someone who is already seated swaps too.
 - Nothing is required: a game can start with "Player 3" or without a deck, to be filled in afterwards.
-- A placeholder deck can say it has two commanders, since commander damage counts for each.
+- A new deck can have a second commander, since commander damage counts for each. The mockup still asks with a tick box; the app asks
+  for the name, and whose deck it is unless it belongs to whoever sits there.
 - A button in the middle draws who goes first; it can also be set on a seat. Seats run clockwise, which is the turn order.
 - **Last table** brings back the players, seats and decks of the previous game.
 
@@ -162,7 +165,7 @@ Agreed
 - The winner writes the winning move as text. A type (poison, commander damage ...) is wanted if it can be made to work.
 - An optional description of the game.
 - Final places are saved for the statistics: first out is last.
-- A draw counts for those still in. Whoever went out before did not draw.
+- A draw counts for those still in. Whoever went out before did not draw. The ranking leaves draws out.
 - The end screen shows decks, the move and some facts about the game.
 - **How it was won:** the cause is saved per player who went out, as the table already does, so different causes are no
   problem. The optional type only describes the final move. It is filled in when the last knock-out was poison, commander
@@ -214,16 +217,16 @@ Proposed in the mockup
 
 ## What a game must record
 
-The database is built from this list. Draft until all screens are approved.
+The database is built from this list. Settled on 2026-12-15; the fields are in [data-and-sync.md](data-and-sync.md#games). New kinds of timeline
+entries can be added later.
 
 | What | When | State |
 |---|---|---|
 | Type of game | start | agreed |
 | Planechase, yes or no | start | agreed |
 | Starting life | start | agreed |
-| Seats in clockwise order, each with a player or guest | start | agreed |
-| Deck per seat: own, borrowed (whose), or a placeholder name; may be empty | start | agreed |
-| Number of commanders of a placeholder deck | start | agreed |
+| Seats in clockwise order, each with a player; may be empty | start | agreed |
+| Deck per seat; may be empty. Whose it is and its commanders belong to the deck | start | agreed |
 | Teams | start | agreed |
 | Who goes first; may be chosen at the table | start | agreed |
 | Direction of play | start | agreed |
@@ -239,7 +242,7 @@ The database is built from this list. Draft until all screens are approved.
 | Winners, or who drew | end | agreed |
 | Winning move as text; description | end | agreed, both optional |
 | Type of the winning move | end | agreed, optional |
-| Final places, from the order of the knock-outs | end | agreed; shared when players were still in |
+| Final places | worked out from the winners and the knock-outs | agreed; shared when players were still in |
 | Corrected number of turns | end | from the plan |
 
 Not recorded: monarch, initiative, ascend, day/night, energy, experience, treasure, rad. They are only an aid during the

@@ -7,13 +7,13 @@ delete it here.
 
 Everything that still needs Norman's answer. Remove a line once its answer is in the docs.
 
-| Question | Needed before | Settled in |
+| Question | Needed before | Recommended |
 |---|---|---|
-| Where a new deck's archetype mix, bracket and game plan come from | step 6 | questions session |
-| Look of the gravestones; what the mana button does | step 5 | design session |
-| Is monarch recorded after all? So far it is only an aid during the game | storing games in step 3 | design session |
-| Entering a game by hand, the game list | step 5 | design session |
-| What the standings show | step 5, since it may affect the end-of-game form; built in step 7 | design session |
+| The points marked **Proposed** for the Atlas and Chronicle screens | mockups for steps 6 and 7 | as written there |
+| What "how games are won" shows | step 7 | decide once there are live games to look at |
+| Look of the gravestones | step 5 | as in the mockup |
+| What the mana button does | nothing yet, the button is for later | |
+| Is monarch recorded after all? So far it is only an aid during the game | nothing, it can be added to the timeline later | no |
 
 ## Sharing while one phone provides the hotspot
 
@@ -30,4 +30,4 @@ else waits for it, because files work everywhere.
 ## Look at the conflict rules again
 
 Once the group has shared real games for a while. The rules in [docs/data-and-sync.md](docs/data-and-sync.md) are a first
-version: did conflicts happen at all, and did the right value win?
+version: did conflicts happen at all, did the right value win, and does anyone miss picking the other one?

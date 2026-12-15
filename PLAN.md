@@ -1,6 +1,6 @@
 # The plan
 
-Agreed with Norman on 2026-12-15, after an independent review and a connection test on real phones.
+Agreed with Norman on 2026-12-15, and rethought with him the same day from what the group needs, not from what the old page had.
 
 An installable web app (iPhone and Android) for a Commander group: the group's decks, a life counter that records games,
 and the statistics that follow. It is plug and play: no accounts, no server that holds data, nothing to set up except
@@ -12,21 +12,26 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **Finish step 1:** Norman installs the app on both phones.
-2. **Step 3, done so far** (2026-12-15): players and decks in the database, as signed changes with the conflict rules from
-   [docs/data-and-sync.md](docs/data-and-sync.md); importing an old backup, twice and on two devices, with the same result for
-   the made-up and the real one; the old standings, which match the old page on both. No screen uses the database yet.
-3. **Next in step 3: backup and restore**, which can share its file with step 4 (both hold every change). **Storing games**
-   waits until the Battlefield screens are approved; then examples 10 and 14 become tests, and the import takes the games along.
+1. **Next: clean up the data code (step 3a).** The replan made parts of it unnecessary. Remove them before building on them.
+2. Then **store games and build the ranking functions (3b)**. Their stored form is settled in
+   [docs/data-and-sync.md](docs/data-and-sync.md), the ranking in [docs/chronicle-design.md](docs/chronicle-design.md).
+3. Still open from step 1: Norman installs the app on both phones.
 
-The Battlefield screens are being designed separately in [docs/battlefield-design.md](docs/battlefield-design.md). Its list
-"What a game must record" is a draft until all screens are approved, so don't fix the stored form of a game before that.
+No screen uses the database yet, and no phone holds real data, so stored data may still change freely.
+
+| Design | For |
+|---|---|
+| [docs/battlefield-design.md](docs/battlefield-design.md) | the game table; approved, with mockups |
+| [docs/atlas-design.md](docs/atlas-design.md) | decks and the triangle map |
+| [docs/chronicle-design.md](docs/chronicle-design.md) | ranking, list of games, adding a game |
+| [docs/data-and-sync.md](docs/data-and-sync.md) | stored data, sharing, moving over from the old page |
 
 Stack: TypeScript, Svelte 5, Vite, IndexedDB through Dexie, Trystero for the connection between phones. No React, no
 SvelteKit, no Rust. The life counter started from [forty-life](https://github.com/slicedearth/forty-life) (MIT, keep its
 notice in `LICENSE`).
 
-**Keep it simple:** build what the current step needs, nothing for "maybe later".
+**Keep it simple:** build what the current step needs, nothing for "maybe later" and nothing "because the old page had it". Every
+feature needs a situation that really happens in the group.
 
 ## Norman's part
 
@@ -34,7 +39,8 @@ notice in `LICENSE`).
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
 | Before real data goes on phones | Set up `atlas.n62.dev` with a host (see below). |
-| Before step 5 | Say what the standings should show. It decides what the end-of-game form must record. |
+| Before steps 6 and 7 | Look at mockups of the Atlas and Chronicle screens. |
+| On moving day | Make a last backup on the old page; see "Moving over from the old page". |
 
 **The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `atlas.n62.dev`
 can move between hosts without that. The host only delivers the app's files and never sees group data. Recommended:
@@ -49,41 +55,29 @@ Four tabs at the bottom of the screen, in this order. The tab bar hides while a 
 
 | Tab | Contents |
 |---|---|
-| **Atlas** | deck grid with commander art, search and filters; deck page (colours, archetype mix, bracket, land count, average mana value, record, link); triangle map; import by pasting a list |
-| **Battlefield** | the table: seat players and decks, play, end of game; enter a game by hand; list of games with notes and editing |
-| **Chronicle** | standings, player pages, how games are won |
-| **Settings** (far right) | group (key, join, members), who you are, share and import a file, sharing over Wi-Fi, backup and restore, game defaults, admin, credits |
+| **Atlas** | list of decks with commander art, search and filters; deck page (style, bracket, record, who else played it, link); triangle map |
+| **Battlefield** | the table: seat players and decks, play, end of game |
+| **Chronicle** | ranking of players and decks, player pages, list of games, add or correct a game, how games are won |
+| **Settings** (far right) | group (key, join), who you are, save and open a file, sharing over Wi-Fi, game defaults, restoring deleted things, credits |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
 description is the only reference. Don't go through the Lifetap app or reproduce its screens.
 
 ### What a game records
 The full list is "What a game must record" in [docs/battlefield-design.md](docs/battlefield-design.md). In short:
-- At the start: type of game, Planechase or not, starting life, seats with players and decks (own, borrowed or a placeholder
-  name), teams, who goes first, direction of play, turn order balance.
+- At the start: type of game, Planechase or not, starting life, seats with a player and a deck, teams, who goes first, direction of
+  play, turn order balance.
 - As you play, in a timeline: life, poison, commander damage per commander, commander tax, turns, and who went out, when and how.
-- At the end: winner or draw, the winning move and its type, a description, final places; the number of turns can be corrected.
+- At the end: winner or draw, the winning move and its type, a note, final places; the number of turns can be corrected.
 - Counters that are only an aid during the game, and aren't saved with it: monarch, initiative, ascend, day/night, energy,
   experience, treasure, rad. They still survive a reload while it runs.
+- A game added afterwards has only players, decks, the winner or a draw, the date and a note.
 
 ### What comes over from the old page
-The claude.ai page is the reference for how decks, games and standings behave, not for its code or layout. Read these in
-`../deck-atlas/playgroup/` before the step that needs them. Newer decisions in this repo win.
+The group's data, once, through a script outside the app: players, decks and finished games. See "Moving over from the old page"
+in [docs/data-and-sync.md](docs/data-and-sync.md). Other groups start empty.
 
-| For | Read | Comes over |
-|---|---|---|
-| Step 3 | `SCHEMA.md`; `standings()` in `deck_pentagon_playgroup.html` | all records, unknown fields, "This is me" claims, par and +/− |
-| Step 5 | `README.md`, "Games" and versions 19 to 22 | borrowed decks, decks not listed and whose they are, one deck per seat, games belong to the whole table, the date played can be edited, Verified is cleared by an edit |
-| Step 6 | `README.md`, "The map" and "Archetype rulings" | four archetypes, triangle map with its zones, tempo folded in, exact ties show both, claiming earlier "not listed" games for a new deck |
-| Step 7 | `stats-plan.md`; `README.md`, version 21 | +/− against par, any pilot or owner only, filters, games grouped by night |
-
-Not coming over: accounts and areas, the AI prompt as the main way to import, the Storage panel.
-
-**Open, ask Norman before the step:**
-- Step 6: where a new deck's archetype mix, bracket and game plan come from. A pasted list and Scryfall give colours, types
-  and mana values, but not these. Deck pictures: Scryfall art only, fetched automatically when a deck is added or imported
-  (decided 2026-12-15); no uploads, so shared files stay small. Old uploaded pictures don't come over.
-- Step 7: what the standings should show. Norman isn't happy with the current ones.
+From its behaviour, only what is written in the design documents here. They replace the old page's README and plans as the reference.
 
 ### The live table
 How it looks and behaves is in [docs/battlefield-design.md](docs/battlefield-design.md), with mockups. The main points:
@@ -97,9 +91,7 @@ How it looks and behaves is in [docs/battlefield-design.md](docs/battlefield-des
 - Whoever is out gets a gravestone, and final places are saved for the statistics.
 
 ### Who may do what
-- **Everyone in the group:** add and edit their decks, start, record and edit games, add players and guests.
-- **Admin (Norman, or whoever creates a group), to keep it usable:** also fix or delete anything, merge duplicate players,
-  remove members, restore a backup for the group, tick games as Verified, make someone else admin.
+Everyone in the group may add, correct, merge and delete everything. There is no admin. Deleted things can be restored.
 
 ## Structure
 
@@ -120,7 +112,7 @@ standings and deck records need them together.
 3. Every rule and statistic has a test. Split a file before it passes about 300 lines.
 4. A change to stored data comes with an upgrade step and a test that opens old data.
 
-How data is stored, merged, signed and imported: [docs/data-and-sync.md](docs/data-and-sync.md).
+How data is stored, merged and shared: [docs/data-and-sync.md](docs/data-and-sync.md).
 
 ## Steps
 
@@ -137,29 +129,45 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   [docs/data-and-sync.md](docs/data-and-sync.md). Same Wi-Fi works. Mobile data and a hotspot don't, and a Pi at home wouldn't
   help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. Not tested: an iPhone, and
   recovery after a phone was locked; both belong to step 4. `connection-test/` stays until then.
-- [ ] **3. Data.** Database, signed changes, import of an old Deck Atlas backup, **backup and restore**. The standings match the
-  old page on the made-up and the real backup. Left: games once their stored form is settled, backup and restore.
-  Done: the import test in `docs/data-and-sync.md` passes and a backup restores on another phone.
+- [ ] **3. Data.** Players and decks are stored as changes with conflict rules (done 2026-12-15). Left:
+  - [ ] **3a. Clean up.** Deck fields as in [docs/atlas-design.md](docs/atlas-design.md): remove the old texts and numbers, add the second
+    commander, and let the style be empty (an empty one now counts as 100% midrange). Take the import of old backups out of `src/`,
+    with "This is me", the `imported` mark in changes and the `extra` fields. Keep the code that reads a backup, and the old
+    standings, in `tools/move-old-data/` for the script.
+    Done: nothing in `src/` knows the old page, and the remaining examples in `docs/data-and-sync.md` pass as tests.
+  - [ ] **3b. Games and ranking functions.** Store games, live and entered ones in the same form. Build `resultsOf`, `pick`, `winRate` and `ranking`
+    from [docs/chronicle-design.md](docs/chronicle-design.md) in `core`, without screens.
+    Done: example 14 and the ranking tests pass. On the made-up backup without draws and undecided games, games and wins match
+    the old standings, for players and for decks played by their owner.
 - [ ] **4. Sharing.** Create a group, or join one by entering its key.
-  **First by file:** export, send it through a messenger, import. Only missing changes are added.
+  **First by file:** save a file, send it through a messenger, open it. Only missing changes are added. The same file is the backup.
   **Then over the same Wi-Fi,** with the same changes and the same merge code. Allow the chosen relays in `public/_headers`.
-  Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi.
+  **And the script** that turns an old backup into such a file, tried with the real one.
+  Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
+  opened on an empty phone brings everything back.
 - [ ] **5. Battlefield.** Built from [docs/battlefield-design.md](docs/battlefield-design.md): the table as start screen, game
-  timeline with full undo that survives a reload, player window, turns, knock-outs, end of game, protection against burn-in;
-  then entering a game by hand and the game list, once they are designed. Live table for 2 to 6 players and Two-Headed Giant; larger or
-  unusual formats are entered by hand.
+  timeline with full undo that survives a reload, player window, turns, knock-outs, end of game, protection against burn-in.
+  For 2 to 6 players and Two-Headed Giant.
   Done: a whole game night is recorded without Lifetap.
-- [ ] **6. Atlas.** Deck grid, deck page, paste import through Scryfall, triangle map.
-- [ ] **7. Chronicle.** Standings and player pages.
-- [ ] **8. Groups.** Members, admin rights, the key as a QR code with a scanner (allow the camera in `public/_headers`), the
-  "unofficial fan content" notice. Removing a member means a new group key. Then publish, move the group over and make the old page read-only.
+- [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md). Mockups first.
+  Done: a deck is added on a phone in under a minute and shows up on the map.
+- [ ] **7. Chronicle.** Ranking, player pages, list of games, add or correct a game, how games are won, from
+  [docs/chronicle-design.md](docs/chronicle-design.md). Mockups first.
+  Done: with the real data, games and wins are the same as on the old page, and a forgotten game is added in under a minute.
+- [ ] **8. Moving in.** The key as a QR code with a scanner (allow the camera in `public/_headers`), restoring deleted things, the "unofficial
+  fan content" notice. Then publish, move the group's data over, make the old page read-only, and delete `tools/move-old-data/`.
 
 ## Later
 
-Life charts (the data is recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy on
-the live table, dice and mana buttons, plane cards, following a running game on another phone.
+Removing a member (a new group key that everyone else enters), picking the other value after a conflict, life charts (the data is
+recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy, entering team games
+afterwards, dice and mana buttons, plane cards, following a running game on another phone.
 
 ## Not doing
 
-Accounts, any server that holds or passes on group data (also an encrypted mailbox or relay; decided 2026-12-15), an
-always-on Raspberry Pi, Bluetooth (web apps can't link two phones with it), tournaments, card collections, who caused ordinary life loss.
+From the old page: Verified, "This is me", +/− and the "any pilot / owner only" switch, decks that are only a name, the AI prompt, pasted deck
+lists, uploaded pictures, land counts and other numbers, theme, key cards and game plan.
+
+Admin rights, importing old backups in the app, a separate backup format, merging two recordings of the same game, accounts, any
+server that holds or passes on group data (also an encrypted mailbox or relay; decided 2026-12-15), an always-on Raspberry Pi,
+Bluetooth (web apps can't link two phones with it), tournaments, card collections, who caused ordinary life loss.
