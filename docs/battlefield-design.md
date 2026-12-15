@@ -1,33 +1,28 @@
 # Battlefield design
 
-For whoever builds step 5 of [the plan](../PLAN.md). Work in progress since 2026-12-15: **Agreed** comes from Norman,
-**Proposed** waits for their answer. Mockups are in [`mockups/`](../mockups/); all names in them are made up.
+For whoever builds step 5 of [the plan](../PLAN.md). Written 2026-12-15; everything below is **Agreed** by Norman, checked on their phone. Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 
 | Screen | Mockup | State |
 |---|---|---|
+| Atlas as home, and the window for game mode and players | `mockups/3-atlas.html`, `atlas.js`, `choose-game.js`, `device.js` | approved 2026-12-15 |
 | Start screen | `mockups/1-start.html` | approved 2026-12-15 |
 | Game table, with warnings | `mockups/2-game.html` | approved 2026-12-15 |
 | Player window (commander damage and counters) | `mockups/player-window.js`, opens from the game table | approved 2026-12-15 |
 | Middle strip and menu | `mockups/middle-menu.js`, on the game table | approved 2026-12-15 |
 | End of game | `mockups/end-game.js`, on the game table | approved 2026-12-15 |
 | Turn order and its balance | `mockups/turn-order.js`, on both screens | approved 2026-12-15 |
-| Gravestones | `mockups/gravestone.js`, on the game table | asked for by Norman, look not confirmed yet |
+| Gravestones | `mockups/gravestone.js`, on the game table | approved 2026-12-15 |
 
 The list of games, adding a game and the ranking are in Chronicle: [chronicle-design.md](chronicle-design.md).
 
-## How to continue with the mockups
+## How to use the mockups
 
-- One screen at a time; change it until Norman approves it, then move its points here from **Proposed** to **Agreed**.
+- The mockups are finished and approved. Step 5 builds the app from them; they stay as the reference for how it looks and behaves.
 - On the phone, through Tailscale: `python3 -m http.server 8123 --bind <this computer's Tailscale address> --directory mockups`,
-  then open `/2-game.html`. The purple **mockup** tab shows examples and is not part of the design.
-- `node mockups/check.mjs [folder for pictures]` tries all screens in Chromium. Not tried in Safari or on a real iPhone.
-- Only write here and in `mockups/`; commit only when Norman says so, and don't edit `PLAN.md`. Work only from Norman's description, never from Lifetap.
-  Made-up names only.
-
-**Differences from PLAN.md**, for whoever updates it: energy, experience, monarch, initiative, ascend, day/night, treasure and
-rad are wanted as counters, but not saved. Commander damage has its own window instead of showing on the other tiles.
-Planechase, the table as start screen, burn-in protection, commander art as a setting, turn direction, turn
-order balance, gravestones, final places, the atlas as home screen instead of only a tab bar, the AMOLED question and the always dark look are new.
+  then open `/3-atlas.html` (the whole app) or `/2-game.html`. The purple **mockup** tab shows examples and is not part of the design.
+- `node mockups/check.mjs [folder for pictures]` tries all screens in Chromium; `node mockups/check-looks.mjs` checks the AMOLED mode;
+  `node mockups/measure-burn-in.mjs` measures burn-in. Not tried in Safari or on a real iPhone.
+- Work only from Norman's description, never from Lifetap. Made-up names only.
 
 ## Look
 
@@ -37,7 +32,7 @@ Agreed
 - Screens must not burn in. A friend's AMOLED screen was damaged by another life counter.
 
 - Against burn-in the screen must **not** dim, because the numbers have to stay readable. Shift the picture instead, so that
-  nothing keeps lighting the same pixels. To do later, see [Tasks](#tasks-noted-for-later).
+  nothing keeps lighting the same pixels. How is under [AMOLED mode](#new-look-atlas-as-home-amoled-mode).
 - In AMOLED mode the tiles are real black (`#000`), so those pixels are off. Otherwise they are dark grey.
 
 ### New look, atlas as home, AMOLED mode
@@ -60,9 +55,13 @@ Agreed
 - The app asks once, at first start, whether the phone has an OLED screen, with "Yes, or not sure" as the first answer. Settings can change it.
 - What burned in on the friend's phone: white tiles, with the lines between them still visible.
 
-Proposed in the mockup
+Agreed with the mockup
 - The window shows a light on the device for every seat, where it is at the table, and has the switch for turn order balance. The first button on the
   table screen opens it again.
+- **The size of "End turn"** is right (112 px, 100 px with 2 players, smaller on short screens) and it wasn't tapped by accident. The menu where reset
+  used to be, with "Start over" inside, is clear.
+- **Scry and mana** stand in the corner of their tile away from the big button, because the button bulges 56 px into the tile next to it. On short
+  tiles the − and + step down. `mockups/check.mjs` tries every first player, both directions and 3 to 6 players.
 - AMOLED mode: wandering at 1 pixel every 2 seconds, never while a finger is down; tap areas for life don't move. Hidden things come back for
   5 seconds after a touch. Three dots stand for an empty small field. Only the words are left of "End turn"; it always works on the first tap. The
   symbols beside it come back for 5 seconds after a turn ends, or after a tap where they are. Warnings light the border for 5 seconds, then the life
@@ -71,7 +70,7 @@ Proposed in the mockup
 `mockups/device.js` and `device.css` draw the device, `looks.css` holds the colours and the AMOLED mode.
 
 Measured with `node mockups/measure-burn-in.mjs`: a simulated 2-hour game with 6 players. Busy pixels are lit more than half the time;
-"hardest" is the light of the most used 1% of pixels, 100 being white all along. Not comparable with the older table below, which counted differently.
+"hardest" is the light of the most used 1% of pixels, 100 being white all along.
 
 | Look | Busy pixels | Hardest |
 |---|---|---|
@@ -239,7 +238,7 @@ Agreed
 - Norman may ask a friend to write the lines. The task for them is [`mockups/gravestone-texts.md`](../mockups/gravestone-texts.md);
   the lines in the mockup are placeholders.
 
-Proposed in the mockup
+Agreed with the mockup
 - Symbols: broken heart (life), swords (commander damage), drop (poison), book (empty library), flag (gave up), card (card
   effect), skull (other). The same symbol stands in the list of places at the end.
 - Lines have at most 60 characters, so they fit with 6 players on a small phone. The line isn't saved with the game.
@@ -248,22 +247,6 @@ Proposed in the mockup
 
 - Dice and mana buttons in the middle strip. What the mana button does is still to be asked.
 - Planechase: fetch the plane cards and show a random one.
-- **Burn-in protection by shifting.** The mockup only moves the table by up to 4 pixels a minute, which is too little: a
-  stroke of a life total is wider than that. Method to continue with, tried once on 2026-12-15:
-  - Let each life total, name and small field wander through all the free space in its tile, at most 1 pixel every 2 seconds,
-    and never while a finger is down.
-  - Move back and forth at a steady speed (a triangle wave), not in a circle or sine, which linger at the ends. Sideways and
-    up and down run at speeds in the golden ratio, so the path doesn't repeat and covers the space evenly.
-  - Measured on a simulated 2-hour game, black tiles, nothing else changing. "Busy" pixels are lit more than half the time:
-
-    | Players | Busy pixels, 4-pixel shift | Busy pixels, wandering |
-    |---|---|---|
-    | 4 | 13,018 | 2,307 |
-    | 6 | 17,844 | 13,170 |
-
-  - So it works well with 4 players, but not yet with 6, where tiles have little free space and some pixels stayed lit all
-    the time. Ideas to test there: smaller or thinner digits, or more room up and down.
-  - Shifting spreads the wear, it doesn't remove it. White tiles light the whole screen and weren't measured.
 
 ## What a game must record
 

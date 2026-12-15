@@ -17,7 +17,8 @@
 .strip-top :is(.name, .bonus) { margin-top:22px; }
 .strip-left .minus span { left:max(9%, 34px); } .strip-right .plus span { right:max(9%, 34px); }
 .strip-left .marks.have { margin-left:5px; } .strip-right .marks.count { margin-right:5px; }
-.strip-left .bonus.scry { margin-left:24px; } .strip-right .bonus.mana { margin-right:24px; }
+/* The big button bulges 56px into the tile at the corner next to it, so scry and mana take the other corner. */
+.strip-left .bonus.scry { left:auto; right:5px; } .strip-right .bonus.mana { right:auto; left:5px; }
 
 #pw .pw-menu { display:flex; flex-direction:column; gap:6px; }
 .pw-item { flex:1; max-height:84px; min-height:46px; border-radius:12px; background:var(--raised); padding:6px 16px; text-align:left; font-weight:700; }
@@ -29,4 +30,5 @@
   :is(.strip-left, .strip-right) .bonus { height:38px; min-width:38px; }
   .strip-left .marks.have { margin-left:16px; width:24%; } .strip-right .marks.count { margin-right:16px; width:24%; }
   .strip-left .minus span, .strip-right .plus span { top:36%; }
+  :is(.left, .right).has-bonus .half span { top:44%; }       /* the − and + step down, so the scry or mana button stays clear */
 }

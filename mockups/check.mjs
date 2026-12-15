@@ -262,6 +262,26 @@ await test('nothing is cut off or covered with 2 to 6 players', async () => {
     assert.deepEqual(await page.$$eval('#pw button, .pw-me', els => els.filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim())), [])
   }
 })
+await test('scry and mana stay clear of the big button and the rest of the tile, whoever starts, either direction', async () => {
+  for (const size of [{ width: 390, height: 800 }, { width: 360, height: 620 }]) for (const count of [3, 4, 5, 6]) for (const dir of [1, -1]) for (let first = 0; first < count; first++) {
+    const page = await table(count, { ...size, first, dir, bonus: true }); await page.waitForTimeout(100)
+    const problems = await page.evaluate(() => {
+      const box = el => el.getBoundingClientRect(), found = []
+      const meet = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+      const strip = [...document.querySelectorAll('#strip button')].map(box)
+      const covers = (b, r) => { const x = b.x + b.width / 2, y = b.y + b.height / 2
+        return Math.hypot(x - Math.min(r.right, Math.max(r.left, x)), y - Math.min(r.bottom, Math.max(r.top, y))) < b.width / 2 - 1 }
+      for (const el of document.querySelectorAll('.bonus.on')) {
+        const seat = el.closest('.seat'), who = `${seat.getAttribute('aria-label')} ${el.dataset.bonus}`
+        if (strip.some(b => covers(b, box(el)))) found.push(`${who} under strip`)
+        for (const other of seat.querySelectorAll('.name b, .half span, .field, .life')) if (meet(box(el), box(other))) found.push(`${who} on ${other.className || other.parentElement.className}`)
+      }
+      return found
+    })
+    assert.deepEqual(problems, [], `${count} players, ${size.width}x${size.height}, first ${first}, direction ${dir}`)
+    await page.context().close()
+  }
+})
 assert.deepEqual(errors, [])
 await browser.close()
 console.log('all good')
