@@ -52,6 +52,7 @@ export function applyPoisonDelta(players: Player[], playerId: number, delta: num
   return { players: appliedDelta === 0 ? players : nextPlayers, appliedDelta }
 }
 
+/** Commander damage is also ordinary damage, so life moves with it (and back again on undo). */
 export function applyCommanderDamageDelta(
   players: Player[],
   playerId: number,
@@ -66,7 +67,11 @@ export function applyCommanderDamageDelta(
     appliedDelta = next - current
     return appliedDelta === 0
       ? player
-      : { ...player, commanderDamage: { ...player.commanderDamage, [opponentId]: next } }
+      : {
+          ...player,
+          life: player.life - appliedDelta,
+          commanderDamage: { ...player.commanderDamage, [opponentId]: next },
+        }
   })
   return { players: appliedDelta === 0 ? players : nextPlayers, appliedDelta }
 }

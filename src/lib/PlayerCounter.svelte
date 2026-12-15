@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import { Crown, KeyRound, Minus, MoreHorizontal, Plus, Skull, Swords } from '@lucide/svelte'
   import { isPlayerLethal } from './game'
+  import { PressTracker } from './press'
   import type { Player } from './types'
 
   interface Props {
@@ -27,15 +29,14 @@
     onOpenDamageMenu,
   }: Props = $props()
 
-  const HOLD_DELAY = 450
-  const HOLD_INTERVAL = 150
-
   let flashDelta = $state<number | null>(null)
   let flashTimeout: ReturnType<typeof setTimeout>
 
-  let holdTimeout: ReturnType<typeof setTimeout> | undefined
-  let holdInterval: ReturnType<typeof setInterval> | undefined
-  let longPressFired = false
+  const presses = new PressTracker()
+  onDestroy(() => {
+    presses.cancelAll()
+    clearTimeout(flashTimeout)
+  })
 
   function bump(delta: number) {
     onChange(delta)
@@ -44,64 +45,16 @@
     flashTimeout = setTimeout(() => (flashDelta = null), 360)
   }
 
-  function startPress(direction: 1 | -1) {
-    longPressFired = false
-    holdTimeout = setTimeout(() => {
-      longPressFired = true
-      bump(direction * 5)
-      holdInterval = setInterval(() => bump(direction * 5), HOLD_INTERVAL)
-    }, HOLD_DELAY)
+  function startPress(event: PointerEvent, apply: (amount: number) => void) {
+    if (event.button !== 0) return
+    // Touch keeps sending events to the button it started on; let go, so sliding off cancels the press.
+    const button = event.currentTarget as HTMLElement
+    if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId)
+    presses.start(event.pointerId, () => apply(1), () => apply(5))
   }
 
-  function endPress(direction: 1 | -1) {
-    clearTimeout(holdTimeout)
-    clearInterval(holdInterval)
-    if (!longPressFired) {
-      bump(direction)
-    }
-    longPressFired = false
-  }
-
-  function cancelPress() {
-    clearTimeout(holdTimeout)
-    clearInterval(holdInterval)
-    longPressFired = false
-  }
-
-  interface PipTimer {
-    timeout?: ReturnType<typeof setTimeout>
-    interval?: ReturnType<typeof setInterval>
-    fired: boolean
-  }
-
-  const pipTimers = new Map<number, PipTimer>()
-
-  function startPipPress(opponentId: number) {
-    const timer: PipTimer = { fired: false }
-    pipTimers.set(opponentId, timer)
-    timer.timeout = setTimeout(() => {
-      timer.fired = true
-      onQuickDamage(opponentId, 5)
-      timer.interval = setInterval(() => onQuickDamage(opponentId, 5), HOLD_INTERVAL)
-    }, HOLD_DELAY)
-  }
-
-  function endPipPress(opponentId: number) {
-    const timer = pipTimers.get(opponentId)
-    if (!timer) return
-    clearTimeout(timer.timeout)
-    clearInterval(timer.interval)
-    if (!timer.fired) onQuickDamage(opponentId, 1)
-    pipTimers.delete(opponentId)
-  }
-
-  function cancelPipPress(opponentId: number) {
-    const timer = pipTimers.get(opponentId)
-    if (!timer) return
-    clearTimeout(timer.timeout)
-    clearInterval(timer.interval)
-    pipTimers.delete(opponentId)
-  }
+  const endPress = (event: PointerEvent) => presses.end(event.pointerId)
+  const cancelPress = (event: PointerEvent) => presses.cancel(event.pointerId)
 
   const worstCommanderDamage = $derived(
     Math.max(0, ...Object.values(player.commanderDamage))
@@ -117,6 +70,8 @@
   )
   const pmIconSize = 'clamp(1rem, min(11cqw, 16cqh), 2rem)'
 </script>
+
+<svelte:window onblur={() => presses.cancelAll()} />
 
 <div
   data-player-id={player.id}
@@ -144,8 +99,8 @@
     type="button"
     aria-label="Decrease {player.name}'s life"
     class="flex flex-1 touch-none items-center justify-center active:bg-black/10"
-    onpointerdown={() => startPress(-1)}
-    onpointerup={() => endPress(-1)}
+    onpointerdown={(event) => startPress(event, (amount) => bump(-amount))}
+    onpointerup={endPress}
     onpointerleave={cancelPress}
     onpointercancel={cancelPress}
   ></button>
@@ -153,8 +108,8 @@
     type="button"
     aria-label="Increase {player.name}'s life"
     class="flex flex-1 touch-none items-center justify-center active:bg-white/10"
-    onpointerdown={() => startPress(1)}
-    onpointerup={() => endPress(1)}
+    onpointerdown={(event) => startPress(event, (amount) => bump(amount))}
+    onpointerup={endPress}
     onpointerleave={cancelPress}
     onpointercancel={cancelPress}
   ></button>
@@ -194,16 +149,10 @@
           class="pointer-events-auto relative flex h-8 w-8 flex-shrink-0 touch-none items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-cover bg-center text-xs font-bold text-white shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
           style:background-color={opponent.color}
           style:background-image={thumbnail ? `url('${thumbnail}')` : undefined}
-          onpointerdown={(e) => {
-            e.stopPropagation()
-            startPipPress(opponent.id)
-          }}
-          onpointerup={(e) => {
-            e.stopPropagation()
-            endPipPress(opponent.id)
-          }}
-          onpointerleave={() => cancelPipPress(opponent.id)}
-          onpointercancel={() => cancelPipPress(opponent.id)}
+          onpointerdown={(event) => startPress(event, (amount) => onQuickDamage(opponent.id, amount))}
+          onpointerup={endPress}
+          onpointerleave={cancelPress}
+          onpointercancel={cancelPress}
         >
           {#if damage > 0}
             <span class="flex h-full w-full items-center justify-center rounded-full bg-black/55">{damage}</span>

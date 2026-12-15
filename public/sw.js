@@ -44,7 +44,9 @@ self.addEventListener('fetch', event => {
       fetch(request)
         .then(response => {
           if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
-            void caches.open(CACHE_NAME).then(cache => cache.put('/', response.clone()))
+            // copy before the page reads the response: a used response can't be copied
+            const copy = response.clone()
+            void caches.open(CACHE_NAME).then(cache => cache.put('/', copy))
           }
           return response
         })
@@ -61,7 +63,9 @@ self.addEventListener('fetch', event => {
       if (cached) return cached
       return fetch(request).then(response => {
         if (response.ok) {
-          void caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()))
+          // copy before the page reads the response: a used response can't be copied
+          const copy = response.clone()
+          void caches.open(CACHE_NAME).then(cache => cache.put(request, copy))
         }
         return response
       })

@@ -60,8 +60,8 @@
   }
 
   function start() {
-    const life = customLife ? Number(customLife) : startingLife;
-    if (!Number.isFinite(life) || life <= 0) return;
+    const life = customLife ? Math.trunc(Number(customLife)) : startingLife;
+    if (!Number.isFinite(life) || life < 1) return;
     const configs = playerConfigs.map((p, i) => ({
       name: p.name.trim() || `Player ${i + 1}`,
       color: p.color,

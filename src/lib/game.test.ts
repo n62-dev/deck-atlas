@@ -55,6 +55,18 @@ describe('game transitions', () => {
     expect(second.players[0].commanderDamage).toEqual({ 1: 0 })
   })
 
+  it('takes commander damage off life too, and gives it back on undo', () => {
+    const players = createPlayers(configs, 40)
+    const hit = applyCommanderDamageDelta(players, 0, 1, 7)
+    expect(hit.players[0]).toMatchObject({ life: 33, commanderDamage: { 1: 7 } })
+
+    const entry: HistoryEntry = { type: 'commanderDamage', playerId: 0, opponentId: 1, delta: hit.appliedDelta }
+    expect(undoHistoryEntry(hit.players, entry)[0]).toMatchObject({ life: 40, commanderDamage: { 1: 0 } })
+
+    // removing more than was dealt gives back only what was dealt
+    expect(applyCommanderDamageDelta(hit.players, 0, 1, -10).players[0].life).toBe(40)
+  })
+
   it('tracks and undoes commander tax', () => {
     const players = createPlayers(configs, 40)
     const changed = applyCommanderTaxDelta(players, 0, 0, 2)
