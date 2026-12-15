@@ -11,28 +11,102 @@ with the tables `players`, `decks`, `games` and `changes`; not one per topic, si
 
 Everything is stored as a list of changes; the current records are worked out from it. A change is never edited.
 
-`{ id, device, seq, counter, record, field, value, schema, signature }`
+`{ id, device, seq, time, imported, record, field, value, replaces, schema, signature }`
 
-**Draft:** task 1 in [BACKLOG.md](../BACKLOG.md) may add fields and change which value wins. Don't build this before it is settled.
+| Field | Meaning |
+|---|---|
+| `id` | random; `replaces` refers to it, and a change with a known `id` is skipped |
+| `device` | the public key of this installation (ECDSA P-256 through Web Crypto; it has wider support than Ed25519) |
+| `seq` | counts that device's changes: 1, 2, 3 … |
+| `time` | when the edit was made, in milliseconds; see "Which value wins" |
+| `imported` | true for values from an old Deck Atlas backup |
+| `record`, `field`, `value` | what was changed; a new record is one change per field |
+| `replaces` | the ids of all changes to this field that were open on this phone (see "Conflicts"); empty for the first |
+| `schema` | version of the data format that wrote it |
+| `signature` | over all other fields and the group's id, so a change can't be moved to another group |
 
-- `device`: the public key of this installation (ECDSA P-256 through Web Crypto; it has wider support than Ed25519).
-  `seq` counts that device's changes: 1, 2, 3 …
-- `counter`: orders changes across phones. On receiving one, own counter = max(own, received) + 1. For each field the
-  highest `(counter, device)` wins.
-- This gives every phone the same result, **not** real time order: an edit made later on a phone that was offline for long
-  can lose. The older value stays in the history.
 - Changes are signed from the first version. Acting on signatures (admin) comes later.
 - The change and the updated record are saved in one database transaction.
-- Deleting sets a marker, so an offline phone can't bring a record back.
+- Deleting sets `deletedAt`, so an offline phone can't bring a record back.
 - Changes from a newer app version are kept and passed on, even if this version can't use them.
 - No clean-up of old changes in version 1.
 
 **Values that change as one unit**, because merging their parts would give nonsense:
-- game result: `format`, `seats`, `winners`, `draw`, `firstSeat` (winners are seat numbers)
+- game result: format, seats, teams, winners or draw, first seat, direction, final places (they refer to seat numbers)
 - archetype `mix`; deck `stats`
 - a finished game's timeline: written once, never edited
 
 **Restoring a backup** on another installation creates a new device key. Two phones must never continue the same `seq`.
+
+## Conflict rules
+
+First version, 2026-12-15. Norman asked for the most logical rules now, to be looked at again once real conflicts turn up.
+That stays possible: every change and its time are kept, so other rules can be applied to the same data later, as long as all
+phones have the same app version.
+
+**Which value wins:** the newest edit, so the highest `(time, device)`. Edits always beat imported values; among imported
+values the newer backup wins.
+- `time` is the phone's clock, but at least 1 more than the highest `time` this phone knows. So an edit always beats
+  everything its author could see, even when their clock is slow.
+- A received change dated more than a day ahead of the own clock isn't stored, and the import says so. Nothing is lost: it is
+  still on the other phone. Repairing the data of a phone whose clock was wrong gets built if it ever happens.
+
+**Conflicts:** a change is *open* as long as no other change names it in `replaces`. A field is in conflict when it has several
+open edits with different values: people changed it without knowing of each other. Imported values never count.
+- The winner is applied at once and nobody has to do anything. An import ends with a summary such as "3 new games, 2 changed,
+  1 conflict", where the other value can be picked.
+- Picking one is an ordinary new change that replaces all open ones, so the conflict is gone on every phone. So does any later
+  edit of that field.
+
+**Deleted and edited:** the record stays deleted and keeps the edit. The summary mentions it, and restoring it (clearing
+`deletedAt`) brings it back with the edit.
+
+**The same thing added twice** (players, decks, games): the app suggests, a person decides. Merging sets `mergedInto` on one record.
+It is then hidden and not counted.
+- Players with the same name; decks with the same commander and player. Their games count for the record they were merged into.
+- Games: they share a player and overlap in time, since nobody plays two at once. If one was entered by hand: same night and same
+  players. Only the one that stays counts; its values aren't mixed with the other's. Until someone decides, both count and are marked.
+- `mergedInto` is followed to its end. If two phones merged in opposite directions, it forms a circle: the smallest id in it stays.
+
+**Admin:** an admin's change has no priority, the newest still wins. Otherwise an admin's correction could never be corrected.
+What only an admin may do is listed in the plan.
+
+**Broken input**
+- A file that can't be decrypted or is incomplete changes nothing. It carries the group's id unencrypted, so the app can say
+  "from another group" instead of "damaged".
+- Single changes with a wrong signature or shape are left out and counted in the summary; the rest is imported.
+- Changes with a newer `schema` are kept and passed on, not shown. The app then says that it needs an update.
+- An import is one database transaction: all of it or nothing, also when the app is closed halfway.
+
+### Examples
+Each can become a test. Times are on the same evening unless noted. After everyone has everyone's changes:
+
+| # | Phone A | Phone B | Result on every phone |
+|---|---|---|---|
+| 1 | Friday: bracket 3 | Sunday, not knowing of it: bracket 4 | 4; a conflict, 3 can be picked |
+| 2 | bracket 3 | imports it, then sets 4 | 4; no conflict |
+| 3 | after example 1: picks 3 | | 3; the conflict is gone |
+| 4 | label "Karn" | the same deck's bracket 4 | both kept; no conflict |
+| 5 | bracket 4 | bracket 4 | 4; no conflict |
+| 6 | 20:00, imports B's 3 from 20:10 (A's clock is slow), then sets 4 | 20:10: bracket 3 | 4, dated just after B's; no conflict |
+| 7 | | clock a year ahead: bracket 5 | A leaves it out and says so; everything else is imported |
+| 8 | same millisecond: bracket 3 | same millisecond: bracket 4 | the one with the higher `device`; a conflict |
+| 9 | deletes the deck | edits its game plan | deleted; restoring it shows the new game plan |
+| 10 | records the game from 20:00 to 21:30 | records the same game | both count and are marked; after merging, one counts |
+| 11 | merges game X into Y | merges Y into X | the one with the smaller id stays |
+| 12 | adds player "Cleo" | adds player "Cleo" | both stay; after merging, one player with the games of both |
+| 13 | admin sets bracket 2 | afterwards, knowing it, bracket 3 | 3; no conflict |
+| 14 | changes the winner | changes the first seat | one whole result wins; a conflict, because the result is one unit |
+| 15 | imports the old backup | edits a deck, then imports the same backup | B's edit stays; nothing is there twice |
+| 16 | imports the backup from 1 December | imports the one from 15 December | the values from 15 December |
+| 17 | imports the same file twice | | the second time changes nothing |
+| 18 | imports half a file, or one from another group | | nothing changes; a message says which |
+| 19 | has the newer app and fills a new field | has the older app | B keeps it, passes it on and shows it after updating |
+
+**Three phones, files in a different order.** At 20:00 A sets bracket 2 and everyone imports it. At 21:00 A sets 3. At 22:00 B,
+without A's news, sets 4. C imports B's file first and then A's, B imports A's, and A imports C's, which contains B's change.
+All three show 4 and one conflict, 3 or 4. The 2 is not part of it, because both edits replaced it. Then C picks 3; once A and B
+have C's file, all three show 3 and no conflict.
 
 ## Games
 
@@ -45,13 +119,12 @@ not only the opponent: 21 damage counts per commander. The running game stays on
 Both ways carry the same changes and use the same merge code. `sync` hands over a list of changes; where it came from
 doesn't matter.
 
-**What happens on import** is the same for both. Check each change (below), skip those already there (same `device` and
-`seq`), save the rest, and work out the affected records again. Importing twice changes nothing, and the order doesn't
-matter. What wins when two phones changed the same field is only drafted under "Changes"; task 1 in
-[BACKLOG.md](../BACKLOG.md) settles it.
+**What happens on import** is the same for both. Check each change, skip those already there (same `id`), save the rest, and
+work out the affected records again. Importing twice changes nothing, and the order doesn't matter. Which value wins is under
+"Conflict rules".
 
-Before storing anything received: check the signature, the shape, a size limit, and that `counter` isn't absurdly far ahead
-of the own one. Otherwise one faulty phone could win every field for good.
+Before storing anything received: check the signature, the shape, a size limit, and that `time` isn't more than a day ahead of
+the own clock.
 
 ### By file (the main way, works everywhere)
 - The file holds **every** change the phone knows, also those it got from others. So there are never gaps, nobody has to
@@ -84,7 +157,7 @@ Fairphone 6 (Brave, Android 16) and Jelly Star (Firefox, Android 13), Trystero 0
 
 In every failure the phones found each other through the relays, and then the direct connection failed. On mobile data the
 Fairphone got a different outside port for each STUN server, in both Brave and Firefox, so others can't predict where to
-reach it. Only a relay gets around that, and Norman doesn't want one. For the hotspot see task 2 in
+reach it. Only a relay gets around that, and Norman doesn't want one. For the hotspot see the task in
 [BACKLOG.md](../BACKLOG.md).
 
 Why not a library: Yjs solves catching up, but signatures and a readable history per field would have to be built around
@@ -111,9 +184,10 @@ native one; `sync` is separate so it can be swapped.
 ## Duplicates
 
 - Records made in the app get random ids.
-- Imported records get fixed ids, `old/{kind}/{area}/{id}`, and imported values get counter 0. Importing twice, or on two
-  phones, changes nothing, and an import never beats a real edit. Between two different backups the newer `exported` wins.
-- Players have `mergedInto`: for two phones that both created the same person, and for the old "This is me" claims.
+- Imported records get fixed ids, `old/{kind}/{area}/{id}`. Their changes are marked `imported`, with the backup's `exported` as
+  `time`. An import only adds a change where no imported value from the same or a newer backup is there yet. So importing twice, or
+  on two phones, changes nothing that anyone sees, and an import never beats a real edit.
+- Players, decks and games have `mergedInto`, see "Conflict rules". The old "This is me" claims are imported as that, too.
 
 ## Importing the old Deck Atlas
 
@@ -129,8 +203,8 @@ The made-up backup must contain:
 - a `tempo` mix, `verifiedAt`, an unknown field
 - Two-Headed Giant, Archenemy, a draw, no winner, a shared win, 7 or 8 seats
 
-Check that a real backup has no `incomplete` field. Uploaded pictures are in it only as ids: use Scryfall art, or copy them
-separately. Real backups hold the group's names, so they never go into this repo; only the made-up one does.
+Check that a real backup has no `incomplete` field. Uploaded pictures are in it only as ids and don't come over (decided 2026-12-15):
+the app takes each deck's art from Scryfall automatically. The old page stays online as the record of the uploaded ones. Real backups hold the group's names, so they never go into this repo; only the made-up one does.
 
 ## Checked, and not checked
 

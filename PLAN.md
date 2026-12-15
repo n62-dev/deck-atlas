@@ -7,15 +7,17 @@ and the statistics that follow. It is plug and play: no accounts, no server that
 entering the group key once. Every phone keeps all of the group's data. Phones share by **sending a file through any
 messenger**, and directly when they are **on the same Wi-Fi**.
 
-**Name:** not decided; the code still says "Deck Atlas". **Address:** `abc.n62.dev`, for **A**tlas, **B**attlefield, **C**hronicle,
-unless the name changes it. All open questions are listed in [BACKLOG.md](BACKLOG.md).
+**Name:** not decided; the code still says "Deck Atlas". **Address:** waits for the name; may stay
+`abc.n62.dev`, for **A**tlas, **B**attlefield, **C**hronicle. All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
 1. **Finish step 1:** Norman installs the app on both phones. Rename it once the name is decided.
 2. **Step 3, done so far** (2026-12-15): the record types for players and decks, reading an old Deck Atlas backup, the made-up
-   backup, and the old standings, which match the old page on it. Not yet checked with a real backup.
-3. **Stop before the `changes` table and the merge code.** They need task 1 in [BACKLOG.md](BACKLOG.md).
+   backup, and the old standings, which match the old page on it and on the real backup.
+3. **Next: the `changes` table, the merge code and importing into the database.** The fields, rules and examples to test are under
+   "Changes" and "Conflict rules" in [docs/data-and-sync.md](docs/data-and-sync.md). `DeckRecord` needs
+   `mergedInto`, as players have, and `standings()` has to follow it to its end for players and decks.
 
 The Battlefield screens are being designed separately in [docs/battlefield-design.md](docs/battlefield-design.md). Its list
 "What a game must record" is a draft until all screens are approved, so don't fix the stored form of a game before that.
@@ -31,9 +33,7 @@ notice in `LICENSE`).
 | When | What |
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
-| Before step 3 is done | Export a fresh backup in the current Deck Atlas (Decks tab, footer, **Back up everything**) and save it in `deck-atlas/playgroup/backups/`, never in this repo. The only copy there is from 2026-11-13, has no games and can't be restored. |
-| During step 3 | Say when the conflict task in [BACKLOG.md](BACKLOG.md) may start, and answer its questions. |
-| Before real data goes on phones | Set up `abc.n62.dev` with a host, and settle the name (see below). |
+| Before real data goes on phones | Settle the name and then the address, and set it up with a host (see below). |
 | Before step 5 | Say what the standings should show. It decides what the end-of-game form must record. |
 
 **The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `abc.n62.dev`
@@ -81,7 +81,8 @@ Not coming over: accounts and areas, the AI prompt as the main way to import, th
 
 **Open, ask Norman before the step:**
 - Step 6: where a new deck's archetype mix, bracket and game plan come from. A pasted list and Scryfall give colours, types
-  and mana values, but not these. Also whether own pictures (alters) can be uploaded.
+  and mana values, but not these. Deck pictures: Scryfall art only, fetched automatically when a deck is added or imported
+  (decided 2026-12-15); no uploads, so shared files stay small. Old uploaded pictures don't come over.
 - Step 7: what the standings should show. Norman isn't happy with the current ones.
 
 ### The live table
@@ -137,8 +138,9 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   [docs/data-and-sync.md](docs/data-and-sync.md). Same Wi-Fi works. Mobile data and a hotspot don't, and a Pi at home wouldn't
   help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. Not tested: an iPhone, and
   recovery after a phone was locked; both belong to step 4. `connection-test/` stays until then.
-- [ ] **3. Data.** Database, signed changes, import of an old Deck Atlas backup, **backup and restore**. Needs task 1 in
-  [BACKLOG.md](BACKLOG.md) before the `changes` table and the merge code.
+- [ ] **3. Data.** Database, signed changes, import of an old Deck Atlas backup, **backup and restore**. The standings match the
+  old page on the made-up and the real backup. Left: the `changes` table, the merge code, importing into the database (twice,
+  and on two devices), games once their stored form is settled, backup and restore.
   Done: the import test in `docs/data-and-sync.md` passes and a backup restores on another phone.
 - [ ] **4. Sharing.** Create a group, or join one by entering its key.
   **First by file:** export, send it through a messenger, import. Only missing changes are added.
@@ -156,7 +158,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 
 ## Later
 
-Life charts (the data is recorded from step 5), trends, sharing over a hotspot (task 2 in [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy on
+Life charts (the data is recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy on
 the live table, dice and mana buttons, plane cards, following a running game on another phone.
 
 ## Not doing

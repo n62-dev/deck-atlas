@@ -9,7 +9,7 @@ Norman's Commander group app (Atlas, Battlefield, Chronicle; name not decided), 
 - Settled: TypeScript, plain Svelte 5, Vite; no React, SvelteKit or Rust; no server that holds or passes on group data, no Pi; sharing by file
   and over the same Wi-Fi; one database; tabs Atlas,
   Battlefield, Chronicle, Settings; simple tracking only.
-- Tasks in `BACKLOG.md` start only when Norman says so. Task 1 (conflict rules) blocks the `changes` table and the merge code.
+- Tasks in `BACKLOG.md` start only when Norman says so.
 - `docs/battlefield-design.md` and `mockups/` may be open in a separate design session. Check `git status` before editing them.
 - Keep the folder rules in `PLAN.md`. The old page mixed everything in one file, which is what this project avoids.
 - Before committing: `npm test`, `npm run check`, `npm run build`. After pushing, check the CI run with
