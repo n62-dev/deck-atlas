@@ -1,4 +1,7 @@
-# Data, sharing and import
+# Data, sharing and moving over
+
+**Changed by the replan of 2026-12-15, not in the code yet (step 3a):** no `imported` mark, no import in the app, no `extra`
+fields, fewer deck fields, no admin.
 
 Decisions to follow in steps 3, 4 and 8 of [the plan](../PLAN.md). They are hard to change once phones hold data.
 
@@ -7,13 +10,13 @@ Decisions to follow in steps 3, 4 and 8 of [the plan](../PLAN.md). They are hard
 IndexedDB (through Dexie), because it is the database built into every phone's browser and works offline. One database
 with the tables `players`, `decks`, `games` and `changes`; not one per topic, since games refer to decks and players.
 A fifth small table, `own`, holds what belongs to this installation alone: its key, and the data format its records were
-worked out with. It is never shared or backed up.
+worked out with. It is never shared.
 
 ## Changes
 
 Everything is stored as a list of changes; the current records are worked out from it. A change is never edited.
 
-`{ id, device, seq, time, imported, record, field, value, replaces, schema, signature }`
+`{ id, device, seq, time, record, field, value, replaces, schema, signature }`
 
 | Field | Meaning |
 |---|---|
@@ -21,24 +24,24 @@ Everything is stored as a list of changes; the current records are worked out fr
 | `device` | the public key of this installation (ECDSA P-256 through Web Crypto; it has wider support than Ed25519) |
 | `seq` | counts that device's changes: 1, 2, 3 … |
 | `time` | when the edit was made, in milliseconds; see "Which value wins" |
-| `imported` | true for values from an old Deck Atlas backup |
 | `record`, `field`, `value` | what was changed; a new record is one change per field |
-| `replaces` | the ids of all changes to this field that were open on this phone and that it could show (see "Conflicts"); empty for the first. An imported value names only imported ones |
+| `replaces` | the ids of all changes to this field that were open on this phone and that it could show (see "Conflicts"); empty for the first |
 | `schema` | version of the data format that wrote it |
 | `signature` | over all other fields and the group's id, so a change can't be moved to another group |
 
-- Changes are signed from the first version. Acting on signatures (admin) comes later.
+- Changes are signed. Nothing acts on it beyond refusing a wrong signature, since there is no admin. Norman keeps it (2026-12-15),
+  because changes made without signatures can't be signed afterwards.
 - The change and the updated record are saved in one database transaction.
 - Deleting sets `deletedAt`, so an offline phone can't bring a record back.
 - Changes from a newer app version are kept and passed on, even if this version can't use them.
 - No clean-up of old changes in version 1.
 
 **Values that change as one unit**, because merging their parts would give nonsense:
-- game result: format, seats, teams, winners or draw, first seat, direction, final places (they refer to seat numbers)
-- archetype `mix`; deck `stats`
+- game result: type, seats, winners, first seat, direction (they refer to seat numbers)
+- archetype `mix`, the deck's style
 - a finished game's timeline: written once, never edited
 
-**Restoring a backup** on another installation creates a new device key. Two phones must never continue the same `seq`.
+**Opening a file on another installation**, also to get everything back on a new phone, creates a new device key. Two phones must never continue the same `seq`.
 
 ## Conflict rules
 
@@ -46,35 +49,28 @@ First version, 2026-12-15. Norman asked for the most logical rules now, to be lo
 That stays possible: every change and its time are kept, so other rules can be applied to the same data later, as long as all
 phones have the same app version.
 
-**Which value wins:** the newest edit, so the highest `(time, device)`. Edits always beat imported values; among imported
-values the newer backup wins.
+**Which value wins:** the newest edit, so the highest `(time, device)`.
 - `time` is the phone's clock, but at least 1 more than the highest `time` this phone knows. So an edit always beats
   everything its author could see, even when their clock is slow.
 - A received change dated more than a day ahead of the own clock isn't stored, and the import says so. Nothing is lost: it is
   still on the other phone. Repairing the data of a phone whose clock was wrong gets built if it ever happens.
 
 **Conflicts:** a change is *open* as long as no other change names it in `replaces`. A field is in conflict when it has several
-open edits with different values: people changed it without knowing of each other. Imported values never count.
-- The winner is applied at once and nobody has to do anything. An import ends with a summary such as "3 new games, 2 changed,
-  1 conflict", where the other value can be picked.
-- Picking one is an ordinary new change that replaces all open ones, so the conflict is gone on every phone. So does any later
-  edit of that field.
-- Importing an old backup is not an edit, so it never settles a conflict (decided 2026-12-15).
+open edits with different values: people changed it without knowing of each other.
+- The winner is applied at once and nobody has to do anything. Opening a file ends with a summary such as "3 new games, 2 changed,
+  1 conflict", which names what was changed twice. There is no screen to pick the other value (decided 2026-12-15).
+- Any later edit of that field replaces all open ones, so the conflict is gone on every phone.
 - Two phones that both deleted a record agree, although each stored its own time (decided 2026-12-15). Deleting it on one and
   restoring it on the other is a conflict.
 
 **Deleted and edited:** the record stays deleted and keeps the edit. The summary mentions it, and restoring it (clearing
 `deletedAt`) brings it back with the edit.
 
-**The same thing added twice** (players, decks, games): the app suggests, a person decides. Merging sets `mergedInto` on one record.
-It is then hidden and not counted.
-- Players with the same name; decks with the same commander and player. Their games count for the record they were merged into.
-- Games: they share a player and overlap in time, since nobody plays two at once. If one was entered by hand: same night and same
-  players. Only the one that stays counts; its values aren't mixed with the other's. Until someone decides, both count and are marked.
+**The same thing added twice.** For players and decks, a person can merge two records: it sets `mergedInto` on one of them, which
+is then hidden and counts as the other.
+- The app suggests it for players with the same name, and for decks with the same commander and owner.
 - `mergedInto` is followed to its end. If two phones merged in opposite directions, it forms a circle: the smallest id in it stays.
-
-**Admin:** an admin's change has no priority, the newest still wins. Otherwise an admin's correction could never be corrected.
-What only an admin may do is listed in the plan.
+- Two recordings of the same game: delete one.
 
 **Broken input**
 - A file that can't be decrypted or is incomplete changes nothing. It carries the group's id unencrypted, so the app can say
@@ -82,45 +78,64 @@ What only an admin may do is listed in the plan.
 - Single changes with a wrong signature or shape are left out and counted in the summary; the rest is imported.
 - Changes with a newer `schema` are kept and passed on, not shown. The app then says that it needs an update. If someone edits
   the same field meanwhile, their edit wins, and after updating it is a conflict (decided 2026-12-15).
-- An old backup dated more than a day ahead is refused as a whole, since other phones wouldn't accept its changes.
 - An import is one database transaction: all of it or nothing, also when the app is closed halfway.
 
 ### Examples
-Those about players and decks are tests, in `src/db/examples.test.ts` and `src/db/import-old.test.ts`; 18 as far as it goes
-without a file format. 10 and 14 wait for games. Times are on the same evening unless noted. After everyone has everyone's changes:
+Those about players and decks are tests, in `src/db/examples.test.ts`; 18 as far as it goes without a file format. 10 and 14 wait
+for games. 15 and 16 were about importing old backups and are gone, with their tests in step 3a. Times are on the same evening unless noted. After everyone has everyone's changes:
 
 | # | Phone A | Phone B | Result on every phone |
 |---|---|---|---|
-| 1 | Friday: bracket 3 | Sunday, not knowing of it: bracket 4 | 4; a conflict, 3 can be picked |
+| 1 | Friday: bracket 3 | Sunday, not knowing of it: bracket 4 | 4; a conflict |
 | 2 | bracket 3 | imports it, then sets 4 | 4; no conflict |
-| 3 | after example 1: picks 3 | | 3; the conflict is gone |
+| 3 | after example 1: sets 3 | | 3; the conflict is gone |
 | 4 | label "Karn" | the same deck's bracket 4 | both kept; no conflict |
 | 5 | bracket 4 | bracket 4 | 4; no conflict |
 | 6 | 20:00, imports B's 3 from 20:10 (A's clock is slow), then sets 4 | 20:10: bracket 3 | 4, dated just after B's; no conflict |
 | 7 | | clock a year ahead: bracket 5 | A leaves it out and says so; everything else is imported |
 | 8 | same millisecond: bracket 3 | same millisecond: bracket 4 | the one with the higher `device`; a conflict |
-| 9 | deletes the deck | edits its game plan | deleted; restoring it shows the new game plan |
-| 10 | records the game from 20:00 to 21:30 | records the same game | both count and are marked; after merging, one counts |
-| 11 | merges game X into Y | merges Y into X | the one with the smaller id stays |
+| 9 | deletes the deck | edits its link | deleted; restoring it shows the new link |
+| 10 | records the game from 20:00 to 21:30 | records the same game | both count until someone deletes one |
+| 11 | merges deck X into Y | merges Y into X | the one with the smaller id stays |
 | 12 | adds player "Cleo" | adds player "Cleo" | both stay; after merging, one player with the games of both |
-| 13 | admin sets bracket 2 | afterwards, knowing it, bracket 3 | 3; no conflict |
 | 14 | changes the winner | changes the first seat | one whole result wins; a conflict, because the result is one unit |
-| 15 | imports the old backup | edits a deck, then imports the same backup | B's edit stays; nothing is there twice |
-| 16 | imports the backup from 1 December | imports the one from 15 December | the values from 15 December |
 | 17 | imports the same file twice | | the second time changes nothing |
 | 18 | imports half a file, or one from another group | | nothing changes; a message says which |
 | 19 | has the newer app and fills a new field | has the older app | B keeps it, passes it on and shows it after updating |
 
 **Three phones, files in a different order.** At 20:00 A sets bracket 2 and everyone imports it. At 21:00 A sets 3. At 22:00 B,
 without A's news, sets 4. C imports B's file first and then A's, B imports A's, and A imports C's, which contains B's change.
-All three show 4 and one conflict, 3 or 4. The 2 is not part of it, because both edits replaced it. Then C picks 3; once A and B
+All three show 4 and one conflict, 3 or 4. The 2 is not part of it, because both edits replaced it. Then C sets 3; once A and B
 have C's file, all three show 3 and no conflict.
 
 ## Games
 
-A game stores its result, number of turns, start and end. The timeline is optional, since imported and hand-entered games
-have none. Life, knock-out turns and charts come from the timeline when there is one. Timeline entries name the commander,
-not only the opponent: 21 damage counts per commander. The running game stays on the phone at the table and is shared once finished.
+Settled on 2026-12-15. A live game and one that was added afterwards are **the same kind of record**. The second just has less in it;
+nothing marks it, and no statistic needs to ask.
+
+| Field | Live game | Added afterwards |
+|---|---|---|
+| Result, one unit: `type` | Free-for-all, Duel, Two-Headed Giant | Free-for-all, or Duel with 2 players |
+| – seats: `player`, `deck`, `side` | in clockwise order | in any order |
+| – `winners`, as sides | one; several for a draw; none if nobody knows | the same |
+| – `firstSeat`, `direction` | yes | empty |
+| `playedAt` | when it started | the chosen date, at 20:00 |
+| `note` | optional | optional |
+| `winningMove`, its type | optional | empty, except in games from the old page |
+| `endedAt`, `turns` | yes | empty |
+| `startingLife`, `planechase`, `turnOrderBalance` | yes | empty |
+| `timeline` | yes | empty |
+| `deletedAt` | | |
+
+- **A seat is a player and a deck;** either may be empty. Teammates have the same `side`, otherwise every seat has its own. Not
+  stored: whether a deck is borrowed (its owner is another player), and names, since every player and deck is a record.
+- **Final places** are worked out from the winners and the knock-outs in the timeline, so correcting the winner can't leave them wrong.
+  Without a timeline there are none.
+- **Correcting** changes the result, `playedAt` and `note`. Seats of a game with a timeline can't be added or removed.
+- Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
+  per commander.
+- The running game stays on the phone at the table and is shared once finished.
+- How the ranking counts games is in [chronicle-design.md](chronicle-design.md).
 
 ## Sharing
 
@@ -135,6 +150,7 @@ Before storing anything received: check the signature, the shape, a size limit, 
 the own clock.
 
 ### By file (the main way, works everywhere)
+- **The file is also the backup.** Settings has one button to save it and one to open it. Opening never overwrites anything newer.
 - The file holds **every** change the phone knows, also those it got from others. So there are never gaps, nobody has to
   know what the other phone has, and one person can pass on the news of several.
 - Encrypt it with the group key, because it travels through a messenger. Only members can open it.
@@ -177,42 +193,48 @@ browser package, and using it means writing a Rust/WebAssembly wrapper. Its free
 The connection test failed on mobile data, but iroh would also need a relay there. Look again if the app ever becomes a
 native one; `sync` is separate so it can be swapped.
 
-## Group key and admin
+## Group key
 
 - The key is a random secret. Entering it as text is the basic way to join; the QR code is only a faster way to enter the
   same key. In a link it goes after `#`, so it isn't sent to the host.
 - iPhones keep an installed app's storage separate from Safari's, so joining happens inside the app. Bundle a QR decoder,
   since Safari has none, and always offer "paste the key".
-- The group id contains the creator's public key, so every phone can tell who the first admin is.
-- Nothing can stop a key holder from sending changes. Admin means that phones ignore admin-only changes an admin didn't sign.
-- Who may do what is listed in the plan. Games stay editable by the whole table, as in the old Deck Atlas.
-- An admin can make a second person admin, which is also the way back if the first admin's phone is lost.
-- Removing someone means a new key that everyone else has to enter. They keep what they already have.
+- The group id is random too. It isn't secret.
+- Whoever has the key can change everything. There is no admin (decided 2026-12-15).
+- Later: removing someone means a new key that everyone else has to enter. They keep what they already have.
 
-## Duplicates
+Records get random ids that start with their kind, `decks/…`, since a change only names its record.
 
-- Records made in the app get random ids that start with their kind, `decks/…`, since a change only names its record.
-- Imported records get fixed ids, `old/{kind}/{area}/{id}`. Their changes are marked `imported`, with the backup's `exported` as
-  `time`. An import only adds a change where no imported value from the same or a newer backup is there yet. So importing twice, or
-  on two phones, changes nothing that anyone sees, and an import never beats a real edit.
-- Players, decks and games have `mergedInto`, see "Conflict rules". The old "This is me" claims are imported as that, too.
+## Moving over from the old page
 
-## Importing the old Deck Atlas
+Once, for this group only (decided 2026-12-15). The app can't read old backups. A script in `tools/move-old-data/` turns one into an
+ordinary Deck Atlas file for the new group. Norman opens it on his phone, and the others get everything through sharing.
 
-Format: `playgroup/SCHEMA.md` in the old repo (version 4 backups). **Acceptance test for step 3:** run a real backup and a
-made-up one through both the old page's `standings()` and the new `core`. Games, wins, par and +/− must match to 1e-9 for
-players, decks and owner-only decks, also per night, pod size and format. This checks the import, whatever the new
-standings will show. Import twice and on two devices: same result.
+**On moving day:** back up the old page, create the group in the app, run the script on Norman's computer with the backup and the group key,
+open the file, share. Before that, try it as often as needed. The ids are new every time, so clear the app before the next try; two files in
+one group would double everything.
 
-The made-up backup must contain:
-- the same id in two areas; a valid and a contested "This is me" claim
-- borrowed decks, listed and not listed (`ownerPlayer`), and `labelWas`
-- a moved deck; a deleted player, deck and game
-- a `tempo` mix, `verifiedAt`, an unknown field
-- Two-Headed Giant, Archenemy, a draw, no winner, a shared win, 7 or 8 seats
+**What the script does**
 
-Check that a real backup has no `incomplete` field. Uploaded pictures are in it only as ids and don't come over (decided 2026-12-15):
-the app takes each deck's art from Scryfall automatically. The old page stays online as the record of the uploaded ones. Real backups hold the group's names, so they never go into this repo; only the made-up one does.
+| Old | New |
+|---|---|
+| Players | name and when they were added. Nobody is in the backup twice and it holds no "This is me" claims, so nothing has to be matched |
+| Decks | owner, commander, short name, style, bracket, colours, link |
+| "Deck not listed" seats | one new deck per owner and commander, without a style, and the seats point at it. The owner is `ownerPlayer`, or else whoever played it |
+| Finished games | type, seats, winners (all seats for a draw), `startedAt` as `playedAt`, winning move, note, turns if there are any |
+| `endedAt` | left out: these games were entered afterwards, so it says nothing |
+
+**Left behind:** deleted and cancelled games, Verified, claims, `borrowed`, `ownerName`, `labelWas`, areas and accounts, pictures (the app gets
+them from Scryfall), theme, key cards, game plan, land counts and other numbers, type line, mana cost. The old backup file keeps them.
+
+**It stops with a message** instead of guessing when something is different from the backup of 2026-12-15: an unknown field, a claim, a moved or
+deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a team game. Then look at the case. That removes most of what the importer
+handles now.
+
+**Its test:** numbers of players, decks and games are right, and games and wins are the same as with the old page's `standings()`: all games of each player,
+and the owner's games of each deck. Draws and games without a winner are left out
+of both, since the new ranking doesn't count them. The old "+/−" is not wanted any more. Real backups hold the group's names, so they never go into this repo;
+only the made-up one does. The script and its tests are deleted after the move.
 
 ## Checked, and not checked
 
