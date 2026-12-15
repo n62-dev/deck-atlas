@@ -18,6 +18,12 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 3. Still open from step 4: sharing by file on real phones, and the connection test with an iPhone. That is the biggest risk for
    sharing over Wi-Fi.
 
+Decided with Norman on 2026-12-15:
+- **Order:** the script (4e), then Battlefield in the parts 5a to 5g. Mockups for Atlas and Chronicle can be made in the meantime.
+- **The first game night with the app** (after 5e) is Free-for-all with 3 or 4 players, nothing else.
+- **The group moves after Chronicle** (step 8). Until then games in the app are tests and their results also go on the old page, because the move
+  starts a new group and doesn't bring them along.
+
 No phone holds real data yet, so stored data may still change freely.
 
 | Design | For |
@@ -86,8 +92,9 @@ How it looks and behaves is in [docs/battlefield-design.md](docs/battlefield-des
   damage lowers life by the same amount.
 - Whoever picks the first player also picks the direction of play. Turn order balance is a house rule that can be switched on.
 - Planechase can be added to any type of game. Plane cards follow later.
-- Black or white tiles, following the phone; commander art on them is a setting, off by default.
-- Nothing may burn into the screen: the picture shifts, it never dims.
+- Always dark. Commander art on the tiles is a setting, off by default.
+- The big button in the middle ends the turn; undo and ending the game are in the menu beside it.
+- AMOLED mode, for phones with an OLED screen: full black, and the picture wanders so that nothing burns in. It never dims.
 - Whoever is out gets a gravestone, and final places are saved for the statistics.
 
 ### Who may do what
@@ -153,7 +160,17 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 - [ ] **5. Battlefield.** Built from [docs/battlefield-design.md](docs/battlefield-design.md): the table as start screen, game
   timeline with full undo that survives a reload, player window, turns, knock-outs, end of game, protection against burn-in.
   A game starts only when every seat has a player and a deck, and is stored and shared on Done.
-  For 2 to 6 players and Two-Headed Giant.
+  For 2 to 6 players and Two-Headed Giant. It replaces the life counter that came from forty-life.
+  - [ ] **5a. Rules,** without screens: the kinds of timeline entries, and life, damage, turns and knock-outs worked out from them. Undo takes
+    back the latest entry, without a limit and also after a reload.
+  - [ ] **5b. Table** for 3 and 4 players: tiles, life, warnings, "End turn", the menu.
+  - [ ] **5c. Start:** seats with players and decks from the database, adding a new one right there, who goes first and the direction.
+  - [ ] **5d. Player window:** commander damage, counters, knock-outs.
+  - [ ] **5e. End of game:** winner or draw, winning move, places, gravestones, Done. Then the first game night, 3 or 4 players. There is no
+    burn-in protection yet, so use a phone without an OLED screen.
+  - [ ] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance.
+  - [ ] **5g. Look:** AMOLED mode, the atlas as home screen, commander art on the tiles. Until then the tab bar is the only way around.
+
   Done: a whole game night is recorded without Lifetap.
 - [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md). Mockups first.
   Done: a deck is added on a phone in under a minute and shows up on the map.
