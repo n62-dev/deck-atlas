@@ -23,8 +23,10 @@ async function register(): Promise<void> {
 }
 
 function install(): void {
+  // Nothing is waiting any more when another window has already switched to the new version.
+  if (!registration?.waiting) return location.reload()
   navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true })
-  registration?.waiting?.postMessage('use-new-version')
+  registration.waiting.postMessage('use-new-version')
 }
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

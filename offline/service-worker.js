@@ -31,7 +31,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches
       .open(CACHE)
-      .then(cache => cache.match(request.mode === 'navigate' ? './' : request, { ignoreVary: true }))
+      .then(cache => cache.match(request, { ignoreVary: true, ignoreSearch: request.mode === 'navigate' }))
       .then(cached => cached ?? fetch(request))
   )
 })

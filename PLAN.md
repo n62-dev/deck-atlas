@@ -90,7 +90,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   `offline/` (chosen over `vite-plugin-pwa`, which adds 324 packages) with an "update available" prompt that never appears
   during a game. A test for the folder rules.
   Done: it installs on both kinds of phone and the life counter works as before.
-- [ ] **2. Connection test.** A throwaway Trystero page, no app code. Two phones on mobile data **without** the Pi, then
+- [ ] **2. Connection test.** A throwaway Trystero page, no app code: `connection-test/`, with its own packages. Two phones on mobile data **without** the Pi, then
   with it; installed from the Home Screen; lock a phone, then resume.
   Allow the chosen relays in `public/_headers`.
   Done: we know how often it connects and how quickly it recovers. If phones can't connect reliably without the Pi, decide

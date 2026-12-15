@@ -43,7 +43,11 @@ not only the opponent: 21 damage counts per commander. The running game stays on
 - Trystero's `makeAction` carries the messages. Its shared state isn't used: at most 64 KiB, last writer wins.
 - On connecting, each side sends the highest `seq` it has **without gaps** for every device; the other returns the rest.
   That also covers weeks offline. Check signatures on receipt.
-- Reconnect whenever the app becomes visible again.
+- Before storing anything received: check the signature, the shape, a size limit, and that `counter` isn't absurdly far
+  ahead of the own one. Otherwise one faulty phone could win every field for good.
+- Reconnect whenever the app becomes visible again. If that fails, reload the page: leaving and joining again on an open
+  page failed every second time with Trystero 0.27.0 (2026-12-15, `connection-test/`), a fresh page 10 times out of 10.
+- Public relays limit how much one address may send (two of six did during the test), so use several.
 - Without an always-on peer, two phones share only while both have the app open. Say so in Settings.
 - Fixed relay list through `relayConfig.urls`, also allowed in the security policy. The README must say that public relays
   and STUN servers help phones find each other; group data doesn't pass through them unencrypted.
