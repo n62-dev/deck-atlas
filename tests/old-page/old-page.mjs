@@ -14,7 +14,10 @@ const page = new URL('deck_pentagon_playgroup.html', playgroup)
 
 export const hasOldPage = existsSync(page)
 
-/** The real backups on this computer. They hold the group's names and never go into this repo. */
+/**
+ * The real backups on this computer. They hold the group's names and never go into this repo.
+ * @returns {{ name: string, text: string }[]}
+ */
 export function realBackups() {
   const folder = new URL('backups/', playgroup)
   if (!existsSync(folder)) return []

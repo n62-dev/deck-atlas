@@ -1,39 +1,22 @@
 import { newId, type FindId, type OldKind } from './old-ids'
 import { isFields, text, time, type Fields } from './old-values'
+import type { CountedGame, CountedSeat } from './standings'
 
 const FORMATS = ['ffa', 'duel', '2hg', 'emperor', 'star', 'archenemy', 'other']
-
-export interface OldSeat {
-  player: string | null
-  /** null: no deck, or one that isn't in the Atlas and only has a label. */
-  deck: string | null
-  label: string
-  borrowed: boolean
-  /** Whose deck it was, for a borrowed one that isn't in the Atlas. */
-  ownerPlayer: string | null
-}
 
 /**
  * A game from an old backup, with the parts the standings need. This is not how the app stores games: that isn't
  * settled yet. Until then `raw` keeps the whole old game, such as notes, turns and the Verified mark.
  */
-export interface OldGame {
+export interface OldGame extends CountedGame {
   id: string
-  format: string
-  playedAt: number
-  finished: boolean
-  deletedAt: number | null
-  /** Seat numbers from 0. */
-  winners: number[]
-  draw: boolean
-  seats: OldSeat[]
   raw: Fields
 }
 
 export function readOldGame(raw: Fields, id: string, findPlayer: FindId, findDeck: FindId): OldGame | null {
   if (!Array.isArray(raw.seats) || raw.seats.length < 2 || raw.seats.length > 8) return null
 
-  const seats = raw.seats.map((value): OldSeat => {
+  const seats = raw.seats.map((value): CountedSeat => {
     const seat = isFields(value) ? value : {}
     return {
       player: refer('players', seat.player, seat.pa, findPlayer),
