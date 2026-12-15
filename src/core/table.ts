@@ -152,7 +152,7 @@ function nextTurn(table: Table): Table {
 }
 
 /** Takes over an entry that `fit` let through. */
-function apply(table: Table, entry: Entry): Table {
+export function apply(table: Table, entry: Entry): Table {
   switch (entry.kind) {
     case 'life':
       return changeSeat(table, entry.seat, seat => ({ ...seat, life: seat.life + entry.delta }))
@@ -178,37 +178,4 @@ function apply(table: Table, entry: Entry): Table {
     case 'still-in':
       return changeSeat(table, entry.seat, seat => ({ ...seat, ignored: levelOf(seat) }))
   }
-}
-
-/** A game that is running: what it started with, what happened, and the table that comes out of it. */
-export interface Running {
-  setup: TableSetup
-  timeline: Entry[]
-  table: Table
-}
-
-/** Works the table out from the entries, as after a reload. Entries that don't fit are left out. */
-export function resume(setup: TableSetup, timeline: Entry[]): Running {
-  let table = startTable(setup)
-  const kept: Entry[] = []
-  for (const entry of timeline) {
-    const next = fit(table, entry)
-    if (!next) continue
-    table = apply(table, next)
-    kept.push(next)
-  }
-  return { setup, timeline: kept, table }
-}
-
-export const begin = (setup: TableSetup): Running => resume(setup, [])
-
-/** Adds a change, cut to fit. If it would change nothing, there is no entry and the game stays as it is. */
-export function change(running: Running, entry: Entry): Running {
-  const next = fit(running.table, entry)
-  return next ? { ...running, timeline: [...running.timeline, next], table: apply(running.table, next) } : running
-}
-
-/** Takes back the latest entry, as often as asked. */
-export function undo(running: Running): Running {
-  return running.timeline.length === 0 ? running : resume(running.setup, running.timeline.slice(0, -1))
 }

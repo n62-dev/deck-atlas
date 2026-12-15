@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { begin, change, undo } from '../core/table'
+import { begin, change, undo } from '../core/running'
 import { clearRunningGame, loadRunningGame, RUNNING_GAME_KEY, saveRunningGame } from './running-game'
 
 function fakeStorage(items: Record<string, string> = {}) {
@@ -10,6 +10,8 @@ function fakeStorage(items: Record<string, string> = {}) {
     removeItem: (key: string) => { delete items[key] },
   }
 }
+
+const NAMES = ['Wren', 'Tobin', 'Odette']
 
 function played() {
   let running = begin({ startingLife: 40, commanders: [1, 2, 1] })
@@ -29,18 +31,18 @@ describe('the running game on this phone', () => {
   it('comes back after a reload with everything it had, and can be undone', () => {
     const storage = fakeStorage()
     const before = played()
-    expect(saveRunningGame(before, storage)).toBe(true)
+    expect(saveRunningGame({ running: before, names: NAMES }, storage)).toBe(true)
 
     const reloaded = loadRunningGame(storage)
-    expect(reloaded).toEqual(before)
-    expect(undo(undo(reloaded!)).table.seats[0].poison).toBe(0)
-    expect(undo(reloaded!).timeline).toHaveLength(before.timeline.length - 1)
+    expect(reloaded).toEqual({ running: before, names: NAMES })
+    expect(undo(undo(reloaded!.running)).table.seats[0].poison).toBe(0)
+    expect(undo(reloaded!.running).timeline).toHaveLength(before.timeline.length - 1)
   })
 
   it('is gone once cleared, and when there never was one', () => {
     const storage = fakeStorage()
     expect(loadRunningGame(storage)).toBeNull()
-    saveRunningGame(played(), storage)
+    saveRunningGame({ running: played(), names: NAMES }, storage)
     clearRunningGame(storage)
     expect(loadRunningGame(storage)).toBeNull()
   })
@@ -51,13 +53,14 @@ describe('the running game on this phone', () => {
     ['one player', JSON.stringify({ version: 1, setup: { startingLife: 40, commanders: [1] }, timeline: [] })],
     ['three commanders', JSON.stringify({ version: 1, setup: { startingLife: 40, commanders: [1, 3] }, timeline: [] })],
     ['no starting life', JSON.stringify({ version: 1, setup: { commanders: [1, 1] }, timeline: [] })],
-    ['an entry that is not one', JSON.stringify({ version: 1, setup: { startingLife: 40, commanders: [1, 1] }, timeline: [{ kind: 'life' }] })],
+    ['names that do not match the seats', JSON.stringify({ version: 1, setup: { startingLife: 40, commanders: [1, 1] }, names: ['A'], timeline: [] })],
+    ['an entry that is not one', JSON.stringify({ version: 1, setup: { startingLife: 40, commanders: [1, 1] }, names: ['A', 'B'], timeline: [{ kind: 'life' }] })],
   ])('is not taken from %s', (_, text) => {
     expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: text }))).toBeNull()
   })
 
   it('does not fail when the phone refuses to store', () => {
     const refusing = { setItem: () => { throw new Error('full') } }
-    expect(saveRunningGame(played(), refusing)).toBe(false)
+    expect(saveRunningGame({ running: played(), names: NAMES }, refusing)).toBe(false)
   })
 })

@@ -1,9 +1,11 @@
-import { resume, type Running, type TableSetup } from '../core/table'
+import { resume, type Running } from '../core/running'
+import type { TableSetup } from '../core/table'
 import { isEntry } from '../core/timeline'
 
 /**
  * The game on the table, kept on this phone only so that closing the app loses nothing. It is the setup and the timeline; the table is
  * worked out from them again (core/table.ts). The group's database only gets the game on Done.
+ * The names are only here until step 5c: from then on a seat is a player and a deck from the database.
  */
 
 export const RUNNING_GAME_KEY = 'deck-atlas-running-game'
@@ -21,21 +23,28 @@ function isSetup(value: unknown): value is TableSetup {
     && commanders.every(count => count === 1 || count === 2)
 }
 
-export function loadRunningGame(storage: StorageReader = localStorage): Running | null {
+export interface SavedGame {
+  running: Running
+  /** One per seat. */
+  names: string[]
+}
+
+export function loadRunningGame(storage: StorageReader = localStorage): SavedGame | null {
   try {
     const saved: unknown = JSON.parse(storage.getItem(RUNNING_GAME_KEY) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
-    const { version, setup, timeline } = saved as Record<string, unknown>
+    const { version, setup, names, timeline } = saved as Record<string, unknown>
     if (version !== VERSION || !isSetup(setup) || !Array.isArray(timeline) || !timeline.every(isEntry)) return null
-    return resume(setup, timeline)
+    if (!Array.isArray(names) || names.length !== setup.commanders.length || !names.every(name => typeof name === 'string' && name.length <= 40)) return null
+    return { running: resume(setup, timeline), names }
   } catch {
     return null
   }
 }
 
-export function saveRunningGame({ setup, timeline }: Running, storage: StorageWriter = localStorage): boolean {
+export function saveRunningGame({ running: { setup, timeline }, names }: SavedGame, storage: StorageWriter = localStorage): boolean {
   try {
-    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, setup, timeline }))
+    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, setup, names, timeline }))
     return true
   } catch {
     return false

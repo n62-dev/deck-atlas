@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  begin, change, COMMANDER_DAMAGE_LIMIT, isAsking, limitsReached, resume, shownLife, undo, worstDamage,
-  type Running,
-} from './table'
+import { begin, change, isChoosingSecond, resume, turnsOf, undo, type Running } from './running'
+import { COMMANDER_DAMAGE_LIMIT, isAsking, limitsReached, shownLife, worstDamage } from './table'
 import type { Entry } from './timeline'
 
 type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
@@ -284,5 +282,65 @@ describe('resume', () => {
       { at, kind: 'life', seat: 0, delta: -1 },
     ])
     expect(running.timeline).toEqual([{ at, kind: 'life', seat: 0, delta: -40 }])
+  })
+})
+
+describe('quick taps', () => {
+  /** Taps with their own times, in milliseconds. */
+  const tap = (seat: number, delta: number, at: number): Entry => ({ at, kind: 'life', seat, delta })
+
+  it('become one change when they follow each other on the same side of the same life total', () => {
+    let running = begin({ startingLife: 40, commanders: [1, 1] })
+    for (const entry of [tap(0, -1, 0), tap(0, -1, 700), tap(0, -5, 1500), tap(0, -1, 3500), tap(1, -1, 3600), tap(1, 1, 3700)]) {
+      running = change(running, entry)
+    }
+    expect(running.timeline.map(entry => [entry.kind === 'life' && entry.seat, entry.kind === 'life' && entry.delta])).toEqual([[0, -7], [0, -1], [1, -1], [1, 1]])
+    expect(running.table.seats.map(seat => seat.life)).toEqual([32, 40])
+    expect(undo(undo(undo(running))).table.seats[0].life).toBe(33)
+    expect(resume(running.setup, running.timeline)).toEqual(running)
+  })
+
+  it('stay apart when a pause was long enough', () => {
+    let running = begin({ startingLife: 40, commanders: [1, 1] })
+    running = change(running, tap(0, -1, 0))
+    running = change(running, tap(0, -1, 1800))
+    expect(running.timeline).toHaveLength(2)
+  })
+})
+
+describe('turnsOf', () => {
+  it('gives the turn each entry happened in', () => {
+    const g = game()
+    g.do({ kind: 'first', seat: 0, ...north }, { kind: 'life', seat: 1, delta: -3 }, { kind: 'next-turn' }, { kind: 'next-turn' }, { kind: 'next-turn' },
+      { kind: 'next-turn' }, { kind: 'poison', seat: 2, delta: 1 })
+    expect(turnsOf(g.running)).toEqual([0, 1, 1, 1, 1, 1, 2])
+  })
+})
+
+describe('isChoosingSecond', () => {
+  const first = (seat: number): Change => ({ kind: 'first', seat, ...north })
+
+  it('is true right after someone was chosen to go first, until the second is chosen or a turn passes', () => {
+    const g = game()
+    expect(isChoosingSecond(g.running)).toBe(false)
+    g.do(first(1))
+    expect(isChoosingSecond(g.running)).toBe(true)
+    g.do({ kind: 'life', seat: 0, delta: -1 })
+    expect(isChoosingSecond(g.running)).toBe(true)
+    g.do(first(2))
+    expect(isChoosingSecond(g.running)).toBe(true)
+    g.do({ kind: 'first', seat: 2, direction: 'counterclockwise' })
+    expect(isChoosingSecond(g.running)).toBe(false)
+    g.running = undo(g.running)
+    expect(isChoosingSecond(g.running)).toBe(true)
+  })
+
+  it('ends with the first turn, and is not asked with 2 players', () => {
+    const g = game()
+    g.do(first(1), { kind: 'next-turn' })
+    expect(isChoosingSecond(g.running)).toBe(false)
+    const duel = game([1, 1])
+    duel.do(first(0))
+    expect(isChoosingSecond(duel.running)).toBe(false)
   })
 })
