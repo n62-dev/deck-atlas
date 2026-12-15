@@ -16,6 +16,7 @@ $('#tabs').innerHTML = ORDER.map(id => `<button data-go="${id}">${AREAS[id].icon
 $('#fan').innerHTML = ORDER.map((id, i) => `<div data-to="${id}" style="--a:${[-66, -22, 22, 66][i]}deg;--i:${i}"><span>${AREAS[id].icon}</span><b>${AREAS[id].label}</b></div>`).join('')
 $('#choose').innerHTML = chooseHtml()
 for (const id in CONTENT) $(`#${id}`).innerHTML = `<div class="page">${CONTENT[id]()}</div>`
+for (const id in MOUNT) MOUNT[id]($(`#${id}`))
 
 // ---------- Moving ----------
 /** An area just fades in or out, quickly. */
@@ -116,7 +117,7 @@ addEventListener('message', ({ data }) => {
 
 // ---------- Mockup only ----------
 $('#mock').addEventListener('click', () => {
-  $('#sheet').innerHTML = `<h2>Mockup only</h2>${looksHtml(['home', 'amoled', 'fast'])}<form method="dialog"><button class="item">Close</button></form>`
+  $('#sheet').innerHTML = `<h2>Mockup only</h2>${looksHtml(['home', 'amoled', 'fast', 'group'])}<form method="dialog"><button class="item">Close</button></form>`
   $('#sheet').showModal()
 })
 $('#sheet').addEventListener('click', event => { if (event.target.id === 'sheet') $('#sheet').close() })
