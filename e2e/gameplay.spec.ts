@@ -1,87 +1,126 @@
-import { expect, test } from '@playwright/test'
-import { openSetup, startGame } from './helpers.js'
+import { expect, test, type Page } from '@playwright/test'
+import { discardGame, openSetup, startGame } from './helpers.js'
 
-test('life, poison, Undo, and reset remain consistent', async ({ page }) => {
-  await startGame(page, 2)
+const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
+const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' })
 
-  const playerOne = page.locator('[data-player-id="0"]')
-  await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
-  await expect(playerOne.getByText('39', { exact: true })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(playerOne.getByText('40', { exact: true })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Open details for Player 1' }).click()
-  const poison = page.locator('section').filter({ hasText: 'Poison (10 is lethal)' })
-  await poison.getByRole('button', { name: '+1' }).click()
-  await expect(poison.getByText('1', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Close' }).click()
-
-  await page.getByRole('button', { name: 'Undo' }).click()
-  await page.getByRole('button', { name: 'Open details for Player 1' }).click()
-  await expect(page.locator('section').filter({ hasText: 'Poison (10 is lethal)' }).getByText('0', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Close' }).click()
+test('life changes, and Undo in the menu takes them back', async ({ page }) => {
+  await startGame(page, 4)
 
   await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
-  await page.getByRole('button', { name: 'Reset life' }).click()
-  await expect(page.getByRole('dialog', { name: 'Reset this game?' })).toBeVisible()
-  await page.getByRole('button', { name: 'Reset game' }).click()
-  await expect(playerOne.getByText('40', { exact: true })).toBeVisible()
+  await expect(life(page, 0)).toHaveText('39')
+
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(menu(page).getByText('Player 1: −1 life').first()).toBeVisible()
+  await menu(page).getByRole('button', { name: /^Undo/ }).click()
+  await expect(life(page, 0)).toHaveText('40')
+  await expect(menu(page).getByRole('button', { name: /^Undo/ })).toBeDisabled()
 })
 
-test('a running game is restored from validated local storage', async ({ page }) => {
-  await startGame(page, 2)
+test('quick taps show their sum and are one change for Undo', async ({ page }) => {
+  await startGame(page, 3)
+  const minus = page.getByRole('button', { name: "Decrease Player 2's life" })
+  await minus.click()
+  await minus.click()
+  await minus.click()
+  await expect(life(page, 1)).toHaveText('37')
+  await expect(minus).toContainText('−3')
+
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: /^Undo/ }).click()
+  await expect(life(page, 1)).toHaveText('40')
+})
+
+test('a running game is restored after a reload, with its undo', async ({ page }) => {
+  await startGame(page, 4)
   await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
   await page.reload()
 
-  await expect(page.locator('[data-player-id="0"]').getByText('39', { exact: true })).toBeVisible()
+  await expect(life(page, 0)).toHaveText('39')
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: /^Undo/ }).click()
+  await expect(life(page, 0)).toHaveText('40')
 })
 
-test('the last pod can be reused without restoring game counters', async ({ page }) => {
+test('the first player is chosen on a tile, then who is second, and the turn goes round', async ({ page }) => {
+  await startGame(page, 4)
+  const middle = page.getByRole('button', { name: 'Who starts?' })
+  await expect(middle).toBeVisible()
+  await middle.click()
+  await expect(page.getByText('Tap whoever starts, on their tile.')).toBeVisible()
+
+  await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
+  await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
+  // The two neighbours may be second; the one on the other side makes the turns go the other way.
+  await expect(page.getByRole('button', { name: /second/ })).toHaveCount(2)
+  await page.locator('[data-player-id="0"]').getByRole('button', { name: /second/ }).click()
+  await expect(page.getByRole('button', { name: /second/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
+  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await expect(page.locator('[data-player-id="3"]')).toHaveClass(/turn/)
+  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await expect(page.locator('[data-player-id="2"]')).toHaveClass(/turn/)
+  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await expect(page.locator('[data-player-id="1"]')).toHaveClass(/turn/)
+  await expect(page.getByRole('button', { name: 'End turn 2' })).toBeVisible()
+})
+
+test('0 life asks "Out?", and whoever is out can come back in', async ({ page }) => {
+  await startGame(page, 3)
+  await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: /^Start over/ }).click()
+  await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
+
+  const hold = page.getByRole('button', { name: "Decrease Player 1's life" })
+  const box = (await hold.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
+  await page.mouse.down()
+  await expect(page.locator('[data-player-id="0"]').getByText('Out?')).toBeVisible({ timeout: 15_000 })
+  await page.mouse.up()
+
+  const tile = page.locator('[data-player-id="0"]')
+  await expect(tile.getByText('0 life. Out?')).toBeVisible()
+  // The buttons ignore taps for a moment, because someone may still be tapping.
+  await page.waitForTimeout(700)
+  await tile.getByRole('button', { name: 'Out', exact: true }).click()
+  await expect(tile.getByText(/out in turn 0, 0 life/)).toBeVisible()
+
+  await tile.getByRole('button', { name: 'Back in' }).click()
+  await expect(life(page, 0)).toHaveText('0')
+})
+
+test('Start over keeps the players, and Discard goes back to the start screen', async ({ page }) => {
   await openSetup(page)
-  await page.getByRole('button', { name: '2', exact: true }).click()
+  await page.getByRole('button', { name: '3', exact: true }).click()
   await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Alice')
-  await page.getByRole('textbox', { name: 'Player 2 name' }).fill('Bob')
   await page.getByRole('spinbutton', { name: 'Custom starting life' }).fill('37')
   await page.getByRole('button', { name: 'Start game' }).click()
 
-  await page.getByRole('button', { name: 'Open details for Alice' }).click()
-  const poison = page.locator('section').filter({ hasText: 'Poison (10 is lethal)' })
-  await poison.getByRole('button', { name: '+1' }).click()
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: "Decrease Alice's life" }).click()
+  await expect(life(page, 0)).toHaveText('36')
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: /^Start over/ }).click()
+  await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
+  await expect(menu(page)).toBeHidden()
+  await expect(life(page, 0)).toHaveText('37')
+  await expect(page.getByRole('button', { name: "Decrease Alice's life" })).toBeVisible()
 
-  await page.getByRole('button', { name: 'New game' }).click()
-  await page.getByRole('dialog', { name: 'Start a new game?' })
-    .getByRole('button', { name: 'New game' })
-    .click()
+  await discardGame(page)
   await expect(page.getByRole('heading', { name: 'Set up your game' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Reuse pod' }).click()
-  await expect(page.getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('textbox', { name: 'Player 1 name' })).toHaveValue('Alice')
-  await expect(page.getByRole('textbox', { name: 'Player 2 name' })).toHaveValue('Bob')
   await expect(page.getByRole('spinbutton', { name: 'Custom starting life' })).toHaveValue('37')
-
   await page.getByRole('button', { name: 'Start game' }).click()
-  await expect(page.locator('[data-player-id="0"]').getByText('37', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Open details for Alice' }).click()
-  await expect(page.locator('section').filter({ hasText: 'Poison (10 is lethal)' }).getByText('0', { exact: true })).toBeVisible()
+  await expect(life(page, 0)).toHaveText('37')
 })
 
-test('life changes provide visible and assistive feedback', async ({ page }) => {
-  await startGame(page, 2)
-
-  const playerOne = page.locator('[data-player-id="0"]')
+test('life changes are announced for assistive technology', async ({ page }) => {
+  await startGame(page, 4)
   await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
-
-  await expect(playerOne.locator('[data-life-total]')).toHaveClass(/life-decrease/)
-  await expect(page.locator('[data-game-announcement]')).toHaveText(
-    'Player 1 lost 1 life. 39 life remaining.'
-  )
-
-  await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.locator('[data-game-announcement]')).toHaveText(
-    'Undid the last life change for Player 1.'
-  )
+  await expect(page.locator('[data-game-announcement]')).toHaveText('Player 1 lost 1 life. 39 life remaining.')
 })

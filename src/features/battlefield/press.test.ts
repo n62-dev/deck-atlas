@@ -43,4 +43,14 @@ describe('PressTracker', () => {
     expect(tap).not.toHaveBeenCalled()
     expect(hold).not.toHaveBeenCalled()
   })
+
+  it('is only a tap, however long, when there is no hold', () => {
+    const tracker = new PressTracker()
+    const tap = vi.fn()
+    tracker.start(1, tap)
+    vi.advanceTimersByTime(10_000)
+    expect(tap).not.toHaveBeenCalled()
+    tracker.end(1)
+    expect(tap).toHaveBeenCalledTimes(1)
+  })
 })

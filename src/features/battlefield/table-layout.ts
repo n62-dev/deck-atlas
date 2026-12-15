@@ -1,0 +1,57 @@
+/**
+ * Where the seats are on the screen. The phone lies on the table and tiles face the long sides: the left column is turned a quarter
+ * one way, the right column the other way. With an odd number the last player sits at the short end, upright. Seats run clockwise from
+ * the top left, which is also the order of the turns.
+ */
+
+export type Side = 'left' | 'right' | 'bottom'
+
+export interface Place {
+  side: Side
+  /** From 1, from the top. */
+  row: number
+}
+
+export function placesFor(count: number): Place[] {
+  const perSide = Math.floor(count / 2)
+  return [
+    { side: 'left', row: 1 },
+    ...Array.from({ length: perSide }, (_, i): Place => ({ side: 'right', row: i + 1 })),
+    ...(count % 2 === 1 ? [{ side: 'bottom' as const, row: perSide + 1 }] : []),
+    ...Array.from({ length: perSide - 1 }, (_, i): Place => ({ side: 'left', row: perSide - i })),
+  ]
+}
+
+/** Rows of the table, from the top. The odd player at the short end gets less height. */
+export function rowsFor(count: number): string {
+  const perSide = Math.floor(count / 2)
+  return [...Array<string>(perSide).fill('1fr'), ...(count % 2 === 1 ? [count === 3 ? '.6fr' : '.75fr'] : [])].join(' ')
+}
+
+export function gridArea({ side, row }: Place): string {
+  return side === 'bottom' ? `${row} / 1 / auto / span 2` : `${row} / ${side === 'left' ? 1 : 2}`
+}
+
+/** Degrees that turn a tile's face towards the player who sits there. */
+export const FACING: Record<Side, number> = { left: 90, right: -90, bottom: 0 }
+
+/**
+ * The edge of a tile that lies under the strip in the middle, seen from its player; what stands there moves inwards.
+ * With 2 players the strip lies between the tiles, and with more where the first two rows meet.
+ */
+export function underStrip(places: Place[], index: number): 'top' | 'left' | 'right' | null {
+  const { side, row } = places[index]
+  if (places.length === 2 || (side === 'bottom' && row === 2)) return 'top'
+  if (row > 2 || side === 'bottom') return null
+  return (side === 'left') === (row === 1) ? 'right' : 'left'
+}
+
+/** Where seat `other` lies in the small field of seat `seat`, as a grid area, turned to match what that player sees on the table. */
+export function miniArea(places: Place[], seat: number, other: number): string {
+  const view = places[seat].side
+  const { side, row } = places[other]
+  const depth = Math.floor(places.length / 2) + (places.length % 2)
+  if (view === 'bottom') return side === 'bottom' ? `${row} / 1 / auto / span 2` : `${row} / ${side === 'left' ? 1 : 2}`
+  const column = view === 'left' ? row : depth + 1 - row
+  return side === 'bottom' ? `1 / ${column} / span 2 / auto` : `${side === view ? 2 : 1} / ${column}`
+}

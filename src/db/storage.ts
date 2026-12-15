@@ -1,9 +1,6 @@
-import { PLAYER_COLORS, type CommanderCard, type PartnerMode, type Player } from '../core/types'
-import type { PlayerConfig } from '../core/game'
+import { PLAYER_COLORS, type CommanderCard, type PartnerMode, type PlayerConfig } from '../core/types'
 import { normalizePlayerName, normalizeScryfallImageUrl } from '../core/security'
 
-export const STORAGE_KEY = 'mtg-life-counter'
-export const STORAGE_VERSION = 1
 export const POD_STORAGE_KEY = 'forty-life-last-pod'
 export const POD_STORAGE_VERSION = 1
 
@@ -23,15 +20,6 @@ const PARTNER_MODES: PartnerMode[] = [
 
 type StorageReader = Pick<Storage, 'getItem'>
 type StorageWriter = Pick<Storage, 'setItem'>
-type StorageRemover = Pick<Storage, 'removeItem'>
-
-export interface SavedState {
-  players: Player[]
-  startingLife: number
-  monarchId: number | null
-  initiativeId: number | null
-  dayNight: 'day' | 'night'
-}
 
 export interface SavedPod {
   players: PlayerConfig[]
@@ -85,79 +73,6 @@ function parsePlayerConfig(value: unknown, index: number): PlayerConfig | null {
   }
 }
 
-function parsePlayer(value: unknown, index: number, startingLife: number, playerCount: number): Player | null {
-  if (!isRecord(value)) return null
-  const config = parsePlayerConfig(value, index)
-  if (!config) return null
-
-  const rawTax = Array.isArray(value.commanderTax) ? value.commanderTax : []
-  const commanderTax = Array.from({ length: Math.max(1, config.commanders.length) }, (_, taxIndex) =>
-    boundedInteger(rawTax[taxIndex], 0)
-  )
-
-  const commanderDamage: Record<number, number> = {}
-  if (isRecord(value.commanderDamage)) {
-    for (const [opponentKey, damage] of Object.entries(value.commanderDamage)) {
-      const opponentId = Number(opponentKey)
-      if (Number.isInteger(opponentId) && opponentId >= 0 && opponentId < playerCount && opponentId !== index) {
-        commanderDamage[opponentId] = boundedInteger(damage, 0)
-      }
-    }
-  }
-
-  return {
-    ...config,
-    id: index,
-    life: boundedInteger(value.life, startingLife, -MAX_TRACKED_VALUE),
-    poison: boundedInteger(value.poison, 0),
-    commanderTax,
-    commanderDamage,
-  }
-}
-
-function validHolderId(value: unknown, players: Player[]): number | null {
-  return typeof value === 'number' && players.some(player => player.id === value) ? value : null
-}
-
-export function parseSavedState(raw: string | null): SavedState | null {
-  if (!raw) return null
-
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    if (!isRecord(parsed)) return null
-    if ('version' in parsed && parsed.version !== STORAGE_VERSION) return null
-    const rawPlayers = parsed.players
-    if (!Array.isArray(rawPlayers) || rawPlayers.length < MIN_PLAYERS || rawPlayers.length > MAX_PLAYERS) {
-      return null
-    }
-
-    const startingLife = boundedInteger(parsed.startingLife, 40, 1)
-    const players = rawPlayers.map((player, index) =>
-      parsePlayer(player, index, startingLife, rawPlayers.length)
-    )
-    if (players.some(player => player === null)) return null
-    const validPlayers = players as Player[]
-
-    return {
-      players: validPlayers,
-      startingLife,
-      monarchId: validHolderId(parsed.monarchId, validPlayers),
-      initiativeId: validHolderId(parsed.initiativeId, validPlayers),
-      dayNight: parsed.dayNight === 'night' ? 'night' : 'day',
-    }
-  } catch {
-    return null
-  }
-}
-
-export function loadSavedState(storage: StorageReader = localStorage): SavedState | null {
-  try {
-    return parseSavedState(storage.getItem(STORAGE_KEY))
-  } catch {
-    return null
-  }
-}
-
 export function parseSavedPod(raw: string | null): SavedPod | null {
   if (!raw) return null
 
@@ -194,22 +109,5 @@ export function saveSavedPod(pod: SavedPod, storage: StorageWriter = localStorag
     return true
   } catch {
     return false
-  }
-}
-
-export function saveSavedState(state: SavedState, storage: StorageWriter = localStorage): boolean {
-  try {
-    storage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, ...state }))
-    return true
-  } catch {
-    return false
-  }
-}
-
-export function clearSavedState(storage: StorageRemover = localStorage): void {
-  try {
-    storage.removeItem(STORAGE_KEY)
-  } catch {
-    // Storage can be unavailable in private or restricted browser contexts.
   }
 }

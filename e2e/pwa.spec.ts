@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { serveInSubfolder } from './app-server.js'
-import { openSetup, startGame } from './helpers.js'
+import { discardGame, openSetup, startGame } from './helpers.js'
 
 const setupHeading = (page: Page) => page.getByRole('heading', { name: 'Set up your game' })
 
@@ -52,8 +52,7 @@ test.describe('service worker', () => {
     await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
     await expect(update).toBeHidden()
 
-    await page.getByRole('button', { name: 'New game' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'New game' }).click()
+    await discardGame(page)
     await expect(update).toBeVisible()
 
     await Promise.all([page.waitForEvent('load'), update.click()])
@@ -63,16 +62,20 @@ test.describe('service worker', () => {
   })
 })
 
-test('Escape, which browsers treat like the back button, closes each panel and keeps the game', async ({ page }) => {
-  await startGame(page, 6)
-  const panel = page.getByRole('dialog')
+test('Escape, which browsers treat like the back button, closes the menu and keeps the game', async ({ page }) => {
+  await startGame(page, 4)
+  const menu = page.getByRole('dialog', { name: 'Menu' })
 
-  for (const name of ['Open details for Player 1', 'Assign commander damage', 'Reset life', 'New game']) {
-    await page.getByRole('button', { name }).first().click()
-    await expect(panel).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(panel).toBeHidden()
-  }
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(menu).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu.getByRole('button', { name: /^Start over/ }).click()
+  await expect(menu.getByRole('heading', { name: 'Start over?' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
 })
 
@@ -90,7 +93,7 @@ test('a close request from the browser closes the panel', async ({ page, browser
     }
   })
   await startGame(page, 2)
-  await page.getByRole('button', { name: 'Reset life' }).click()
+  await page.getByRole('button', { name: 'Menu' }).click()
   await page.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()

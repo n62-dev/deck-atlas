@@ -23,6 +23,8 @@
   }
 
   const end = (event: PointerEvent) => presses.end(event.pointerId)
+  // A keyboard has no fingers: its click is a tap. Touch and mouse clicks come after the press has been counted.
+  const key = (event: MouseEvent) => event.detail === 0 && onPress(1)
   const cancel = (event: PointerEvent) => presses.cancel(event.pointerId)
 </script>
 
@@ -36,6 +38,7 @@
   onpointerup={end}
   onpointerleave={cancel}
   onpointercancel={cancel}
+  onclick={key}
 >
   {@render children?.()}
 </button>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Play, RotateCcw } from '@lucide/svelte'
-  import type { PlayerConfig } from "../../core/game";
+  import type { PlayerConfig } from "../../core/types";
   import type { SavedPod } from "../../db/storage";
   import { PLAYER_COLORS, type CommanderCard } from "../../core/types";
   import CommanderPicker from "./CommanderPicker.svelte";

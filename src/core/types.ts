@@ -16,25 +16,12 @@ export interface CommanderCard {
   partnerWithName: string | null
 }
 
-export interface Player {
-  id: number
+/** One seat on the start screen, until step 5c brings players and decks from the database. */
+export interface PlayerConfig {
   name: string
-  life: number
   color: string
-  poison: number
-  /** Additional mana owed when casting each commander from the command zone. */
-  commanderTax: number[]
-  /** Damage taken from each opponent, keyed by opponent id. 21+ from one opponent is lethal. */
-  commanderDamage: Record<number, number>
-  /** Scryfall art for this player's commander(s), shown as their counter background. 0, 1, or 2 entries. */
   commanders: CommanderCard[]
 }
-
-export type HistoryEntry =
-  | { type: 'life'; playerId: number; delta: number }
-  | { type: 'poison'; playerId: number; delta: number }
-  | { type: 'commanderDamage'; playerId: number; opponentId: number; delta: number }
-  | { type: 'commanderTax'; playerId: number; commanderIndex: number; delta: number }
 
 export const PLAYER_COLORS = [
   '#b91c1c', // red

@@ -12,6 +12,13 @@ export async function startGame(page: Page, playerCount = 4): Promise<void> {
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
 }
 
+/** The menu in the middle of the table, then "Discard game" and its confirmation. */
+export async function discardGame(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: /^Discard game/ }).click()
+  await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Discard', exact: true }).click()
+}
+
 export async function mockScryfall(page: Page): Promise<void> {
   await page.route('https://cards.scryfall.io/**', route => route.abort())
   await page.route('https://api.scryfall.com/**', async route => {

@@ -1,187 +1,137 @@
-import {
-  appendHistory,
-  applyCommanderDamageDelta,
-  applyCommanderTaxDelta,
-  applyLifeDelta,
-  applyPoisonDelta,
-  createPlayers,
-  renamePlayer,
-  resetPlayers,
-  undoHistoryEntry,
-  updatePlayerCommanders,
-  type PlayerConfig,
-  type PlayerUpdate,
-} from '../../core/game'
-import type { CommanderCard, HistoryEntry, Player } from '../../core/types'
-import {
-  clearSavedState,
-  loadSavedPod,
-  loadSavedState,
-  saveSavedPod,
-  saveSavedState,
-  type SavedPod,
-} from '../../db/storage'
+import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
+import { limitsReached, shownLife } from '../../core/table'
+import type { Direction, Entry, KnockOutHow } from '../../core/timeline'
+import type { PlayerConfig } from '../../core/types'
+import { clearRunningGame, loadRunningGame, saveRunningGame } from '../../db/running-game'
+import { loadSavedPod, saveSavedPod, type SavedPod } from '../../db/storage'
 import { requestHaptic } from './feedback'
 
-const HISTORY_LABELS: Record<HistoryEntry['type'], string> = {
-  life: 'life',
-  poison: 'poison',
-  commanderDamage: 'commander damage',
-  commanderTax: 'commander tax',
-}
+/** What a screen asks for; the time is added here. */
+type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
 
-/** The game on the table: its state and everything a player can do to it. The rules are in core/game.ts. */
+/** The game on the table: what the screens show and everything a player can do to it. The rules are in core/table.ts and core/running.ts. */
 export class RunningGame {
-  running = $state(false)
-  players = $state<Player[]>([])
-  startingLife = $state(40)
-  monarchId = $state<number | null>(null)
-  initiativeId = $state<number | null>(null)
-  dayNight = $state<'day' | 'night'>('day')
+  current = $state.raw<Running | null>(null)
+  /** One per seat, until step 5c brings players and decks from the database. */
+  names = $state.raw<string[]>([])
   lastPod = $state<SavedPod | null>(null)
   /** The latest change in words, for screen readers. */
   announcement = $state('')
-  private history = $state<HistoryEntry[]>([])
+  /** The sum of quick taps still shown on a tile. */
+  quick = $state.raw<{ seat: number; total: number } | null>(null)
+  private quickTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor() {
     this.lastPod = loadSavedPod()
-    const saved = loadSavedState()
-    if (!saved) return
-    this.players = saved.players
-    this.startingLife = saved.startingLife
-    this.monarchId = saved.monarchId
-    this.initiativeId = saved.initiativeId
-    this.dayNight = saved.dayNight
-    this.running = true
+    const saved = loadRunningGame()
+    if (saved) {
+      this.current = saved.running
+      this.names = saved.names
+    }
+  }
+
+  get running(): boolean {
+    return this.current !== null
   }
 
   get canUndo(): boolean {
-    return this.history.length > 0
+    return (this.current?.timeline.length ?? 0) > 0
+  }
+
+  /** The table asks who is second, now that the first player was chosen. */
+  get choosingSecond(): boolean {
+    return this.current !== null && isChoosingSecond(this.current)
   }
 
   save(): void {
-    const { players, startingLife, monarchId, initiativeId, dayNight } = this
-    saveSavedState({ players, startingLife, monarchId, initiativeId, dayNight })
+    if (this.current) saveRunningGame({ running: this.current, names: this.names })
   }
 
-  start(configs: PlayerConfig[], life: number): void {
-    this.lastPod = {
-      players: configs.map(config => ({
-        ...config,
-        commanders: config.commanders.map(commander => ({ ...commander })),
-      })),
-      startingLife: life,
-    }
+  start(configs: PlayerConfig[], startingLife: number): void {
+    this.lastPod = { players: configs.map(config => ({ ...config, commanders: config.commanders.map(card => ({ ...card })) })), startingLife }
     saveSavedPod(this.lastPod)
-    this.startingLife = life
-    this.players = createPlayers(configs, life)
-    this.clearTable()
-    this.running = true
+    this.names = configs.map((config, i) => config.name || `Player ${i + 1}`)
+    this.current = begin({ startingLife, commanders: configs.map(config => Math.max(1, config.commanders.length)) })
+    this.announcement = ''
+    this.clearQuick()
   }
 
-  /** Back to the starting life totals with the same players. */
-  reset(): void {
-    this.players = resetPlayers(this.players, this.startingLife)
-    this.clearTable()
-    this.announcement = 'Game reset.'
+  /** The same players again, with nothing counted. */
+  startOver(): void {
+    if (!this.current) return
+    this.current = begin(this.current.setup)
+    this.announcement = 'Game started over.'
+    this.clearQuick()
     requestHaptic(16)
   }
 
-  end(): void {
-    clearSavedState()
-    this.players = []
-    this.clearTable()
+  /** Back to the start screen; nothing is saved. */
+  discard(): void {
+    clearRunningGame()
+    this.current = null
     this.announcement = ''
-    this.running = false
+    this.clearQuick()
   }
 
-  changeLife(id: number, delta: number): void {
-    this.apply(applyLifeDelta(this.players, id, delta), applied => {
-      const player = this.player(id)
-      this.announcement = `${player?.name} ${applied > 0 ? 'gained' : 'lost'} ${Math.abs(applied)} life. ${player?.life} life remaining.`
-      return { type: 'life', playerId: id, delta: applied }
-    })
+  changeLife(seat: number, delta: number): void {
+    if (!this.do({ kind: 'life', seat, delta }) || !this.current) return
+    const last = this.current.timeline.at(-1)
+    if (last?.kind !== 'life') return
+    this.quick = { seat, total: last.delta }
+    clearTimeout(this.quickTimer)
+    this.quickTimer = setTimeout(() => (this.quick = null), QUICK_TAPS)
+    const gained = last.delta > 0
+    this.announcement = `${this.names[seat]} ${gained ? 'gained' : 'lost'} ${Math.abs(delta)} life. ${shownLife(this.current.table.seats[seat])} life remaining.`
   }
 
-  changePoison(id: number, delta: number): void {
-    this.apply(applyPoisonDelta(this.players, id, delta), applied => {
-      const player = this.player(id)
-      this.announcement = `${player?.name} has ${player?.poison} poison counters.`
-      return { type: 'poison', playerId: id, delta: applied }
-    })
+  endTurn(): void {
+    if (this.do({ kind: 'next-turn' }) && this.current?.table.active !== null) {
+      this.announcement = `${this.names[this.current!.table.active!]}'s turn.`
+    }
   }
 
-  changeCommanderDamage(id: number, opponentId: number, delta: number): void {
-    this.apply(applyCommanderDamageDelta(this.players, id, opponentId, delta), applied => {
-      const player = this.player(id)
-      const damage = player?.commanderDamage[opponentId] ?? 0
-      this.announcement = `${player?.name} has ${damage} commander damage from ${this.player(opponentId)?.name}.`
-      return { type: 'commanderDamage', playerId: id, opponentId, delta: applied }
-    })
+  chooseFirst(seat: number, direction: Direction = 'clockwise'): void {
+    this.do({ kind: 'first', seat, direction })
   }
 
-  changeCommanderTax(id: number, commanderIndex: number, delta: number): void {
-    this.apply(applyCommanderTaxDelta(this.players, id, commanderIndex, delta), applied => {
-      const player = this.player(id)
-      const commander = player?.commanders[commanderIndex]?.name ?? 'Commander'
-      this.announcement = `${player?.name}, ${commander} commander tax is ${player?.commanderTax[commanderIndex] ?? 0}.`
-      return { type: 'commanderTax', playerId: id, commanderIndex, delta: applied }
-    })
+  knockOut(seat: number, how: KnockOutHow): void {
+    this.do({ kind: 'knock-out', seat, how })
+  }
+
+  /** "Out" in answer to "Out?": out because of the limit that was reached. */
+  knockOutAtLimit(seat: number): void {
+    const how = this.current && limitsReached(this.current.table.seats[seat])[0]
+    if (how) this.knockOut(seat, how)
+  }
+
+  stillIn(seat: number): void {
+    this.do({ kind: 'still-in', seat })
+  }
+
+  backIn(seat: number): void {
+    this.do({ kind: 'back-in', seat })
   }
 
   undo(): void {
-    const entry = this.history.at(-1)
-    if (!entry) return
-    this.history = this.history.slice(0, -1)
-    this.players = undoHistoryEntry(this.players, entry)
-    this.announcement = `Undid the last ${HISTORY_LABELS[entry.type]} change for ${this.player(entry.playerId)?.name}.`
+    if (!this.current || !this.canUndo) return
+    this.current = undo(this.current)
+    this.clearQuick()
+    this.announcement = 'Undid the latest change.'
     requestHaptic()
   }
 
-  rename(id: number, name: string): void {
-    this.players = renamePlayer(this.players, id, name)
-  }
-
-  setCommanders(id: number, commanders: CommanderCard[]): void {
-    this.players = updatePlayerCommanders(this.players, id, commanders)
-  }
-
-  toggleMonarch(id: number): void {
-    const taking = this.monarchId !== id
-    this.monarchId = taking ? id : null
-    this.announcement = `${this.player(id)?.name} is ${taking ? 'the monarch' : 'no longer the monarch'}.`
+  /** Whether the change did anything. */
+  private do(entry: Change): boolean {
+    if (!this.current) return false
+    const next = change(this.current, { ...entry, at: Date.now() } as Entry)
+    if (next === this.current) return false
+    this.current = next
     requestHaptic()
+    return true
   }
 
-  toggleInitiative(id: number): void {
-    const taking = this.initiativeId !== id
-    this.initiativeId = taking ? id : null
-    this.announcement = `${this.player(id)?.name} ${taking ? 'has' : 'no longer has'} the initiative.`
-    requestHaptic()
-  }
-
-  toggleDayNight(): void {
-    this.dayNight = this.dayNight === 'day' ? 'night' : 'day'
-    this.announcement = `It is now ${this.dayNight}.`
-    requestHaptic()
-  }
-
-  private player(id: number): Player | undefined {
-    return this.players.find(player => player.id === id)
-  }
-
-  private clearTable(): void {
-    this.history = []
-    this.monarchId = null
-    this.initiativeId = null
-    this.dayNight = 'day'
-  }
-
-  /** Takes over a change. If it did anything, `describe` announces it and returns its undo entry. */
-  private apply(update: PlayerUpdate, describe: (appliedDelta: number) => HistoryEntry): void {
-    this.players = update.players
-    if (update.appliedDelta === 0) return
-    this.history = appendHistory(this.history, describe(update.appliedDelta))
-    requestHaptic()
+  private clearQuick(): void {
+    clearTimeout(this.quickTimer)
+    this.quick = null
   }
 }

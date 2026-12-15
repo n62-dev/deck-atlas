@@ -3,7 +3,7 @@ import { startGame } from './helpers.js'
 
 test('several fingers at once count once each, and a hold stops when lifted', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
-  await startGame(page, 2)
+  await startGame(page, 4)
   const life = (id: number) => page.locator(`[data-player-id="${id}"] [data-life-total]`)
   const finger = async (name: string, id: number) => {
     const box = (await page.getByRole('button', { name }).boundingBox())!

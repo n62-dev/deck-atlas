@@ -1,102 +1,69 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { expectNoPageOverflow, startGame } from './helpers.js'
 
-test('six-player portrait layout uses the compact commander-damage menu without overflow', async ({ page }) => {
-  await startGame(page, 6)
-  await expectNoPageOverflow(page)
+const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
-  const damageButtons = page.getByRole('button', { name: 'Assign commander damage' })
-  await expect(damageButtons).toHaveCount(6)
-  await damageButtons.first().click()
-  await expect(page.getByRole('dialog', { name: 'Commander damage' })).toBeVisible()
-})
+async function boxes(page: Page, selector: string) {
+  return Promise.all((await page.locator(selector).all()).map(async element => (await element.boundingBox())!))
+}
 
-test('short landscape layout keeps controls inside the viewport', async ({ page }) => {
+/** Where the digits or letters themselves are, not the box that holds them. */
+function textBoxes(page: Page, selector: string) {
+  return page.evaluate(selector => [...document.querySelectorAll(selector)].map(element => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    const { x, y, width, height } = range.getBoundingClientRect()
+    return { x, y, width, height }
+  }), selector)
+}
+
+for (const count of [3, 4]) {
+  test(`${count} players: the table fits a tall phone, and the tiles do not overlap each other`, async ({ page }) => {
+    await startGame(page, count)
+    await expectNoPageOverflow(page)
+
+    const tiles = await boxes(page, '.seat')
+    expect(tiles).toHaveLength(count)
+    tiles.forEach((tile, i) => tiles.slice(i + 1).forEach(other => expect(overlap(tile, other)).toBe(false)))
+
+    const viewport = page.viewportSize()!
+    for (const tile of tiles) {
+      expect(tile.x).toBeGreaterThanOrEqual(0)
+      expect(tile.y).toBeGreaterThanOrEqual(0)
+      expect(tile.x + tile.width).toBeLessThanOrEqual(viewport.width)
+      expect(tile.y + tile.height).toBeLessThanOrEqual(viewport.height)
+    }
+  })
+}
+
+test('short landscape keeps the big button and the menu inside the screen', async ({ page }) => {
   await page.setViewportSize({ width: 667, height: 375 })
-  await startGame(page, 6)
+  await startGame(page, 4)
   await expectNoPageOverflow(page)
 
-  const toolbar = await page.getByRole('toolbar', { name: 'Game controls' }).boundingBox()
-  expect(toolbar).not.toBeNull()
-  if (toolbar) {
-    expect(toolbar.x).toBeGreaterThanOrEqual(0)
-    expect(toolbar.y).toBeGreaterThanOrEqual(0)
-    expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(667)
-    expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(375)
+  for (const name of ['Menu', /End turn|Who starts/]) {
+    const box = await page.getByRole('toolbar', { name: 'Game controls' }).getByRole('button', { name }).boundingBox()
+    expect(box).not.toBeNull()
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.y).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(667)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(375)
   }
 })
 
-test('wide mobile landscape keeps player names clear of the center controls', async ({ page }) => {
-  await page.setViewportSize({ width: 915, height: 320 })
-  await startGame(page, 6)
-  await expectNoPageOverflow(page)
-
-  await page.getByRole('button', { name: 'Open details for Player 2' }).click()
-  await page.getByRole('button', { name: 'Take monarch' }).click()
-  await page.getByRole('button', { name: 'Take initiative' }).click()
-  const poison = page.locator('section').filter({ hasText: 'Poison (10 is lethal)' })
-  await poison.getByRole('button', { name: '+1' }).click()
-  await page.getByRole('button', { name: 'Close' }).click()
-
-  const middleTopPlayer = page.locator('[data-player-id="1"]')
-  await middleTopPlayer.getByRole('button', { name: 'Deal commander damage from Player 1' }).click()
-
-  const toolbar = await page.getByRole('toolbar', { name: 'Game controls' }).boundingBox()
-  expect(toolbar).not.toBeNull()
-
-  const names = page.locator('[data-player-name]')
-  await expect(names).toHaveCount(6)
-
-  if (toolbar) {
-    for (const name of await names.all()) {
-      await expect(name).toBeVisible()
-      const nameBox = await name.boundingBox()
-      expect(nameBox).not.toBeNull()
-
-      if (nameBox) {
-        expect(nameBox.height).toBeGreaterThanOrEqual(20)
-        const overlapsToolbar = !(
-          nameBox.x + nameBox.width <= toolbar.x ||
-          nameBox.x >= toolbar.x + toolbar.width ||
-          nameBox.y + nameBox.height <= toolbar.y ||
-          nameBox.y >= toolbar.y + toolbar.height
-        )
-        expect(overlapsToolbar).toBe(false)
-      }
-    }
-
-    const lifeRows = page.locator('[data-life-row]')
-    await expect(lifeRows).toHaveCount(6)
-    for (const lifeRow of await lifeRows.all()) {
-      const lifeBox = await lifeRow.boundingBox()
-      expect(lifeBox).not.toBeNull()
-
-      if (lifeBox) {
-        const overlapsToolbar = !(
-          lifeBox.x + lifeBox.width <= toolbar.x ||
-          lifeBox.x >= toolbar.x + toolbar.width ||
-          lifeBox.y + lifeBox.height <= toolbar.y ||
-          lifeBox.y >= toolbar.y + toolbar.height
-        )
-        expect(overlapsToolbar).toBe(false)
-      }
-    }
+test('the big button lies where the tiles meet, over no life total and no name', async ({ page }) => {
+  await startGame(page, 4)
+  const middle = (await page.getByRole('button', { name: /Who starts/ }).boundingBox())!
+  for (const selector of ['[data-life-total]', '[data-player-name]']) {
+    for (const box of await textBoxes(page, selector)) expect(overlap(middle, box)).toBe(false)
   }
+})
 
-  const statusRow = middleTopPlayer.locator('[data-player-status]')
-  const statusBox = await statusRow.boundingBox()
-  expect(statusBox).not.toBeNull()
-  const statusChips = statusRow.locator('.status-chip')
-  await expect(statusChips).toHaveCount(4)
-
-  if (statusBox) {
-    for (const chip of await statusChips.all()) {
-      const chipBox = await chip.boundingBox()
-      expect(chipBox).not.toBeNull()
-      if (chipBox) {
-        expect(chipBox.y).toBeGreaterThanOrEqual(statusBox.y - 1)
-        expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(statusBox.y + statusBox.height + 1)
-      }
-    }
+test('the odd player at the short end of a table of 3 has the big button clear of their life total and name', async ({ page }) => {
+  await startGame(page, 3)
+  const middle = (await page.getByRole('button', { name: /Who starts/ }).boundingBox())!
+  for (const selector of ['[data-life-total]', '[data-player-name]']) {
+    for (const box of await textBoxes(page, selector)) expect(overlap(middle, box)).toBe(false)
   }
 })

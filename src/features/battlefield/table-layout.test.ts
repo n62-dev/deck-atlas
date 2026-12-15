@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { gridArea, miniArea, placesFor, rowsFor, underStrip } from './table-layout'
+
+const text = (count: number) => placesFor(count).map(({ side, row }) => `${side}${row}`)
+
+describe('table layout', () => {
+  it('seats run clockwise from the top left, with the odd one at the short end', () => {
+    expect(text(2)).toEqual(['left1', 'right1'])
+    expect(text(3)).toEqual(['left1', 'right1', 'bottom2'])
+    expect(text(4)).toEqual(['left1', 'right1', 'right2', 'left2'])
+    expect(text(5)).toEqual(['left1', 'right1', 'right2', 'bottom3', 'left2'])
+    expect(text(6)).toEqual(['left1', 'right1', 'right2', 'right3', 'left3', 'left2'])
+  })
+
+  it('gives every seat its own place in the grid', () => {
+    for (const count of [2, 3, 4, 5, 6]) {
+      const areas = placesFor(count).map(gridArea)
+      expect(new Set(areas).size).toBe(count)
+    }
+    expect(placesFor(3).map(gridArea)).toEqual(['1 / 1', '1 / 2', '2 / 1 / auto / span 2'])
+    expect(rowsFor(4)).toBe('1fr 1fr')
+    expect(rowsFor(3)).toBe('1fr .6fr')
+    expect(rowsFor(5)).toBe('1fr 1fr .75fr')
+  })
+
+  it('says which edge of a tile the strip covers, also for the second row, and none for rows further down', () => {
+    expect(placesFor(4).map((_, i) => underStrip(placesFor(4), i))).toEqual(['right', 'left', 'right', 'left'])
+    expect(placesFor(3).map((_, i) => underStrip(placesFor(3), i))).toEqual(['right', 'left', 'top'])
+    expect(placesFor(2).map((_, i) => underStrip(placesFor(2), i))).toEqual(['top', 'top'])
+  })
+
+  it('puts every seat in the small field of every seat, each place once', () => {
+    for (const count of [2, 3, 4, 5, 6]) {
+      const places = placesFor(count)
+      for (let seat = 0; seat < count; seat++) {
+        const areas = places.map((_, other) => miniArea(places, seat, other))
+        expect(new Set(areas).size).toBe(count)
+      }
+    }
+  })
+
+  it('shows the seat opposite as a player sees it, turned to their view', () => {
+    const places = placesFor(4)
+    // Seat 0 sits at the left, row 1: itself on the near side, its left neighbour (seat 3) in the same column.
+    expect(miniArea(places, 0, 0)).toBe('2 / 1')
+    expect(miniArea(places, 0, 3)).toBe('2 / 2')
+    expect(miniArea(places, 0, 1)).toBe('1 / 1')
+  })
+})
+
+describe('the strip with 6 players', () => {
+  it('covers nothing on the third row', () => {
+    const places = placesFor(6)
+    expect(places.map((_, i) => underStrip(places, i))).toEqual(['right', 'left', 'right', null, null, 'left'])
+  })
+})
