@@ -52,6 +52,11 @@ not only the opponent: 21 damage counts per commander. The running game stays on
 Why not a library: Yjs solves catching up, but signatures and a readable history per field would have to be built around
 it; Automerge and Evolu are much larger than this needs.
 
+Why not [iroh](https://github.com/n0-computer/iroh) (checked 2026-12-15): it is strong for native apps, but in a browser
+[all its traffic goes through a relay server](https://docs.iroh.computer/deployment/wasm-browser-support), there is no official
+browser package, and using it means writing a Rust/WebAssembly wrapper. Its free public relays aren't meant for production.
+Look again if the connection test fails or the app ever becomes a native one; `sync` is separate so it can be swapped.
+
 ## Group key and admin
 
 - The key is a random secret. Entering it as text is the basic way to join; the QR code is only a faster way to enter the

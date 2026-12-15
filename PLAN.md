@@ -37,8 +37,8 @@ Four tabs at the bottom of the screen, in this order. The tab bar hides while a 
 | **Chronicle** | standings, player pages, how games are won |
 | **Settings** (far right) | group (key, join, members), who you are, sharing status, backup and restore, game defaults, admin, credits |
 
-The life counter should **work the way Lifetap does**, which the group is used to. Only how it works: no Lifetap code, art,
-icons or name. Ask Norman for screenshots or a description when building step 5.
+The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
+description is the only reference. Don't go through the Lifetap app or reproduce its screens. Ask Norman when building step 5.
 
 ### What a game records
 - As you play: life, poison, commander damage per commander, commander tax, length.
@@ -92,7 +92,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   with it; installed from the Home Screen; lock a phone, then resume.
   Allow the chosen relays in `public/_headers`.
   Done: we know how often it connects and how quickly it recovers. If phones can't connect reliably without the Pi, decide
-  between a relay (TURN) and "send changes as a file" before building on it.
+  between a relay (TURN), iroh through relays and "send changes as a file" before building on it.
 - [ ] **3. Data.** Database, signed changes, import of an old Deck Atlas backup, **backup and restore**.
   Done: the import test in `docs/data-and-sync.md` passes and a backup restores on another phone.
 - [ ] **4. Sharing.** Step 2's connection with step 3's data. Join by entering the group key.

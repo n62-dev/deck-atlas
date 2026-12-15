@@ -13,6 +13,7 @@ step is next and what Norman has to provide. Read `docs/data-and-sync.md` before
 - Touch input has broken before: overlapping fingers made life run away. Keep `src/lib/press.test.ts` passing, and test
   changes to the life counter with several fingers at once.
 - Never commit the group's data (names, games, backups). This repo is private now but meant to become public.
-- Keep forty-life's notice in `LICENSE`. The life counter should work like Lifetap, but don't copy code or art from Lifetap (no public source) or LifeTrinket (AGPL).
+- Keep forty-life's notice in `LICENSE`. The life counter is our own design, built from what Norman
+  describes. Don't inspect or copy Lifetap, and don't use LifeTrinket's code (AGPL).
 - npm 10 crashes on `npm audit fix` and `npm update` here ("edgesOut"); `npx npm@11 …` works.
 - Dependabot opens update requests. Major versions (vitest 5) are for a separate change.
