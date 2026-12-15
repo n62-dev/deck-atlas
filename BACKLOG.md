@@ -18,9 +18,6 @@ Everything that still needs Norman's answer. Remove a line once its answer is in
 | Entering a game by hand, the game list | step 5 | design session |
 | What the standings show | step 5, since it may affect the end-of-game form; built in step 7 | design session |
 
-Also to do in the questions session: bring `PLAN.md` in line with "Differences from PLAN.md" in
-[docs/battlefield-design.md](docs/battlefield-design.md), for example the "Commander damage" section and the counters under "Not doing".
-
 ## 1. Conflict rules: what wins when two phones changed the same thing
 
 **Needed before** the `changes` table and the merge code in step 3 of [the plan](PLAN.md) are written. It decides what a

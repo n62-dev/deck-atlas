@@ -13,10 +13,9 @@ unless the name changes it. All open questions are listed in [BACKLOG.md](BACKLO
 ## Start here
 
 1. **Finish step 1:** Norman installs the app on both phones. Rename it once the name is decided.
-2. **Begin step 3** with the parts that don't depend on how conflicts are settled: the record types in `core`, reading an
-   old Deck Atlas backup, and the made-up backup for its test.
-3. **Stop before the `changes` table and the merge code.** They need task 1 in [BACKLOG.md](BACKLOG.md), which starts when
-   Norman says so.
+2. **Step 3, done so far** (2026-12-15): the record types for players and decks, reading an old Deck Atlas backup, the made-up
+   backup, and the old standings, which match the old page on it. Not yet checked with a real backup.
+3. **Stop before the `changes` table and the merge code.** They need task 1 in [BACKLOG.md](BACKLOG.md).
 
 The Battlefield screens are being designed separately in [docs/battlefield-design.md](docs/battlefield-design.md). Its list
 "What a game must record" is a draft until all screens are approved, so don't fix the stored form of a game before that.
@@ -51,20 +50,21 @@ Four tabs at the bottom of the screen, in this order. The tab bar hides while a 
 | Tab | Contents |
 |---|---|
 | **Atlas** | deck grid with commander art, search and filters; deck page (colours, archetype mix, bracket, land count, average mana value, record, link); triangle map; import by pasting a list |
-| **Battlefield** | start a game, life counter, end-of-game form; enter a game by hand; list of games with notes and editing |
+| **Battlefield** | the table: seat players and decks, play, end of game; enter a game by hand; list of games with notes and editing |
 | **Chronicle** | standings, player pages, how games are won |
 | **Settings** (far right) | group (key, join, members), who you are, share and import a file, sharing over Wi-Fi, backup and restore, game defaults, admin, credits |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
-description is the only reference. Don't go through the Lifetap app or reproduce its screens. Ask Norman when building step 5.
+description is the only reference. Don't go through the Lifetap app or reproduce its screens.
 
 ### What a game records
-- As you play: life, poison, commander damage per commander, commander tax, length. Everything goes into a full timeline.
-- Turns and timers: whose turn it is and how long each turn and the game take (details come from the design session).
-- At the start: format, players, decks (own, borrowed or not listed), seats, who goes first.
-- One tap: next turn. Confirmed when it happens: who is out, when and how (suggested at 0 life, 10 poison, 21 damage
-  from one commander; can also be set by hand).
-- At the end: winner or draw, how, notes; the number of turns can be corrected.
+The full list is "What a game must record" in [docs/battlefield-design.md](docs/battlefield-design.md). In short:
+- At the start: type of game, Planechase or not, starting life, seats with players and decks (own, borrowed or a placeholder
+  name), teams, who goes first, direction of play, turn order balance.
+- As you play, in a timeline: life, poison, commander damage per commander, commander tax, turns, and who went out, when and how.
+- At the end: winner or draw, the winning move and its type, a description, final places; the number of turns can be corrected.
+- Counters that are only an aid during the game, and aren't saved with it: monarch, initiative, ascend, day/night, energy,
+  experience, treasure, rad. They still survive a reload while it runs.
 
 ### What comes over from the old page
 The claude.ai page is the reference for how decks, games and standings behave, not for its code or layout. Read these in
@@ -84,9 +84,16 @@ Not coming over: accounts and areas, the AI prompt as the main way to import, th
   and mana values, but not these. Also whether own pictures (alters) can be uploaded.
 - Step 7: what the standings should show. Norman isn't happy with the current ones.
 
-### Commander damage
-Tap the swords on your own tile. Every opponent's tile then shows the damage you have taken from their commander, with −
-and +, turned to face you. Life moves with it. Partners split the tile in two. **Done** returns to the table.
+### The live table
+How it looks and behaves is in [docs/battlefield-design.md](docs/battlefield-design.md), with mockups. The main points:
+- The Battlefield tab opens on the table itself, where players, seats and decks are chosen. After a game it returns there.
+- Commander damage, the counters and K.O. are in one window per player, opened from the small field on their tile. Commander
+  damage lowers life by the same amount.
+- Whoever picks the first player also picks the direction of play. Turn order balance is a house rule that can be switched on.
+- Planechase can be added to any type of game. Plane cards follow later.
+- Black or white tiles, following the phone; commander art on them is a setting, off by default.
+- Nothing may burn into the screen: the picture shifts, it never dims.
+- Whoever is out gets a gravestone, and final places are saved for the statistics.
 
 ### Who may do what
 - **Everyone in the group:** add and edit their decks, start, record and edit games, add players and guests.
@@ -137,8 +144,9 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   **First by file:** export, send it through a messenger, import. Only missing changes are added.
   **Then over the same Wi-Fi,** with the same changes and the same merge code. Allow the chosen relays in `public/_headers`.
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi.
-- [ ] **5. Battlefield.** Game timeline with full undo that survives a reload, the new commander damage, next turn,
-  knock-outs, end form, entering a game by hand, game list. Live table for 2 to 6 players and Two-Headed Giant; larger or
+- [ ] **5. Battlefield.** Built from [docs/battlefield-design.md](docs/battlefield-design.md): the table as start screen, game
+  timeline with full undo that survives a reload, player window, turns, knock-outs, end of game, protection against burn-in;
+  then entering a game by hand and the game list, once they are designed. Live table for 2 to 6 players and Two-Headed Giant; larger or
   unusual formats are entered by hand.
   Done: a whole game night is recorded without Lifetap.
 - [ ] **6. Atlas.** Deck grid, deck page, paste import through Scryfall, triangle map.
@@ -149,9 +157,9 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 ## Later
 
 Life charts (the data is recorded from step 5), trends, sharing over a hotspot (task 2 in [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy on
-the live table, following a running game on another phone.
+the live table, dice and mana buttons, plane cards, following a running game on another phone.
 
 ## Not doing
 
 Accounts, any server that holds or passes on group data (also an encrypted mailbox or relay; decided 2026-12-15), an
-always-on Raspberry Pi, Bluetooth (web apps can't link two phones with it), tournaments, card collections, energy and experience counters, who caused ordinary life loss.
+always-on Raspberry Pi, Bluetooth (web apps can't link two phones with it), tournaments, card collections, who caused ordinary life loss.
