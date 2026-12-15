@@ -6,6 +6,9 @@ with the group's real games and simulations); **Proposed** waits for his answer.
 
 ## Ranking
 
+The analysis behind it, with a prototype, is in `../deck-atlas/playgroup/ranking-analysis/`. It has real names, so it stays out of
+this repo. Where it differs, this document holds.
+
 ### The number
 Agreed
 - Players and decks are ranked by their **win rate at a table of 4**, always with the real record beside it: `40%, 7 of 16`.

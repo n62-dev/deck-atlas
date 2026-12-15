@@ -159,7 +159,8 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 
 ## Later
 
-Removing a member (a new group key that everyone else enters), picking the other value after a conflict, life charts (the data is
+Statistics from final places (2nd, 3rd, 4th are known for every live game from step 5, but don't count in the ranking), removing a
+member (a new group key that everyone else enters), picking the other value after a conflict, life charts (the data is
 recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy, entering team games
 afterwards, dice and mana buttons, plane cards, following a running game on another phone.
 
