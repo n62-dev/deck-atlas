@@ -1,7 +1,6 @@
 # Data, sharing and moving over
 
-**Changed by the replan of 2026-12-15, not in the code yet (step 3a):** no `imported` mark, no import in the app, no `extra`
-fields, fewer deck fields, no admin.
+**In the code so far:** everything about changes, conflicts, players and decks. Games follow in step 3b, sharing in step 4.
 
 Decisions to follow in steps 3, 4 and 8 of [the plan](../PLAN.md). They are hard to change once phones hold data.
 
@@ -38,7 +37,7 @@ Everything is stored as a list of changes; the current records are worked out fr
 
 **Values that change as one unit**, because merging their parts would give nonsense:
 - game result: type, seats, winners, first seat, direction (they refer to seat numbers)
-- archetype `mix`, the deck's style
+- archetype `mix`, the deck's style: four shares that add up to 100, or empty
 - a finished game's timeline: written once, never edited
 
 **Opening a file on another installation**, also to get everything back on a new phone, creates a new device key. Two phones must never continue the same `seq`.
@@ -82,7 +81,7 @@ is then hidden and counts as the other.
 
 ### Examples
 Those about players and decks are tests, in `src/db/examples.test.ts`; 18 as far as it goes without a file format. 10 and 14 wait
-for games. 15 and 16 were about importing old backups and are gone, with their tests in step 3a. Times are on the same evening unless noted. After everyone has everyone's changes:
+for games. Times are on the same evening unless noted. After everyone has everyone's changes:
 
 | # | Phone A | Phone B | Result on every phone |
 |---|---|---|---|
@@ -228,8 +227,8 @@ one group would double everything.
 them from Scryfall), theme, key cards, game plan, land counts and other numbers, type line, mana cost. The old backup file keeps them.
 
 **It stops with a message** instead of guessing when something is different from the backup of 2026-12-15: an unknown field, a claim, a moved or
-deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a team game. Then look at the case. That removes most of what the importer
-handles now.
+deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a team game. Then look at the case. The code in
+`tools/move-old-data/` that reads a backup still handles most of these cases, and can lose that once the script stops instead.
 
 **Its test:** numbers of players, decks and games are right, and games and wins are the same as with the old page's `standings()`: all games of each player,
 and the owner's games of each deck. Draws and games without a winner are left out

@@ -12,10 +12,9 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **Next: clean up the data code (step 3a).** The replan made parts of it unnecessary. Remove them before building on them.
-2. Then **store games and build the ranking functions (3b)**. Their stored form is settled in
+1. **Next: store games and build the ranking functions (step 3b).** Their stored form is settled in
    [docs/data-and-sync.md](docs/data-and-sync.md), the ranking in [docs/chronicle-design.md](docs/chronicle-design.md).
-3. Still open from step 1: Norman installs the app on both phones.
+2. Still open from step 1: Norman installs the app on both phones.
 
 No screen uses the database yet, and no phone holds real data, so stored data may still change freely.
 
@@ -130,11 +129,9 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. Not tested: an iPhone, and
   recovery after a phone was locked; both belong to step 4. `connection-test/` stays until then.
 - [ ] **3. Data.** Players and decks are stored as changes with conflict rules (done 2026-12-15). Left:
-  - [ ] **3a. Clean up.** Deck fields as in [docs/atlas-design.md](docs/atlas-design.md): remove the old texts and numbers, add the second
-    commander, and let the style be empty (an empty one now counts as 100% midrange). Take the import of old backups out of `src/`,
-    with "This is me", the `imported` mark in changes and the `extra` fields. Keep the code that reads a backup, and the old
-    standings, in `tools/move-old-data/` for the script.
-    Done: nothing in `src/` knows the old page, and the remaining examples in `docs/data-and-sync.md` pass as tests.
+  - [x] **3a. Clean up.** Done on 2026-12-15. Deck fields as in [docs/atlas-design.md](docs/atlas-design.md), with a second commander
+    and a style that may be empty. Nothing in `src/` knows the old page any more; the code that reads a backup, and the old
+    standings, are in `tools/move-old-data/` for the script.
   - [ ] **3b. Games and ranking functions.** Store games, live and entered ones in the same form. Build `resultsOf`, `pick`, `winRate` and `ranking`
     from [docs/chronicle-design.md](docs/chronicle-design.md) in `core`, without screens.
     Done: example 14 and the ranking tests pass. On the made-up backup without draws and undecided games, games and wins match
