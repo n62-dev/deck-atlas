@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [svelte(), tailwindcss(), offline()],
   test: {
     environment: 'node',
+    // Node has no IndexedDB. Loaded first, because Dexie looks for it when it is imported.
+    setupFiles: ['fake-indexeddb/auto'],
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     coverage: {
       provider: 'v8',
