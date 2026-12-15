@@ -15,8 +15,8 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 1. **The script that moves the old data over (step 4e) is built.** Left: Norman tries it with the real backup; see "Running it" in
    [docs/data-and-sync.md](docs/data-and-sync.md). Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
 2. Still open from step 1: Norman installs the app on both phones.
-3. Still open from step 4: sharing by file on real phones, and the connection test with an iPhone. That is the biggest risk for
-   sharing over Wi-Fi.
+3. Still open from step 4: sharing by file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
+   share with each other.
 
 Decided with Norman on 2026-12-15:
 - **Order:** the script (4e), then Battlefield in the parts 5a to 5g. Mockups for Atlas and Chronicle can be made in the meantime.
@@ -151,7 +151,8 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   - [x] **4a. Simpler data.** Done on 2026-12-15. No change history, signatures or conflict reports. Per field the owner's edit wins, otherwise the newest.
   - [ ] **4b. By file.** Built, tests pass. Left: try the share menu and opening a file on real phones. In Settings: start or join a group, who you are, send and open the file, leave the group. The same file is the backup.
     The evening is a test with three simulated phones.
-  - [ ] **4c. Connection test with an iPhone** on the same Wi-Fi, also after it was locked, with `connection-test/`. Waits for Norman.
+  - [ ] **4c. Connection test with an iPhone** on the same Wi-Fi, also after it was locked. On 2026-12-15 an iPhone joined a group from
+    an Android phone in the app itself, and data arrived both ways. Left: reconnecting after it was locked.
   - [x] **4d. Over the same Wi-Fi.** Done on 2026-12-15, tried on the Fairphone and the Jelly Star; the iPhone is 4c. With the same import; the relays are allowed in the
     security policy in `index.html`.
   - [ ] **4e. The script** that turns an old backup into such a file. Built, tests pass with the made-up backup. Left: Norman tries it with the real one.

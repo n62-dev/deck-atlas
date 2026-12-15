@@ -149,6 +149,7 @@ Tailscale was on on the Fairphone only).
 |---|---|
 | Both on the same home Wi-Fi | connected in 1.5 s (one try) |
 | The app on the same home Wi-Fi, with Cloudflare's STUN server | connected in about 1 s, names arrived both ways (one try) |
+| The app on an Android phone and an iPhone | connected, data arrived both ways (reported by Norman; models and network not noted) |
 | The app on the same home Wi-Fi, without STUN | not connected after 45 s (one try) |
 | Fairphone on mobile data, Jelly Star on home Wi-Fi | 0 of 10 |
 | Fairphone on mobile data, `pi.mjs` on a computer at home | failed (one try) |
@@ -232,5 +233,5 @@ Checked on 2026-12-15: Trystero 0.27 limits, relay settings and Node support (it
 accepts browser requests and returns types, mana values and colours; Moxfield blocks automated access (developer reports);
 Archidekt's API answers only its own site. Trystero's docs put connections that need a TURN relay at about 10–15%.
 
-Not checked: connections with an iPhone, a Wi-Fi without IPv6, recovery after a phone was locked, two guests of one hotspot, two different Wi-Fi
+Not checked: a Wi-Fi without IPv6, recovery after a phone was locked, two guests of one hotspot, two different Wi-Fi
 networks, Scryfall's documented request limits (its page refused automated access).
