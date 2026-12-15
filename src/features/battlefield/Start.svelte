@@ -1,0 +1,131 @@
+<script lang="ts">
+  import { Pencil } from '@lucide/svelte'
+  import { onDestroy } from 'svelte'
+  import { deckName } from '../../core/deck-names'
+  import type { DeckRecord, PlayerRecord } from '../../core/records'
+  import type { RunningGame } from './running-game.svelte'
+  import Sheets from './Sheets.svelte'
+  import {
+    COUNTS, fresh, fromLast, isEmpty, isReady, resize, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
+  } from './start'
+  import './start.css'
+  import StartTable from './StartTable.svelte'
+
+  interface Props {
+    game: RunningGame
+    players: PlayerRecord[]
+    decks: DeckRecord[]
+  }
+
+  const { game, players, decks }: Props = $props()
+
+  const nameOf = (id: string | null) => players.find(player => player.id === id)?.name ?? ''
+  const deckOf = (id: string | null) => decks.find(deck => deck.id === id)
+
+  /** The table the screen started with: the last game's, so people can switch decks, or an empty one. */
+  function opening(): Setup | null {
+    return game.lastTable ? fromLast(game.lastTable, players.map(player => player.id), decks.map(deck => deck.id)) : null
+  }
+  const opened = opening()
+  let last = $state.raw<Setup | null>(opened)
+  let setup = $state.raw<Setup>(opened ?? fresh())
+  let open = $state.raw<Sheet | null>(null)
+  let lit = $state<number | null>(null)
+
+  const count = $derived(setup.seats.length)
+  const ready = $derived(isReady(setup))
+  const nobody = $derived(isEmpty(setup))
+
+  /** "Atraxa", or "Atraxa (Wren's)" for a borrowed deck. */
+  function deckLine(seat: Seat): string {
+    const deck = deckOf(seat.deck)
+    if (!deck) return ''
+    return deck.player === seat.player ? deckName(deck) : `${deckName(deck)} (${nameOf(deck.player)}’s)`
+  }
+
+  function clear() {
+    last = setup
+    setup = fresh()
+  }
+
+  // Draws who goes first: the light runs round the table and slows down.
+  let drawing: ReturnType<typeof setTimeout> | undefined
+  onDestroy(() => clearTimeout(drawing))
+  function draw() {
+    clearTimeout(drawing)
+    const winner = Math.floor(Math.random() * count)
+    const quick = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let left = quick ? 0 : count * 2 + winner
+    let at = quick ? winner : 0
+    setup = { ...setup, first: null }
+    const step = () => {
+      lit = at
+      if (left-- > 0) {
+        at = (at + 1) % count
+        drawing = setTimeout(step, 70 + 260 / (left + 1))
+      } else {
+        drawing = setTimeout(() => {
+          lit = null
+          setup = setFirst({ ...setup, first: null }, winner)
+        }, 350)
+      }
+    }
+    step()
+  }
+
+  function begin() {
+    if (!ready) return
+    const seats = setup.seats.map(seat => ({ player: seat.player!, deck: seat.deck! }))
+    game.start({
+      seats,
+      names: seats.map(seat => nameOf(seat.player)),
+      commanders: seats.map(seat => (deckOf(seat.deck)?.secondCommander ? 2 : 1)),
+      startingLife: setup.startingLife,
+      planechase: setup.planechase,
+      first: setup.first === null ? null : { seat: setup.first, direction: setup.direction },
+    })
+  }
+</script>
+
+<div class="start">
+  <h1 class="sr-only">Set up your game</h1>
+  <div class="row">
+    <div class="box grow kind">Free-for-all</div>
+    <button type="button" class="box" aria-pressed={setup.planechase} onclick={() => (setup = { ...setup, planechase: !setup.planechase })}>Planechase</button>
+  </div>
+  <div class="row">
+    <div class="box count grow" role="group" aria-label="Number of players">
+      {#each COUNTS as n (n)}
+        <button type="button" aria-pressed={n === count} onclick={() => (setup = resize(setup, n))}>{n}</button>
+      {/each}
+    </div>
+    <button type="button" class="box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>
+      {setup.startingLife} life <Pencil />
+    </button>
+  </div>
+
+  <StartTable
+    {setup}
+    {nameOf}
+    {deckLine}
+    {lit}
+    onSeat={seat => (open = setup.seats[seat].player ? { kind: 'seat', seat } : { kind: 'player', seat })}
+    onSwap={(a, b) => (setup = swap(setup, a, b))}
+    onDraw={draw}
+    onReverse={() => (setup = reverse(setup))}
+  />
+
+  {#if !ready}<p class="hint">Every seat needs a player and a deck.</p>{/if}
+  <div class="actions">
+    {#if nobody && last && !isEmpty(last)}
+      <button type="button" class="again" onclick={() => (setup = { ...last!, first: null })}>Last table</button>
+    {:else if !nobody}
+      <button type="button" class="again" onclick={clear}>Clear table</button>
+    {/if}
+    <button type="button" class="go" disabled={!ready} onclick={begin}>Start game</button>
+  </div>
+
+  {#if open}
+    <Sheets {open} {setup} {players} {decks} onSetup={next => (setup = next)} onOpen={next => (open = next)} />
+  {/if}
+</div>

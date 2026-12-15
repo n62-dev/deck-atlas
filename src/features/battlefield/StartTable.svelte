@@ -1,0 +1,136 @@
+<script lang="ts">
+  import { ArrowRight, Dices } from '@lucide/svelte'
+  import { onMount } from 'svelte'
+  import { ordinal, turnPosition, type Seat, type Setup } from './start'
+  import { gridArea, placesFor, rowsFor } from './table-layout'
+
+  interface Props {
+    setup: Setup
+    nameOf: (player: string | null) => string
+    /** The deck of a seat in words. */
+    deckLine: (seat: Seat) => string
+    /** The seat that lights up while the first player is being drawn. */
+    lit: number | null
+    onSeat: (index: number) => void
+    onSwap: (a: number, b: number) => void
+    onDraw: () => void
+    onReverse: () => void
+  }
+
+  const { setup, nameOf, deckLine, lit, onSeat, onSwap, onDraw, onReverse }: Props = $props()
+
+  const count = $derived(setup.seats.length)
+  const places = $derived(placesFor(count))
+  const second = $derived(setup.first === null ? null : (setup.first + (setup.direction === 'clockwise' ? 1 : -1) + count) % count)
+
+  let table: HTMLDivElement
+  let drawTop = $state(0)
+  let arrow = $state({ x: 0, y: 0, turn: 0 })
+
+  /** The draw button sits where tiles meet, so it never covers a name. The arrow lies between the first and the second player and points at the second. */
+  function place() {
+    const seat = (index: number) => table.querySelector<HTMLElement>(`[data-seat="${index}"]`)!
+    const sideTiles = [...table.querySelectorAll<HTMLElement>('.left')]
+    const bottom = Math.max(...sideTiles.map(tile => tile.offsetTop + tile.offsetHeight))
+    const perSide = Math.floor(count / 2)
+    const top = count !== 3 && perSide === 2 ? sideTiles[0].offsetHeight + 3 : bottom / 2
+    drawTop = top
+    if (setup.first === null || second === null || count < 3) return
+
+    const middle = (tile: HTMLElement) => ({ x: tile.offsetLeft + tile.offsetWidth / 2, y: tile.offsetTop + tile.offsetHeight / 2 })
+    const [a, b] = [middle(seat(setup.first)), middle(seat(second))]
+    const x = (a.x + b.x) / 2
+    let y = (a.y + b.y) / 2
+    if (Math.hypot(x - table.offsetWidth / 2, y - top) < 56) y = top - 62
+    arrow = { x, y, turn: Math.atan2(b.y - a.y, b.x - a.x) }
+  }
+  onMount(() => {
+    const watch = new ResizeObserver(place)
+    watch.observe(table)
+    return () => watch.disconnect()
+  })
+  $effect(() => {
+    void [count, setup.first, setup.direction]
+    place()
+  })
+
+  // Drag a tile onto another to swap them.
+  let drag: { el: HTMLElement; id: number; x: number; y: number; moving: boolean; over: HTMLElement | null } | null = null
+  let justDragged = false
+
+  function down(event: PointerEvent) {
+    const el = (event.target as HTMLElement).closest<HTMLElement>('.seat')
+    justDragged = false
+    if (!el || drag || !event.isPrimary) return
+    drag = { el, id: event.pointerId, x: event.clientX, y: event.clientY, moving: false, over: null }
+  }
+  function move(event: PointerEvent) {
+    if (!drag || event.pointerId !== drag.id) return
+    const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y]
+    if (!drag.moving && Math.hypot(dx, dy) < 12) return
+    drag.moving = true
+    drag.el.classList.add('dragging')
+    drag.el.style.transform = `translate(${dx}px, ${dy}px) scale(.92)`
+    const over = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('.seat') ?? null
+    if (over !== drag.over) {
+      drag.over?.classList.remove('target')
+      over?.classList.add('target')
+      drag.over = over
+    }
+  }
+  function up(event: PointerEvent) {
+    if (!drag || event.pointerId !== drag.id) return
+    const { el, over, moving } = drag
+    drag = null
+    el.classList.remove('dragging')
+    el.style.transform = ''
+    over?.classList.remove('target')
+    if (!moving) return
+    justDragged = true
+    setTimeout(() => (justDragged = false), 50)
+    if (over && over !== el && event.type === 'pointerup') onSwap(Number(el.dataset.seat), Number(over.dataset.seat))
+  }
+</script>
+
+<svelte:window onpointermove={move} onpointerup={up} onpointercancel={up} />
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="board" bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
+  {#each setup.seats as seat, i (i)}
+    {@const at = setup.first === null ? null : turnPosition(i, setup.first, setup.direction, count)}
+    <button
+      type="button"
+      class="seat {places[i].side}"
+      class:lit={lit === i}
+      data-seat={i}
+      aria-label={seat.player ? `${nameOf(seat.player)}, ${seat.deck ? deckLine(seat) : 'no deck yet'}. Change` : `Seat ${i + 1}, empty. Choose a player`}
+      style:grid-area={gridArea(places[i])}
+      onclick={() => !justDragged && onSeat(i)}
+    >
+      <span class="face">
+        {#if seat.player}
+          <span class="name">{nameOf(seat.player)}</span>
+          <span class="deck">{seat.deck ? deckLine(seat) : 'Choose a deck'}</span>
+          {#if seat.again && seat.deck}<span class="small">same as last game</span>{/if}
+        {:else}
+          <span class="add">+ Player</span>
+        {/if}
+        {#if at === 0}<span class="pill">goes first</span>{:else if at !== null}<span class="pill later">{ordinal(at + 1)}</span>{/if}
+      </span>
+    </button>
+  {/each}
+
+  <button type="button" class="draw" style:top="{drawTop}px" aria-label="Draw who goes first" onclick={onDraw}><Dices size={20} />first?</button>
+  {#if setup.first !== null && count >= 3}
+    <button
+      type="button"
+      class="arrow"
+      style:left="{arrow.x}px"
+      style:top="{arrow.y}px"
+      aria-label="{nameOf(setup.seats[second!].player) || `Seat ${second! + 1}`} is second. Tap to go the other way round."
+      onclick={onReverse}
+    >
+      <ArrowRight style="transform: rotate({arrow.turn}rad)" />
+    </button>
+  {/if}
+</div>

@@ -1,15 +1,18 @@
+import { kindOf } from '../core/fields'
 import { resume, type Running } from '../core/running'
 import type { TableSetup } from '../core/table'
 import { isEntry } from '../core/timeline'
+import type { SeatIds } from './seating'
 
 /**
- * The game on the table, kept on this phone only so that closing the app loses nothing. It is the setup and the timeline; the table is
- * worked out from them again (core/table.ts). The group's database only gets the game on Done.
- * The names are only here until step 5c: from then on a seat is a player and a deck from the database.
+ * The game on the table, kept on this phone only so that closing the app loses nothing. It is the setup, who sits where with which deck,
+ * and the timeline; the table is worked out from them again (core/table.ts). Names aren't kept: every player and deck is a record
+ * (`readNames`). The group's database only gets the game on Done.
  */
 
 export const RUNNING_GAME_KEY = 'deck-atlas-running-game'
-const VERSION = 1
+export const LAST_TABLE_KEY = 'deck-atlas-last-table'
+const VERSION = 2
 
 type StorageReader = Pick<Storage, 'getItem'>
 type StorageWriter = Pick<Storage, 'setItem'>
@@ -23,28 +26,35 @@ function isSetup(value: unknown): value is TableSetup {
     && commanders.every(count => count === 1 || count === 2)
 }
 
+function isSeats(value: unknown, count: number): value is SeatIds[] {
+  return Array.isArray(value) && value.length === count && value.every(seat =>
+    typeof seat === 'object' && seat !== null
+    && kindOf((seat as SeatIds).player) === 'players' && kindOf((seat as SeatIds).deck) === 'decks')
+}
+
 export interface SavedGame {
   running: Running
-  /** One per seat. */
-  names: string[]
+  /** One per seat, clockwise. */
+  seats: SeatIds[]
+  planechase: boolean
 }
 
 export function loadRunningGame(storage: StorageReader = localStorage): SavedGame | null {
   try {
     const saved: unknown = JSON.parse(storage.getItem(RUNNING_GAME_KEY) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
-    const { version, setup, names, timeline } = saved as Record<string, unknown>
-    if (version !== VERSION || !isSetup(setup) || !Array.isArray(timeline) || !timeline.every(isEntry)) return null
-    if (!Array.isArray(names) || names.length !== setup.commanders.length || !names.every(name => typeof name === 'string' && name.length <= 40)) return null
-    return { running: resume(setup, timeline), names }
+    const { version, setup, seats, planechase, timeline } = saved as Record<string, unknown>
+    if (version !== VERSION || !isSetup(setup) || !isSeats(seats, setup.commanders.length)) return null
+    if (typeof planechase !== 'boolean' || !Array.isArray(timeline) || !timeline.every(isEntry)) return null
+    return { running: resume(setup, timeline), seats, planechase }
   } catch {
     return null
   }
 }
 
-export function saveRunningGame({ running: { setup, timeline }, names }: SavedGame, storage: StorageWriter = localStorage): boolean {
+export function saveRunningGame({ running: { setup, timeline }, seats, planechase }: SavedGame, storage: StorageWriter = localStorage): boolean {
   try {
-    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, setup, names, timeline }))
+    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, setup, seats, planechase, timeline }))
     return true
   } catch {
     return false
@@ -56,5 +66,35 @@ export function clearRunningGame(storage: StorageRemover = localStorage): void {
     storage.removeItem(RUNNING_GAME_KEY)
   } catch {
     // Storage can be unavailable in private or restricted browser contexts.
+  }
+}
+
+/** The table of the latest game that started: what "Last table" brings back. Who goes first is open again. */
+export interface LastTable {
+  seats: SeatIds[]
+  startingLife: number
+  planechase: boolean
+}
+
+export function loadLastTable(storage: StorageReader = localStorage): LastTable | null {
+  try {
+    const saved: unknown = JSON.parse(storage.getItem(LAST_TABLE_KEY) ?? 'null')
+    if (typeof saved !== 'object' || saved === null) return null
+    const { version, seats, startingLife, planechase } = saved as Record<string, unknown>
+    const count = Array.isArray(seats) ? seats.length : 0
+    if (version !== 1 || count < 2 || count > 6 || !isSeats(seats, count) || typeof planechase !== 'boolean') return null
+    if (!Number.isInteger(startingLife) || (startingLife as number) < 1 || (startingLife as number) > 9999) return null
+    return { seats, startingLife: startingLife as number, planechase }
+  } catch {
+    return null
+  }
+}
+
+export function saveLastTable(table: LastTable, storage: StorageWriter = localStorage): boolean {
+  try {
+    storage.setItem(LAST_TABLE_KEY, JSON.stringify({ version: 1, ...table }))
+    return true
+  } catch {
+    return false
   }
 }

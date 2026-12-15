@@ -14,9 +14,11 @@
     badge?: (card: CommanderCard) => string | null
     onPick: (card: CommanderCard) => void
     onClear: () => void
+    /** What was typed, also when it isn't a card from the list: a name works without Scryfall. */
+    onText?: (text: string) => void
   }
 
-  const { selected, search, label, placeholder, clearLabel, emptyText, badge, onPick, onClear }: Props = $props()
+  const { selected, search, label, placeholder, clearLabel, emptyText, badge, onPick, onClear, onText }: Props = $props()
 
   const TYPING_PAUSE_MS = 300
 
@@ -41,6 +43,7 @@
   }
 
   function onInput() {
+    onText?.(query)
     if (!query.trim()) return finish(query)
     stopSearch()
     const current = new AbortController()

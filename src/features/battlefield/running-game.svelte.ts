@@ -1,20 +1,40 @@
 import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { limitsReached, shownLife } from '../../core/table'
 import type { Direction, Entry, KnockOutHow } from '../../core/timeline'
-import type { PlayerConfig } from '../../core/types'
-import { clearRunningGame, loadRunningGame, saveRunningGame } from '../../db/running-game'
-import { loadSavedPod, saveSavedPod, type SavedPod } from '../../db/storage'
+import { db } from '../../db/database'
+import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, type LastTable } from '../../db/running-game'
+import { readNames, type SeatIds } from '../../db/seating'
 import { requestHaptic } from './feedback'
 
 /** What a screen asks for; the time is added here. */
 type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
 
+/** What the start screen hands over when the game starts. */
+export interface Start {
+  /** One per seat, clockwise. */
+  seats: SeatIds[]
+  /** Of the players in the seats. */
+  names: string[]
+  /** Per seat: 1 commander, or 2. */
+  commanders: number[]
+  startingLife: number
+  planechase: boolean
+  /** Chosen on the start screen, or null: then the table asks. */
+  first: { seat: number; direction: Direction } | null
+}
+
 /** The game on the table: what the screens show and everything a player can do to it. The rules are in core/table.ts and core/running.ts. */
 export class RunningGame {
   current = $state.raw<Running | null>(null)
-  /** One per seat, until step 5c brings players and decks from the database. */
+  /** Who sits where with which deck. */
+  seats = $state.raw<SeatIds[]>([])
+  planechase = $state(false)
+  /** The names of the players, one per seat. They come from the database, so after a reload they are there a moment later. */
   names = $state.raw<string[]>([])
-  lastPod = $state<SavedPod | null>(null)
+  /** Whether the game can be shown: the names have been looked up. */
+  ready = $state(false)
+  /** The table of the latest game that started. */
+  lastTable = $state.raw<LastTable | null>(null)
   /** The latest change in words, for screen readers. */
   announcement = $state('')
   /** The sum of quick taps still shown on a tile. */
@@ -22,12 +42,20 @@ export class RunningGame {
   private quickTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor() {
-    this.lastPod = loadSavedPod()
+    this.lastTable = loadLastTable()
     const saved = loadRunningGame()
-    if (saved) {
-      this.current = saved.running
-      this.names = saved.names
+    if (!saved) {
+      this.ready = true
+      return
     }
+    this.current = saved.running
+    this.seats = saved.seats
+    this.planechase = saved.planechase
+    // Without the names the game still runs, with "Player 1" and so on.
+    void readNames(db, saved.seats).then(
+      names => (this.names = names.map((name, i) => name || `Player ${i + 1}`)),
+      () => {}
+    ).finally(() => (this.ready = true))
   }
 
   get running(): boolean {
@@ -44,14 +72,23 @@ export class RunningGame {
   }
 
   save(): void {
-    if (this.current) saveRunningGame({ running: this.current, names: this.names })
+    if (this.current) saveRunningGame({ running: this.current, seats: this.seats, planechase: this.planechase })
   }
 
-  start(configs: PlayerConfig[], startingLife: number): void {
-    this.lastPod = { players: configs.map(config => ({ ...config, commanders: config.commanders.map(card => ({ ...card })) })), startingLife }
-    saveSavedPod(this.lastPod)
-    this.names = configs.map((config, i) => config.name || `Player ${i + 1}`)
-    this.current = begin({ startingLife, commanders: configs.map(config => Math.max(1, config.commanders.length)) })
+  start({ seats, names, commanders, startingLife, planechase, first }: Start): void {
+    this.lastTable = { seats, startingLife, planechase }
+    saveLastTable(this.lastTable)
+    this.seats = seats
+    this.names = names
+    this.planechase = planechase
+    let running = begin({ startingLife, commanders })
+    // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again.
+    if (first) {
+      for (const direction of ['clockwise', first.direction] as const) {
+        running = change(running, { kind: 'first', seat: first.seat, direction, at: Date.now() })
+      }
+    }
+    this.current = running
     this.announcement = ''
     this.clearQuick()
   }

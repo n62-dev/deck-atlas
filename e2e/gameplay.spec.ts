@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { discardGame, openSetup, startGame } from './helpers.js'
+import { discardGame, openStart, seatEveryone, startGame } from './helpers.js'
 
 const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' })
@@ -93,28 +93,28 @@ test('0 life asks "Out?", and whoever is out can come back in', async ({ page })
   await expect(life(page, 0)).toHaveText('0')
 })
 
-test('Start over keeps the players, and Discard goes back to the start screen', async ({ page }) => {
-  await openSetup(page)
-  await page.getByRole('button', { name: '3', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Alice')
-  await page.getByRole('spinbutton', { name: 'Custom starting life' }).fill('37')
+test('Start over keeps the players, and Discard goes back to the same table', async ({ page }) => {
+  await openStart(page, 3)
+  await seatEveryone(page, 3)
+  await page.getByRole('button', { name: /^Starting life 40/ }).click()
+  await page.getByRole('spinbutton', { name: 'Starting life' }).fill('37')
+  await page.getByRole('dialog', { name: 'Starting life' }).getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Start game' }).click()
 
-  await page.getByRole('button', { name: "Decrease Alice's life" }).click()
+  await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
   await expect(life(page, 0)).toHaveText('36')
   await page.getByRole('button', { name: 'Menu' }).click()
   await menu(page).getByRole('button', { name: /^Start over/ }).click()
   await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
   await expect(menu(page)).toBeHidden()
   await expect(life(page, 0)).toHaveText('37')
-  await expect(page.getByRole('button', { name: "Decrease Alice's life" })).toBeVisible()
+  await expect(page.getByRole('button', { name: "Decrease Player 1's life" })).toBeVisible()
 
   await discardGame(page)
-  await expect(page.getByRole('heading', { name: 'Set up your game' })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Reuse pod' }).click()
-  await expect(page.getByRole('textbox', { name: 'Player 1 name' })).toHaveValue('Alice')
-  await expect(page.getByRole('spinbutton', { name: 'Custom starting life' })).toHaveValue('37')
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeEnabled()
+  await expect(page.locator('[data-seat="0"]')).toContainText('Player 1')
+  await expect(page.locator('[data-seat="0"]')).toContainText('same as last game')
+  await expect(page.getByRole('button', { name: /^Starting life 37/ })).toBeVisible()
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(life(page, 0)).toHaveText('37')
 })

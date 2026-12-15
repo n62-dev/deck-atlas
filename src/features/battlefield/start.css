@@ -1,0 +1,82 @@
+/* The start screen, from mockups/1-start.html. Everything is under .start so that nothing else is touched. */
+.start { --bg:#16181b; --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22;
+  height:100%; max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:10px; padding:10px 10px 8px;
+  color:var(--text); font:16px/1.3 system-ui, sans-serif; }
+.start svg { width:1.25em; height:1.25em; flex:none; }
+.start button { color:inherit; touch-action:manipulation; }
+.start button:focus-visible, .start input:focus-visible, .start select:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+
+.start .row { display:flex; gap:8px; }
+.start .box { min-height:46px; border-radius:12px; background:var(--raised); display:flex; align-items:center; gap:8px; padding:0 14px; font-weight:600; white-space:nowrap; }
+.start .grow { flex:1; min-width:0; }
+.start .box .end { margin-left:auto; color:var(--soft); }
+.start .kind { color:var(--soft); }
+.start .box[aria-pressed=true], .start .count button[aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
+.start .count { padding:4px; gap:2px; }
+.start .count button { flex:1; height:38px; border-radius:9px; font-weight:700; }
+.start .count button:disabled { opacity:.25; }
+
+/* The table */
+.start .board { flex:1; min-height:0; position:relative; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.start .seat { position:relative; container-type:size; border-radius:20px; background:var(--tile); border:3px solid transparent; overflow:hidden; touch-action:none; }
+.start .seat.dragging { z-index:5; opacity:.85; pointer-events:none; box-shadow:0 10px 40px #000a; }
+.start .seat.target, .start .seat.lit { border-color:var(--strong); }
+.start .face { position:absolute; left:50%; top:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:10px 26px; text-align:center; }
+.start .left .face { width:100cqh; height:100cqw; transform:translate(-50%,-50%) rotate(90deg); }
+.start .right .face { width:100cqh; height:100cqw; transform:translate(-50%,-50%) rotate(-90deg); }
+.start .bottom .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%); }
+.start .face > * { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.start .name { font-size:22px; font-weight:700; color:var(--soft); }
+.start .deck { font-size:13px; color:var(--soft); }
+.start .add { color:var(--soft); font-weight:600; }
+.start .pill { font-size:11px; font-weight:700; background:var(--strong); color:var(--on-strong); border-radius:99px; padding:2px 9px; margin-top:3px; }
+.start .pill.later { background:var(--raised); color:var(--text); }
+.start .small { font-size:11px; font-weight:700; color:var(--soft); }
+.start .draw, .start .arrow { position:absolute; z-index:3; transform:translate(-50%,-50%); display:grid; place-content:center; }
+.start .arrow { width:46px; height:46px; border-radius:50%; background:var(--strong); color:var(--on-strong); }
+.start .draw { left:50%; width:60px; height:60px; border-radius:50%; background:var(--bg); border:2px solid var(--line); justify-items:center; font-size:11px; font-weight:700; }
+
+.start .actions { display:flex; gap:8px; }
+.start .go { flex:1; min-height:54px; border-radius:14px; background:var(--strong); color:var(--on-strong); font-size:18px; font-weight:800; }
+.start .go:disabled { background:var(--raised); color:var(--soft); }
+.start .again { min-height:54px; border-radius:14px; background:var(--raised); padding:0 16px; font-weight:600; }
+.start .hint { margin:-2px 2px 0; font-size:13px; color:var(--soft); text-align:center; }
+
+/* Sheets: they sit at the bottom, and the lists for one seat face the player who sits there. Typing stays upright, like the phone's keyboard. */
+.start .sheet { align-self:flex-end; width:100%; max-width:520px; margin:0 auto env(safe-area-inset-bottom); max-height:86dvh; overflow-y:auto; overscroll-behavior:contain;
+  background:var(--bg); border:1px solid var(--line); border-radius:20px; padding:14px; outline:none; }
+.start .sheet:is(.left, .right) { position:absolute; left:50%; top:50%; align-self:auto; margin:0; width:min(100dvh - 20px, 700px); height:min(100vw - 14px, 480px); max-width:none; max-height:none;
+  transform:translate(-50%,-50%) rotate(90deg); }
+.start .sheet.right { transform:translate(-50%,-50%) rotate(-90deg); }
+.start .sheet.left .mini { transform:rotate(-90deg); margin:0 8px; } .start .sheet.right .mini { transform:rotate(90deg); margin:0 8px; }
+.start .sheet:is(.left, .right) .wide { grid-template-columns:1fr 1fr; }
+.start .head { position:sticky; top:-14px; z-index:1; background:var(--bg); padding:6px 0; margin-top:-6px; display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.start .head h2 { margin:0; font-size:19px; font-weight:700; flex:1; min-width:0; }
+.start .close { width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; }
+.start .mini { display:grid; grid-template-columns:1fr 1fr; gap:2px; width:26px; height:38px; flex:none; }
+.start .mini i { border:1px solid var(--soft); border-radius:3px; }
+.start .mini .here { background:var(--strong); border-color:var(--strong); }
+.start .list { display:grid; gap:6px; }
+.start .two { grid-template-columns:1fr 1fr; }
+.start .item { min-height:50px; width:100%; border-radius:12px; background:var(--raised); padding:8px 14px; text-align:left; font-weight:600; }
+.start .item small { display:block; font-weight:400; color:var(--soft); font-size:13px; }
+.start .item:disabled { opacity:.4; }
+.start .item.on { outline:2px solid var(--strong); }
+.start h3 { font-size:13px; color:var(--soft); font-weight:600; margin:18px 2px 8px; }
+.start .write { display:flex; gap:6px; }
+.start .write input, .start .field, .start .search input { flex:1; min-width:0; height:50px; border-radius:12px; border:1px solid var(--line); background:var(--tile); padding:0 14px; font-size:16px; color:var(--text); }
+.start .write button { border-radius:12px; background:var(--strong); color:var(--on-strong); padding:0 18px; font-weight:700; }
+.start .write button:disabled { background:var(--raised); color:var(--soft); }
+.start .life { display:flex; align-items:center; justify-content:center; gap:18px; margin:6px 0 16px; }
+.start .life button { width:60px; height:60px; border-radius:50%; background:var(--raised); font-size:28px; }
+.start .life input { width:130px; height:76px; border:0; background:none; text-align:center; font-size:60px; font-weight:800; color:var(--text); -moz-appearance:textfield; }
+.start .life input::-webkit-inner-spin-button { appearance:none; }
+.start .four { grid-template-columns:repeat(4,1fr); } .start .four .item { text-align:center; }
+.start .note { color:var(--soft); font-size:14px; margin:12px 2px 0; }
+.start .problem { color:#ff7b72; font-size:14px; margin:10px 2px 0; }
+.start .label { display:block; font-size:13px; color:var(--soft); font-weight:600; margin:14px 2px 6px; }
+.start .field { width:100%; }
+.start .link { color:var(--strong); font-weight:600; min-height:44px; padding:0 4px; }
+.start .deck-form { display:flex; flex-direction:column; gap:2px; }
+.start .deck-form .go { flex:none; margin-top:16px; }
+@media (prefers-reduced-motion: reduce) { .start * { transition:none !important; } }

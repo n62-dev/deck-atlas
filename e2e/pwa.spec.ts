@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 import { serveInSubfolder } from './app-server.js'
-import { discardGame, openSetup, startGame } from './helpers.js'
+import { discardGame, startGame } from './helpers.js'
 
-const setupHeading = (page: Page) => page.getByRole('heading', { name: 'Set up your game' })
+// A phone that is in no group shows this on its first screen.
+const firstScreen = (page: Page) => page.getByRole('heading', { name: 'Start or join your group' })
 
 test('publishes install metadata and required icons', async ({ page, request }) => {
-  await openSetup(page)
+  await page.goto('/')
 
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './manifest.webmanifest')
   const manifestResponse = await request.get('/manifest.webmanifest')
@@ -33,15 +34,14 @@ test.describe('service worker', () => {
 
     await context.setOffline(true)
     await page.reload()
-    await expect(setupHeading(page)).toBeVisible()
+    await expect(firstScreen(page)).toBeVisible()
   })
 
   test('offers a new version, but never during a game', async ({ page }) => {
     const update = page.getByRole('button', { name: 'Update' })
     await page.goto(app.url)
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await page.reload()
-    await page.getByRole('button', { name: 'Start game' }).click()
+    await startGame(page, 3, null)
 
     app.publishNewVersion()
     await page.evaluate(async () => {
@@ -56,7 +56,7 @@ test.describe('service worker', () => {
     await expect(update).toBeVisible()
 
     await Promise.all([page.waitForEvent('load'), update.click()])
-    await expect(setupHeading(page)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
     await expect(update).toBeHidden()
     expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(false)
   })
@@ -92,7 +92,7 @@ test('a close request from the browser closes the panel', async ({ page, browser
       }
     }
   })
-  await startGame(page, 2)
+  await startGame(page, 3)
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
   await expect(page.getByRole('dialog')).toBeHidden()

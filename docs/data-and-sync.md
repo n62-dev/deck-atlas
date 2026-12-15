@@ -113,7 +113,9 @@ nothing marks it, and no statistic needs to ask.
   valid entries (`isEntry`).
 
   To replay a finished game, use `setupOf` in `src/core/table.ts`: it takes the number of commanders from the timeline, because the deck may have changed since.
-- **While the game runs** it is only on that phone: the setup, the names (until step 5c) and the timeline in `localStorage` (`src/db/running-game.ts`), so a reload loses nothing.
+- **While the game runs** it is only on that phone: the setup, who sits where with which deck (the ids of a player and a deck per seat, no names) and the timeline in
+  `localStorage` (`src/db/running-game.ts`), so a reload loses nothing. The names on the table are looked up in the database (`readNames` in `src/db/seating.ts`). The same
+  file keeps the table of the latest game that started, for "Last table" on the start screen.
 - Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
   per commander.
 - How the ranking counts games is in [chronicle-design.md](chronicle-design.md).

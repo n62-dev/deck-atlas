@@ -17,9 +17,9 @@
   style="padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"
 >
   <div class="min-h-0 flex-1">
-    <!-- Only hidden, so that a half-filled setup survives a look at another tab. -->
+    <!-- Only hidden, so that a half-filled start screen survives a look at another tab. -->
     <div class="h-full" hidden={tab !== 'battlefield'}>
-      <Battlefield {game} />
+      <Battlefield {game} onOpenSettings={() => (tab = 'settings')} />
     </div>
     {#if tab === 'atlas'}
       <Atlas />

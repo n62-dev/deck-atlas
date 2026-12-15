@@ -1,13 +1,62 @@
 import { expect, type Page } from '@playwright/test'
+import { openTab, startGroup } from './phones.js'
 
-export async function openSetup(page: Page): Promise<void> {
-  await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Set up your game' })).toBeVisible()
+/**
+ * A phone in a group with `count` players, "Player 1" being its owner, each with a deck "Deck 1" and so on. The group is started in
+ * Settings, as a person would; the others are written straight into the database, and the page is loaded again.
+ * Doesn't visit the page: `url` null means that it is open already.
+ */
+export async function openStart(page: Page, count = 4, url: string | null = '/'): Promise<void> {
+  // Nobody to connect to; the public relays aren't reached.
+  await page.routeWebSocket(/^wss:/, () => {})
+  if (url !== null) await page.goto(url)
+  await openTab(page, 'Settings')
+  await startGroup(page, 'Player 1')
+  await addPlayersWithDecks(page, count)
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
 }
 
-export async function startGame(page: Page, playerCount = 4): Promise<void> {
-  await openSetup(page)
-  await page.getByRole('button', { name: String(playerCount), exact: true }).click()
+/** Players 2 to `count`, and a deck for every player. */
+export async function addPlayersWithDecks(page: Page, count: number): Promise<void> {
+  await page.evaluate(async count => {
+    const idb = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('deck-atlas')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const own = await new Promise<{ me: string }>(resolve => {
+      const request = idb.transaction('own').objectStore('own').get('own')
+      request.onsuccess = () => resolve(request.result)
+    })
+    const transaction = idb.transaction(['players', 'decks'], 'readwrite')
+    const ids = [own.me, ...Array.from({ length: count - 1 }, (_, i) => `players/test-${i + 2}`)]
+    ids.slice(1).forEach((id, i) => transaction.objectStore('players').put(
+      { id, name: `Player ${i + 2}`, createdAt: 0, usesApp: false, deletedAt: null, mergedInto: null, edits: {} }))
+    ids.forEach((player, i) => transaction.objectStore('decks').put(
+      { id: `decks/test-${i + 1}`, player, commander: `Commander ${i + 1}`, secondCommander: '', label: `Deck ${i + 1}`, bracket: null, mix: null, deckUrl: '',
+        deletedAt: null, mergedInto: null, edits: {} }))
+    await new Promise(resolve => (transaction.oncomplete = resolve))
+    idb.close()
+  }, count)
+  await page.reload()
+}
+
+/** Seats `player` with `deck` at the table, both from the lists. */
+export async function seat(page: Page, index: number, player: string, deck: string): Promise<void> {
+  await page.locator(`[data-seat="${index}"]`).click()
+  await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: player, exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: deck, exact: true }).click()
+}
+
+/** The start screen with `count` players seated, Player 1 and Deck 1 first. */
+export async function seatEveryone(page: Page, count: number): Promise<void> {
+  await page.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: String(count), exact: true }).click()
+  for (let i = 0; i < count; i++) await seat(page, i, `Player ${i + 1}`, `Deck ${i + 1}`)
+}
+
+export async function startGame(page: Page, playerCount = 4, url: string | null = '/'): Promise<void> {
+  await openStart(page, playerCount, url)
+  await seatEveryone(page, playerCount)
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
 }

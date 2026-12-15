@@ -118,6 +118,16 @@ Agreed later
 - **Clear table** is always there and empties everything; **Last table** then brings it back, so it doesn't ask first.
 - The arrow lies between the first and second player; a tap reverses the direction. Every tile shows its place in the order.
 
+### Built in step 5c
+
+Decided while building the start screen, 2026-12-15. The rest of the screen is as above.
+- A phone that is in no group yet doesn't show the table: a short text says to start or join the group first, with a button that opens Settings (Norman's answer).
+- Only Free-for-all with 3 or 4 players can be set up so far; 2, 5 and 6 players, Duel and Two-Headed Giant come in 5f. The type is shown as text, not as a button yet.
+- The decks to choose from are the player's own, then "Borrow a deck"; a deck that is already seated elsewhere is greyed out. There is no "Choose later".
+- A new player must have a name that isn't in the group yet; if it is, the app says so.
+- The screen opens with the table of the latest game that started, marked "same as last game". **Clear table** empties it and **Last table** brings it back. Both go back to 4 seats, 40 life and no Planechase, as in the mockup.
+- Choosing who goes first and the direction here is the same as choosing at the table: the game starts with those entries, so the table doesn't ask again. Without a choice the table asks, as before.
+
 ## Turn order balance
 
 Agreed

@@ -1,27 +1,26 @@
 import { expect, test } from '@playwright/test'
-import { expectNoPageOverflow, openSetup } from './helpers.js'
+import { expectNoPageOverflow, openStart, seat, startGame } from './helpers.js'
 
-test('the four tabs open their screens and the setup is kept', async ({ page }) => {
-  await openSetup(page)
+test('the four tabs open their screens and the start screen is kept', async ({ page }) => {
+  await openStart(page, 4)
   const tabs = page.getByRole('navigation', { name: 'Main' })
   await expect(tabs.getByRole('button')).toHaveText(['Atlas', 'Battlefield', 'Chronicle', 'Settings'])
-  await page.getByRole('textbox', { name: 'Player 1 name' }).fill('Alice')
+  await seat(page, 0, 'Player 3', 'Deck 3')
 
   for (const name of ['Atlas', 'Chronicle', 'Settings']) {
     await tabs.getByRole('button', { name }).click()
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Set up your game' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Start game' })).toBeHidden()
     await expectNoPageOverflow(page)
   }
   await expect(page.getByText('Copyright (c) 2026 slicedearth')).toBeVisible()
 
   await tabs.getByRole('button', { name: 'Battlefield' }).click()
-  await expect(page.getByRole('textbox', { name: 'Player 1 name' })).toHaveValue('Alice')
+  await expect(page.locator('[data-seat="0"]')).toContainText('Player 3')
 })
 
 test('the tab bar hides during a game', async ({ page }) => {
-  await openSetup(page)
-  await page.getByRole('button', { name: 'Start game' }).click()
+  await startGame(page, 3)
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
 })
