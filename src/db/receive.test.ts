@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest'
 import type { Change } from '../core/changes'
+import type { GameResult } from '../core/records'
 import { sign } from '../core/signing'
 import { openDatabase, type Database } from './database'
 import { create, edit } from './edit'
 import { receive } from './receive'
-import { exchange, fileOf, phone, phones, send, sharedDeck, shown } from './test-phones'
+import { enteredGame, exchange, fileOf, phone, phones, send, sharedDeck, shown } from './test-phones'
 
 /** A change signed by this phone although the app would never make it. */
 async function forge(db: Database, parts: Partial<Change>): Promise<Change> {
@@ -46,6 +47,40 @@ it('leaves out what isn’t a change or has a value that isn’t allowed, though
   ]
   expect(await receive(b, wrong)).toMatchObject({ broken: wrong.length, added: [], changed: [] })
   expect(await shown(b)).toEqual(before)
+})
+
+it('leaves out a game whose result doesn’t fit together', async () => {
+  const [a, b] = await phones(2)
+  const { result } = enteredGame(null, null, null)
+  const { seats } = result
+  const wrong = [
+    { ...result, type: 'chess' }, { ...result, extra: 1 },
+    { ...result, seats: seats.slice(0, 1) }, { ...result, seats: seats.map(seat => ({ ...seat, side: 0 })) },
+    { ...result, seats: [{ ...seats[0], player: 'decks/x' }, seats[1]] }, { ...result, seats: [null, ...seats] },
+    { ...result, winners: [3] }, { ...result, winners: [1, 0] }, { ...result, winners: [1, 1] }, { ...result, winners: null },
+    { ...result, firstSeat: 3 }, { ...result, direction: 'left' },
+  ]
+  for (const value of wrong) {
+    await expect(create(a, 'games', { result: value as GameResult, playedAt: 1 })).rejects.toThrow('result')
+  }
+  await create(a, 'games', { result: { ...result, winners: [0, 2], firstSeat: 2, direction: 'clockwise' }, playedAt: 1 })
+  expect(await send(a, b)).toMatchObject({ broken: 0, added: [expect.stringMatching(/^games\//)] })
+})
+
+it('stores a game that was entered afterwards and a live one in the same form', async () => {
+  const [a, b] = await phones(2)
+  const entered = await create(a, 'games', enteredGame(null, null))
+  const live = await create(a, 'games', {
+    ...enteredGame(null, null), endedAt: 2, turns: 9, startingLife: 40, planechase: false, turnOrderBalance: true,
+    winningMove: 'Ten copies of something', winningMoveType: 'combo', timeline: [{ kind: 'made up' }],
+  })
+  await send(a, b)
+  expect(await b.games.get(entered)).toEqual({
+    id: entered, ...enteredGame(null, null), playedAt: expect.any(Number), note: '', winningMove: '', winningMoveType: null,
+    endedAt: null, turns: null, startingLife: null, planechase: null, turnOrderBalance: null, timeline: null, deletedAt: null,
+  })
+  expect(Object.keys((await b.games.get(live))!)).toEqual(Object.keys((await b.games.get(entered))!))
+  expect(await b.games.get(live)).toMatchObject({ turns: 9, timeline: [{ kind: 'made up' }] })
 })
 
 it('adds a deck with only an owner and a commander, and its style can be emptied again', async () => {

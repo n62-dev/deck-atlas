@@ -1,6 +1,6 @@
 import { Dexie, type EntityTable } from 'dexie'
 import { SCHEMA, type Change } from '../core/changes'
-import type { DeckRecord, PlayerRecord } from '../core/records'
+import type { DeckRecord, GameRecord, PlayerRecord } from '../core/records'
 import { newDevice } from '../core/signing'
 import { workOutAll } from './work-out'
 
@@ -13,10 +13,11 @@ interface Own {
   schema: number
 }
 
-/** All of the group's data on this phone. `changes` is the truth; `players` and `decks` are worked out from it. */
+/** All of the group's data on this phone. `changes` is the truth; the records are worked out from it. */
 export class Database extends Dexie {
   players!: EntityTable<PlayerRecord, 'id'>
   decks!: EntityTable<DeckRecord, 'id'>
+  games!: EntityTable<GameRecord, 'id'>
   changes!: EntityTable<Change, 'id'>
   own!: EntityTable<Own, 'id'>
 
@@ -25,6 +26,7 @@ export class Database extends Dexie {
     this.version(1).stores({
       players: 'id',
       decks: 'id',
+      games: 'id',
       changes: 'id, record, time, [device+seq]',
       own: 'id',
     })

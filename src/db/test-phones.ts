@@ -1,6 +1,7 @@
 import { expect, vi } from 'vitest'
 import { SCHEMA, type Change } from '../core/changes'
 import { workOut, type Conflict } from '../core/merge'
+import type { GameResult } from '../core/records'
 import { openDatabase, type Database } from './database'
 import { create } from './edit'
 import { receive } from './receive'
@@ -43,9 +44,19 @@ export async function sharedDeck(first: Database, ...others: Database[]): Promis
   return deck
 }
 
+/** A game as it is entered afterwards, won by the first seat. */
+export function enteredGame(...players: (string | null)[]): { result: GameResult; playedAt: number } {
+  const seats = players.map((player, side) => ({ player, deck: null, side }))
+  return { result: { type: 'free-for-all', seats, winners: [0], firstSeat: null, direction: null }, playedAt: Date.now() }
+}
+
 /** The records a phone shows. */
 export async function shown(db: Database) {
-  return { players: await db.players.orderBy('id').toArray(), decks: await db.decks.orderBy('id').toArray() }
+  return {
+    players: await db.players.orderBy('id').toArray(),
+    decks: await db.decks.orderBy('id').toArray(),
+    games: await db.games.orderBy('id').toArray(),
+  }
 }
 
 /** Conflicts as [field, value in use, other values …]. */

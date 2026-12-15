@@ -8,7 +8,7 @@ import { save, usableChanges } from './work-out'
 
 type Values<K extends Kind> = Partial<Omit<Records[K], 'id'>>
 
-/** Adds a player or a deck and returns its id. Fields that aren't given start empty. */
+/** Adds a player, a deck or a finished game and returns its id. Fields that aren't given start empty. */
 export async function create<K extends Kind>(db: Database, kind: K, values: Values<K>): Promise<string> {
   const id = `${kind}/${crypto.randomUUID()}`
   const empty = fieldsOf(kind).flatMap(([name, field]) => (field.empty === undefined ? [] : [[name, field.empty]]))
@@ -20,7 +20,7 @@ export async function create<K extends Kind>(db: Database, kind: K, values: Valu
  * Sets fields of a record. Pass only what the person changed: every field given here becomes an edit, settles a
  * conflict in that field, and wins over what others set before.
  */
-export async function edit(db: Database, id: string, values: Values<'players'> | Values<'decks'>): Promise<void> {
+export async function edit(db: Database, id: string, values: { [K in Kind]: Values<K> }[Kind]): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     const before = (await usableChanges(db, [id])).get(id)!
     const newest = await db.changes.orderBy('time').last()
