@@ -12,11 +12,12 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **Next: sharing (step 4),** first by file. It is described in [docs/data-and-sync.md](docs/data-and-sync.md), with the script that moves
-   the old data over.
+1. **Next: sharing over the same Wi-Fi (step 4d).** Sharing by file is built and can be tried in Settings. All of it is described in
+   [docs/data-and-sync.md](docs/data-and-sync.md), with the script that moves the old data over.
 2. Still open from step 1: Norman installs the app on both phones.
+3. Still open from step 4: the connection test with an iPhone. It is the biggest risk for sharing over Wi-Fi.
 
-No screen uses the database yet, and no phone holds real data, so stored data may still change freely.
+No phone holds real data yet, so stored data may still change freely.
 
 | Design | For |
 |---|---|
@@ -56,7 +57,7 @@ Four tabs at the bottom of the screen, in this order. The tab bar hides while a 
 |---|---|
 | **Atlas** | list of decks with commander art, search and filters; deck page (style, bracket, record, who else played it, link); triangle map |
 | **Battlefield** | the table: seat players and decks, play, end of game |
-| **Chronicle** | ranking of players and decks, player pages, list of games, add or correct a game, how games are won |
+| **Chronicle** | ranking of players and decks, player pages, list of games, add a game, how games are won |
 | **Settings** (far right) | group (key, join), who you are, save and open a file, sharing over Wi-Fi, game defaults, restoring deleted things, credits |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
@@ -90,7 +91,9 @@ How it looks and behaves is in [docs/battlefield-design.md](docs/battlefield-des
 - Whoever is out gets a gravestone, and final places are saved for the statistics.
 
 ### Who may do what
-Everyone in the group may add, correct, merge and delete everything. There is no admin. Deleted things can be restored.
+Decided on 2026-12-15. Everyone may add players, decks and games. A deck is changed only by its owner, whose version always wins; the decks of people
+who don't use the app can be changed by everyone. A finished game is final, except for the winning move and the description, so it has to be right
+before it is saved. There is no admin. Details: "Who may change what" in [docs/data-and-sync.md](docs/data-and-sync.md).
 
 ## Structure
 
@@ -98,12 +101,12 @@ Everyone in the group may add, correct, merge and delete everything. There is no
 src/
   core/       rules, records, statistics. Plain TypeScript: no browser, no Svelte, no database
   db/         the only code that reads or writes the database; versions and upgrades
-  sync/       exchanges changes with other phones through a small store interface; knows neither Dexie nor screens
+  sync/       the group key, the file, and later the connection to other phones; knows neither Dexie nor screens
   features/   atlas/  battlefield/  chronicle/  settings/
   ui/         shared parts: tab bar, buttons, dialogs, colours
 ```
 
-There is **one database** with a table each for players, decks, games and changes. Games point to decks and players, so
+There is **one database** with a table each for players, decks and games. Games point to decks and players, so
 standings and deck records need them together.
 
 1. `core` imports nothing from the other folders. Features don't import each other. A test enforces this.
@@ -128,26 +131,32 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   [docs/data-and-sync.md](docs/data-and-sync.md). Same Wi-Fi works. Mobile data and a hotspot don't, and a Pi at home wouldn't
   help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. Not tested: an iPhone, and
   recovery after a phone was locked; both belong to step 4. `connection-test/` stays until then.
-- [x] **3. Data.** Done on 2026-12-15. Players, decks and games are stored as changes with conflict rules.
+- [x] **3. Data.** Done on 2026-12-15. Players, decks and games are stored. The changes and conflict rules built here were replaced in step 4a.
   - [x] **3a. Clean up.** Done on 2026-12-15. Deck fields as in [docs/atlas-design.md](docs/atlas-design.md), with a second commander
     and a style that may be empty. Nothing in `src/` knows the old page any more; the code that reads a backup, and the old
     standings, are in `tools/move-old-data/` for the script.
   - [x] **3b. Games and ranking functions.** Done on 2026-12-15. Live and entered games have the same form. `resultsOf`, `pick`, `winRate` and
     `ranking` from [docs/chronicle-design.md](docs/chronicle-design.md) are in `src/core/ranking.ts`, without screens. Games and wins match the
     old standings, except for a deck that was given away (see "Its test" in [docs/data-and-sync.md](docs/data-and-sync.md)).
-- [ ] **4. Sharing.** Create a group, or join one by entering its key.
-  **First by file:** save a file, send it through a messenger, open it. Only missing changes are added. The same file is the backup.
-  **Then over the same Wi-Fi,** with the same changes and the same merge code. Allow the chosen relays in the security policy in `index.html`.
-  **And the script** that turns an old backup into such a file, tried with the real one.
+- [ ] **4. Sharing.** Simplified with Norman on 2026-12-15, from the story of an evening in
+  [docs/data-and-sync.md](docs/data-and-sync.md).
+  - [x] **4a. Simpler data.** Done on 2026-12-15. No change history, signatures or conflict reports. Per field the owner's edit wins, otherwise the newest.
+  - [ ] **4b. By file.** Built, tests pass. Left: try the share menu and opening a file on real phones. In Settings: start or join a group, who you are, send and open the file, leave the group. The same file is the backup.
+    The evening is a test with three simulated phones.
+  - [ ] **4c. Connection test with an iPhone** on the same Wi-Fi, also after it was locked, with `connection-test/`. Waits for Norman.
+  - [ ] **4d. Over the same Wi-Fi,** with the same import. Allow the chosen relays in the security policy in `index.html`.
+  - [ ] **4e. The script** that turns an old backup into such a file, tried with the real one.
+
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
   opened on an empty phone brings everything back.
 - [ ] **5. Battlefield.** Built from [docs/battlefield-design.md](docs/battlefield-design.md): the table as start screen, game
   timeline with full undo that survives a reload, player window, turns, knock-outs, end of game, protection against burn-in.
+  A game starts only when every seat has a player and a deck, and is stored and shared on Done.
   For 2 to 6 players and Two-Headed Giant.
   Done: a whole game night is recorded without Lifetap.
 - [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md). Mockups first.
   Done: a deck is added on a phone in under a minute and shows up on the map.
-- [ ] **7. Chronicle.** Ranking, player pages, list of games, add or correct a game, how games are won, from
+- [ ] **7. Chronicle.** Ranking, player pages, list of games, add a game, how games are won, from
   [docs/chronicle-design.md](docs/chronicle-design.md). Mockups first.
   Done: with the real data, games and wins are the same as on the old page, and a forgotten game is added in under a minute.
 - [ ] **8. Moving in.** The key as a QR code with a scanner, restoring deleted things, the "unofficial
@@ -156,7 +165,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 ## Later
 
 Statistics from final places (2nd, 3rd, 4th are known for every live game from step 5, but don't count in the ranking), removing a
-member (a new group key that everyone else enters), picking the other value after a conflict, life charts (the data is
+member (a new group key that everyone else enters), life charts (the data is
 recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy, entering team games
 afterwards, dice and mana buttons, plane cards, following a running game on another phone.
 

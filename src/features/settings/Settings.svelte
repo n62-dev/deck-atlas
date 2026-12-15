@@ -1,13 +1,16 @@
 <script lang="ts">
   import licence from '../../../LICENSE?raw'
+  import Group from './Group.svelte'
 </script>
 
 <div class="h-full overflow-y-auto">
-  <div class="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
+  <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
     <h1 class="text-3xl font-bold text-white">Settings</h1>
 
-    <h2 class="mt-7 text-base font-semibold text-white">Credits</h2>
-    <p class="mt-2 text-sm leading-6 text-white/70">
+    <Group />
+
+    <h2>Credits</h2>
+    <p>
       The life counter started from
       <a class="text-accent underline" href="https://github.com/slicedearth/forty-life" target="_blank" rel="noreferrer">
         forty-life</a>
@@ -15,7 +18,79 @@
       <a class="text-accent underline" href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>.
     </p>
 
-    <h2 class="mt-7 text-base font-semibold text-white">Licence</h2>
-    <p class="mt-2 text-xs leading-5 whitespace-pre-line text-white/55">{licence}</p>
+    <h2>Licence</h2>
+    <p class="text-xs! leading-5! whitespace-pre-line">{licence}</p>
   </div>
 </div>
+
+<style>
+  /* Shared by the parts of this screen. Dialogs opened from it bring their own look. */
+  .settings > :global(h2) {
+    margin-top: 1.75rem;
+    font-weight: 600;
+    color: white;
+  }
+
+  .settings > :global(p),
+  .settings :global(.settings-form p) {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    color: rgb(255 255 255 / 0.7);
+  }
+
+  .settings :global(.settings-form) {
+    margin-top: 1.25rem;
+  }
+
+  .settings :global(.settings-form label) {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: white;
+  }
+
+  .settings :global(.settings-form div) {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .settings :global(.settings-form input) {
+    min-width: 0;
+    flex: 1;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    border-radius: 0.5rem;
+    background: var(--color-surface);
+    color: white;
+    /* Below 16 pixels iPhones zoom in on the field. */
+    font-size: 1rem;
+  }
+
+  .settings :global(.settings-button) {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: white;
+  }
+
+  .settings :global(.settings-button:disabled) {
+    opacity: 0.4;
+  }
+
+  .settings > :global(.settings-message),
+  .settings > :global(.settings-problem),
+  .settings :global(.settings-form .settings-problem) {
+    margin-top: 0.75rem;
+    color: var(--color-accent);
+  }
+
+  .settings > :global(.settings-problem),
+  .settings :global(.settings-form .settings-problem) {
+    color: var(--color-accent-2);
+  }
+</style>

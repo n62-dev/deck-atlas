@@ -3,10 +3,10 @@
 **A**tlas, **B**attlefield, **C**hronicle. It will live at `atlas.n62.dev`, served by GitHub Pages.
 
 An installable web app for a Commander group: a life counter that records your games, your group's decks, and the
-statistics that follow. No accounts and no server that holds data: phones in a group will share by sending a
-file, or directly on the same Wi-Fi.
+statistics that follow. No accounts and no server that holds data: phones in a group share by sending a
+file, and later also directly on the same Wi-Fi.
 
-**Status: early.** Only the life counter works so far. The road ahead is in [PLAN.md](PLAN.md), the data design in
+**Status: early.** The life counter works, and a group can share by file. Decks and recorded games have no screens yet. The road ahead is in [PLAN.md](PLAN.md), the data design in
 [docs/data-and-sync.md](docs/data-and-sync.md), and tasks for later in [BACKLOG.md](BACKLOG.md).
 
 ## Run it
