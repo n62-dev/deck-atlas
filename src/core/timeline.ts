@@ -1,5 +1,5 @@
 import { DIRECTIONS } from './records'
-import { isFields } from './values'
+import { isFields, oneOf, wholeWithin } from './values'
 
 /**
  * What happens at the table, one entry per change, in order. The table's numbers are worked out from them (table.ts), so undo is
@@ -30,12 +30,9 @@ export type Entry = { at: number } & (
 )
 export type Kind = Entry['kind']
 
-const whole = (min: number, max: number) => (value: unknown) => Number.isInteger(value) && (value as number) >= min && (value as number) <= max
-const oneOf = (known: readonly string[]) => (value: unknown) => known.some(one => one === value)
-
-const SEAT = whole(0, 7)
-const COMMANDER = whole(0, 1)
-const DELTA = whole(-9999, 9999)
+const SEAT = wholeWithin(0, 7)
+const COMMANDER = wholeWithin(0, 1)
+const DELTA = wholeWithin(-9999, 9999)
 
 /** The fields of each kind besides `kind` and `at`. */
 const SHAPES: Record<Kind, Record<string, (value: unknown) => boolean>> = {
@@ -55,7 +52,7 @@ export function isEntry(value: unknown): value is Entry {
   if (!isFields(value) || typeof value.kind !== 'string' || !Object.hasOwn(SHAPES, value.kind)) return false
   const shape = SHAPES[value.kind as Kind]
   const names = Object.keys(value).filter(name => name !== 'kind' && name !== 'at')
-  return whole(0, Number.MAX_SAFE_INTEGER)(value.at)
+  return wholeWithin(0, Number.MAX_SAFE_INTEGER)(value.at)
     && names.length === Object.keys(shape).length
     && names.every(name => Object.hasOwn(shape, name) && shape[name](value[name]))
 }

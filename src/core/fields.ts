@@ -1,4 +1,4 @@
-import { isFields, numberIn } from './values'
+import { isFields, oneOf, wholeWithin } from './values'
 import { isEntry } from './timeline'
 import {
   DIRECTIONS, GAME_TYPES, WINNING_MOVE_TYPES, type DeckRecord, type GameRecord, type PlayerRecord,
@@ -22,10 +22,7 @@ type FieldsOf<K extends Kind> = { [Name in Exclude<keyof Records[K], 'id'>]: Fie
 
 const textUpTo = (max: number) => (value: unknown) => typeof value === 'string' && value.length <= max
 const filled = (max: number) => (value: unknown) => textUpTo(max)(value) && (value as string).trim() !== ''
-const within = (min: number, max: number) => (value: unknown) => numberIn(value, min, max) !== null
 const nothingOr = (allows: (value: unknown) => boolean) => (value: unknown) => value === null || allows(value)
-const wholeWithin = (min: number, max: number) => (value: unknown) => Number.isInteger(value) && within(min, max)(value)
-const oneOf = (known: readonly string[]) => (value: unknown) => known.some(one => one === value)
 const isYesOrNo = (value: unknown) => typeof value === 'boolean'
 export const isTime = wholeWithin(0, Number.MAX_SAFE_INTEGER)
 const idOf = (kind: Kind) => (value: unknown) => typeof value === 'string' && kindOf(value) === kind

@@ -1,7 +1,29 @@
-import type { Database } from './database'
+import { listed, mergeFinder } from '../core/merged-into'
+import type { PlayerRecord } from '../core/records'
+import type { Database, Own } from './database'
 import { create, edit } from './edit'
 
 /** Which group this phone is in, and whose phone it is. See "Group" in docs/data-and-sync.md. */
+
+export interface Group {
+  own: Own
+  /** Whose phone it is, also after they were merged into another player. */
+  me: PlayerRecord | null
+  /** Everyone to choose from, by name. */
+  players: PlayerRecord[]
+}
+
+/** The group for the screens; null while this phone is in none. */
+export async function readGroup(db: Database): Promise<Group | null> {
+  const [own, all] = [await db.getOwn(), await db.players.toArray()]
+  if (!own) return null
+  const me = own.me === null ? null : mergeFinder(all)(own.me)
+  return {
+    own,
+    me: all.find(player => player.id === me) ?? null,
+    players: listed(all).sort((a, b) => a.name.localeCompare(b.name)),
+  }
+}
 
 /** Starts a new group with its first player. */
 export async function startGroup(db: Database, key: string, name: string): Promise<void> {
@@ -40,7 +62,7 @@ export async function chooseMe(db: Database, player: string): Promise<void> {
  */
 export async function forgetMe(db: Database): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
-    const own = await db.own.get('own')
+    const own = await db.getOwn()
     if (!own?.me) return
     if (own.joined === (await usesAppSince(db, own.me))) await edit(db, own.me, { usesApp: false })
     await db.own.update('own', { me: null, joined: null })
@@ -49,7 +71,7 @@ export async function forgetMe(db: Database): Promise<void> {
 
 /** Whether "Who are you?" is still open. */
 async function isAsked(db: Database): Promise<boolean> {
-  return (await db.own.get('own'))?.me === null
+  return (await db.getOwn())?.me === null
 }
 
 async function usesAppSince(db: Database, player: string): Promise<number | undefined> {

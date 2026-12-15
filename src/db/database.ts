@@ -25,6 +25,11 @@ export class Database extends Dexie {
     this.version(1).stores({ players: 'id', decks: 'id', games: 'id', own: 'id' })
   }
 
+  /** This phone's group and owner; undefined while it is in no group. */
+  getOwn(): Promise<Own | undefined> {
+    return this.own.get('own')
+  }
+
   records(kind: Kind): EntityTable<Stored, 'id'> {
     return this.table(kind)
   }

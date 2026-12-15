@@ -13,6 +13,6 @@ export function canonical(value: unknown): string {
   )
 }
 
-export function numberIn(value: unknown, min: number, max: number): number | null {
-  return typeof value === 'number' && value >= min && value <= max ? value : null
-}
+/** These make checks: `wholeWithin(1, 5)` is a function that says whether a value is a whole number from 1 to 5. */
+export const wholeWithin = (min: number, max: number) => (value: unknown) => Number.isInteger(value) && (value as number) >= min && (value as number) <= max
+export const oneOf = (known: readonly string[]) => (value: unknown) => known.some(one => one === value)

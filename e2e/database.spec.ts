@@ -53,3 +53,15 @@ test('refuses a file from another group', async ({ browser }) => {
   await ben.getByLabel('File to open').setInputFiles(await savedFile(stranger))
   await expect(ben.getByRole('alert')).toHaveText('This file is from another group.')
 })
+
+test('says so when something could not be saved', async ({ browser }) => {
+  const ben = await phone(browser)
+  await ben.evaluate(() => {
+    IDBObjectStore.prototype.add = () => {
+      throw new DOMException('The phone is full', 'QuotaExceededError')
+    }
+  })
+  await ben.getByRole('textbox', { name: 'Or start a new group' }).fill('Ben')
+  await ben.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(ben.getByRole('alert')).toContainText('couldn’t be saved')
+})

@@ -21,7 +21,7 @@ export async function create<K extends Kind>(db: Database, kind: K, values: Valu
   check(kind, record)
 
   await db.transaction('rw', db.tables, async () => {
-    const byOwner = kind === 'decks' && isOwner(record as unknown as Records['decks'], await me(db), await db.players.toArray())
+    const byOwner = kind === 'decks' && isOwner(record as unknown as Records['decks'], (await db.getOwn())?.me ?? null, await db.players.toArray())
     const edit: Edit = { time: Date.now(), byOwner }
     const edits = Object.fromEntries(fieldsOf(kind).map(([name]) => [name, edit]))
     await db.records(kind).add({ ...record, edits } as unknown as Stored)
@@ -56,7 +56,7 @@ async function allowedAsOwner(db: Database, record: Stored, names: string[]): Pr
     if (names.some(name => !EDITABLE_IN_GAMES.includes(name))) throw new Error('A finished game is final.')
     return false
   }
-  const [person, players] = [await me(db), await db.players.toArray()]
+  const [person, players] = [(await db.getOwn())?.me ?? null, await db.players.toArray()]
   if (!mayEdit(record, person, players)) throw new Error('Only the owner can change this.')
   return isOwner(record, person, players)
 }
@@ -64,8 +64,4 @@ async function allowedAsOwner(db: Database, record: Stored, names: string[]): Pr
 function check(kind: Kind, values: Fields | object) {
   const wrong = Object.entries(values).find(([name, value]) => name !== 'id' && !allows(kind, name, value))
   if (wrong) throw new Error(`${kind} can't have this ${wrong[0]}.`)
-}
-
-async function me(db: Database): Promise<string | null> {
-  return (await db.own.get('own'))?.me ?? null
 }

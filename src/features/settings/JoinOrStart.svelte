@@ -2,24 +2,25 @@
   import { db } from '../../db/database'
   import { joinGroup, startGroup } from '../../db/group'
   import { newKey, readKey } from '../../sync/group-key'
+  import { Attempt } from './attempt.svelte'
+  import NotSaved from './NotSaved.svelte'
 
   let typedKey = $state('')
   let name = $state('')
   let wrongKey = $state(false)
+  const saving = new Attempt()
 
   async function join(event: SubmitEvent) {
     event.preventDefault()
     const key = await readKey(typedKey)
     wrongKey = key === null
     if (key === null) return
-    await joinGroup(db, key)
-    keepData()
+    if (await saving.run(() => joinGroup(db, key))) keepData()
   }
 
   async function start(event: SubmitEvent) {
     event.preventDefault()
-    await startGroup(db, await newKey(), name.trim())
-    keepData()
+    if (await saving.run(async () => startGroup(db, await newKey(), name.trim()))) keepData()
   }
 
   /** Asks the browser not to delete the data when space runs out. */
@@ -48,3 +49,5 @@
     <button class="settings-button" disabled={!name.trim()}>Start</button>
   </div>
 </form>
+
+<NotSaved {saving} />

@@ -3,21 +3,24 @@
   import { db } from '../../db/database'
   import { addMe, chooseMe } from '../../db/group'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
+  import { Attempt } from './attempt.svelte'
+  import NotSaved from './NotSaved.svelte'
 
   const { players }: { players: PlayerRecord[] } = $props()
 
+  const saving = new Attempt()
   let name = $state('')
   let asking = $state<PlayerRecord | null>(null)
   const known = $derived(players.some(player => player.name.toLowerCase() === name.trim().toLowerCase()))
 
   function choose(player: PlayerRecord) {
     if (player.usesApp) asking = player
-    else void chooseMe(db, player.id)
+    else void saving.run(() => chooseMe(db, player.id))
   }
 
   async function add(event: SubmitEvent) {
     event.preventDefault()
-    await addMe(db, name.trim())
+    await saving.run(() => addMe(db, name.trim()))
   }
 </script>
 
@@ -41,6 +44,7 @@
       <p role="alert" class="settings-problem">This name is already in the list. Tap it there.</p>
     {/if}
   </form>
+  <NotSaved {saving} />
 {/if}
 
 {#if asking}
@@ -52,7 +56,7 @@
     onCancel={() => (asking = null)}
     onConfirm={() => {
       asking = null
-      void chooseMe(db, player.id)
+      void saving.run(() => chooseMe(db, player.id))
     }}
   />
 {/if}

@@ -13,7 +13,12 @@
 
   async function send() {
     message = problem = ''
-    await sendFile(await pack(await everything(db), groupKey))
+    try {
+      await sendFile(await pack(await everything(db), groupKey))
+    } catch (error) {
+      console.error(error)
+      problem = 'The file couldn’t be made, so nothing was sent. Try again.'
+    }
   }
 
   async function open() {

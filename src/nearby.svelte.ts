@@ -9,7 +9,7 @@ let groupKey: string | undefined
 let connection: Promise<Connection> | undefined
 
 // Connected for as long as this phone is in a group.
-live(async () => (await db.own.get('own'))?.key).subscribe(key => {
+live(async () => (await db.getOwn())?.key).subscribe(key => {
   if (key === groupKey) return
   groupKey = key
   void connection?.then(old => old.leave())
@@ -27,7 +27,7 @@ function join(key: string): Promise<Connection> {
     receive: records =>
       db.transaction('rw', db.tables, async () => {
         // Something may still arrive after leaving, and must not end up in the next group.
-        if ((await db.own.get('own'))?.key !== key) return
+        if ((await db.getOwn())?.key !== key) return
         if ((await receive(db, records)).unreadable) nearby.outdated = true
       }),
     onProblem: () => (nearby.outdated = true),
