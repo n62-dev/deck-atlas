@@ -180,9 +180,15 @@ native one; `sync` is separate so it can be swapped.
 Once, for this group only (decided 2026-12-15). The app can't read old backups. A script in `tools/move-old-data/` turns one into an
 ordinary Deck Atlas file for the new group. Norman opens it on his phone, and the others get everything through sharing.
 
-**On moving day:** back up the old page, create the group in the app, run the script on Norman's computer with the backup and the group key,
-open the file, share. Before that, try it as often as needed. The ids are new every time, so clear the app before the next try; two files in
-one group would double everything.
+**On moving day** (decided with Norman on 2026-12-15): back up the old page and run the script with it on Norman's computer. The script makes the
+group key and shows it. Norman joins with that key, opens the file and picks his name; then he shares. Nobody starts the group in the app,
+because that would add Norman a second time. Before that, try it as often as needed. Every run makes a new group with new ids, so leave the
+group in the app before the next try.
+
+**Settled for the script:** nobody has answered "Who are you?" yet, so every record has `edits` with `byOwner: false`, and players have
+`usesApp: false`. One listed deck has "//" in its commander's name. That is one two-sided card, so `secondCommander` stays empty. The file is
+written with `pack()` from `src/sync/file.ts`. Files in `src/` import each other without endings, so plain Node can't run them; find the simplest way.
+Never copy, print or commit the real backup, the file made from it or the group key.
 
 **What the script does**
 

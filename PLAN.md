@@ -39,9 +39,8 @@ feature needs a situation that really happens in the group.
 | When | What |
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
-| Before real data goes on phones | Set up `atlas.n62.dev` on GitHub Pages: move the repo to the `n62-dev` organisation, make it public, turn on Pages and add the DNS entry (see below). |
 | Before steps 6 and 7 | Look at mockups of the Atlas and Chronicle screens. |
-| On moving day | Make a last backup on the old page; see "Moving over from the old page". |
+| On moving day | Make a last backup on the old page, then join with the key that the script shows; see "Moving over from the old page". |
 
 **The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `atlas.n62.dev`
 can move between hosts without that. The host only delivers the app's files and never sees group data. It is GitHub
