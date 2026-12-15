@@ -6,6 +6,8 @@ Decisions to follow in steps 3, 4 and 8 of [the plan](../PLAN.md). They are hard
 
 IndexedDB (through Dexie), because it is the database built into every phone's browser and works offline. One database
 with the tables `players`, `decks`, `games` and `changes`; not one per topic, since games refer to decks and players.
+A fifth small table, `own`, holds what belongs to this installation alone: its key, and the data format its records were
+worked out with. It is never shared or backed up.
 
 ## Changes
 
@@ -21,7 +23,7 @@ Everything is stored as a list of changes; the current records are worked out fr
 | `time` | when the edit was made, in milliseconds; see "Which value wins" |
 | `imported` | true for values from an old Deck Atlas backup |
 | `record`, `field`, `value` | what was changed; a new record is one change per field |
-| `replaces` | the ids of all changes to this field that were open on this phone (see "Conflicts"); empty for the first |
+| `replaces` | the ids of all changes to this field that were open on this phone and that it could show (see "Conflicts"); empty for the first. An imported value names only imported ones |
 | `schema` | version of the data format that wrote it |
 | `signature` | over all other fields and the group's id, so a change can't be moved to another group |
 
@@ -57,6 +59,9 @@ open edits with different values: people changed it without knowing of each othe
   1 conflict", where the other value can be picked.
 - Picking one is an ordinary new change that replaces all open ones, so the conflict is gone on every phone. So does any later
   edit of that field.
+- Importing an old backup is not an edit, so it never settles a conflict (decided 2026-12-15).
+- Two phones that both deleted a record agree, although each stored its own time (decided 2026-12-15). Deleting it on one and
+  restoring it on the other is a conflict.
 
 **Deleted and edited:** the record stays deleted and keeps the edit. The summary mentions it, and restoring it (clearing
 `deletedAt`) brings it back with the edit.
@@ -75,11 +80,14 @@ What only an admin may do is listed in the plan.
 - A file that can't be decrypted or is incomplete changes nothing. It carries the group's id unencrypted, so the app can say
   "from another group" instead of "damaged".
 - Single changes with a wrong signature or shape are left out and counted in the summary; the rest is imported.
-- Changes with a newer `schema` are kept and passed on, not shown. The app then says that it needs an update.
+- Changes with a newer `schema` are kept and passed on, not shown. The app then says that it needs an update. If someone edits
+  the same field meanwhile, their edit wins, and after updating it is a conflict (decided 2026-12-15).
+- An old backup dated more than a day ahead is refused as a whole, since other phones wouldn't accept its changes.
 - An import is one database transaction: all of it or nothing, also when the app is closed halfway.
 
 ### Examples
-Each can become a test. Times are on the same evening unless noted. After everyone has everyone's changes:
+Those about players and decks are tests, in `src/db/examples.test.ts` and `src/db/import-old.test.ts`; 18 as far as it goes
+without a file format. 10 and 14 wait for games. Times are on the same evening unless noted. After everyone has everyone's changes:
 
 | # | Phone A | Phone B | Result on every phone |
 |---|---|---|---|
@@ -183,7 +191,7 @@ native one; `sync` is separate so it can be swapped.
 
 ## Duplicates
 
-- Records made in the app get random ids.
+- Records made in the app get random ids that start with their kind, `decks/…`, since a change only names its record.
 - Imported records get fixed ids, `old/{kind}/{area}/{id}`. Their changes are marked `imported`, with the backup's `exported` as
   `time`. An import only adds a change where no imported value from the same or a newer backup is there yet. So importing twice, or
   on two phones, changes nothing that anyone sees, and an import never beats a real edit.

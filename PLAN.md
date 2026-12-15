@@ -13,11 +13,11 @@ messenger**, and directly when they are **on the same Wi-Fi**.
 ## Start here
 
 1. **Finish step 1:** Norman installs the app on both phones. Rename it once the name is decided.
-2. **Step 3, done so far** (2026-12-15): the record types for players and decks, reading an old Deck Atlas backup, the made-up
-   backup, and the old standings, which match the old page on it and on the real backup.
-3. **Next: the `changes` table, the merge code and importing into the database.** The fields, rules and examples to test are under
-   "Changes" and "Conflict rules" in [docs/data-and-sync.md](docs/data-and-sync.md). `DeckRecord` needs
-   `mergedInto`, as players have, and `standings()` has to follow it to its end for players and decks.
+2. **Step 3, done so far** (2026-12-15): players and decks in the database, as signed changes with the conflict rules from
+   [docs/data-and-sync.md](docs/data-and-sync.md); importing an old backup, twice and on two devices, with the same result for
+   the made-up and the real one; the old standings, which match the old page on both. No screen uses the database yet.
+3. **Next in step 3: backup and restore**, which can share its file with step 4 (both hold every change). **Storing games**
+   waits until the Battlefield screens are approved; then examples 10 and 14 become tests, and the import takes the games along.
 
 The Battlefield screens are being designed separately in [docs/battlefield-design.md](docs/battlefield-design.md). Its list
 "What a game must record" is a draft until all screens are approved, so don't fix the stored form of a game before that.
@@ -139,8 +139,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. Not tested: an iPhone, and
   recovery after a phone was locked; both belong to step 4. `connection-test/` stays until then.
 - [ ] **3. Data.** Database, signed changes, import of an old Deck Atlas backup, **backup and restore**. The standings match the
-  old page on the made-up and the real backup. Left: the `changes` table, the merge code, importing into the database (twice,
-  and on two devices), games once their stored form is settled, backup and restore.
+  old page on the made-up and the real backup. Left: games once their stored form is settled, backup and restore.
   Done: the import test in `docs/data-and-sync.md` passes and a backup restores on another phone.
 - [ ] **4. Sharing.** Create a group, or join one by entering its key.
   **First by file:** export, send it through a messenger, import. Only missing changes are added.

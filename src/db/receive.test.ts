@@ -24,11 +24,11 @@ it.each([
   ['signature', { signature: 'not base64!' }],
 ])('leaves out a change whose %s was altered, and takes the rest', async (_, altered) => {
   const [a, b] = await phones(2)
-  await create(a, 'players', { name: 'Ada' })
+  const player = await create(a, 'players', { name: 'Ada' })
   const changes = await fileOf(a)
   const index = changes.findIndex(change => change.field === 'extra')
   changes[index] = { ...changes[index], ...altered }
-  expect(await receive(b, changes)).toMatchObject({ broken: 1, added: [changes[0].record] })
+  expect(await receive(b, changes)).toMatchObject({ broken: 1, added: [player] })
   expect(await b.changes.count()).toBe(changes.length - 1)
 })
 

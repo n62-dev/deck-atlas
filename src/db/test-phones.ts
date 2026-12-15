@@ -1,8 +1,10 @@
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import { SCHEMA, type Change } from '../core/changes'
+import { workOut, type Conflict } from '../core/merge'
 import { openDatabase, type Database } from './database'
 import { create } from './edit'
 import { receive } from './receive'
+import { usableChanges } from './work-out'
 
 /** Simulated phones for tests: each is a database of its own, all in one group unless another is given. */
 
@@ -44,4 +46,20 @@ export async function sharedDeck(first: Database, ...others: Database[]): Promis
 /** The records a phone shows. */
 export async function shown(db: Database) {
   return { players: await db.players.orderBy('id').toArray(), decks: await db.decks.orderBy('id').toArray() }
+}
+
+/** Conflicts as [field, value in use, other values …]. */
+export function values(conflicts: Conflict[]) {
+  return conflicts.map(({ field, open }) => [field, ...open.map(change => change.value)])
+}
+
+export async function conflictsOn(db: Database, id: string) {
+  return values(workOut(id, (await usableChanges(db, [id])).get(id)!).conflicts)
+}
+
+export async function expectOn(all: Database[], deck: string, expected: { bracket: number; conflicts: unknown[] }) {
+  for (const db of all) {
+    const bracket = (await db.decks.get(deck))?.bracket
+    expect({ bracket, conflicts: await conflictsOn(db, deck) }).toEqual(expected)
+  }
 }

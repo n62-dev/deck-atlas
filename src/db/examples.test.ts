@@ -1,32 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import madeUp from '../../tests/old-page/made-up-backup.json?raw'
 import { mergeFinder } from '../core/merged-into'
-import { workOut, type Conflict } from '../core/merge'
 import { standings, type CountedGame } from '../core/standings'
 import { openDatabase, type Database } from './database'
 import { create, edit } from './edit'
 import { importOldBackup } from './import-old'
 import { receive } from './receive'
-import { at, exchange, fileOf, phone, phones, send, sharedDeck, shown } from './test-phones'
-import { usableChanges } from './work-out'
+import { at, conflictsOn, exchange, expectOn, fileOf, phone, phones, send, sharedDeck, shown, values } from './test-phones'
 
 /*
  * The examples under "Conflict rules" in docs/data-and-sync.md, by their number. 10 and 14 are about games, which aren't
- * stored yet. 11 is also in src/core/merged-into.test.ts. 18 is tested as far as it goes without files.
+ * stored yet. 15 and 16 are in import-old.test.ts. 18 is tested as far as it goes without files.
  */
 
 afterEach(() => vi.useRealTimers())
-
-const bracket = async (db: Database, deck: string) => (await db.decks.get(deck))?.bracket
-const values = (conflicts: Conflict[]) => conflicts.map(({ field, open }) => [field, ...open.map(change => change.value)])
-const conflictsOn = async (db: Database, id: string) =>
-  values(workOut(id, (await usableChanges(db, [id])).get(id)!).conflicts)
-
-async function expectOn(all: Database[], deck: string, expected: { bracket: number; conflicts: unknown[] }) {
-  for (const db of all) {
-    expect({ bracket: await bracket(db, deck), conflicts: await conflictsOn(db, deck) }).toEqual(expected)
-  }
-}
 
 it('1: two edits without knowing of each other: the newest, and a conflict', async () => {
   const [a, b] = await phones(2)
@@ -111,7 +98,7 @@ it('7: a change dated a year ahead is left out, everything else is imported', as
   at('20:05')
   expect(await send(b, a)).toMatchObject({ tooFarAhead: 1, broken: 0, changed: [deck] })
   expect(await a.decks.get(deck)).toMatchObject({ label: 'Karn', bracket: null })
-  expect(await bracket(b, deck)).toBe(5)
+  expect((await b.decks.get(deck))?.bracket).toBe(5)
 })
 
 it('8: the same millisecond: the higher device wins, and a conflict', async () => {
@@ -207,44 +194,6 @@ it('13: an admin’s change has no priority', async () => {
   await expectOn([admin, b], deck, { bracket: 3, conflicts: [] })
 })
 
-it('15: importing the old backup again leaves an edit alone, and nothing is there twice', async () => {
-  const [a, b] = await phones(2)
-  const deck = 'old/decks//ada--engine'
-  await importOldBackup(a, madeUp)
-  await send(a, b)
-  await edit(b, deck, { bracket: 5 })
-  const before = await fileOf(b)
-  expect(await importOldBackup(b, madeUp)).toMatchObject({ added: [], changed: [] })
-  expect(await fileOf(b)).toEqual(before)
-
-  await exchange(a, b)
-  await expectOn([a, b], deck, { bracket: 5, conflicts: [] })
-  for (const db of [a, b]) expect(await db.decks.count()).toBe(9)
-})
-
-it('16: two backups: the values from the newer one, whoever imports it', async () => {
-  const backupFrom = (exported: string, bracket: number) => {
-    const backup = JSON.parse(madeUp)
-    backup.players.ada.decks.engine.bracket = bracket
-    return JSON.stringify({ ...backup, exported })
-  }
-  const deck = 'old/decks//ada--engine'
-  const older = backupFrom('2026-12-01T10:00:00Z', 1)
-  const newer = backupFrom('2026-12-15T10:00:00Z', 4)
-  at('20:00')
-
-  const [a, b] = await phones(2)
-  await importOldBackup(a, older)
-  await importOldBackup(b, newer)
-  await exchange(a, b)
-  await expectOn([a, b], deck, { bracket: 4, conflicts: [] })
-
-  const c = await phone()
-  await importOldBackup(c, newer)
-  expect(await importOldBackup(c, older)).toMatchObject({ added: [], changed: [] })
-  await expectOn([c], deck, { bracket: 4, conflicts: [] })
-})
-
 it('17: the same file twice: the second time changes nothing', async () => {
   const [a, b] = await phones(2)
   await sharedDeck(a, b)
@@ -294,22 +243,6 @@ it('19, continued: an edit on the older app doesn’t hide the value it couldn�
   await edit(older, deck, { bracket: 3 })
   await send(older, newer)
   await expectOn([newer], deck, { bracket: 3, conflicts: [['bracket', 3, 4]] })
-})
-
-it('importing a backup newer than the edits doesn’t beat them or settle their conflict', async () => {
-  const [a, b] = await phones(2)
-  at('20:00', '2026-12-10')
-  const deck = 'old/decks//ada--engine'
-  await importOldBackup(a, madeUp)
-  await send(a, b)
-  await edit(a, deck, { bracket: 2 })
-  at('21:00', '2026-12-10')
-  await edit(b, deck, { bracket: 4 })
-  await exchange(a, b)
-  at('20:00')
-  await importOldBackup(a, JSON.stringify({ ...JSON.parse(madeUp), exported: '2026-12-15T10:00:00Z' }))
-  await exchange(a, b)
-  await expectOn([a, b], deck, { bracket: 4, conflicts: [['bracket', 4, 2]] })
 })
 
 it('three phones, files in a different order', async () => {
