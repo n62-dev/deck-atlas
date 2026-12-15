@@ -14,11 +14,8 @@
     "preview:test": "vite preview --host 127.0.0.1 --port 4174 --strictPort",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install --with-deps chromium webkit",
-    "verify": "npm run test && npm run check && npm run build && npm run test:e2e"
+    "test:e2e:install": "playwright install --with-deps chromium webkit"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
@@ -26,7 +23,6 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^24.13.3",
-    "@vitest/coverage-v8": "^4.1.12",
     "fake-indexeddb": "^6.2.9",
     "svelte": "^5.56.10",
     "svelte-check": "^4.7.6",

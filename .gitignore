@@ -11,13 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
-coverage
 playwright-report
 test-results
 
 # Editor directories and files
-.vscode/*
-!.vscode/extensions.json
+.vscode
 .idea
 .DS_Store
 *.suo

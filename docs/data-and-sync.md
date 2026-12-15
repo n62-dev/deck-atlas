@@ -149,7 +149,7 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - Trystero's `makeAction` carries the messages. Its shared state isn't used: at most 64 KiB, last writer wins.
 - Both phones must have the app open. Settings says so, and that it needs the same Wi-Fi.
 - Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
-  on an open page failed every second time with Trystero 0.27.0 (2026-12-15, `connection-test/`), a fresh page 10 times out of 10. The app
+  on an open page failed every second time with Trystero 0.27.0 (2026-12-15), a fresh page 10 times out of 10. The app
   doesn't reload by itself, because it can't tell a failure from nobody being there, and a half-filled setup would be lost.
 - The phones need internet to find each other, since a web app can't search the local network. This goes through public
   relays, which see IP addresses but no group data. Use several: they limit how much one address may send.
@@ -174,7 +174,7 @@ Tailscale was on on the Fairphone only).
 | The app on an Android phone and an iPhone | connected, data arrived both ways (reported by Norman; models and network not noted) |
 | The app on the same home Wi-Fi, without STUN | not connected after 45 s (one try) |
 | Fairphone on mobile data, Jelly Star on home Wi-Fi | 0 of 10 |
-| Fairphone on mobile data, `pi.mjs` on a computer at home | failed (one try) |
+| Fairphone on mobile data, a test program on a computer at home | failed (one try) |
 | Fairphone provides the hotspot, Jelly Star is its guest | 0 of 10 |
 
 In every failure of the test page the phones found each other through the relays, and then the direct connection failed. On mobile data the

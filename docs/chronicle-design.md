@@ -101,7 +101,7 @@ Built in step 3b, in `src/core/ranking.ts`, with the proposed rules above. Plain
 interface Result {                  // one seat of one game
   game: string; playedAt: number
   sides: number; side: number       // 4 sides in a four-player game, 2 in Two-Headed Giant
-  player: string | null; deck: string | null; owner: string | null
+  player: string; deck: string; owner: string | null
   won: boolean
 }
 interface Filter { sides?: number; year?: number }

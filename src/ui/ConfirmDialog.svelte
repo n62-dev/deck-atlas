@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { FilePlus2, RotateCcw } from '@lucide/svelte'
   import Overlay from './Overlay.svelte'
 
   interface Props {
@@ -34,23 +33,8 @@
     aria-labelledby="confirmation-title"
     aria-describedby="confirmation-message"
   >
-    <div class="flex items-start gap-3">
-      <span
-        class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full {destructive
-          ? 'bg-red-500/15 text-red-300'
-          : 'bg-cyan-500/15 text-cyan-200'}"
-      >
-        {#if destructive}
-          <FilePlus2 size={19} strokeWidth={2.25} />
-        {:else}
-          <RotateCcw size={19} strokeWidth={2.25} />
-        {/if}
-      </span>
-      <div class="min-w-0 flex-1">
-        <h2 id="confirmation-title" class="text-base font-semibold">{title}</h2>
-        <p id="confirmation-message" class="mt-1 text-sm leading-5 text-white/55">{message}</p>
-      </div>
-    </div>
+    <h2 id="confirmation-title" class="text-base font-semibold">{title}</h2>
+    <p id="confirmation-message" class="mt-1 text-sm leading-5 text-white/55">{message}</p>
 
     <div class="mt-5 grid grid-cols-2 gap-2">
       <button
