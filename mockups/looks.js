@@ -1,14 +1,13 @@
-// The metal look and the AMOLED mode, tried on the approved mockups: data-style and data-amoled on <html>.
-// Without a choice nothing is set, and the approved black and white look stays as it was.
-// The choice is shared by all mockups; ?style=metal&amoled=1 in the address wins over it.
-const LOOKS = { style: '', amoled: false, home: 'atlas', fast: false, asked: false }
+// The look of all mockups, and the AMOLED mode: data-style and data-amoled on <html>.
+// The choice is shared by all mockups; ?amoled=1 in the address wins over it.
+const LOOKS = { amoled: false, home: 'atlas', fast: false, asked: false }
 try { Object.assign(LOOKS, JSON.parse(localStorage.getItem('mockup-looks'))) } catch { /* first visit */ }
-if (LOOKS.style) LOOKS.style = 'metal'
 for (const [key, value] of new URLSearchParams(location.search)) if (key in LOOKS) LOOKS[key] = typeof LOOKS[key] === 'boolean' ? value === '1' : value
 
 function applyLooks() {
   const root = document.documentElement
-  for (const key of ['style', 'home']) LOOKS[key] ? root.dataset[key] = LOOKS[key] : delete root.dataset[key]
+  root.dataset.style = 'clean'
+  root.dataset.home = LOOKS.home
   root.toggleAttribute('data-amoled', LOOKS.amoled)
   root.toggleAttribute('data-framed', window !== parent)
   dispatchEvent(new Event('looks'))
@@ -23,7 +22,6 @@ addEventListener('storage', event => { if (event.key === 'mockup-looks') { Objec
 
 const CHOICES = {
   home: ['Home', [['atlas', 'The atlas'], ['tabs', 'Bar with 4 tabs']]],
-  style: ['Style', [['metal', 'Metal and blue light'], ['', 'As approved before']]],
   amoled: ['My phone has an OLED screen', [[true, 'Yes, protect it'], [false, 'No']]],
   fast: ['Wandering in AMOLED mode', [[false, 'Real speed'], [true, '60 times faster, to see it']]],
 }

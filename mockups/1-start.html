@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mockup 1: start screen</title>
 <style>
-  /* Black or white follows the phone; the mockup button can force one. */
   :root { --bg:#000; --tile:#0d0d0f; --raised:#1a1a1d; --line:#333338; --text:#f4f4f5; --soft:#a1a1aa; --strong:#f4f4f5; --on-strong:#000; color-scheme:dark; }
-  :root[data-look=white] { --bg:#fff; --tile:#f4f4f5; --raised:#e9e9ec; --line:#cfcfd4; --text:#09090b; --soft:#5b5b64; --strong:#09090b; --on-strong:#fff; color-scheme:light; }
 
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; margin:0; }
@@ -374,13 +372,11 @@ function clearTable() {
   render()
 }
 function lookSheet() {
-  openSheet(head('Mockup only') + `<div class="list two">${['system', 'black', 'white', 'art'].map(l =>
-    `<button class="item ${l === look ? 'on' : ''}" data-do="look" data-l="${l}">${{ system: 'Follow phone', black: 'Black', white: 'White', art: 'Commander art' }[l]}</button>`).join('')}</div>
+  openSheet(head('Mockup only') + `<div class="list two">${['plain', 'art'].map(l =>
+    `<button class="item ${(l === 'art') === (look === 'art') ? 'on' : ''}" data-do="look" data-l="${l}">${{ plain: 'Plain', art: 'Commander art' }[l]}</button>`).join('')}</div>
     <p class="note">In the app this choice goes into Settings. The art here is only coloured stand-ins.</p>`)
 }
-const phoneLight = matchMedia('(prefers-color-scheme: light)')
-function applyLook() { document.documentElement.dataset.look = look === 'system' ? (phoneLight.matches ? 'white' : 'black') : look }
-phoneLight.addEventListener('change', applyLook)
+function applyLook() { document.documentElement.dataset.look = look }
 
 // ---------- Taps ----------
 const DO = {

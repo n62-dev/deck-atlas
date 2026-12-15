@@ -1,24 +1,27 @@
-// Mockup 4: the strip in the middle and its menu. Uses the same window as player-window.js.
+// Mockup 4: the strip in the middle, with the button that ends the turn, and the menu. Uses the same window as player-window.js.
 Object.assign(ICONS, {
-  reset: svg('<path d="M4 4v6h6M4.500 10a8 8 0 1 1-.500 5"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   plane: svg('<circle cx="12" cy="12" r="5"/><path d="M17 9.500c3 .300 4.800 1.200 4.800 2.500 0 2-4.400 3.500-9.800 3.500S2.200 14 2.200 12c0-1.300 1.800-2.200 4.800-2.500"/>'),
   dice: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h.01M15.500 15.500h.01M15.500 8.500h.01M8.500 15.500h.01M12 12h.01"/>'),
   mana: svg('<path d="M12 3 4.500 8.500 7.300 17.500h9.400l2.800-9z"/><circle cx="12" cy="11.500" r="2.500"/>'),
   flip: svg('<path d="M4 9h13l-3-3M20 15H7l3 3"/>'),
 })
 const stripHtml = () => `<div id="strip" role="toolbar" aria-label="Game">
-  <button data-strip="reset" aria-label="Start over">${ICONS.reset}</button>
+  <button data-strip="menu" aria-label="Menu">${ICONS.menu}</button>
   <button data-strip="plane" aria-label="Planechase">${ICONS.plane}</button>
-  <button data-strip="menu" id="middle" aria-label="Menu"><span class="engine" aria-hidden="true"></span><span class="label"></span></button>
+  <button data-strip="end" id="middle"><span class="label"></span></button>
   <button data-strip="dice" class="later" aria-label="Dice">${ICONS.dice}</button>
   <button data-strip="mana" class="later" aria-label="Mana">${ICONS.mana}</button></div>`
 function showStrip() {
-  document.querySelector('#middle .label').innerHTML = `<span class="top">${extras.sky ? ICONS[extras.sky] : ''}<b>${turn}</b></span><small>turn</small>`
+  const nobody = active === null
+  document.querySelector('#strip').classList.toggle('nobody', nobody)
+  document.querySelector('#middle').style.setProperty('--face', `${nobody ? 0 : { left: 90, right: -90, bottom: 0 }[places[active].side]}deg`)
+  document.querySelector('#middle .label').innerHTML = `<span class="turn">${extras.sky ? ICONS[extras.sky] : ''}Turn ${turn}</span><b>${nobody ? 'Who starts?' : 'End turn'}</b>`
   document.querySelector('[data-strip=plane]').classList.toggle('on', !!setup.plane)
 }
 const STRIP = {
   menu: () => openMenu('menu'),
-  reset: () => openMenu('reset'),
+  end: () => active === null ? toast('Tap whoever starts, on their tile.') : nextTurn(),
   plane: () => { setup.plane = !setup.plane; showStrip(); toast(setup.plane ? 'Planechase is on. The cards come later.' : 'Planechase is off.') },
   dice: () => toast('Dice come later.'),
   mana: () => toast('Mana comes later.'),
@@ -31,11 +34,12 @@ function openMenu(page) { menu = { page, side: menu?.side ?? places[active ?? 0]
 function buildMenu() {
   const shade = document.querySelector('#pw-shade'), last = history.at(-1)
   const ask = (question, text, action, yes) => `<div class="pw-panel"><h3>${question}</h3><p>${text}</p>
-    <div class="pw-row"><button class="pw-pill" data-pw="${menu.page === 'discard' ? 'menu' : 'close'}">Keep playing</button><button class="pw-pill main" data-pw="${action}">${yes}</button></div></div>`
+    <div class="pw-row"><button class="pw-pill" data-pw="${menu.page === 'end' ? 'close' : 'menu'}">Keep playing</button><button class="pw-pill main" data-pw="${action}">${yes}</button></div></div>`
   const pages = {
     menu: () => `<div class="pw-menu">
         <button class="pw-item" data-pw="undo" ${last ? '' : 'disabled'}>Undo<small>${last ? esc(last.text) : 'Nothing has happened yet'}</small></button>
         <button class="pw-item" data-pw="end">End game<small>Choose the winner, or a draw</small></button>
+        <button class="pw-item" data-pw="reset">Start over<small>Same players and decks, nothing is saved</small></button>
         <button class="pw-item" data-pw="discard">Discard game<small>Back to the start screen without saving</small></button></div>
       <div class="pw-log">${logHtml()}</div>`,
     end: endMenuHtml,
@@ -66,6 +70,7 @@ Object.assign(PW, {
     menu.side = sides[(sides.indexOf(menu.side) + 1) % sides.length]
     buildMenu()
   },
+  reset: () => openMenu('reset'),
   discard: () => openMenu('discard'),
   'discard-yes': () => toStart(),
   'reset-yes': () => { closeWindow(); freshGame(); active = setup.first = null; choosing = false; show() },

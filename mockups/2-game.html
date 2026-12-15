@@ -6,7 +6,6 @@
 <title>Mockups 2 to 6: game table, player window, middle menu, end of game, gravestone</title>
 <style>
   :root { --bg:#000; --tile:#000; --raised:#1a1a1d; --line:#2a2a2e; --text:#e8e8ea; --soft:#8b8b94; --strong:#e8e8ea; --on-strong:#000; --green:#22c55e; --red:#b01212; --redtext:#ff6b6b; --yellow:#eab308; color-scheme:dark; }
-  :root[data-look=white] { --bg:#d4d4d8; --tile:#fff; --raised:#e9e9ec; --line:#c4c4ca; --text:#09090b; --soft:#62626b; --strong:#09090b; --on-strong:#fff; --green:#16a34a; --redtext:#b01212; --yellow:#ca8a04; color-scheme:light; }
 
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; margin:0; overflow:hidden; }
@@ -15,8 +14,7 @@
   button:focus-visible { outline:2px solid var(--text); outline-offset:-3px; }
   svg { width:1.25em; height:1.25em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 
-  /* The table moves by --dx/--dy now and then, so nothing stays on the same pixels. */
-  #table { position:fixed; inset:calc(env(safe-area-inset-top) + 5px) 5px calc(env(safe-area-inset-bottom) + 5px); display:grid; grid-template-columns:1fr 1fr; gap:5px; transform:translate(var(--dx,0), var(--dy,0)); }
+  #table { position:fixed; inset:calc(env(safe-area-inset-top) + 5px) 5px calc(env(safe-area-inset-bottom) + 5px); display:grid; grid-template-columns:1fr 1fr; gap:5px; }
 
   .seat { position:relative; container-type:size; border-radius:16px; background:var(--tile); border:1px solid var(--line); overflow:hidden; }
   [data-look=art] .seat { background:linear-gradient(#0009,#0009), var(--art); }
@@ -37,17 +35,14 @@
   .minus span { left:9%; } .plus span { right:9%; }
   .half .delta { color:var(--text); font-weight:700; font-size:24px; }
   .life { position:absolute; left:0; right:0; top:calc(50% - 4px); text-align:center; line-height:1; font-weight:750; font-variant-numeric:tabular-nums; pointer-events:none;
-    font-size:min(calc(var(--h) * .44), calc(var(--w) * .34)); transform:translate(calc(var(--dx,0px) * 2), calc(-50% + var(--dy,0px) * 2)); }
+    font-size:min(calc(var(--h) * .44), calc(var(--w) * .34)); transform:translateY(-50%); }
 
   .bottom .life { top:calc(50% - 14px); font-size:min(calc(var(--h) - 132px), calc(var(--w) * .34)); }
 
   .name { touch-action:none; position:absolute; top:0; left:50%; transform:translateX(-50%); max-width:80%; height:44px; padding:0 14px; display:flex; align-items:center; gap:8px; font-size:15px; font-weight:650; white-space:nowrap; pointer-events:none; }
   .name b { font-weight:inherit; overflow:hidden; text-overflow:ellipsis; }
   .name i { font-style:normal; font-size:12px; font-weight:700; display:none; align-items:center; }
-  .name.active, .name.may-start { pointer-events:auto; }
-  .name.active i, .name.may-start i { display:flex; }
-  .name.active::before { content:""; position:absolute; inset:7px 0; border-radius:99px; background:var(--strong); z-index:-1; }
-  .name.active { color:var(--on-strong); z-index:1; }
+  .name.may-start { pointer-events:auto; } .name.may-start i { display:flex; }
   .name.may-start i { border:1px solid var(--soft); border-radius:99px; padding:3px 9px; }
 
   /* The small field: the table as this player sees it, plus poison. One button. */
@@ -96,9 +91,7 @@
 <link rel="stylesheet" href="end-game.css">
 <link rel="stylesheet" href="gravestone.css">
 <link rel="stylesheet" href="looks.css">
-<link rel="stylesheet" href="device.css">
 <script src="looks.js"></script>
-<script src="device.js"></script>
 </head>
 <body>
 <div id="table"></div>
@@ -231,8 +224,8 @@ function show() {
     const isActive = active !== null && sideOf(active) === sideOf(s.i)
     const asks = active === null ? 'starts' : maySecond(s.i) ? 'second' : ''
     name.className = `name ${isActive ? 'active' : asks && 'may-start'}`
-    $('i', name).textContent = isActive ? 'end turn ›' : asks
-    name.tabIndex = isActive || asks ? 0 : -1
+    $('i', name).textContent = isActive ? '' : asks
+    name.tabIndex = asks ? 0 : -1
     const left = bonusLeft(s.i)
     el.classList.toggle('has-bonus', left.length > 0)
     for (const kind of ['scry', 'mana']) $(`.bonus.${kind}`, el).classList.toggle('on', left.includes(kind))
@@ -375,17 +368,6 @@ addEventListener('pointermove', event => {
 addEventListener('blur', () => [...presses.keys()].forEach(id => release(id)))
 addEventListener('contextmenu', event => { if (!event.target.closest('input, textarea')) event.preventDefault() })
 
-// ---------- Against burn-in: only a small shift for now, see the tasks in battlefield-design.md ----------
-const PATH = [[0, 0], [3, 2], [4, -2], [0, -4], [-4, -2], [-3, 3], [0, 4]]
-let step = 0
-function drift() {
-  if (LOOKS.style || LOOKS.amoled) return            // table-looks.js moves things then
-  step = (step + 1) % PATH.length
-  document.body.style.setProperty('--dx', `${PATH[step][0]}px`)
-  document.body.style.setProperty('--dy', `${PATH[step][1]}px`)
-}
-setInterval(drift, 60_000)
-
 // ---------- Sheets ----------
 let toastTimer
 function toast(text) { $('#toast').textContent = text; $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 2600) }
@@ -403,13 +385,11 @@ function mockSheet() {
     <button class="item" data-do="example" data-n="busy">Busy game<small>monarch, counters, night</small></button>
     <button class="item" data-do="example" data-n="round">First round<small>turn order balance</small></button>
     <button class="item" data-do="example" data-n="end">End of game<small>a finished game</small></button></div>
-    <h3>Tiles</h3><div class="list two">${['system', 'black', 'white', 'art'].map(l =>
-      `<button class="item ${l === look ? 'on' : ''}" data-do="look" data-l="${l}">${{ system: 'Follow phone', black: 'Black', white: 'White', art: 'Commander art' }[l]}</button>`).join('')}</div>
-    <h3>Table</h3><div class="list two"><button class="item" data-do="reset">New game</button><button class="item" data-do="setup">Start screen</button></div>${looksHtml(["style", "amoled", "fast"])}`)
+    <h3>Tiles</h3><div class="list two">${['plain', 'art'].map(l =>
+      `<button class="item ${(l === 'art') === (look === 'art') ? 'on' : ''}" data-do="look" data-l="${l}">${{ plain: 'Plain', art: 'Commander art' }[l]}</button>`).join('')}</div>
+    <h3>Table</h3><div class="list two"><button class="item" data-do="reset">New game</button><button class="item" data-do="setup">Start screen</button></div>${looksHtml(['amoled', 'fast'])}`)
 }
-const phoneLight = matchMedia('(prefers-color-scheme: light)')
-const applyLook = () => { document.documentElement.dataset.look = look === 'system' ? (phoneLight.matches ? 'white' : 'black') : look }
-phoneLight.addEventListener('change', applyLook)
+const applyLook = () => { document.documentElement.dataset.look = look }
 
 /** Everything back to the start, with the same table. */
 function freshGame() {
@@ -476,7 +456,6 @@ function act(button, amount = 1) {
       setup.dir = turnPosition(i, setup.first, 1, count) === 1 ? 1 : -1; choosing = false
       record(`${s.name} is second`, () => { setup.dir = was; choosing = true }); show()
     }
-    else nextTurn()
   }
   else if (button.classList.contains('field')) openWindow(i)
   else if (button.classList.contains('yes')) knockOut(i)

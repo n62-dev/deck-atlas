@@ -7,10 +7,10 @@ const still = matchMedia('(prefers-reduced-motion: reduce)')
 let here = null, playing = false                                   // here: the open area, or null on the home screen
 const table = $('#battlefield iframe')
 
-$('#map').innerHTML = `<div class="breath"></div>${deviceHtml()}
+$('#map').innerHTML = `${deviceHtml()}
   ${Array.from({ length: 6 }, () => '<i class="seat-light"></i>').join('')}
-  <button class="core" id="core">${AREAS.battlefield.icon}<b>Battlefield</b></button>
-  ${Object.entries(PORTALS).map(([id, angle]) => `<button class="portal" data-go="${id}" style="--a:${angle}deg">${portalHtml(AREAS[id].icon)}<b>${AREAS[id].label}</b><small>${AREAS[id].hint}</small></button>`).join('')}`
+  <button class="core" id="core">${AREAS.battlefield.icon}<b>Battlefield</b><small>${AREAS.battlefield.hint}</small></button>
+  ${Object.entries(PORTALS).map(([id, angle]) => `<span class="beam" style="--a:${angle}deg"></span><button class="portal" data-go="${id}" style="--a:${angle}deg">${portalHtml(AREAS[id].icon)}<b>${AREAS[id].label}</b><small>${AREAS[id].hint}</small></button>`).join('')}`
 $('#way').innerHTML = deviceHtml()
 $('#tabs').innerHTML = ORDER.map(id => `<button data-go="${id}">${AREAS[id].icon}${AREAS[id].label}</button>`).join('')
 $('#fan').innerHTML = ORDER.map((id, i) => `<div data-to="${id}" style="--a:${[-66, -22, 22, 66][i]}deg;--i:${i}"><span>${AREAS[id].icon}</span><b>${AREAS[id].label}</b></div>`).join('')
@@ -18,35 +18,18 @@ $('#choose').innerHTML = chooseHtml()
 for (const id in CONTENT) $(`#${id}`).innerHTML = `<div class="page">${CONTENT[id]()}</div>`
 
 // ---------- Moving ----------
-/** You move towards the portal while it opens: its ring of light grows past the screen, and the area is inside it. */
-function portalMove(area, from, opening) {
-  const r = from.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2
-  const small = r.width / 2, large = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 60
-  const timing = { duration: still.matches ? 0 : opening ? 560 : 430, easing: opening ? 'cubic-bezier(.45,.02,.15,1)' : 'cubic-bezier(.5,0,.25,1)', direction: opening ? 'normal' : 'reverse', fill: 'both' }
-  if (!opening) timing.easing = 'cubic-bezier(.75,0,.5,1)'
-  const gate = $('#gate'), map = $('#map').getBoundingClientRect()
-  gate.hidden = false
-  const size = gate.offsetWidth / 2, at = `translate(${x - size}px, ${y - size}px)`
-  const moves = [
-    area.animate([{ clipPath: `circle(${small}px at ${x}px ${y}px)` }, { clipPath: `circle(${large}px at ${x}px ${y}px)` }], timing),
-    area.firstElementChild.animate([{ opacity: 0, scale: .9 }, { opacity: 1, scale: 1 }], timing),
-    gate.animate([{ transform: `${at} scale(${small / size})`, opacity: 1 }, { opacity: .9, offset: .7 }, { transform: `${at} scale(${large / size})`, opacity: 0 }], timing),
-    $('#home').animate([{ transformOrigin: `${x}px ${y}px`, scale: 1 }, { transformOrigin: `${x}px ${y}px`, scale: 1.5 }], timing),
-  ]
-  return Promise.all(moves.map(m => m.finished)).then(() => { moves.forEach(m => m.cancel()); gate.hidden = true }, () => {})
-}
-/** The rings spin up when something is chosen, and run out slowly. */
+/** An area just fades in or out, quickly. */
+const fade = (area, opening) => area.animate([{ opacity: 0 }, { opacity: 1 }], { duration: still.matches ? 0 : 140, direction: opening ? 'normal' : 'reverse' }).finished
+/** The rings spin up when something is chosen for a new game, and run out slowly. */
 function spin(power = 1) {
   if (still.matches) return
   const run = { duration: 1300, easing: 'cubic-bezier(.12,.7,.2,1)' }
-  $('#map .scale').animate([{ rotate: '0deg' }, { rotate: `${75 * power}deg` }], run)
   $('#map .gear').animate([{ rotate: '0deg' }, { rotate: `${-120 * power}deg` }], run)
 }
-const doorOf = id => $(`#map [data-go="${id}"] .ring`) ?? $('#core')
 
 let moving = Promise.resolve()
-function go(id, from, push = true) { moving = moving.then(() => travel(id, from, push)); return moving }
-async function travel(id, from, push) {
+function go(id, push = true) { moving = moving.then(() => travel(id, push)); return moving }
+async function travel(id, push) {
   if (id === here) return
   const before = here, tabs = LOOKS.home === 'tabs'
   here = id
@@ -54,7 +37,7 @@ async function travel(id, from, push) {
   document.querySelectorAll('.area').forEach(a => { a.style.zIndex = a.id === id ? 2 : 1 })
   if (id) $(`#${id}`).hidden = false
   chrome()
-  if (id ? !tabs : before && !tabs) { spin(id ? 1 : -.7); await portalMove($(`#${id ?? before}`), id ? from ?? doorOf(id) : doorOf(before), !!id) }
+  if (!tabs) await fade($(`#${id ?? before}`), !!id)
   if (before) $(`#${before}`).hidden = true
 }
 /** What stands at the bottom edge: the device, the bar, or nothing while a game runs. */
@@ -69,7 +52,7 @@ function chrome() {
 document.addEventListener('click', event => {
   const button = event.target.closest('button')
   if (!button) return
-  if (button.dataset.go) go(button.dataset.go, button.querySelector('.ring') ?? undefined)
+  if (button.dataset.go) go(button.dataset.go)
   else if (button.dataset.mode) { chooseMode(button.dataset.mode); spin(.25) }
   else if (button.dataset.players) { choosePlayers(Number(button.dataset.players)); spin(.25) }
   else if (button.id === 'balance') { game.bonus = !game.bonus; showChoice() }
@@ -80,13 +63,13 @@ document.addEventListener('click', event => {
 addEventListener('popstate', async ({ state }) => {
   if (!$('#choose').hidden && !state?.choose) closeChoice()
   if (state?.choose) return openChoice(false)
-  go(state?.id ?? (LOOKS.home === 'tabs' ? 'battlefield' : null), undefined, false)
+  go(state?.id ?? (LOOKS.home === 'tabs' ? 'battlefield' : null), false)
 })
 
 // ---------- Choosing the game, on top of the atlas ----------
 async function openChoice(push = true) {
   if (!$('#choose').hidden) return
-  if (here) await go(null, undefined, false)
+  if (here) await go(null, false)
   if (push) history.pushState({ choose: true }, '')
   $('#choose').hidden = false
   document.body.classList.add('choosing')
@@ -95,7 +78,7 @@ async function openChoice(push = true) {
 function closeChoice() { $('#choose').hidden = true; document.body.classList.remove('choosing'); chrome() }
 async function toTable() {
   table.contentWindow.postMessage({ game: { ...game } }, '*')
-  await go('battlefield', $('#core'))
+  await go('battlefield')
   closeChoice()
 }
 
@@ -119,7 +102,7 @@ $('#way').addEventListener('pointermove', event => {
   for (const el of $('#fan').children) el.classList.toggle('lit', el.dataset.to === press.to)
 })
 function letGo() { clearTimeout(press?.wait); press = null; fan(false); $('#way').style.removeProperty('--turn') }
-$('#way').addEventListener('pointerup', () => { const { open, to } = press ?? {}, from = to && $(`#fan [data-to=${to}] span`).getBoundingClientRect(); letGo(); if (!open) go(null); else if (to) go(to, { getBoundingClientRect: () => from }) })
+$('#way').addEventListener('pointerup', () => { const { open, to } = press ?? {}; letGo(); if (!open) go(null); else if (to) go(to) })
 $('#way').addEventListener('pointercancel', letGo)
 $('#way').addEventListener('click', event => { if (event.detail === 0) go(null) })          // keyboard
 addEventListener('contextmenu', event => event.preventDefault())
@@ -152,4 +135,4 @@ if (!LOOKS.asked) {
   $('#sheet').showModal()
 }
 history.replaceState(null, '')
-if (LOOKS.home === 'tabs') go('battlefield', undefined, false); else chrome()
+if (LOOKS.home === 'tabs') go('battlefield', false); else chrome()

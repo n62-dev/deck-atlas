@@ -1,8 +1,8 @@
-// Game table in the metal look: the device points to whose turn it is. With AMOLED mode on, everything wanders slowly and
+// Game table: light falls on whoever's turn it is. With AMOLED mode on, everything wanders slowly and
 // what nobody needs is hidden. With it off, everything stays where it is. 2-game.html calls afterShow() after every change.
 const GOLDEN = 1.618, PACE = .5                      // pixels a second; up and down is slower by the golden ratio
 const LASTS = 5000                                   // how long hidden things stay after a touch
-let clock = Math.random() * 3000, pointer = 0
+let clock = Math.random() * 3000
 const lightUp = (el, name) => { el.classList.add(name); clearTimeout(el[name]); el[name] = setTimeout(() => el.classList.remove(name), LASTS) }
 
 /** Back and forth at a steady speed; a sine or a circle would linger at the ends. Without AMOLED mode always the middle. */
@@ -21,18 +21,17 @@ function digitsSize(el) {
 
 /** Places name, life total and small field of every tile for this moment. The areas to tap for life don't move. */
 function place(seconds = clock) {
-  if (!LOOKS.style && !LOOKS.amoled) return
-  const middle = $('#middle'), device = middle.offsetWidth / 2, duel = count === 2
+  const middle = $('#middle'), radius = middle.offsetWidth / 2, duel = count === 2
   for (const el of document.querySelectorAll('#table .seat')) {
     const i = Number(el.dataset.i), face = $('.face', el), W = face.offsetWidth, H = face.offsetHeight
     const x = (seconds + i * 397) * PACE, y = (seconds + i * 211) * PACE / GOLDEN
     const [name, field, life] = ['.name', '.field', '.life'].map(part => $(part, el))
     const marks = !!$('.marks span', el), has = side => el.classList.contains(`strip-${side}`)
-    const corner = side => has(side) ? device + 4 : 10, edge = side => has(side) && !LOOKS.amoled ? 28 : 8
+    const corner = side => has(side) ? radius + 4 : 10, edge = side => has(side) && !LOOKS.amoled ? 28 : 8
 
     // Name and field keep to their edge and move along it.
     const along = (part, left, right) => { const room = W - part.offsetWidth - left - right; return sway(x, room) - room / 2 + (left - right) / 2 }
-    const under = has('top') ? duel || el.matches('.bottom') ? device - 22 : 0 : 0       // the device lies over the name's edge
+    const under = has('top') ? duel || el.matches('.bottom') ? radius - 22 : 0 : 0       // the big button lies over the name's edge
     name.style.translate = `${el.classList.contains('has-bonus') ? 0 : along(name, corner('left'), corner('right'))}px ${under}px`
     field.style.translate = `${marks ? (LOOKS.amoled ? sway(x, 6) - 3 : 0) : along(field, edge('left'), edge('right'))}px 0`
 
@@ -40,7 +39,8 @@ function place(seconds = clock) {
     const sign = side => LOOKS.amoled ? 0 : (has(side) ? Math.max(W * .09, 34) : W * .09) + 22
     // Counters stand above the field on short tiles; on long ones that only takes the two ends.
     const above = marks && H < 250 && el.matches('.left, .right'), ends = above && W > 350 ? W * .31 : 0
-    const top = (has('top') ? 22 + under : 0) + 42, bottom = above && !ends ? 60 + Math.max(...[...el.querySelectorAll('.marks')].map(m => m.offsetHeight)) : field.offsetHeight + 12
+    const bonus = Math.max(0, ...[...el.querySelectorAll('.bonus.on')].map(b => b.offsetTop + b.offsetHeight + 4))
+    const top = Math.max((has('top') ? 22 + under : 0) + 42, bonus), bottom = above && !ends ? 60 + Math.max(...[...el.querySelectorAll('.marks')].map(m => m.offsetHeight)) : field.offsetHeight + 12
     life.style.setProperty('--fit', `${(H - top - bottom) / .76}px`)
     const size = digitsSize(life), [left, right] = ['left', 'right'].map(side => Math.max(LOOKS.amoled ? corner(side) : 10, sign(side), ends))
     const lx = left + sway(x * 1.13, W - left - right - size.w), ly = top + sway(y, H - top - bottom - size.h)
@@ -54,23 +54,16 @@ function place(seconds = clock) {
     }
     $('.stone', el).style.translate = LOOKS.amoled ? `${sway(x, 16) - 8}px ${sway(y, 8) - 4}px` : ''
   }
-  middle.style.translate = LOOKS.amoled ? `${sway(seconds * PACE, 16) - 8}px ${sway(seconds * PACE / GOLDEN, 12) - 6}px` : ''
+  // The words on the big button wander inside it; the button itself stays where fingers expect it.
+  $('#middle .label').style.translate = LOOKS.amoled ? `${sway(seconds * PACE, 36) - 18}px ${sway(seconds * PACE / GOLDEN, 36) - 18}px` : ''
 }
 
 function afterShow() {
-  const engine = $('#middle .engine')
-  if (!engine.firstChild) engine.innerHTML = deviceHtml({ pointer: true })
   const middle = $('#middle').getBoundingClientRect(), mx = middle.x + middle.width / 2, my = middle.y + middle.height / 2
-  $('#strip').classList.toggle('nobody', active === null)
   for (const s of seats) {
     const el = $(`.seat[data-i="${s.i}"]`), r = el.getBoundingClientRect()
     el.classList.toggle('turn', active !== null && sideOf(active) === sideOf(s.i))
     el.style.setProperty('--lx', `${(mx - r.x) / r.width * 100}%`); el.style.setProperty('--ly', `${(my - r.y) / r.height * 100}%`)
-    if (active === s.i) {
-      const to = Math.atan2(r.x + r.width / 2 - mx, my - r.y - r.height / 2) * 180 / Math.PI
-      pointer += ((to - pointer) % 360 + 540) % 360 - 180             // the short way round
-      engine.style.setProperty('--to', `${pointer}deg`); engine.style.setProperty('--gear', `${-pointer * .5}deg`)
-    }
     const worst = warnings(s)[0], state = `${worst?.kind} ${worst?.danger} ${!!s.out}`
     if (el.dataset.state && el.dataset.state !== state) lightUp(el, 'fresh')
     el.dataset.state = state
@@ -80,11 +73,11 @@ function afterShow() {
   place()
 }
 
-/** In AMOLED mode the first tap on the middle button only unfolds the strip. */
+/** In AMOLED mode the symbols beside the big button are hidden: the first tap on one only brings them back, and so does ending a turn. */
 function unfolds(button) {
   const strip = $('#strip'), folded = LOOKS.amoled && !strip.classList.contains('awake')
   if (LOOKS.amoled) lightUp(strip, 'awake')
-  return folded && button.id === 'middle'
+  return folded && button.id !== 'middle'
 }
 
 $('#table').addEventListener('pointerdown', event => { const seat = event.target.closest('.seat'); if (seat && LOOKS.amoled) lightUp(seat, 'awake') })

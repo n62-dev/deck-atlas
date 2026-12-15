@@ -43,33 +43,32 @@ Agreed
 ### New look, atlas as home, AMOLED mode
 
 Asked for by Norman on 2026-12-15, changed the same day after their first feedback. Start at `mockups/3-atlas.html`; the purple **mockup**
-tab switches things. Opened on their own, the other mockups keep the approved look.
+tab switches things. All mockups have this look now.
 
 Agreed
-- The app opens on an atlas device, after the map device in Path of Exile. **Battlefield is its core;** Atlas, Chronicle and Settings are portals
+- The app opens on an atlas device, inspired by the map device in Path of Exile. **Battlefield is its core;** Atlas, Chronicle and Settings are portals
   around it. A setting swaps it for the bar with 4 tabs. Inside an area the whole screen belongs to that area.
 - **Back:** the device waits half visible at the bottom edge. A tap goes home; press and slide goes straight to another area. Hidden during a game.
-- **Look:** clean, dark metal surfaces with one blue light. Not stone, not a fantasy picture, nothing that looks generated. The plain grey style is dropped.
-- **Device:** the flat set in `mockups/device-flat/`, dark with gold shapes and a blue ring of light, chosen by Norman over a metal one and a more
-  detailed brass one.
-- **Game table:** the middle button is the device, with a mechanical pointer to whose turn it is, and its blue light falls into that tile's corner.
+- **Look** (changed again 2026-12-15): flat and clean, like Material: plain dark greys and one blue for whatever is active. No gradients on buttons or
+  fields, no metal, no gold. The device is a few flat rings, as in the "plain" style of the first version; metal and brass ones were tried and dropped.
+- **Game table:** the device isn't on the table. In the middle is one big round button, "End turn", see [Middle strip and menu](#middle-strip-and-menu).
+  Its blue light falls into the corner of the tile whose turn it is; that gradient stays.
+- **Moving between areas:** a quick plain fade. The portal effect is dropped. The animations of the window for a new game stay.
 - **Battlefield opens a window on top of the atlas first,** for game mode and number of players, then the table.
 - **AMOLED mode off:** everything stays in its place. **On:** full black, numbers wander, and zeros, plus, minus, borders, the other middle buttons
   and the names of waiting players are hidden. Life totals keep their normal digits; thin, hollow and smaller ones are dropped.
 - The app asks once, at first start, whether the phone has an OLED screen, with "Yes, or not sure" as the first answer. Settings can change it.
-- Gold is only on the device, never on buttons or tiles: blue means active, and yellow is the commander damage warning.
 - What burned in on the friend's phone: white tiles, with the lines between them still visible.
 
 Proposed in the mockup
 - The window shows a light on the device for every seat, where it is at the table, and has the switch for turn order balance. The first button on the
   table screen opens it again.
 - AMOLED mode: wandering at 1 pixel every 2 seconds, never while a finger is down; tap areas for life don't move. Hidden things come back for
-  5 seconds after a touch. Three dots stand for an empty small field. The first tap on the middle button unfolds the strip. Warnings light the
-  border for 5 seconds, then the life total keeps the colour. Only the pointer is left of the device.
+  5 seconds after a touch. Three dots stand for an empty small field. Only the words are left of "End turn"; it always works on the first tap. The
+  symbols beside it come back for 5 seconds after a turn ends, or after a tap where they are. Warnings light the border for 5 seconds, then the life
+  total keeps the colour.
 
-**The device's parts** are SVG files on the same 1200 x 1200 canvas with the device 1000 wide in the centre: `base` (still), `ring` and `gear` (turn),
-`pointer` (pointing up), `portal` and `portal-light`. The middle 420 stay empty for text. `node mockups/device-flat/make.mjs` writes them, so change the
-drawing there; `mockups/device.js` and `device.css` put them together.
+`mockups/device.js` and `device.css` draw the device, `looks.css` holds the colours and the AMOLED mode.
 
 Measured with `node mockups/measure-burn-in.mjs`: a simulated 2-hour game with 6 players. Busy pixels are lit more than half the time;
 "hardest" is the light of the most used 1% of pixels, 100 being white all along. Not comparable with the older table below, which counted differently.
@@ -78,13 +77,13 @@ Measured with `node mockups/measure-burn-in.mjs`: a simulated 2-hour game with 6
 |---|---|---|
 | Approved, white tiles | 302,756 of 312,000 | 100 |
 | Approved, black tiles, 4-pixel shift | 9,632 | 50 |
-| New look, AMOLED mode off, nothing moves | 19,889 | 85 |
-| AMOLED mode | 0 | 32 |
+| New look, AMOLED mode off, nothing moves | 28,065 | 84 |
+| AMOLED mode | 88 (none with 4 or 5 players) | 35 |
 
 So whoever wrongly answers "No" has no protection at all. For whoever builds it: in AMOLED mode the sum of quick taps ("+1") floats beside the number and can lie over the other half, so it must not catch taps.
 Trading places inside a tile after each turn was tried and made no difference.
-`node mockups/check-looks.mjs` checks that nothing overlaps while it wanders. It doesn't cover the turn order balance: with 4 to 6 players "Scry 1" can lie
-over the end of the name, also in the approved table. Tested in desktop Chromium only, not on a real phone.
+`node mockups/check-looks.mjs` checks that nothing overlaps while it wanders. The first two rows are from before the
+approved look was replaced. Tested in desktop Chromium only, not on a real phone.
 
 ## Start screen
 
@@ -150,7 +149,7 @@ Agreed with the mockup
   shows where the − or + is and disappears after about two seconds; it is one change, also for undo.
 - **Several warnings at once:** the border takes the colour of whatever is closest to knocking the player out. The other
   numbers are coloured too. The glow grows stronger towards the limit.
-- **Next turn:** the active player's name is a bright button, "end turn". It passes clockwise and skips players who are out.
+- **Next turn:** the big button in the middle (changed 2026-12-15, it was on the name). It passes clockwise and skips players who are out.
   The turn number goes up when it comes round to the player who started. If nobody was chosen to go first, every tile
   offers "starts".
 - **Knock-outs:** at 0 life, 10 poison (15 in Two-Headed Giant) or 21 damage from one commander, the tile asks "Out?" at
@@ -193,16 +192,20 @@ Agreed with the mockup
 ## Middle strip and menu
 
 Agreed
-- Symbols that are always visible, with the menu button in the middle: reset and Planechase on one side, dice and mana on the
+- Symbols that are always visible, with "End turn" in the middle: menu and Planechase on one side, dice and mana on the
   other. Dice and mana are for later. More may follow once the app has been used for a while.
-- The middle button opens a window with undo, the latest changes, end game and discard game.
+- **"End turn" is one big round button in the middle,** so everyone reaches it and it isn't in anyone's way (changed 2026-12-15). Its words and the turn
+  number face the player whose turn it is.
+- The menu opens a window with undo, the latest changes, end game and discard game.
 - The strip has no space of its own; it lies over the tiles.
 - It lies where the first two rows meet, or the two tiles with 2 players. Between its buttons the tiles still react. Names,
   numbers and buttons on the tiles move away from it.
 - The middle button shows the turn number, and day or night.
-- Reset asks first, then starts over with the same players, seats and decks. Nothing of the old game is saved.
+- "Start over" asks first, then starts over with the same players, seats and decks. Nothing of the old game is saved.
 - The Planechase symbol switches it on or off during the game.
 - The menu faces the player whose turn it is; arrows turn it to another side. Changes are grouped by turn.
+- The menu symbol took the place of reset, and "Start over" moved into the menu, because the middle button now ends the turn.
+- As long as nobody started, the middle button asks "Who starts?".
 
 ## End of game
 

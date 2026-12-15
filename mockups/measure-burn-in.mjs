@@ -5,16 +5,12 @@ import { chromium } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
 
 const MINUTES = 120, folder = process.argv[2], NAMES = ['Wren', 'Tobin', 'Isolde', 'Caspian', 'Odette', 'Fenn']
-const CASES = {
-  'approved, white': { query: '', scheme: 'light' }, 'approved, black': { query: '', scheme: 'dark' },
-  metal: { query: 'style=metal' },
-  amoled: { query: 'style=metal&amoled=1' },
-}
+const CASES = { normal: '', amoled: 'amoled=1' }
 const browser = await chromium.launch()
 const adder = await browser.newPage()
 console.log('players  look                          busy pixels  hardest 1%  average')
-for (const count of [4, 5, 6]) for (const [name, { query, scheme = 'dark' }] of Object.entries(CASES)) {
-  const page = await (await browser.newContext({ viewport: { width: 390, height: 800 }, colorScheme: scheme })).newPage()
+for (const count of [4, 5, 6]) for (const [name, query] of Object.entries(CASES)) {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 800 }, colorScheme: 'dark' })).newPage()
   const address = `${new URL('2-game.html', import.meta.url).href}?${query}`
   await page.goto(address)
   await page.evaluate(game => sessionStorage.setItem('mockup-game', JSON.stringify(game)), { type: 'ffa', life: 40, first: 0, dir: 1, bonus: false, look: 'system', seats: NAMES.slice(0, count).map(name => ({ name, deck: name, commanders: 1 })) })
@@ -32,7 +28,7 @@ for (const count of [4, 5, 6]) for (const [name, { query, scheme = 'dark' }] of 
         s.poison = i === 2 && part > .5 ? Math.floor((part - .5) * 12) : 0
       })
       show()
-      if (LOOKS.style) { clock = 500 + minute * 60; place() } else drift()
+      clock = 500 + minute * 60; place()
       document.querySelectorAll('.fresh').forEach(el => el.classList.remove('fresh'))
     }, [minute, MINUTES])
     const picture = (await page.screenshot()).toString('base64')

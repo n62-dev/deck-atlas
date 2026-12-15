@@ -30,7 +30,7 @@
 .pw-counters button { min-width:0; border-radius:12px; background:var(--raised); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:2px; }
 .pw-counters .value { display:flex; align-items:center; gap:5px; min-height:26px; } .pw-counters b { font-size:21px !important; }
 .pw-counters .on { background:var(--strong); color:var(--on-strong); } .pw-counters .on small { color:inherit !important; }
-#pw button:active { filter:brightness(1.5); } [data-look=white] #pw button:active { filter:brightness(.9); }
+#pw button:active { filter:brightness(1.5); }
 
 #pw i { font-style:normal; font-size:12px; font-weight:700; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #pw i:empty { display:none; }
 

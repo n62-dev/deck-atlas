@@ -11,7 +11,7 @@
 /* "Out?" comes at once, so a finger that is still tapping must not answer it. */
 .early .ask button, #pw.early button { pointer-events:none; opacity:.35; }
 .end-places em svg { width:15px; height:15px; vertical-align:-2px; margin-right:4px; }
-.strip-left .gone { padding-left:28px; } .strip-right .gone { padding-right:28px; } .strip-top .gone { padding-top:28px; }
+.strip-left .gone { padding-left:40px; } .strip-right .gone { padding-right:40px; } :is(.strip-left, .strip-right) .gone { padding-top:26px; } .strip-top .gone { padding-top:28px; }
 @container (max-height: 250px) {
   :is(.left, .right) .gone { gap:8px; padding-top:4px; padding-bottom:4px; }
   :is(.left, .right) .stone { width:72px; height:118px; padding:6px 4px 4px; } :is(.left, .right) .stone b { font-size:13px; }

@@ -20,7 +20,7 @@ async function table(count, { type = count === 2 ? 'duel' : 'ffa', width = 390, 
   const cdp = await page.context().newCDPSession(page)
   return Object.assign(page, {
     life: i => page.textContent(`[data-i="${i}"] .life`).then(Number),
-    turnNow: async () => `${await page.textContent('#middle b')} ${await page.textContent('.name.active b')}`,
+    turnNow: async () => `${await page.evaluate(() => turn)} ${await page.textContent('.name.active b')}`,
     field: i => page.tap(`[data-i="${i}"] .field`),
     press: name => page.tap(`#pw [data-pw="${name}"]`),
     damage: (j, k = 0) => `#pw [data-kind=damage][data-j="${j}"][data-k="${k}"]`,
@@ -40,7 +40,7 @@ await test('start screen: last table, then the game', async () => {
 })
 await test('several fingers at once, holding, sliding off', async () => {
   const page = await table(4)
-  const [a, b, c] = [await page.finger('[data-i="0"] .minus', 1), await page.finger('[data-i="2"] .minus', 2), await page.finger('.name.active', 3)]
+  const [a, b, c] = [await page.finger('[data-i="0"] .minus', 1), await page.finger('[data-i="2"] .minus', 2), await page.finger('#middle', 3)]
   await page.touch('touchStart', [a]); await page.touch('touchStart', [a, b]); await page.touch('touchStart', [a, b, c])
   await page.touch('touchEnd', [b]); await page.touch('touchEnd', [c]); await page.touch('touchEnd', [a])
   assert.deepEqual([await page.life(0), await page.life(2), await page.turnNow()], [39, 39, '1 Tobin'])
@@ -48,15 +48,15 @@ await test('several fingers at once, holding, sliding off', async () => {
   const held = await page.life(0); assert.equal(held, 34); await page.waitForTimeout(700); assert.equal(await page.life(0), held)
   await page.touch('touchStart', [a]); await page.touch('touchMove', [{ ...a, x: 380, y: 700 }]); await page.touch('touchEnd', [])
   assert.equal(await page.life(0), held)
-  await page.tap('.name.active'); assert.equal(await page.turnNow(), '1 Isolde')
+  await page.tap('#middle'); assert.equal(await page.turnNow(), '1 Isolde')
 })
 await test('turns count up, also when the first player is out', async () => {
   const page = await table(4)
-  for (let i = 0; i < 4; i++) await page.tap('.name.active')
+  for (let i = 0; i < 4; i++) await page.tap('#middle')
   assert.equal(await page.turnNow(), '2 Wren')
   await page.field(0); await page.press('out'); await page.tap('[data-how="gave up"]')
   assert.equal(await page.turnNow(), '2 Tobin')
-  for (let i = 0; i < 3; i++) await page.tap('.name.active')
+  for (let i = 0; i < 3; i++) await page.tap('#middle')
   assert.equal(await page.turnNow(), '3 Tobin')
 })
 await test('player window: damage with life, correcting, markers, undo of everything', async () => {
@@ -70,7 +70,7 @@ await test('player window: damage with life, correcting, markers, undo of everyt
   for (const name of ['monarch', 'initiative', 'ascend', 'sky']) await page.press(name)
   for (const kind of ['energy', 'treasure', 'poison', 'rad', 'tax']) await page.tap(`#pw [data-kind=${kind}]`)
   await page.picture('window'); await page.press('close')
-  await page.tap('#middle'); await page.picture('menu')
+  await page.tap('[data-strip=menu]'); await page.picture('menu')
   for (let i = 0; i < 40 && await page.isEnabled('[data-pw=undo]'); i++) await page.press('undo')
   assert.deepEqual(await page.evaluate(() => [extras, seats.map(s => [s.life, s.poison, s.energy, s.treasure, s.rad, s.ascend, ...s.tax, ...s.damage.flat()].reduce((sum, n) => sum + Number(n), 0))]),
     [{ monarch: null, initiative: null, sky: null }, [40, 40, 40, 40]])
@@ -109,7 +109,8 @@ await test('gravestones fit on every tile, with the right symbol', async () => {
         for (const part of el.querySelectorAll('.stone, .stone *, .epitaph > *')) { const r = part.getBoundingClientRect()
           if (r.left < tile.left || r.right > tile.right || r.top < tile.top || r.bottom > tile.bottom) found.push(part.className || part.tagName) }
         for (const b of document.querySelectorAll('#strip button')) for (const part of el.querySelectorAll('.stone b, .stone svg, .epitaph > *')) { const r = part.getBoundingClientRect(), s = b.getBoundingClientRect()
-          if (r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom) found.push(`${part.tagName} under strip`) }
+          const x = s.x + s.width / 2, y = s.y + s.height / 2                 // the buttons are round
+          if (Math.hypot(x - Math.min(r.right, Math.max(r.left, x)), y - Math.min(r.bottom, Math.max(r.top, y))) < s.width / 2) found.push(`${part.tagName} under strip`) }
       }
       return found
     })
@@ -141,11 +142,11 @@ await test('choosing a deck closes everything; lists face the player, typing is 
 })
 await test('Two-Headed Giant: a team takes its turn together', async () => {
   const page = await table(4, { type: '2hg', first: null })
-  const now = async () => `${await page.textContent('#middle b')} ${await page.$$eval('.name.active b', els => els.map(el => el.textContent).join('+'))}`
+  const now = async () => `${await page.evaluate(() => turn)} ${await page.$$eval('.name.active b', els => els.map(el => el.textContent).join('+'))}`
   await page.tap('[data-i="1"] .name'); assert.equal(await now(), '1 Tobin+Isolde'); assert.equal(await page.locator('.may-start').count(), 0)
-  await page.tap('[data-i="2"] .name'); assert.equal(await now(), '1 Wren+Caspian'); await page.picture('giants')
-  await page.tap('[data-i="0"] .name'); assert.equal(await now(), '2 Tobin+Isolde')
-  await page.tap('#middle'); await page.press('undo'); await page.press('close'); assert.equal(await now(), '1 Wren+Caspian')
+  await page.tap('#middle'); assert.equal(await now(), '1 Wren+Caspian'); await page.picture('giants')
+  await page.tap('#middle'); assert.equal(await now(), '2 Tobin+Isolde')
+  await page.tap('[data-strip=menu]'); await page.press('undo'); await page.press('close'); assert.equal(await now(), '1 Wren+Caspian')
 })
 await test('Two-Headed Giant shares life and poison', async () => {
   const page = await table(4, { type: '2hg' })
@@ -155,15 +156,15 @@ await test('Two-Headed Giant shares life and poison', async () => {
 await test('menu: turns round, scrolls, starts over, discards', async () => {
   const page = await table(4)
   await page.evaluate(() => { for (let i = 0; i < 30; i++) nextTurn() })
-  await page.tap('#middle'); const side = () => page.getAttribute('#pw', 'data-side')
+  await page.tap('[data-strip=menu]'); const side = () => page.getAttribute('#pw', 'data-side')
   const before = await side(); await page.press('flip'); assert.notEqual(await side(), before)
   assert.ok(await page.$eval('.pw-log', el => el.scrollHeight > el.clientHeight))
   await page.press('discard'); await page.picture('discard'); await page.press('menu'); await page.press('close')
   await page.tap('[data-i="0"] .minus', { position: { x: 60, y: 60 } })
-  await page.tap('[data-strip=reset]'); await page.press('reset-yes')
-  assert.deepEqual([await page.life(0), await page.textContent('#middle b'), await page.locator('.may-start').count()], [40, '1', 4])
+  await page.tap('[data-strip=menu]'); await page.press('reset'); await page.press('reset-yes')
+  assert.deepEqual([await page.life(0), await page.textContent('#middle b'), await page.locator('.may-start').count()], [40, 'Who starts?', 4])
   await page.tap('[data-strip=plane]'); assert.ok(await page.isVisible('[data-strip=plane].on'))
-  await page.tap('#middle'); await page.press('discard'); await page.press('discard-yes'); await page.waitForURL('**/1-start.html')
+  await page.tap('[data-strip=menu]'); await page.press('discard'); await page.press('discard-yes'); await page.waitForURL('**/1-start.html')
 })
 const out = async (page, i) => { await page.field(i); await page.press('out'); await page.tap('[data-how="gave up"]') }
 const result = page => page.evaluate(() => JSON.parse(sessionStorage.getItem('mockup-result')))
@@ -188,7 +189,7 @@ await test('"I win", a draw of those still in, everyone out at once, changing th
   await page.tap('[data-end=change]'); await page.tap('[data-end=side][data-i="0"]'); await page.picture('end-change')
   assert.deepEqual([(await result(page)).winners, (await result(page)).draw], [[], [1, 0]])
   await page.tap('[data-end=back]')
-  await page.tap('#middle'); await page.press('end'); await page.picture('end-menu'); await page.press('end-draw'); await waitEnd(page)
+  await page.tap('[data-strip=menu]'); await page.press('end'); await page.picture('end-menu'); await page.press('end-draw'); await waitEnd(page)
   assert.deepEqual((await result(page)).draw, [0, 1, 3]); assert.equal((await placesShown(page)).at(-1), '4th Isolde')
   const all = await table(3)
   await all.evaluate(() => { seats.forEach(s => { s.life = 0 }); show() })
@@ -231,9 +232,9 @@ await test('turn order at the table: second player, scry and mana once', async (
   const bonus = () => page.$$eval('.bonus.on', els => els.map(el => `${el.closest('.seat').dataset.i} ${el.dataset.bonus}`))
   await page.tap('[data-i="0"] .name'); await page.picture('second'); assert.deepEqual(await bonus(), ['2 scry', '3 mana'])
   await page.tap('[data-i="3"] .name'); assert.deepEqual(await bonus(), ['1 mana', '2 scry'])
-  await page.tap('.name.active'); assert.equal(await page.turnNow(), '1 Caspian')
-  await page.tap('.name.active'); await page.picture('scry'); await page.tap('.name.active'); assert.deepEqual(await bonus(), ['1 mana'])
-  await page.tap('.bonus.mana.on'); assert.deepEqual(await bonus(), []); await page.tap('#middle'); await page.press('undo'); assert.deepEqual(await bonus(), ['1 mana'])
+  await page.tap('#middle'); assert.equal(await page.turnNow(), '1 Caspian')
+  await page.tap('#middle'); await page.picture('scry'); await page.tap('#middle'); assert.deepEqual(await bonus(), ['1 mana'])
+  await page.tap('.bonus.mana.on'); assert.deepEqual(await bonus(), []); await page.tap('[data-strip=menu]'); await page.press('undo'); assert.deepEqual(await bonus(), ['1 mana'])
 })
 await test('nothing is cut off or covered with 2 to 6 players', async () => {
   for (const count of [2, 3, 4, 5, 6]) for (const size of [{ width: 390, height: 800 }, { width: 360, height: 620 }]) {
@@ -242,11 +243,13 @@ await test('nothing is cut off or covered with 2 to 6 players', async () => {
     const problems = await page.evaluate(() => {
       const box = el => el.getBoundingClientRect(), found = []
       const meet = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+      const covers = (b, r) => { const x = b.x + b.width / 2, y = b.y + b.height / 2                    // the buttons are round
+        return Math.hypot(x - Math.min(r.right, Math.max(r.left, x)), y - Math.min(r.bottom, Math.max(r.top, y))) < b.width / 2 - 1 }
       const strip = [...document.querySelectorAll('#strip button')].map(box)
       for (const b of document.querySelectorAll('#strip button')) if (box(b).left < 0 || box(b).right > innerWidth || box(b).top < 0 || box(b).bottom > innerHeight) found.push('strip button off screen')
       for (const seat of document.querySelectorAll('.seat')) {
         const who = seat.getAttribute('aria-label')
-        for (const el of seat.querySelectorAll('.name.active, .name b, .field, .marks span, .bonus.on, .half span')) if (strip.some(b => meet(b, box(el)))) found.push(`${who}: ${el.className || el.parentElement.className} under strip`)
+        for (const el of seat.querySelectorAll('.name.active, .name b, .field, .marks span, .bonus.on, .half span')) if (strip.some(b => covers(b, box(el)))) found.push(`${who}: ${el.className || el.parentElement.className} under strip`)
         for (const el of seat.querySelectorAll('.bonus.on')) for (const other of seat.querySelectorAll('.name b, .half span, .field')) if (meet(box(el), box(other))) found.push(`${who}: bonus on ${other.className || other.parentElement.className}`)
         const parts = { name: seat.querySelector('.name b'), field: seat.querySelector('.field') }
         for (const key of ['have', 'count']) for (const mark of seat.querySelectorAll(`.${key} span`)) if (meet(box(mark), box(parts.field))) found.push(`${who}: mark under field`)
