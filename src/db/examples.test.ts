@@ -1,16 +1,24 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { mergeFinder } from '../core/merged-into'
+import { ranking, resultsOf } from '../core/ranking'
 import { openDatabase, type Database } from './database'
 import { create, edit } from './edit'
 import { receive } from './receive'
-import { at, conflictsOn, exchange, expectOn, fileOf, phone, phones, send, sharedDeck, shown, values } from './test-phones'
+import {
+  at, conflictsOn, enteredGame, exchange, expectOn, fileOf, phone, phones, send, sharedDeck, shown, values,
+} from './test-phones'
 
 /*
- * The examples under "Conflict rules" in docs/data-and-sync.md, by their number. 10 and 14 are about games, which aren't
- * stored yet. 18 is tested as far as it goes without files.
+ * The examples under "Conflict rules" in docs/data-and-sync.md, by their number. 18 is tested as far as it goes without files.
  */
 
 afterEach(() => vi.useRealTimers())
+
+/** How many games each player has in the ranking. */
+async function played(db: Database) {
+  const results = resultsOf(await db.games.toArray(), await db.players.toArray(), await db.decks.toArray())
+  return Object.fromEntries(ranking(results, result => result.player).map(row => [row.id, row.games]))
+}
 
 it('1: two edits without knowing of each other: the newest, and a conflict', async () => {
   const [a, b] = await phones(2)
@@ -146,6 +154,20 @@ it('9, continued: deleting the same deck twice is no conflict, restoring it mean
   expect(await conflictsOn(a, deck)).toEqual([['deletedAt', null, expect.any(Number)]])
 })
 
+it('10: the same game recorded twice: both count until someone deletes one', async () => {
+  const [a, b] = await phones(2)
+  const [ada, brik] = [await create(a, 'players', { name: 'Ada' }), await create(a, 'players', { name: 'Brik' })]
+  await send(a, b)
+  await create(a, 'games', enteredGame(ada, brik))
+  const onB = await create(b, 'games', enteredGame(ada, brik))
+  await exchange(a, b)
+  for (const db of [a, b]) expect(await played(db)).toEqual({ [ada]: 2, [brik]: 2 })
+
+  await edit(a, onB, { deletedAt: Date.now() })
+  await exchange(a, b)
+  for (const db of [a, b]) expect(await played(db)).toEqual({ [ada]: 1, [brik]: 1 })
+})
+
 it('11: merged in opposite directions: the smaller id stays', async () => {
   const [a, b] = await phones(2)
   const x = await create(a, 'players', { name: 'Cleo' })
@@ -160,17 +182,36 @@ it('11: merged in opposite directions: the smaller id stays', async () => {
   }
 })
 
-it('12: the same player added twice: both stay until merged, then they count as one', async () => {
+it('12: the same player added twice: both stay until merged, then one with the games of both', async () => {
   const [a, b] = await phones(2)
   const onA = await create(a, 'players', { name: 'Cleo' })
   const onB = await create(b, 'players', { name: 'Cleo' })
+  await create(a, 'games', enteredGame(onA, null))
+  await create(b, 'games', enteredGame(onB, null))
   await exchange(a, b)
-  const standFor = async (db: Database) => [onA, onB].map(mergeFinder(await db.players.toArray()))
-  for (const db of [a, b]) expect(await standFor(db)).toEqual([onA, onB])
+  for (const db of [a, b]) expect(await played(db)).toEqual({ [onA]: 1, [onB]: 1 })
 
   await edit(b, onB, { mergedInto: onA })
   await exchange(a, b)
-  for (const db of [a, b]) expect(await standFor(db)).toEqual([onA, onA])
+  for (const db of [a, b]) expect(await played(db)).toEqual({ [onA]: 2 })
+})
+
+it('14: the winner and the first seat changed: one whole result wins, and a conflict', async () => {
+  const [a, b] = await phones(2)
+  at('20:00')
+  const entered = enteredGame(null, null, null)
+  const game = await create(a, 'games', entered)
+  await send(a, b)
+  const [onA, onB] = [{ ...entered.result, winners: [2] }, { ...entered.result, firstSeat: 1 }]
+  at('21:00')
+  await edit(a, game, { result: onA })
+  at('21:05')
+  await edit(b, game, { result: onB })
+  await exchange(a, b)
+  for (const db of [a, b]) {
+    expect((await db.games.get(game))?.result).toEqual(onB)
+    expect(await conflictsOn(db, game)).toEqual([['result', onB, onA]])
+  }
 })
 
 it('17: the same file twice: the second time changes nothing', async () => {

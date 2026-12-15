@@ -1,0 +1,117 @@
+import { mergeFinder } from './merged-into'
+import type { DeckRecord, GameRecord, PlayerRecord } from './records'
+
+/** Counts games. Every view is "choose results, then count"; see "Ranking" in docs/chronicle-design.md. */
+
+/** One seat of one game. */
+export interface Result {
+  game: string
+  playedAt: number
+  /** How many sides played: 4 in a four-player game, 2 in Two-Headed Giant. */
+  sides: number
+  side: number
+  player: string | null
+  deck: string | null
+  /** Whose deck it is. A borrowed one belongs to someone other than the player. */
+  owner: string | null
+  won: boolean
+}
+
+export interface Filter {
+  sides?: number
+  year?: number
+}
+
+export interface Row {
+  id: string
+  games: number
+  wins: number
+  /** Win rate at the table size the ranking is for, from 0 to 1. */
+  rate: number
+  /** null: too few games for a place. Then the rate isn't shown either. */
+  place: number | null
+}
+
+const ENOUGH_GAMES = 5
+
+/**
+ * The only place that knows which games count: not deleted ones, draws, or those where nobody knows who won. Merged
+ * players and decks count as the one they were merged into, deleted ones still count.
+ */
+export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: DeckRecord[]): Result[] {
+  const personOf = mergeFinder(players)
+  const deckOf = mergeFinder(decks)
+  const owners = new Map(decks.map(deck => [deck.id, personOf(deck.player)]))
+
+  return games
+    .filter(game => game.deletedAt === null && game.result.winners.length === 1)
+    .flatMap(({ id, playedAt, result: { seats, winners } }) => {
+      const sides = new Set(seats.map(seat => seat.side)).size
+      return seats.map(seat => {
+        const deck = seat.deck && deckOf(seat.deck)
+        return {
+          game: id,
+          playedAt,
+          sides,
+          side: seat.side,
+          player: seat.player && personOf(seat.player),
+          deck,
+          owner: (deck && owners.get(deck)) ?? null,
+          won: seat.side === winners[0],
+        }
+      })
+    })
+}
+
+/** The only place that filters. */
+export function pick(results: Result[], { sides, year }: Filter): Result[] {
+  return results.filter(result =>
+    (sides === undefined || result.sides === sides) &&
+    (year === undefined || new Date(result.playedAt).getFullYear() === year)
+  )
+}
+
+/**
+ * The win rate that these results stand for at a table with this many sides. Someone `s` times as strong as an average
+ * opponent beats `n - 1` of them with a chance of `s / (s + n - 1)`. This finds the rate whose chances, added up over all
+ * games, give the number of wins.
+ */
+export function winRate(results: Result[], table = 4): number {
+  const wins = results.filter(result => result.won).length
+  if (wins === 0) return 0
+  if (wins === results.length) return 1
+
+  let low = 0
+  let high = 1
+  for (let step = 0; step < 30; step++) {
+    const rate = (low + high) / 2
+    const strength = (rate / (1 - rate)) * (table - 1)
+    const expected = results.reduce((sum, { sides }) => sum + strength / (strength + sides - 1), 0)
+    if (expected < wins) low = rate
+    else high = rate
+  }
+  // Without the digits that are only noise, so 1 of 8 and 2 of 16 are the same and round to the same percentage.
+  return Math.round(high * 1e6) / 1e6
+}
+
+/** One row for each key, best first, then those with too few games. The same percentage is the same place: 1, 1, 3. */
+export function ranking(results: Result[], keyOf: (result: Result) => string | null, table = 4): Row[] {
+  const groups = new Map<string, Result[]>()
+  for (const result of results) {
+    const key = keyOf(result)
+    if (key === null) continue
+    const group = groups.get(key)
+    if (group) group.push(result)
+    else groups.set(key, [result])
+  }
+  const rows = [...groups].map(([id, own]): Row =>
+    ({ id, games: own.length, wins: own.filter(result => result.won).length, rate: winRate(own, table), place: null })
+  )
+  const percent = (row: Row) => Math.round(row.rate * 100)
+  const ranked = rows.filter(row => row.games >= ENOUGH_GAMES).sort((a, b) => percent(b) - percent(a) || b.games - a.games)
+  const others = rows.filter(row => row.games < ENOUGH_GAMES).sort((a, b) => b.games - a.games || b.wins - a.wins)
+  return [
+    ...ranked.map(row => ({ ...row, place: 1 + ranked.findIndex(other => percent(other) === percent(row)) })),
+    ...others,
+  ]
+}
