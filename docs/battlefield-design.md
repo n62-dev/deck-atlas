@@ -231,7 +231,7 @@ entries can be added later.
 | Who goes first; may be chosen at the table | start | agreed |
 | Direction of play | start | agreed |
 | Turn order balance, on or off | start | agreed |
-| Bonus mana used, scry done | timeline | proposed |
+| Bonus mana used, scry done | timeline | agreed 2026-12-15 |
 | Start and end time | start, end | from the plan |
 | Life changes | timeline | agreed |
 | Commander damage per commander, which also lowers life | timeline | agreed |
