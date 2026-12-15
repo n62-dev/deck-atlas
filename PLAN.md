@@ -12,8 +12,8 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **Next: store games and build the ranking functions (step 3b).** Their stored form is settled in
-   [docs/data-and-sync.md](docs/data-and-sync.md), the ranking in [docs/chronicle-design.md](docs/chronicle-design.md).
+1. **Next: sharing (step 4),** first by file. It is described in [docs/data-and-sync.md](docs/data-and-sync.md), with the script that moves
+   the old data over.
 2. Still open from step 1: Norman installs the app on both phones.
 
 No screen uses the database yet, and no phone holds real data, so stored data may still change freely.
@@ -128,14 +128,13 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   [docs/data-and-sync.md](docs/data-and-sync.md). Same Wi-Fi works. Mobile data and a hotspot don't, and a Pi at home wouldn't
   help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. Not tested: an iPhone, and
   recovery after a phone was locked; both belong to step 4. `connection-test/` stays until then.
-- [ ] **3. Data.** Players and decks are stored as changes with conflict rules (done 2026-12-15). Left:
+- [x] **3. Data.** Done on 2026-12-15. Players, decks and games are stored as changes with conflict rules.
   - [x] **3a. Clean up.** Done on 2026-12-15. Deck fields as in [docs/atlas-design.md](docs/atlas-design.md), with a second commander
     and a style that may be empty. Nothing in `src/` knows the old page any more; the code that reads a backup, and the old
     standings, are in `tools/move-old-data/` for the script.
-  - [ ] **3b. Games and ranking functions.** Store games, live and entered ones in the same form. Build `resultsOf`, `pick`, `winRate` and `ranking`
-    from [docs/chronicle-design.md](docs/chronicle-design.md) in `core`, without screens.
-    Done: example 14 and the ranking tests pass. On the made-up backup without draws and undecided games, games and wins match
-    the old standings, for players and for decks played by their owner.
+  - [x] **3b. Games and ranking functions.** Done on 2026-12-15. Live and entered games have the same form. `resultsOf`, `pick`, `winRate` and
+    `ranking` from [docs/chronicle-design.md](docs/chronicle-design.md) are in `src/core/ranking.ts`, without screens. Games and wins match the
+    old standings, except for a deck that was given away (see "Its test" in [docs/data-and-sync.md](docs/data-and-sync.md)).
 - [ ] **4. Sharing.** Create a group, or join one by entering its key.
   **First by file:** save a file, send it through a messenger, open it. Only missing changes are added. The same file is the backup.
   **Then over the same Wi-Fi,** with the same changes and the same merge code. Allow the chosen relays in the security policy in `index.html`.

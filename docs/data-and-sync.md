@@ -1,6 +1,6 @@
 # Data, sharing and moving over
 
-**In the code so far:** everything about changes, conflicts, players and decks. Games follow in step 3b, sharing in step 4.
+**In the code so far:** changes, conflicts, players, decks and games. Sharing and the script that moves the old data over follow in step 4.
 
 Decisions to follow in steps 3, 4 and 8 of [the plan](../PLAN.md). They are hard to change once phones hold data.
 
@@ -80,8 +80,7 @@ is then hidden and counts as the other.
 - An import is one database transaction: all of it or nothing, also when the app is closed halfway.
 
 ### Examples
-Those about players and decks are tests, in `src/db/examples.test.ts`; 18 as far as it goes without a file format. 10 and 14 wait
-for games. Times are on the same evening unless noted. After everyone has everyone's changes:
+All are tests, in `src/db/examples.test.ts`; 18 as far as it goes without a file format. Times are on the same evening unless noted. After everyone has everyone's changes:
 
 | # | Phone A | Phone B | Result on every phone |
 |---|---|---|---|
@@ -120,7 +119,7 @@ nothing marks it, and no statistic needs to ask.
 | – `firstSeat`, `direction` | yes | empty |
 | `playedAt` | when it started | the chosen date, at 20:00 |
 | `note` | optional | optional |
-| `winningMove`, its type | optional | empty, except in games from the old page |
+| `winningMove`, `winningMoveType` | optional; the types are in `src/core/records.ts` | empty, except in games from the old page |
 | `endedAt`, `turns` | yes | empty |
 | `startingLife`, `planechase`, `turnOrderBalance` | yes | empty |
 | `timeline` | yes | empty |
@@ -131,6 +130,7 @@ nothing marks it, and no statistic needs to ask.
 - **Final places** are worked out from the winners and the knock-outs in the timeline, so correcting the winner can't leave them wrong.
   Without a timeline there are none.
 - **Correcting** changes the result, `playedAt` and `note`. Seats of a game with a timeline can't be added or removed.
+- So far the timeline is a list of entries of any form. Step 5 settles them, together with the table that writes them.
 - Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
   per commander.
 - The running game stays on the phone at the table and is shared once finished.
@@ -231,7 +231,8 @@ deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a 
 `tools/move-old-data/` that reads a backup still handles most of these cases, and can lose that once the script stops instead.
 
 **Its test:** numbers of players, decks and games are right, and games and wins are the same as with the old page's `standings()`: all games of each player,
-and the owner's games of each deck. Draws and games without a winner are left out
+and the owner's games of each deck. `new-ranking.test.ts` already compares this, with one difference in the made-up backup: a deck that was given
+away counts for its new owner, so a game its old owner played with it is a borrowed one now. The real backup has no such deck. Draws and games without a winner are left out
 of both, since the new ranking doesn't count them. The old "+/−" is not wanted any more. Real backups hold the group's names, so they never go into this repo;
 only the made-up one does. The script and its tests are deleted after the move.
 

@@ -94,7 +94,7 @@ head-to-head matrix. One evening is answered by the list of games.
 | Deleted player or deck | still counts | as built |
 
 ### How it is built
-Plain functions in `core`, no browser, Svelte or database. Games become one flat list with a result per seat; every view is
+Built in step 3b, in `src/core/ranking.ts`, with the proposed rules above. Plain functions in `core`, no browser, Svelte or database. Games become one flat list with a result per seat; every view is
 **choose results, then count**. Nothing is stored or cached: 3,000 games took 17 ms on a computer (not measured on a phone).
 
 ```ts
