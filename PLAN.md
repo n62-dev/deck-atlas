@@ -7,12 +7,12 @@ and the statistics that follow. It is plug and play: no accounts, no server that
 entering the group key once. Every phone keeps all of the group's data. Phones share by **sending a file through any
 messenger**, and directly when they are **on the same Wi-Fi**.
 
-**Name:** not decided; the code still says "Deck Atlas". **Address:** waits for the name; may stay
-`abc.n62.dev`, for **A**tlas, **B**attlefield, **C**hronicle. All open questions are listed in [BACKLOG.md](BACKLOG.md).
+**Name:** Deck Atlas (decided 2026-12-15, after a survey of ~60 existing Commander tools). **Address:** `atlas.n62.dev`.
+All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **Finish step 1:** Norman installs the app on both phones. Rename it once the name is decided.
+1. **Finish step 1:** Norman installs the app on both phones.
 2. **Step 3, done so far** (2026-12-15): players and decks in the database, as signed changes with the conflict rules from
    [docs/data-and-sync.md](docs/data-and-sync.md); importing an old backup, twice and on two devices, with the same result for
    the made-up and the real one; the old standings, which match the old page on both. No screen uses the database yet.
@@ -33,15 +33,15 @@ notice in `LICENSE`).
 | When | What |
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
-| Before real data goes on phones | Settle the name and then the address, and set it up with a host (see below). |
+| Before real data goes on phones | Set up `atlas.n62.dev` with a host (see below). |
 | Before step 5 | Say what the standings should show. It decides what the end-of-game form must record. |
 
-**The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `abc.n62.dev`
+**The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `atlas.n62.dev`
 can move between hosts without that. The host only delivers the app's files and never sees group data. Recommended:
 Netlify, since `netlify.toml` and `public/_headers` are already here and the repo can stay private. GitHub Pages ignores
 `public/_headers` and needs a public repo on the free plan.
 
-**The name.** Leave "Magic" out, since it is a Wizards of the Coast trademark. Check their Fan Content Policy before the app is public.
+**The name.** Keep "Magic" out of it and of the texts around it, since it is a Wizards of the Coast trademark. Check their Fan Content Policy before the app is public.
 
 ## Screens
 
@@ -126,13 +126,12 @@ How data is stored, merged, signed and imported: [docs/data-and-sync.md](docs/da
 
 Each step ends with something to try on a phone. Tick it here when its "done" is met.
 
-- [ ] **1. Skeleton.** Built, tests pass. Left: the new name and the test on two phones. The folders above; `App.svelte`, `CommanderPicker.svelte` and `PlayerCounter.svelte` split up;
+- [ ] **1. Skeleton.** Built, tests pass. Left: the test on two phones. The folders above; `App.svelte`, `CommanderPicker.svelte` and `PlayerCounter.svelte` split up;
   `game.ts` moved to `core`; the four tabs, with Atlas and Chronicle still empty and the life counter in Battlefield;
   Settings with credits and forty-life's licence text; our own name and icon instead of Forty Life;
   Android's back button closes panels; relative paths, so it works at any address; our own small service worker in
   `offline/` (chosen over `vite-plugin-pwa`, which adds 324 packages) with an "update available" prompt that never appears
   during a game. A test for the folder rules.
-  Rename: every "Deck Atlas" that a user sees, the manifest, the package name, the cache prefix in `offline/` and the tests.
   Done: it installs on both kinds of phone and the life counter works as before.
 - [x] **2. Connection test.** Done on 2026-12-15 with two Android phones; results in
   [docs/data-and-sync.md](docs/data-and-sync.md). Same Wi-Fi works. Mobile data and a hotspot don't, and a Pi at home wouldn't

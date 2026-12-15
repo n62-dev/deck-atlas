@@ -1,6 +1,6 @@
 # Working in this repository
 
-Norman's Commander group app (Atlas, Battlefield, Chronicle; name not decided), the successor of the claude.ai page in
+Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `atlas.n62.dev` once it is hosted; the successor of the claude.ai page in
 `../deck-atlas`. Read `PLAN.md` first, from "Start here": it says what is next and what Norman has to provide. Read `docs/data-and-sync.md` before touching stored data or sharing.
 
 - Work one step at a time and tick it in `PLAN.md` when its "done" is met. Ask Norman before changing the plan's decisions.
@@ -13,7 +13,7 @@ Norman's Commander group app (Atlas, Battlefield, Chronicle; name not decided), 
 - `docs/battlefield-design.md` and `mockups/` may be open in a separate design session. Check `git status` before editing them.
 - Keep the folder rules in `PLAN.md`. The old page mixed everything in one file, which is what this project avoids.
 - Before committing: `npm test`, `npm run check`, `npm run build`. After pushing, check the CI run with
-  `gh run list -R buerlino/deck-atlas-app`. Without `-R`, `gh` uses the original forty-life repo, also for pull requests.
+  `gh run list -R buerlino/deck-atlas`. Without `-R`, `gh` uses the original forty-life repo, also for pull requests.
 - The iPhone (WebKit) browser tests can't start on Norman's computer (missing system libraries); CI runs them.
 - Touch input has broken before: overlapping fingers made life run away. Keep `src/features/battlefield/press.test.ts` and `e2e/touch.spec.ts` passing, and test
   changes to the life counter with several fingers at once.

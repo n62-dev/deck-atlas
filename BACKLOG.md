@@ -9,8 +9,6 @@ Everything that still needs Norman's answer. Remove a line once its answer is in
 
 | Question | Needed before | Settled in |
 |---|---|---|
-| The app's name; Norman will decide later. "magic-abc" is dropped. Nobody found using Podstone or Gravepod; a small podcast tool is called Podlore (web search on 2026-12-15) | the rename in step 1 | Norman |
-| The address. It waits for the name and may stay `abc.n62.dev` | real data on phones | Norman |
 | Where a new deck's archetype mix, bracket and game plan come from | step 6 | questions session |
 | Look of the gravestones; what the mana button does | step 5 | design session |
 | Is monarch recorded after all? So far it is only an aid during the game | storing games in step 3 | design session |

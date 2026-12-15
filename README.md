@@ -1,6 +1,6 @@
 # Deck Atlas app
 
-**A**tlas, **B**attlefield, **C**hronicle. The name will change.
+**A**tlas, **B**attlefield, **C**hronicle. It will live at `atlas.n62.dev`.
 
 An installable web app for a Commander group: a life counter that records your games, your group's decks, and the
 statistics that follow. No accounts and no server that holds data: phones in a group will share by sending a
