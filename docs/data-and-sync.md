@@ -118,7 +118,7 @@ small enough: 600 made-up games with long timelines are 1.5 MB compressed.
 - Importing uses a file picker; an installed web app on an iPhone can't be picked as the target.
 
 ### Over the same Wi-Fi
-Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`. Not tried on real phones yet.
+Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - On connecting, both phones send everything; after that, each edit and each finished game as it is saved. The phone at the table has its app
   open all evening, so the others can catch up whenever they open theirs.
 - What a phone receives and didn't know, also from a file, it passes on to the others. If nothing is new it stays quiet, so this ends.
@@ -133,21 +133,28 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`. Not
   relays, which see IP addresses but no group data. Use several: they limit how much one address may send.
 - The relays are a fixed list of six in `connection.ts`, also allowed in the security policy; a test compares the two. Of Trystero's 30,
   20 delivered every message on 2026-12-15.
-- No STUN servers. They only help across networks, and without them fewer strangers see an IP address. `connection-test/` does use them, so if two
-  phones connect there but not in the app, this is the first thing to look at: a browser that hides its local address may need them.
+- One STUN server, Cloudflare's (decided with Norman on 2026-12-15). It sees IP addresses, but no group data. Without one, the Fairphone (Brave)
+  only offered a hidden `.local` address that the Jelly Star couldn't look up. PairDrop and Snapdrop use a STUN server too (Google's).
+- At home the phones connect through their IPv6 addresses, directly in the Wi-Fi. On a Wi-Fi without IPv6 it is not tested, and depends on the
+  router: some don't let two phones reach each other by their shared outside address. Then send the file.
+- Settings counts phones, not tabs. Trystero gives each browser an identity for this, kept in a small database of its own
+  (`identity: 'local'`). It holds no group data.
 - No connection without internet, on a guest Wi-Fi that keeps phones apart, or with one phone on mobile data. Then send the file.
 
 ### Connection test, 2026-12-15
-Fairphone 6 (Brave, Android 16) and Jelly Star (Firefox, Android 13), Trystero 0.27.0, no VPN.
+Fairphone 6 (Brave, Android 16) and Jelly Star (Firefox, Android 13), Trystero 0.27.0, no VPN (in the two tries with the app,
+Tailscale was on on the Fairphone only).
 
 | Connection | Result |
 |---|---|
 | Both on the same home Wi-Fi | connected in 1.5 s (one try) |
+| The app on the same home Wi-Fi, with Cloudflare's STUN server | connected in about 1 s, names arrived both ways (one try) |
+| The app on the same home Wi-Fi, without STUN | not connected after 45 s (one try) |
 | Fairphone on mobile data, Jelly Star on home Wi-Fi | 0 of 10 |
 | Fairphone on mobile data, `pi.mjs` on a computer at home | failed (one try) |
 | Fairphone provides the hotspot, Jelly Star is its guest | 0 of 10 |
 
-In every failure the phones found each other through the relays, and then the direct connection failed. On mobile data the
+In every failure of the test page the phones found each other through the relays, and then the direct connection failed. On mobile data the
 Fairphone got a different outside port for each STUN server, in both Brave and Firefox, so others can't predict where to
 reach it. Only a relay gets around that, and Norman doesn't want one. For the hotspot see the task in
 [BACKLOG.md](../BACKLOG.md).
@@ -219,5 +226,5 @@ Checked on 2026-12-15: Trystero 0.27 limits, relay settings and Node support (it
 accepts browser requests and returns types, mana values and colours; Moxfield blocks automated access (developer reports);
 Archidekt's API answers only its own site. Trystero's docs put connections that need a TURN relay at about 10–15%.
 
-Not checked: connections with an iPhone, recovery after a phone was locked, two guests of one hotspot, two different Wi-Fi
+Not checked: connections with an iPhone, a Wi-Fi without IPv6, recovery after a phone was locked, two guests of one hotspot, two different Wi-Fi
 networks, Scryfall's documented request limits (its page refused automated access).

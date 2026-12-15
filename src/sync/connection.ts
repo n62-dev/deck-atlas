@@ -17,6 +17,12 @@ export const RELAYS = [
   'wss://relay.guggero.org',
 ]
 
+/**
+ * Tells a phone its address as others see it. Browsers hide the address in the Wi-Fi from web apps, and without another one
+ * two phones can't connect. It sees the IP address, but no group data.
+ */
+const STUN = 'stun:stun.cloudflare.com:3478'
+
 /** Records per message. Years of games at once would make a running game stutter. */
 const PIECE = 50
 
@@ -44,9 +50,9 @@ export async function connect(key: string, { everything, receive, onProblem, onP
     {
       appId: 'atlas.n62.dev',
       password: key,
-      identity: 'none',
-      // No STUN servers: they only help across networks, and would see IP addresses too.
-      rtcConfig: { iceServers: [] },
+      // All tabs of a phone are the same user.
+      identity: 'local',
+      rtcConfig: { iceServers: [{ urls: STUN }] },
       relayConfig: { urls: RELAYS, warnOnRelayFailure: false },
     },
     await roomName(key)
@@ -65,7 +71,8 @@ export async function connect(key: string, { everything, receive, onProblem, onP
     if (records) await receive(records)
     else onProblem()
   })
-  const count = () => onPhones(Object.keys(room.getPeers()).length)
+  // Users, not peers: every tab is a peer, also this phone's own other tabs.
+  const count = () => onPhones(Object.keys(room.getUsers()).length)
   room.onPeerJoin(async ({ peerId }) => {
     count()
     await send(await everything(), peerId).catch(isGone)

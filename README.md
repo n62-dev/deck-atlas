@@ -14,6 +14,8 @@ file, or directly on the same Wi-Fi.
 - **The relays.** To find each other on the same Wi-Fi, phones in a group use [Trystero](https://github.com/dmotz/trystero) over six public Nostr
   relays run by others; they are listed in [src/sync/connection.ts](src/sync/connection.ts). Relays see your IP address and encrypted messages about
   how to connect, but no group data. That goes directly from phone to phone, encrypted. A phone that isn't in a group doesn't contact them.
+- **Cloudflare's STUN server** tells each phone its address as others see it, because browsers hide the address in the Wi-Fi. It sees your IP
+  address, but nothing of your group.
 - **Scryfall** sees which cards you search for.
 - **GitHub Pages** delivers the app and never gets any group data.
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { join, openTab, phone, startGroup } from './phones.js'
+import { join, openSettings, openTab, phone, startGroup } from './phones.js'
 
 test('phones on the same Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
@@ -34,4 +34,26 @@ test('phones on the same Wi-Fi share by themselves, also during a game', async (
   await expect(dora.getByRole('button', { name: 'Anna', exact: true })).toBeVisible({ timeout: 20_000 })
   await expect(ben.locator('[data-player-id="0"] [data-life-total]')).toHaveText('39')
   await expect(ben.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
+})
+
+test('a second tab of the same phone does not count as a phone', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const relay = new FakeRelay()
+  const relays = relay.serve.bind(relay)
+
+  const ben = await phone(browser, relays)
+  const key = await startGroup(ben, 'Ben')
+  const secondTab = await ben.context().newPage()
+  await openSettings(secondTab)
+
+  const anna = await phone(browser, relays)
+  await join(anna, key)
+  for (const page of [ben, secondTab]) await expect(page.getByText('Connected to 1 phone.')).toBeVisible({ timeout: 20_000 })
+  await expect(anna.getByText('Connected to 1 phone.')).toBeVisible()
+  // Time for Ben's tabs to find each other too.
+  await anna.waitForTimeout(3000)
+  for (const page of [ben, secondTab, anna]) await expect(page.getByText('Connected to 1 phone.')).toBeVisible()
+
+  await anna.context().close()
+  for (const page of [ben, secondTab]) await expect(page.getByText('No other phone found yet')).toBeVisible({ timeout: 30_000 })
 })
