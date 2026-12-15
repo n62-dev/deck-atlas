@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockups 2 to 6: game table, player window, middle menu, end of game, gravestone</title>
+<style>
+  :root { --bg:#000; --tile:#000; --raised:#1a1a1d; --line:#2a2a2e; --text:#e8e8ea; --soft:#8b8b94; --strong:#e8e8ea; --on-strong:#000; --green:#22c55e; --red:#b01212; --redtext:#ff6b6b; --yellow:#eab308; color-scheme:dark; }
+  :root[data-look=white] { --bg:#d4d4d8; --tile:#fff; --raised:#e9e9ec; --line:#c4c4ca; --text:#09090b; --soft:#62626b; --strong:#09090b; --on-strong:#fff; --green:#16a34a; --redtext:#b01212; --yellow:#ca8a04; color-scheme:light; }
+
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; margin:0; overflow:hidden; }
+  body { background:var(--bg); color:var(--text); font:16px/1.25 system-ui, sans-serif; overscroll-behavior:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; touch-action:manipulation; }
+  button:focus-visible { outline:2px solid var(--text); outline-offset:-3px; }
+  svg { width:1.25em; height:1.25em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  /* The table moves by --dx/--dy now and then, so nothing stays on the same pixels. */
+  #table { position:fixed; inset:calc(env(safe-area-inset-top) + 5px) 5px calc(env(safe-area-inset-bottom) + 5px); display:grid; grid-template-columns:1fr 1fr; gap:5px; transform:translate(var(--dx,0), var(--dy,0)); }
+
+  .seat { position:relative; container-type:size; border-radius:16px; background:var(--tile); border:1px solid var(--line); overflow:hidden; }
+  [data-look=art] .seat { background:linear-gradient(#0009,#0009), var(--art); }
+  .face { position:absolute; left:50%; top:50%; --w:100cqh; --h:100cqw; width:var(--w); height:var(--h); }
+  .left .face { transform:translate(-50%,-50%) rotate(90deg); }
+  .right .face { transform:translate(-50%,-50%) rotate(-90deg); }
+  .bottom .face { --w:100cqw; --h:100cqh; transform:translate(-50%,-50%); }
+
+  /* Warning: from the border inwards, never reaching the middle. Grows with the danger (--danger 0 to 1). */
+  .glow { position:absolute; inset:0; border-radius:15px; pointer-events:none; opacity:0; transition:opacity .4s, box-shadow .4s;
+    box-shadow:inset 0 0 calc(34px + 26px * var(--danger,0)) calc(5px + 9px * var(--danger,0)) var(--warn,transparent); }
+  .glow.on { opacity:calc(.7 + .3 * var(--danger,0)); }
+
+  .half { position:absolute; top:0; bottom:0; width:50%; touch-action:none; color:var(--soft); font-size:26px; }
+  .half.minus { left:0; } .half.plus { right:0; }
+  .half:active { background:#8882; }
+  .half span { position:absolute; top:50%; transform:translateY(-50%); }
+  .minus span { left:9%; } .plus span { right:9%; }
+  .half .delta { color:var(--text); font-weight:700; font-size:24px; }
+  .life { position:absolute; left:0; right:0; top:calc(50% - 4px); text-align:center; line-height:1; font-weight:750; font-variant-numeric:tabular-nums; pointer-events:none;
+    font-size:min(calc(var(--h) * .44), calc(var(--w) * .34)); transform:translate(calc(var(--dx,0px) * 2), calc(-50% + var(--dy,0px) * 2)); }
+
+  .bottom .life { top:calc(50% - 14px); font-size:min(calc(var(--h) - 132px), calc(var(--w) * .34)); }
+
+  .name { touch-action:none; position:absolute; top:0; left:50%; transform:translateX(-50%); max-width:80%; height:44px; padding:0 14px; display:flex; align-items:center; gap:8px; font-size:15px; font-weight:650; white-space:nowrap; pointer-events:none; }
+  .name b { font-weight:inherit; overflow:hidden; text-overflow:ellipsis; }
+  .name i { font-style:normal; font-size:12px; font-weight:700; display:none; align-items:center; }
+  .name.active, .name.may-start { pointer-events:auto; }
+  .name.active i, .name.may-start i { display:flex; }
+  .name.active::before { content:""; position:absolute; inset:7px 0; border-radius:99px; background:var(--strong); z-index:-1; }
+  .name.active { color:var(--on-strong); z-index:1; }
+  .name.may-start i { border:1px solid var(--soft); border-radius:99px; padding:3px 9px; }
+
+  /* The small field: the table as this player sees it, plus poison. One button. */
+  .field { touch-action:none; position:absolute; bottom:5px; left:50%; transform:translateX(-50%); display:flex; align-items:stretch; padding:4px; border-radius:11px; background:var(--raised); min-height:48px; z-index:1; }
+  /* Every place is the same size for everyone; all are a little wider when someone has two commanders. */
+  .mini { display:grid; gap:2px; grid-auto-columns:28px; grid-auto-rows:19px; }
+  .partners .mini { grid-auto-columns:37px; }
+  .cell { border-radius:5px; background:var(--tile); display:flex; align-items:center; justify-content:center; gap:3px; font-size:13px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  .cell.me { background:none; border:1px solid var(--soft); color:var(--soft); font-size:11px; }
+  .cell.out { opacity:.35; text-decoration:line-through; }
+  .cell u { text-decoration:none; } .cell u + u { border-left:1px solid var(--soft); padding-left:3px; }
+  .cell.two { font-size:11.5px; }
+  .zero { color:var(--soft); font-weight:500; }
+  .poison { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:28px; margin-left:3px; font-size:14px; font-weight:700; line-height:1; }
+  .is-yellow { color:var(--yellow); } .is-green { color:var(--green); } .is-red { color:var(--redtext); }
+
+  /* Knocked out */
+  .ask, .gone { position:absolute; inset:0; z-index:2; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; }
+  .asking .ask, .is-out .gone { display:flex; }
+  .ask p, .gone p { margin:0; font-weight:700; font-size:18px; } .gone p { color:var(--soft); }
+  .ask div { display:flex; gap:8px; }
+  .ask button, .gone button { min-height:46px; padding:0 18px; border-radius:99px; background:var(--raised); font-weight:700; }
+  .ask .yes { background:var(--strong); color:var(--on-strong); }
+  .gone button { font-size:13px; color:var(--soft); }
+  :is(.asking, .is-out) :is(.life, .half, .field, .name), .is-out .glow { display:none; }
+
+
+  #shade { position:fixed; inset:0; background:#000a; z-index:10; display:flex; align-items:flex-end; justify-content:center; }
+  #shade[hidden] { display:none; }
+  #sheet { width:100%; max-width:520px; max-height:86dvh; overflow-y:auto; background:var(--tile); border:1px solid var(--line); border-bottom:0; border-radius:20px 20px 0 0; padding:14px 14px calc(env(safe-area-inset-bottom) + 18px); }
+  .head { display:flex; align-items:center; margin-bottom:12px; } .head h2 { margin:0; font-size:19px; flex:1; }
+  .close { width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; }
+  .list { display:grid; gap:6px; } .two { grid-template-columns:1fr 1fr; }
+  .item { min-height:50px; border-radius:12px; background:var(--raised); padding:8px 14px; text-align:left; font-weight:600; }
+  .item small { display:block; font-weight:400; color:var(--soft); font-size:13px; }
+  .item:disabled { opacity:.4; } .item.on { outline:2px solid var(--strong); outline-offset:-2px; }
+  h3 { font-size:13px; color:var(--soft); font-weight:600; margin:18px 2px 8px; }
+  .note { color:var(--soft); font-size:14px; margin:12px 2px 0; }
+  ol { margin:0; padding:0 2px; list-style:none; font-size:14px; } ol li { padding:5px 0; border-top:1px solid var(--line); }
+  #toast { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:20; background:#7c3aed; color:#fff; padding:12px 18px; border-radius:12px; font-weight:600; text-align:center; pointer-events:none; opacity:0; transition:opacity .2s; }
+  #toast.on { opacity:1; }
+  #mock { position:fixed; right:0; top:8px; z-index:7; writing-mode:vertical-rl; background:#7c3aed; color:#fff; font-size:11px; font-weight:700; padding:10px 4px; border-radius:8px 0 0 8px; opacity:.6; }
+</style>
+<link rel="stylesheet" href="player-window.css">
+<link rel="stylesheet" href="middle-menu.css">
+<link rel="stylesheet" href="end-game.css">
+<link rel="stylesheet" href="gravestone.css">
+</head>
+<body>
+<div id="table"></div>
+<button id="mock">mockup</button>
+<div id="pw-shade" hidden></div>
+<div id="end" hidden></div>
+<div id="toast" role="status"></div>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="title" tabindex="-1"></div></div>
+
+<script src="turn-order.js"></script>
+<script src="player-window.js"></script>
+<script src="middle-menu.js"></script>
+<script src="end-game.js"></script>
+<script src="gravestone.js"></script>
+<script>
+// ---------- The game: from the start screen, or made up ----------
+const EXAMPLE = { type: 'ffa', life: 40, first: 0, dir: 1, bonus: true, look: 'system', seats: [
+  { name: 'Wren', deck: 'Krenko, Mob Boss', commanders: 1 }, { name: 'Tobin', deck: 'Thrasios + Tymna', commanders: 2 },
+  { name: 'Odette', deck: 'Muldrotha, the Gravetide', commanders: 1 }, { name: 'Caspian', deck: 'The Ur-Dragon', commanders: 1 }] }
+let setup
+try { setup = JSON.parse(sessionStorage.getItem('mockup-game')) ?? EXAMPLE } catch { setup = EXAMPLE }
+let look = setup.look
+const count = setup.seats.length
+const teams = setup.type === '2hg'
+const POISON_OUT = teams ? 15 : 10
+
+const seats = setup.seats.map((s, i) => ({ ...s, i, life: setup.life, over: 0, poison: 0, out: null, shown: 0, ignored: null,
+  damage: setup.seats.map(o => Array(o.commanders).fill(0)) }))
+seats.forEach(freshExtras)
+let active = setup.first, turn = 1
+let choosing = false                                 // the first player was chosen here, so the second can be too
+let startedAt = Date.now(), turnStarted = startedAt, outs = 0
+const used = { scry: false, mana: false }            // turn order balance
+const history = []                                   // every entry can take itself back
+
+// ---------- Helpers ----------
+const $ = (selector, root = document) => root.querySelector(selector)
+const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6.500 8 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 11 8 8 12 3z"/></svg>'
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+const signed = n => n > 0 ? `+${n}` : `−${-n}`
+
+/** Same seating as on the start screen: clockwise from the top left. */
+function layout() {
+  const perSide = Math.floor(count / 2), odd = count % 2 === 1
+  const places = [{ side: 'left', row: 1 }]
+  for (let row = 1; row <= perSide; row++) places.push({ side: 'right', row })
+  if (odd) places.push({ side: 'bottom', row: perSide + 1 })
+  for (let row = perSide; row > 1; row--) places.push({ side: 'left', row })
+  return { places, perSide, odd }
+}
+const { places, perSide, odd } = layout()
+
+/** Where seat `j` lies in the small field of seat `i`, turned so it matches what that player sees on the table. */
+function miniPlace(i, j) {
+  const view = places[i].side, p = places[j], depth = perSide + (odd ? 1 : 0)
+  if (view === 'bottom') return p.side === 'bottom' ? `${p.row}/1/auto/span 2` : `${p.row}/${p.side === 'left' ? 1 : 2}`
+  const column = view === 'left' ? p.row : depth + 1 - p.row
+  return p.side === 'bottom' ? `1/${column}/span 2/auto` : `${p.side === view ? 2 : 1}/${column}`
+}
+const mates = i => teams ? seats.filter(s => places[s.i].side === places[i].side) : [seats[i]]
+
+// ---------- Building the table (once, so a finger never loses its button) ----------
+function build() {
+  const table = $('#table')
+  // The strip of symbols lies over the tiles: where the first two rows meet; with 2 players, where the two tiles meet.
+  const duel = count === 2, strip = duel ? 'grid-area:1/1/auto/span 2' : 'grid-area:2/1/auto/span 2'
+  table.style.gridTemplateRows = [...Array(perSide).fill('1fr'), ...(odd ? [count === 3 ? '.6fr' : '.75fr'] : [])].join(' ')
+  // The edge of a tile that lies under the strip, seen from its player. What stands there moves inwards.
+  const under = p => duel || (p.side === 'bottom' && p.row === 2) ? 'strip-top' : p.row > 2 || p.side === 'bottom' ? '' : (p.side === 'left') === (p.row === 1) ? 'strip-right' : 'strip-left'
+  table.classList.toggle('duel', duel)
+  table.classList.toggle('partners', seats.some(s => s.commanders === 2))
+  table.innerHTML = seats.map((s, i) => {
+    const hue = [...(s.deck ?? s.name)].reduce((sum, c) => sum + c.charCodeAt(0), 0) * 47 % 360
+    const p = places[i]
+    const area = p.side === 'bottom' ? `${p.row}/1/auto/span 2` : `${p.row}/${p.side === 'left' ? 1 : 2}`
+    return `<section class="seat ${p.side} ${under(p)}" data-i="${i}" aria-label="${esc(s.name)}" style="grid-area:${area};--art:radial-gradient(circle at 30% 25%, hsl(${hue} 70% 60%), transparent 55%), linear-gradient(140deg, hsl(${hue + 40} 55% 35%), hsl(${hue + 150} 60% 22%))">
+      <div class="glow"></div>
+      <div class="face">
+        <button class="half minus" data-by="-1" aria-label="${esc(s.name)} loses life"><span>−</span></button>
+        <button class="half plus" data-by="1" aria-label="${esc(s.name)} gains life"><span>+</span></button>
+        <div class="life"></div>
+        <button class="name"><b>${esc(s.name)}</b><i></i></button>
+        <button class="field" aria-label="Commander damage, poison and more for ${esc(s.name)}">
+          <span class="mini">${seats.map((o, j) => `<span class="cell ${i === j ? 'me' : o.commanders === 2 ? 'two' : ''}" data-j="${j}" style="grid-area:${miniPlace(i, j)}">${i === j ? 'me' : ''}</span>`).join('')}</span>
+          <span class="poison"></span></button>
+        <button class="bonus scry" data-bonus="scry" aria-label="${esc(s.name)}: scry 1, tap when done">${EYE}<span>Scry 1</span></button>
+        <button class="bonus mana" data-bonus="mana" aria-label="${esc(s.name)}: use one mana of any colour">${ICONS.mana}</button>
+        <div class="marks have"></div><div class="marks count"></div>
+        <div class="ask"><p></p><div><button class="yes">Out</button><button class="no">Still in</button></div></div>
+        ${graveHtml}
+      </div></section>`
+  }).join('') + stripHtml()
+  $('#strip').style.cssText = strip
+}
+
+// ---------- Showing the state ----------
+/** Every warning that applies, with how far it is on the way to being out (0 to 1). The worst one colours the border. */
+function warnings(s) {
+  const worst = Math.max(...s.damage.flat())
+  return [
+    { kind: 'life', on: s.life < 15, color: 'var(--red)', danger: (15 - s.life) / 15 },
+    { kind: 'poison', on: s.poison > 6, color: 'var(--green)', danger: (s.poison - 6) / (POISON_OUT - 6) },
+    { kind: 'commander', on: worst >= 12, color: 'var(--yellow)', danger: (worst - 11) / 10 },
+  ].filter(w => w.on).sort((a, b) => b.danger - a.danger)
+}
+const reason = s => s.life <= 0 ? `${s.life} life` : s.poison >= POISON_OUT ? `${s.poison} poison`
+  : Math.max(...s.damage.flat()) >= 21 ? `${Math.max(...s.damage.flat())} commander damage` : null
+const signature = s => ({ life: s.life, poison: s.poison, damage: Math.max(...s.damage.flat()) })   // for "Still in"
+
+/** What this player still has from turn order balance. The scry is gone once their first turn is over. */
+function bonusLeft(i) {
+  if (!hasBonus(setup) || active === null) return []
+  const at = k => turnPosition(k, setup.first, setup.dir ?? 1, count)
+  return bonusFor(at(i), count).filter(kind => !used[kind] && (kind === 'mana' || turn === 1 && at(active) <= at(i)))
+}
+const maySecond = i => choosing && i !== setup.first && [1, count - 1].includes(turnPosition(i, setup.first, 1, count))
+
+function show() {
+  for (const s of seats) {
+    const el = $(`.seat[data-i="${s.i}"]`), list = warnings(s), has = kind => list.some(w => w.kind === kind)
+    $('.life', el).textContent = s.life
+    $('.life', el).classList.toggle('is-red', has('life') && list[0].kind !== 'life')
+    const [minus, plus] = [$('.minus span', el), $('.plus span', el)]
+    minus.textContent = s.shown < 0 ? signed(s.shown) : '−'; minus.className = s.shown < 0 ? 'delta' : ''
+    plus.textContent = s.shown > 0 ? signed(s.shown) : '+'; plus.className = s.shown > 0 ? 'delta' : ''
+
+    const name = $('.name', el)
+    const isActive = active !== null && sideOf(active) === sideOf(s.i)
+    const asks = active === null ? 'starts' : maySecond(s.i) ? 'second' : ''
+    name.className = `name ${isActive ? 'active' : asks && 'may-start'}`
+    $('i', name).textContent = isActive ? 'end turn ›' : asks
+    name.tabIndex = isActive || asks ? 0 : -1
+    const left = bonusLeft(s.i)
+    el.classList.toggle('has-bonus', left.length > 0)
+    for (const kind of ['scry', 'mana']) $(`.bonus.${kind}`, el).classList.toggle('on', left.includes(kind))
+    $('.bonus.scry', el).classList.toggle('now', active === s.i)
+
+    for (const cell of el.querySelectorAll('.cell:not(.me)')) {
+      const j = Number(cell.dataset.j)
+      cell.classList.toggle('out', !!seats[j].out)
+      cell.innerHTML = s.damage[j].map(n => `<u class="${n >= 12 ? 'is-yellow' : n ? '' : 'zero'}">${n}</u>`).join('')
+    }
+    $('.poison', el).className = `poison ${s.poison > 6 ? 'is-green' : s.poison ? '' : 'zero'}`
+    $('.poison', el).innerHTML = `${DROP}${s.poison}`
+
+    const glow = $('.glow', el)
+    glow.classList.toggle('on', list.length > 0)
+    if (list.length) { glow.style.setProperty('--warn', list[0].color); glow.style.setProperty('--danger', Math.min(1, list[0].danger)) }
+
+    const why = reason(s)
+    if (!why) s.ignored = null
+    const asking = !s.out && askedOut(s)
+    if (asking && !el.classList.contains('asking')) notYet(el)
+    el.classList.toggle('asking', asking)
+    $('.ask p', el).textContent = why ? `${why}. Out?` : ''
+    el.classList.toggle('is-out', !!s.out)
+    if (s.out) showGrave(el, s)
+  }
+  showStrip()
+  refreshWindow()
+}
+
+/** "Out?" appears while someone may still be tapping, so its buttons wait a moment. */
+function notYet(el) { el.classList.add('early'); setTimeout(() => el.classList.remove('early'), 600) }
+const teamName = i => mates(i).map(m => m.name).join(' + ')
+
+// ---------- Changes ----------
+/** Life stops at 0. What commander damage takes beyond that is kept in `over`, so a correction or undo gives back the right amount. */
+function loseLife(s, amount) {
+  const left = s.life - s.over - amount
+  s.life = Math.max(0, left); s.over = Math.max(0, -left)
+}
+function record(text, undo, more) { history.push({ text, undo, turn, ...more }) }
+function changeLife(i, by) {
+  const s = seats[i]
+  by = Math.max(by, -s.life)
+  if (s.out || !by) return
+  // Quick taps after each other become one change, also for undo.
+  let run = s.run
+  if (!run || run.sign !== Math.sign(by)) {
+    const { over } = s
+    run = { sign: Math.sign(by), total: 0 }
+    const entry = { turn, whom: teamName(i), get loss() { return -run.total }, get text() { return `${teamName(i)}: ${signed(run.total)} life` }, undo: () => mates(i).forEach(m => { m.life -= run.total; m.over = over }) }
+    history.push(entry)
+  }
+  run.total += by
+  for (const m of mates(i)) {
+    m.life += by; if (by > 0) m.over = 0
+    m.run = run; m.shown = run.total
+    clearTimeout(m.timer)
+    m.timer = setTimeout(() => { m.run = null; m.shown = 0; show() }, 1800)
+  }
+  show()
+}
+function passTurn() {
+  if (active === null || seats.every(s => s.out)) return
+  const before = { active, turn, turnStarted }, first = setup.first
+  let next = active
+  do {
+    // A team takes its turn together, so then it goes to the other team.
+    next = teams ? seats.find(s => sideOf(s.i) !== sideOf(next)).i : (next + (setup.dir ?? 1) + count) % count
+    if (sideOf(next) === sideOf(first)) turn++
+  } while (seats[next].out)
+  active = next; turnStarted = Date.now()
+  return before
+}
+function nextTurn() {
+  const was = teamName(active), before = passTurn()
+  if (before) record(`${was} ended their turn`, () => { ({ active, turn, turnStarted } = before) }, { ended: true, who: before.active, took: Date.now() - before.turnStarted })
+  choosing = false
+  show()
+}
+function knockOut(i, how = reason(seats[i])) {
+  const group = mates(i), out = { turn, how, order: ++outs, moment: history.filter(h => h.ended).length }
+  group.forEach(s => { s.out = out })
+  const passed = group.some(s => s.i === active) ? passTurn() : null
+  record(`${group.map(s => s.name).join(' + ')} out, ${how}`, () => { group.forEach(s => { s.out = null; s.ignored = signature(s) }); if (passed) ({ active, turn, turnStarted } = passed) })
+  show()
+  checkEnd()
+}
+/** "Still in": asks again only when it gets worse, or after a recovery. */
+function stayIn(i) {
+  mates(i).forEach(m => { m.ignored = signature(m) })
+  show()
+  if (stillIn().length < count) checkEnd()
+}
+function undo() {
+  const last = history.pop()
+  if (!last) return
+  for (const s of seats) { clearTimeout(s.timer); s.run = null; s.shown = 0 }
+  forgetRuns()
+  last.undo()
+  show()
+}
+
+// ---------- Fingers: each has its own timers ----------
+// Every button on the table works this way, not through 'click': browsers leave clicks out when several
+// people touch the screen at once, or after a finger slid.
+const presses = new Map()
+function release(id, lifted) {
+  const press = presses.get(id)
+  if (!press) return
+  clearTimeout(press.wait); clearInterval(press.repeat); presses.delete(id)
+  if (lifted && !press.held) press.tap()
+}
+/** Starts following a finger on a button: a tap when lifted, or a hold, which can repeat. */
+function startPress(event, button, tap, hold, repeat) {
+  if (event.button !== 0) return
+  if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId)
+  release(event.pointerId)
+  const press = { button, tap, held: false }
+  if (hold) press.wait = setTimeout(() => {
+    press.held = true
+    hold()
+    if (repeat) press.repeat = setInterval(hold, 400)
+  }, 450)
+  presses.set(event.pointerId, press)
+}
+$('#table').addEventListener('pointerdown', event => {
+  const button = event.target.closest('button')
+  if (!button) return
+  const life = button.classList.contains('half')
+  startPress(event, button, () => act(button), life && (() => act(button, 5)), life)
+})
+addEventListener('pointerup', event => release(event.pointerId, true))
+addEventListener('pointercancel', event => release(event.pointerId))
+addEventListener('pointermove', event => {
+  const press = presses.get(event.pointerId)
+  if (press && document.elementFromPoint(event.clientX, event.clientY)?.closest('button, #pw-shade') !== press.button) release(event.pointerId)
+})
+addEventListener('blur', () => [...presses.keys()].forEach(id => release(id)))
+addEventListener('contextmenu', event => { if (!event.target.closest('input, textarea')) event.preventDefault() })
+
+// ---------- Against burn-in: only a small shift for now, see the tasks in battlefield-design.md ----------
+const PATH = [[0, 0], [3, 2], [4, -2], [0, -4], [-4, -2], [-3, 3], [0, 4]]
+let step = 0
+function drift() {
+  step = (step + 1) % PATH.length
+  document.body.style.setProperty('--dx', `${PATH[step][0]}px`)
+  document.body.style.setProperty('--dy', `${PATH[step][1]}px`)
+}
+setInterval(drift, 60_000)
+
+// ---------- Sheets ----------
+let toastTimer
+function toast(text) { $('#toast').textContent = text; $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 2600) }
+function openSheet(title, html) {
+  $('#sheet').innerHTML = `<div class="head"><h2 id="title">${title}</h2><button class="close" data-do="close" aria-label="Close">${X}</button></div>${html}`
+  $('#shade').hidden = false
+  $('#sheet').focus()
+}
+const closeSheet = () => { $('#shade').hidden = true }
+function mockSheet() {
+  openSheet('Mockup only', `<h3>Show an example</h3><div class="list two">
+    <button class="item" data-do="example" data-n="warnings">All warnings<small>one per player</small></button>
+    <button class="item" data-do="example" data-n="two">Several at once<small>on one player</small></button>
+    <button class="item" data-do="example" data-n="out">Someone out</button>
+    <button class="item" data-do="example" data-n="busy">Busy game<small>monarch, counters, night</small></button>
+    <button class="item" data-do="example" data-n="round">First round<small>turn order balance</small></button>
+    <button class="item" data-do="example" data-n="end">End of game<small>a finished game</small></button></div>
+    <h3>Tiles</h3><div class="list two">${['system', 'black', 'white', 'art'].map(l =>
+      `<button class="item ${l === look ? 'on' : ''}" data-do="look" data-l="${l}">${{ system: 'Follow phone', black: 'Black', white: 'White', art: 'Commander art' }[l]}</button>`).join('')}</div>
+    <h3>Table</h3><div class="list two"><button class="item" data-do="reset">New game</button><button class="item" data-do="setup">Start screen</button></div>`)
+}
+const phoneLight = matchMedia('(prefers-color-scheme: light)')
+const applyLook = () => { document.documentElement.dataset.look = look === 'system' ? (phoneLight.matches ? 'white' : 'black') : look }
+phoneLight.addEventListener('change', applyLook)
+
+/** Everything back to the start, with the same table. */
+function freshGame() {
+  history.length = 0
+  for (const s of seats) Object.assign(s, { life: setup.life, over: 0, poison: 0, out: null, shown: 0, run: null, ignored: null, damage: seats.map(o => Array(o.commanders).fill(0)) })
+  seats.forEach(freshExtras); forgetRuns(); Object.assign(extras, { monarch: null, initiative: null, sky: null })
+  turn = 1; outs = 0; startedAt = turnStarted = Date.now(); Object.assign(used, { scry: false, mana: false })
+}
+function example(kind) {
+  freshGame()
+  active ??= 0; turn = 6
+  const at = i => seats[i % count]
+  if (kind === 'warnings') {
+    at(0).life = 9; at(1).poison = 8; at(1).life = 27
+    if (count > 2) { at(2).damage[0][0] = 16; at(2).life = 22 } else at(0).damage[1][0] = 13
+    if (count > 3) { at(3).life = 31; at(3).damage[1][0] = 5; at(3).poison = 2 }
+  } else if (kind === 'two') { Object.assign(at(0), { life: 6, poison: 7 }); at(0).damage[1][0] = 18; at(1).life = 14 }
+  else if (kind === 'busy') {
+    seats.forEach((s, i) => Object.assign(s, { life: 33 - i * 3, treasure: i + 1, energy: i % 2 ? 4 : 0, rad: i === 1 ? 2 : 0, experience: i === 0 ? 3 : 0, ascend: i === 0, tax: s.tax.map((_, k) => 2 + 2 * k) }))
+    Object.assign(extras, { monarch: 0, initiative: 0, sky: 'night' })
+  }
+  else if (kind === 'round') { turn = 1; setup.first = active = 0; setup.bonus = true }
+  else if (kind === 'end') return exampleEnd()
+  else if (kind === 'out') { at(1).life = 0; at(1).out = { turn: 5, how: '0 life', order: ++outs, moment: 0 }; if (active === 1) active = 0; at(0).life = 0 }
+  show()
+}
+
+/** A whole made-up game, up to the last knock-out. */
+function exampleEnd() {
+  turn = 9; setup.first ??= 0; startedAt = Date.now() - 74 * 60_000
+  record('A long turn', () => {}, { ended: true, who: 1 % count, took: 6.4 * 60_000 })
+  const losers = seats.filter(s => !mates(0).includes(s)).reverse()
+  losers.forEach((s, n) => {
+    if (s.out) return
+    turn = 9 - (losers.length - 1 - n)
+    if (n === 0 && losers.length > 1) { s.damage[0][0] = 21; changeLife(s.i, -30) }
+    else changeLife(s.i, -setup.life)
+    active = 0
+    if (n < losers.length - 1 && mates(s.i).length < losers.length) knockOut(s.i)
+  })
+  seats[0].life = 7; active = 0
+  const last = stillIn().find(s => !mates(0).includes(s))
+  knockOut(last.i, '0 life')
+}
+
+const DO = {
+  close: closeSheet,
+  example: d => { closeSheet(); example(d.n) },
+  look: d => { look = d.l; applyLook(); closeSheet() },
+  reset: () => location.reload(),
+  setup: () => { location.href = '1-start.html' },
+}
+/** A button on the table was pressed. */
+function act(button, amount = 1) {
+  if (button.dataset.strip) return STRIP[button.dataset.strip]()
+  const i = Number(button.closest('.seat').dataset.i), s = seats[i]
+  const { bonus } = button.dataset
+  if (bonus) { used[bonus] = true; record(`${s.name}: ${bonus === 'scry' ? 'scry 1 done' : 'bonus mana used'}`, () => { used[bonus] = false }); show() }
+  else if (button.classList.contains('half')) changeLife(i, Number(button.dataset.by) * amount)
+  else if (button.classList.contains('name')) {
+    if (active === null) { active = setup.first = i; choosing = count > 2 && !teams; turnStarted = Date.now(); record(`${teamName(i)} ${teams ? 'start' : 'starts'}`, () => { active = setup.first = null; choosing = false }); show() }
+    else if (maySecond(i)) {
+      const was = setup.dir
+      setup.dir = turnPosition(i, setup.first, 1, count) === 1 ? 1 : -1; choosing = false
+      record(`${s.name} is second`, () => { setup.dir = was; choosing = true }); show()
+    }
+    else nextTurn()
+  }
+  else if (button.classList.contains('field')) openWindow(i)
+  else if (button.classList.contains('yes')) knockOut(i)
+  else if (button.classList.contains('no')) stayIn(i)
+  else if (button.closest('.gone')) {
+    const group = mates(i), was = group.map(m => m.out)
+    group.forEach(m => { m.out = null; m.ignored = signature(m) })
+    record(`${group.map(m => m.name).join(' + ')} back in`, () => group.forEach((m, k) => { m.out = was[k] }))
+    show()
+  }
+}
+let downInSheet = false                              // so the tap that opened a sheet can't close it too
+addEventListener('pointerdown', event => { downInSheet = !!event.target.closest('#shade') }, true)
+document.addEventListener('click', event => {
+  const keyboard = event.detail === 0
+  if (event.target.id === 'shade') { if (downInSheet) closeSheet(); return }
+  const button = event.target.closest('button')
+  if (!button) return
+  if (button.dataset.do) { if (downInSheet || keyboard) DO[button.dataset.do](button.dataset) }
+  else if (button.id === 'mock') mockSheet()
+  else if (keyboard) act(button)
+})
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeSheet() })
+
+startWindow(); startEnd(); applyLook(); build(); show()
+</script>
+</body>
+</html>

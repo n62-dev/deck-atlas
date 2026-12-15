@@ -1,0 +1,48 @@
+/* Mockup 5: the end of the game. */
+#end { position:fixed; inset:0; z-index:8; background:var(--bg); overflow-y:auto; overscroll-behavior:contain; animation:end-in .3s; }
+#end[hidden] { display:none; }
+@keyframes end-in { from { opacity:0; } }
+.end-page { max-width:520px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 26px) 16px 20px; }
+.end-page header { text-align:center; margin-bottom:22px; }
+.end-page h1 { margin:0; font-size:36px; line-height:1.1; font-weight:800; text-wrap:balance; overflow-wrap:anywhere; }
+.end-page header p { margin:6px 0 0; color:var(--soft); }
+.end-link { min-height:44px; padding:0 14px; color:var(--soft); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+.end-change { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:16px; }
+.end-change p { margin:0 0 10px !important; font-size:14px; } .end-change .end-chips { justify-content:center; }
+
+.end-label { display:block; font-weight:700; margin:0 2px 8px; } .end-label small { font-weight:400; color:var(--soft); }
+#end input, #end textarea { width:100%; border-radius:12px; border:1px solid var(--soft); background:var(--tile); color:inherit; font:inherit; padding:13px 14px; user-select:text; -webkit-user-select:text; resize:vertical; }
+#end :is(input, textarea)::placeholder { color:var(--soft); opacity:.8; }
+#end :is(input, textarea):focus { outline:2px solid var(--strong); outline-offset:-1px; }
+.end-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.end-chips button { min-height:44px; padding:0 14px; border-radius:99px; background:var(--raised); font-size:14px; font-weight:600; }
+.end-chips [aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
+
+.end-page h2 { font-size:17px; margin:28px 2px 8px; }
+.end-places li { display:flex; align-items:center; gap:12px; min-height:58px; padding:8px 2px !important; }
+.end-places li > b { width:36px; font-size:17px; color:var(--soft); flex:none; text-align:center; }
+.end-places .top > b { color:var(--text); }
+.end-places span { flex:1; min-width:0; } .end-places strong, .end-places small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.end-places strong { font-size:16px; } .end-places small { color:var(--soft); font-size:13px; }
+.end-places em { font-style:normal; font-size:13px; color:var(--soft); text-align:right; flex:none; max-width:42%; }
+
+.end-facts { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:28px; }
+.end-facts > div { border-radius:12px; background:var(--raised); padding:10px 14px; min-height:74px; display:flex; flex-direction:column; justify-content:center; }
+.end-facts small { color:var(--soft); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .end-facts b { font-size:20px; font-variant-numeric:tabular-nums; }
+.end-facts .turns span { display:flex; align-items:center; justify-content:space-between; margin:0 -8px; }
+.end-facts .turns button { width:44px; height:44px; border-radius:50%; background:var(--tile); font-size:22px; }
+
+#end footer { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px max(16px, 50vw - 244px) calc(env(safe-area-inset-bottom) + 10px); }
+#end footer button { min-height:52px; padding:0 18px; border-radius:14px; background:var(--raised); font-weight:700; }
+#end footer .main { background:var(--strong); color:var(--on-strong); padding:0 34px; }
+#end footer span { color:var(--soft); font-size:14px; }
+
+/* Turn order balance: a button in a corner of the tile, gone once used. */
+.bonus { position:absolute; top:4px; z-index:1; display:none; align-items:center; justify-content:center; gap:4px; height:44px; min-width:44px; padding:0 10px; border-radius:14px; background:var(--raised); font-size:13px; font-weight:700; white-space:nowrap; touch-action:none; }
+.bonus.on { display:flex; }
+.bonus.scry { left:5px; } .bonus.mana { right:5px; padding:0; border:2px solid transparent; background:linear-gradient(var(--raised), var(--raised)) padding-box, conic-gradient(#f5edc8, #3b8fd4, #7a6a80, #d9482f, #3a9a5b, #f5edc8) border-box; }
+.bonus.now { background:var(--strong); color:var(--on-strong); }
+:is(.asking, .is-out) .bonus { display:none; }
+.has-bonus .name { max-width:calc(100% - 108px); }
+@container (max-height: 250px) { :is(.left, .right) .bonus.scry { padding:0; } :is(.left, .right) .bonus.scry span { display:none; } }
+.bonus.mana svg { width:26px; height:26px; }

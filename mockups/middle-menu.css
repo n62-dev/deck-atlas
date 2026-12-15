@@ -1,0 +1,30 @@
+/* Mockup 4: the strip of symbols in the middle of the table, and the menu behind the turn button. */
+#strip { align-self:start; height:46px; margin-top:-25px; z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; gap:clamp(4px, 2vw, 14px); }
+#table.duel #strip { flex-direction:column; align-self:center; justify-self:center; height:auto; margin:0; gap:14px; }
+#strip button { width:44px; height:44px; border-radius:50%; display:grid; place-content:center; color:var(--soft); background:var(--raised); border:1px solid var(--line); touch-action:none; pointer-events:auto; }
+#strip button:active { filter:brightness(1.5); }
+#strip svg { width:22px; height:22px; }
+#strip .later { color:color-mix(in srgb, var(--soft) 55%, var(--raised)); }
+#strip .on { color:var(--on-strong); background:var(--strong); }
+#strip #middle { width:60px; height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:16px; border:1px solid var(--soft); color:var(--text); background:var(--bg); line-height:1; }
+#strip #middle b { font-size:20px; } #strip #middle small { font-size:10px; color:var(--soft); }
+#table.duel #strip #middle { width:48px; }
+/* Tiles make room for the strip along the edge it covers. */
+.strip-top :is(.name, .bonus) { margin-top:22px; }
+.strip-top .life { top:calc(50% + 7px); font-size:min(calc(var(--h) * .36), calc(var(--w) * .34)); }
+.strip-top.bottom .life { top:50%; font-size:min(calc(var(--h) - 160px), calc(var(--w) * .34)); }
+.strip-left .minus span { left:max(9%, 34px); } .strip-right .plus span { right:max(9%, 34px); }
+.strip-left .bonus.scry { margin-left:24px; } .strip-right .bonus.mana { margin-right:24px; }
+#strip #middle .top { display:flex; align-items:center; gap:4px; } #strip #middle svg { width:14px; height:14px; margin:0; }
+
+#pw .pw-menu { display:flex; flex-direction:column; gap:6px; }
+.pw-item { flex:1; max-height:84px; min-height:46px; border-radius:12px; background:var(--raised); padding:6px 16px; text-align:left; font-weight:700; }
+.pw-item small { display:block; font-weight:400; } .pw-item:disabled { opacity:.4; }
+#pw .pw-log { display:block; overflow-y:auto; overscroll-behavior:contain; touch-action:auto; border-radius:12px; border:1px solid var(--line); padding:4px 14px 10px; font-size:14px; }
+.pw-log h3 { margin:10px 0 3px; font-size:12px; color:var(--soft); } .pw-log p { margin:0; padding:4px 0; }
+.pw-panel p { margin:0; color:var(--soft); font-size:14px; max-width:46ch; }
+@container (max-height: 250px) {
+  :is(.strip-left, .strip-right) .bonus { height:38px; min-width:38px; }
+  .strip-left .marks.have { margin-left:16px; width:24%; } .strip-right .marks.count { margin-right:16px; width:24%; }
+  .strip-left .minus span, .strip-right .plus span { top:36%; }
+}
