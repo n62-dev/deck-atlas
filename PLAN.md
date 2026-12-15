@@ -12,11 +12,11 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 ## Start here
 
-1. **The script that moves the old data over (step 4e) is built.** Left: Norman tries it with the real backup; see "Running it" in
-   [docs/data-and-sync.md](docs/data-and-sync.md). Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
+1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
+   Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
 2. Still open from step 1: Norman installs the app on both phones.
-3. Still open from step 4: sharing by file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
-   share with each other.
+3. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
+   share with each other, and see each other in the group made by the script.
 
 Decided with Norman on 2026-12-15:
 - **Order:** the script (4e), then Battlefield in the parts 5a to 5g. Mockups for Atlas and Chronicle can be made in the meantime.
@@ -44,7 +44,6 @@ feature needs a situation that really happens in the group.
 
 | When | What |
 |---|---|
-| Now | Run the script of step 4e with the real backup and open its file on a phone. |
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
 | Before steps 6 and 7 | Look at mockups of the Atlas and Chronicle screens. |
 | On moving day | Make a last backup on the old page, then join with the key that the script shows; see "Moving over from the old page". |
@@ -58,9 +57,10 @@ our own headers, so the security policy is a tag in `index.html`.
 
 ## Screens
 
-Four tabs at the bottom of the screen, in this order. The tab bar hides while a game is running.
+Four areas, in this order. Step 5g makes the app open on the atlas device (Battlefield at its core, the other areas as portals around it), as
+in the design; a setting swaps it for a bar with four tabs, which is also what the app has until then. Either way it is hidden while a game is running.
 
-| Tab | Contents |
+| Area | Contents |
 |---|---|
 | **Atlas** | list of decks with commander art, search and filters; deck page (style, bracket, record, who else played it, link); triangle map |
 | **Battlefield** | the table: seat players and decks, play, end of game |
@@ -88,14 +88,16 @@ From its behaviour, only what is written in the design documents here. They repl
 
 ### The live table
 How it looks and behaves is in [docs/battlefield-design.md](docs/battlefield-design.md), with mockups. The main points:
-- The Battlefield tab opens on the table itself, where players, seats and decks are chosen. After a game it returns there.
+- Battlefield first opens a window for the type of game and the number of players, then the table itself, where players, seats and decks are
+  chosen. After a game it returns to the table.
 - Commander damage, the counters and K.O. are in one window per player, opened from the small field on their tile. Commander
   damage lowers life by the same amount.
 - Whoever picks the first player also picks the direction of play. Turn order balance is a house rule that can be switched on.
 - Planechase can be added to any type of game. Plane cards follow later.
-- Always dark. Commander art on the tiles is a setting, off by default.
+- Always dark, flat and clean: plain greys and one blue. Commander art on the tiles is a setting, off by default.
 - The big button in the middle ends the turn; undo and ending the game are in the menu beside it.
-- AMOLED mode, for phones with an OLED screen: full black, and the picture wanders so that nothing burns in. It never dims.
+- AMOLED mode, for phones with an OLED screen: full black, and the picture wanders so that nothing burns in. It never dims. The app asks once at
+  first start whether the phone has an OLED screen; Settings can change the answer.
 - Whoever is out gets a gravestone, and final places are saved for the statistics.
 
 ### Who may do what
@@ -111,7 +113,7 @@ src/
   db/         the only code that reads or writes the database; versions and upgrades
   sync/       the group key, the file, and the connection to other phones; knows neither Dexie nor screens
   features/   atlas/  battlefield/  chronicle/  settings/
-  ui/         shared parts: tab bar, buttons, dialogs, colours
+  ui/         shared parts: atlas device, tab bar, buttons, dialogs, colours
 ```
 
 There is **one database** with a table each for players, decks and games. Games point to decks and players, so
@@ -152,10 +154,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   - [ ] **4b. By file.** Built, tests pass. Left: try the share menu and opening a file on real phones. In Settings: start or join a group, who you are, send and open the file, leave the group. The same file is the backup.
     The evening is a test with three simulated phones.
   - [ ] **4c. Connection test with an iPhone** on the same Wi-Fi, also after it was locked. On 2026-12-15 an iPhone joined a group from
-    an Android phone in the app itself, and data arrived both ways. Left: reconnecting after it was locked.
+    an Android phone in the app itself, and data arrived both ways. Later the Fairphone and the iPhone found each other in the group made by
+    the script. Left: reconnecting after it was locked.
   - [x] **4d. Over the same Wi-Fi.** Done on 2026-12-15, tried on the Fairphone and the Jelly Star; the iPhone is 4c. With the same import; the relays are allowed in the
     security policy in `index.html`.
-  - [ ] **4e. The script** that turns an old backup into such a file. Built, tests pass with the made-up backup. Left: Norman tries it with the real one.
+  - [x] **4e. The script** that turns an old backup into such a file. Done on 2026-12-15: run with the real backup, its file opened on the Fairphone,
+    the iPhone joined with the key.
 
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
   opened on an empty phone brings everything back.
@@ -163,15 +167,19 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   timeline with full undo that survives a reload, player window, turns, knock-outs, end of game, protection against burn-in.
   A game starts only when every seat has a player and a deck, and is stored and shared on Done.
   For 2 to 6 players and Two-Headed Giant. It replaces the life counter that came from forty-life.
-  - [ ] **5a. Rules,** without screens: the kinds of timeline entries, and life, damage, turns and knock-outs worked out from them. Undo takes
-    back the latest entry, without a limit and also after a reload.
-  - [ ] **5b. Table** for 3 and 4 players: tiles, life, warnings, "End turn", the menu.
+  - [x] **5a. Rules,** without screens: the kinds of timeline entries, and life, damage, turns and knock-outs worked out from them. Undo takes
+    back the latest entry, without a limit and also after a reload. Done on 2026-12-15: `src/core/timeline.ts`, `src/core/table.ts`,
+    `src/db/running-game.ts`; the entries are in [docs/data-and-sync.md](docs/data-and-sync.md#games). Two-Headed Giant (teams) is left for 5f.
+  - [x] **5b. Table** for 3 and 4 players: tiles, life, warnings, "End turn", the menu. Built on 2026-12-15, tried in Chromium with several fingers
+    at once; left: Norman tries it on a phone. Poison and commander damage can't be entered until 5d, and the players still come from the old start screen until 5c.
   - [ ] **5c. Start:** seats with players and decks from the database, adding a new one right there, who goes first and the direction.
-  - [ ] **5d. Player window:** commander damage, counters, knock-outs.
+  - [ ] **5d. Player window:** commander damage, counters (monarch, initiative, ascend, day/night, energy, experience, treasure, rad: not saved),
+    knock-outs.
   - [ ] **5e. End of game:** winner or draw, winning move, places, gravestones, Done. Then the first game night, 3 or 4 players. There is no
     burn-in protection yet, so use a phone without an OLED screen.
   - [ ] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance.
-  - [ ] **5g. Look:** AMOLED mode, the atlas as home screen, commander art on the tiles. Until then the tab bar is the only way around.
+  - [ ] **5g. Look:** the atlas device as home screen and its window for a new game, the first-start OLED question, AMOLED mode, commander art on
+    the tiles. Until then the tab bar is the only way around.
 
   Done: a whole game night is recorded without Lifetap.
 - [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md). Mockups first.
