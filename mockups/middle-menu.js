@@ -9,11 +9,11 @@ Object.assign(ICONS, {
 const stripHtml = () => `<div id="strip" role="toolbar" aria-label="Game">
   <button data-strip="reset" aria-label="Start over">${ICONS.reset}</button>
   <button data-strip="plane" aria-label="Planechase">${ICONS.plane}</button>
-  <button data-strip="menu" id="middle" aria-label="Menu"></button>
+  <button data-strip="menu" id="middle" aria-label="Menu"><span class="engine" aria-hidden="true"></span><span class="label"></span></button>
   <button data-strip="dice" class="later" aria-label="Dice">${ICONS.dice}</button>
   <button data-strip="mana" class="later" aria-label="Mana">${ICONS.mana}</button></div>`
 function showStrip() {
-  document.querySelector('#middle').innerHTML = `<span class="top">${extras.sky ? ICONS[extras.sky] : ''}<b>${turn}</b></span><small>turn</small>`
+  document.querySelector('#middle .label').innerHTML = `<span class="top">${extras.sky ? ICONS[extras.sky] : ''}<b>${turn}</b></span><small>turn</small>`
   document.querySelector('[data-strip=plane]').classList.toggle('on', !!setup.plane)
 }
 const STRIP = {

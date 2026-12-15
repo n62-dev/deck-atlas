@@ -94,6 +94,8 @@
   .note { color:var(--soft); font-size:14px; margin:12px 2px 0; }
   #look { position:fixed; right:0; top:42%; z-index:9; writing-mode:vertical-rl; background:#7c3aed; color:#fff; font-size:11px; font-weight:700; padding:10px 4px; border-radius:8px 0 0 8px; opacity:.75; }
 </style>
+<link rel="stylesheet" href="looks.css">
+<script src="looks.js"></script>
 </head>
 <body>
 <div id="app">
@@ -466,6 +468,24 @@ addEventListener('resize', render)
 sameTable()
 applyLook()
 render()
+
+// ---------- Inside 3-atlas.html: game mode and players come from the window before this screen ----------
+if (parent !== window) {
+  $('#plane').after($('#life'))
+  $('#type').addEventListener('click', event => { event.stopImmediatePropagation(); parent.postMessage({ chooseGame: true }, '*') }, true)
+  const tell = () => {
+    $('#type').innerHTML = `<span>${TYPES[state.type].label}<small>${state.seats.length} players</small></span><span class="end">${ICON.down}</span>`
+    parent.postMessage({ playing: false, game: { type: state.type, count: state.seats.length, bonus: state.bonus } }, '*')
+  }
+  addEventListener('message', ({ data }) => {
+    if (!data?.game) return
+    Object.assign(state, { type: data.game.type, bonus: data.game.bonus })
+    if (!state.ownLife) state.life = TYPES[state.type].life
+    setCount(data.game.count)
+  })
+  new MutationObserver(tell).observe($('#table'), { childList: true })
+  tell()
+}
 </script>
 </body>
 </html>

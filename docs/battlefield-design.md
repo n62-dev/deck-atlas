@@ -21,24 +21,70 @@ The list of games, adding a game and the ranking are in Chronicle: [chronicle-de
 - On the phone, through Tailscale: `python3 -m http.server 8123 --bind <this computer's Tailscale address> --directory mockups`,
   then open `/2-game.html`. The purple **mockup** tab shows examples and is not part of the design.
 - `node mockups/check.mjs [folder for pictures]` tries all screens in Chromium. Not tried in Safari or on a real iPhone.
-- Only write here and in `mockups/`; don't commit, and don't edit `PLAN.md`. Work only from Norman's description, never from Lifetap.
+- Only write here and in `mockups/`; commit only when Norman says so, and don't edit `PLAN.md`. Work only from Norman's description, never from Lifetap.
   Made-up names only.
 
 **Differences from PLAN.md**, for whoever updates it: energy, experience, monarch, initiative, ascend, day/night, treasure and
 rad are wanted as counters, but not saved. Commander damage has its own window instead of showing on the other tiles.
 Planechase, the table as start screen, burn-in protection, commander art as a setting, turn direction, turn
-  order balance, gravestones and final places are new.
+order balance, gravestones, final places, the atlas as home screen instead of only a tab bar, the AMOLED question and the always dark look are new.
 
 ## Look
 
 Agreed
-- All players look the same, no player colours. Tiles are black or white, following the phone's light or dark setting.
+- All players look the same, no player colours. The app is always dark, also when the phone is set to light; white tiles are gone (changed 2026-12-15).
 - Commander art as the tile background is a setting, off by default.
 - Screens must not burn in. A friend's AMOLED screen was damaged by another life counter.
 
 - Against burn-in the screen must **not** dim, because the numbers have to stay readable. Shift the picture instead, so that
   nothing keeps lighting the same pixels. To do later, see [Tasks](#tasks-noted-for-later).
-- Black tiles are real black (`#000`), so those pixels are off.
+- In AMOLED mode the tiles are real black (`#000`), so those pixels are off. Otherwise they are dark grey.
+
+### New look, atlas as home, AMOLED mode
+
+Asked for by Norman on 2026-12-15, changed the same day after their first feedback. Start at `mockups/3-atlas.html`; the purple **mockup**
+tab switches things. Opened on their own, the other mockups keep the approved look.
+
+Agreed
+- The app opens on an atlas device, after the map device in Path of Exile. **Battlefield is its core;** Atlas, Chronicle and Settings are portals
+  around it. A setting swaps it for the bar with 4 tabs. Inside an area the whole screen belongs to that area.
+- **Back:** the device waits half visible at the bottom edge. A tap goes home; press and slide goes straight to another area. Hidden during a game.
+- **Look:** clean, dark metal surfaces with one blue light. Not stone, not a fantasy picture, nothing that looks generated. The plain grey style is dropped.
+- **Device:** the flat set in `mockups/device-flat/`, dark with gold shapes and a blue ring of light, chosen by Norman over a metal one and a more
+  detailed brass one.
+- **Game table:** the middle button is the device, with a mechanical pointer to whose turn it is, and its blue light falls into that tile's corner.
+- **Battlefield opens a window on top of the atlas first,** for game mode and number of players, then the table.
+- **AMOLED mode off:** everything stays in its place. **On:** full black, numbers wander, and zeros, plus, minus, borders, the other middle buttons
+  and the names of waiting players are hidden. Life totals keep their normal digits; thin, hollow and smaller ones are dropped.
+- The app asks once, at first start, whether the phone has an OLED screen, with "Yes, or not sure" as the first answer. Settings can change it.
+- Gold is only on the device, never on buttons or tiles: blue means active, and yellow is the commander damage warning.
+- What burned in on the friend's phone: white tiles, with the lines between them still visible.
+
+Proposed in the mockup
+- The window shows a light on the device for every seat, where it is at the table, and has the switch for turn order balance. The first button on the
+  table screen opens it again.
+- AMOLED mode: wandering at 1 pixel every 2 seconds, never while a finger is down; tap areas for life don't move. Hidden things come back for
+  5 seconds after a touch. Three dots stand for an empty small field. The first tap on the middle button unfolds the strip. Warnings light the
+  border for 5 seconds, then the life total keeps the colour. Only the pointer is left of the device.
+
+**The device's parts** are SVG files on the same 1200 x 1200 canvas with the device 1000 wide in the centre: `base` (still), `ring` and `gear` (turn),
+`pointer` (pointing up), `portal` and `portal-light`. The middle 420 stay empty for text. `node mockups/device-flat/make.mjs` writes them, so change the
+drawing there; `mockups/device.js` and `device.css` put them together.
+
+Measured with `node mockups/measure-burn-in.mjs`: a simulated 2-hour game with 6 players. Busy pixels are lit more than half the time;
+"hardest" is the light of the most used 1% of pixels, 100 being white all along. Not comparable with the older table below, which counted differently.
+
+| Look | Busy pixels | Hardest |
+|---|---|---|
+| Approved, white tiles | 302,756 of 312,000 | 100 |
+| Approved, black tiles, 4-pixel shift | 9,632 | 50 |
+| New look, AMOLED mode off, nothing moves | 19,889 | 85 |
+| AMOLED mode | 0 | 32 |
+
+So whoever wrongly answers "No" has no protection at all. For whoever builds it: in AMOLED mode the sum of quick taps ("+1") floats beside the number and can lie over the other half, so it must not catch taps.
+Trading places inside a tile after each turn was tried and made no difference.
+`node mockups/check-looks.mjs` checks that nothing overlaps while it wanders. It doesn't cover the turn order balance: with 4 to 6 players "Scry 1" can lie
+over the end of the name, also in the approved table. Tested in desktop Chromium only, not on a real phone.
 
 ## Start screen
 

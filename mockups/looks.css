@@ -1,0 +1,78 @@
+/* The metal look and the AMOLED mode. Only active with data-style or data-amoled on <html>, see looks.js. */
+
+/* Graphite, crisp edges, and one light: whatever is active */
+:root[data-style=metal] { --bg:#0d0f11; --tile:#1a1d21; --raised:#2b3036; --line:#343a41; --text:#f0f3f6; --soft:#9aa4ae; --strong:#93d7f2; --on-strong:#08171e; --portal:#7fd0f0; --green:#4ade80; --red:#c22222; --redtext:#ff7b72; --yellow:#f2bd2c;
+  --sheet:linear-gradient(165deg, #22262b, #15181b 70%); --block:linear-gradient(#32383f, #262b30); --edge:inset 0 1px 0 #ffffff1c, inset 0 0 0 1px #ffffff0a, 0 1px 2px #0007; color-scheme:dark; }
+:root[data-amoled] { --bg:#000; --tile:#000; --raised:#1b1b1d; --line:#2a2a2d; --sheet:#000; --block:#1a1a1c; --edge:none; }
+
+[data-style] .seat { border-color:transparent; background:var(--sheet); box-shadow:var(--edge); }
+[data-style] #strip button:not(#middle), [data-style] :is(.box, .item, .again, .close, .pw-place, .pw-counters button, .pw-pill, .pw-step, .pw-item) { background:var(--block); box-shadow:var(--edge); }
+[data-style] :is(.start, .count [aria-pressed=true], .box[aria-pressed=true], .pw-pill.main, .pw-counters .on, .ask .yes) { background:linear-gradient(#a9e2f8, #7cc9e8); color:var(--on-strong); box-shadow:inset 0 1px 0 #fff9; }
+[data-amoled] .seat { border-color:var(--line); }
+
+/* ---------- Game table: the middle button is the device ---------- */
+:root[data-style] #strip { --size:94px; height:auto; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); gap:5px; }
+:root[data-style] #table.duel #strip { --size:74px; margin:0; align-self:center; gap:9px; }
+@media (max-height:700px) { :root[data-style] #strip { --size:82px; } :root[data-style] #table.duel #strip { --size:62px; } }
+:root[data-style] #strip #middle { position:relative; width:var(--size); height:var(--size); margin:0 1px; border-radius:50%; border:0; background:none; }
+:root[data-style] #middle .engine { display:block; position:absolute; inset:0; } #middle .engine .device { width:100%; height:100%; }
+:root[data-style] #middle .label { position:relative; display:flex; flex-direction:column; align-items:center; text-shadow:0 1px 3px #000; }
+:root[data-style] #strip #middle b { font-size:calc(var(--size) * .27); } :root[data-style] #middle small { display:none; } :root[data-style] #middle .top { flex-direction:column; gap:1px; }
+#table #strip #middle .device svg { width:100%; height:100%; margin:0; }
+/* The pointer swings to the next player and settles; the scale turns against it like a gear. */
+#middle .pointer { transform:rotate(var(--to, 0deg)); transition:transform .75s cubic-bezier(.3, 1.45, .5, 1); }
+#middle .scale { transform:rotate(var(--gear, 0deg)); transition:transform .75s cubic-bezier(.3, 1.2, .5, 1); }
+#strip.nobody .pointer { opacity:0; }
+
+/* The light of the device falls on whoever's turn it is. */
+[data-style] .seat::before { content:""; position:absolute; inset:0; opacity:0; transition:opacity .7s; pointer-events:none;
+  background:radial-gradient(circle at var(--lx) var(--ly), #8edcf8a6, #4aa9d05c 24%, #2b7ba02e 52%, transparent 82%); }
+[data-style]:not([data-amoled]) .seat.turn::before { opacity:1; }
+[data-style] .glow.on { opacity:calc(.45 + .4 * var(--danger,0)); }
+
+/* table-looks.js places these three. */
+[data-style] #table .life { top:0; left:0; right:auto; transform:none; line-height:.76; font-size:min(var(--digit), var(--fit, 999px)); text-shadow:0 2px 5px #0008; }
+[data-style] #table .face { --digit:min(calc(var(--h) * .44), calc(var(--w) * .34)); }
+[data-style] #table .strip-top .face { --digit:min(calc(var(--h) * .36), calc(var(--w) * .34)); }
+[data-style] #table .name { max-width:calc(100% - 64px); }
+[data-style]:not([data-amoled]) .field { background:#0a0c0e99; box-shadow:inset 0 0 0 1px #ffffff0d; } [data-style]:not([data-amoled]) .cell:not(.me) { background:#2f353b; }
+[data-style]:not([data-amoled]) .name.active::before { background:linear-gradient(#a9e2f8, #7cc9e8); box-shadow:inset 0 1px 0 #fff9, 0 0 14px #4fb8e24d; }
+
+/* ---------- AMOLED mode ---------- */
+[data-amoled] .seat:has(.life) { border-color:transparent; }
+[data-amoled] .half span:not(.delta) { visibility:hidden; }
+[data-amoled] .half:active { background:none; }
+[data-amoled] .half span { pointer-events:none; }        /* the floating +1 can lie over the other half and must not catch its taps */
+[data-amoled] .life { color:var(--glyph, var(--text)); }
+
+/* Names: only whose turn it is, without the bright pill */
+[data-amoled] button.name:not(.active, .may-start) { opacity:0; transition:opacity .3s; }
+[data-amoled] .seat.awake button.name { opacity:1; }
+[data-amoled] .name.active { color:var(--portal, var(--text)); }
+[data-amoled] .name.active::before { background:none; }
+
+/* The small field: only what isn't 0; three dots when there is nothing */
+[data-amoled] .seat:not(.awake) .field { background:none; }
+[data-amoled] .seat:not(.awake) .cell { background:none; border-color:transparent; }
+[data-amoled] .seat:not(.awake) :is(.cell.me, .cell .zero, .poison.zero) { visibility:hidden; }
+[data-amoled] .seat:not(.awake) .cell u + u { border-color:transparent; }
+[data-amoled] .seat:not(.awake) .field.nothing::after { content:"•••"; position:absolute; inset:0; display:grid; place-content:center; color:var(--soft); font-size:13px; letter-spacing:3px; }
+
+/* Warnings light up the border for a moment, then the number keeps the colour */
+[data-amoled] .seat:not(.awake, .fresh) .glow { opacity:0; transition:opacity 1.5s; }
+
+/* The strip folds into the middle button, and only the pointer is left of the device */
+[data-amoled] #strip:not(.awake) button:not(#middle) { visibility:hidden; }
+[data-amoled] #middle .device > :not(.pointer) { display:none; }
+
+/* Who is out needs no bright gravestone for the rest of the game */
+[data-amoled] .stone { background:none; border:0; }
+[data-amoled] .seat:not(.awake, .fresh) .epitaph { visibility:hidden; }
+[data-amoled] .seat:not(.awake, .fresh) .stone b { color:var(--soft); font-weight:500; }
+
+/* Start screen inside the atlas: game mode and players were chosen in the window before it */
+[data-framed] #app nav { visibility:hidden; height:54px; }
+[data-framed] :is(#look, #mock, #count, #type .end) { display:none; }
+[data-framed] #type { line-height:1.2; padding:5px 14px; text-align:left; } [data-framed] #type span:first-child { overflow:hidden; text-overflow:ellipsis; } [data-framed] #type small { display:block; font-size:12px; font-weight:400; color:var(--soft); }
+@media (prefers-reduced-motion: reduce) { #middle svg, .seat::before { transition:none !important; } }
+@media (max-width:375px) { [data-framed] .box { padding-left:10px; padding-right:10px; font-size:15px; } }

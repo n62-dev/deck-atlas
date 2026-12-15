@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockup 7: the atlas as home screen</title>
+<script src="looks.js"></script>
+<script>if (!LOOKS.style) setLooks({ style: 'metal' })</script>
+<link rel="stylesheet" href="looks.css">
+<link rel="stylesheet" href="device.css">
+<link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+<main id="home">
+  <header><h1>Deck Atlas</h1><p>Friday table</p></header>
+  <div id="map"></div>
+  <button id="last" data-go="chronicle"><small>Last game, Friday</small>Wren won with Krenko, Mob Boss</button>
+</main>
+<div id="choose" role="dialog" aria-label="New game" hidden></div>
+
+<section class="area" id="battlefield" aria-label="Battlefield" hidden><iframe title="Battlefield" src="1-start.html"></iframe></section>
+<section class="area" id="atlas" aria-label="Atlas" hidden></section>
+<section class="area" id="chronicle" aria-label="Chronicle" hidden></section>
+<section class="area" id="settings" aria-label="Settings" hidden></section>
+
+<div id="gate" hidden></div>
+<div id="fan" hidden></div>
+<button id="way" aria-label="Back to the atlas. Press and slide to go straight to another area" hidden></button>
+<nav id="tabs" aria-label="Main" hidden></nav>
+<button id="mock">mockup</button>
+<dialog id="sheet"></dialog>
+
+<script src="device.js"></script>
+<script src="atlas-areas.js"></script>
+<script src="choose-game.js"></script>
+<script src="atlas.js"></script>
+</body>
+</html>
