@@ -91,7 +91,26 @@ nothing marks it, and no statistic needs to ask.
 - **Final places** are worked out from the winners and the knock-outs in the timeline, so the two can't disagree.
   Without a timeline there are none.
 - **After Done** only `winningMove`, `winningMoveType` and `note` can change; see "Who may change what".
-- So far the timeline is a list of entries of any form. Step 5 settles them, together with the table that writes them.
+- **The timeline** is a list of entries, each with the time `at` and a `kind`. The table's numbers are worked out from them by replaying
+  (`src/core/table.ts`), so nothing is stored twice and undo is taking the last entry away. Seats are indexes in `seats`. An entry's `delta` is
+  what really changed: nothing goes below 0, and a loss of life stops at 0, so a request for more gives an entry with less.
+
+  | Kind | Fields besides `at` | Meaning |
+  |---|---|---|
+  | `life` | `seat`, `delta` | life changed by hand |
+  | `poison` | `seat`, `delta` | |
+  | `commander-damage` | `seat`, `from`, `commander` (0 or 1), `delta` | taken from that commander of the player in seat `from`; also lowers life by the same amount |
+  | `commander-tax` | `seat`, `commander`, `delta` | in mana |
+  | `first` | `seat`, `direction` | who goes first and which way the turn goes; turn 1 |
+  | `next-turn` | | to the next seat in the direction that is still in; one turn more when it passes the first seat |
+  | `knock-out` | `seat`, `how` | `how`: `life`, `commander-damage`, `poison`, `empty-library`, `gave-up`, `card-effect`, `other`; the turn comes from the replay |
+  | `back-in` | `seat` | an out player is in again |
+  | `still-in` | `seat` | the answer to "Out?"; running game only, left out when the game is saved (`recorded` in `src/core/timeline.ts`) |
+
+  Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount. More kinds
+  come with their step: counters and the winner's choice in 5d and 5e, scry and bonus mana in 5f. A received game's timeline must be made of
+  valid entries (`isEntry`).
+- **While the game runs** it is only on that phone: the setup and the timeline in `localStorage` (`src/db/running-game.ts`), so a reload loses nothing.
 - Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
   per commander.
 - How the ranking counts games is in [chronicle-design.md](chronicle-design.md).

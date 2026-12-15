@@ -1,0 +1,288 @@
+import { describe, expect, it } from 'vitest'
+import {
+  begin, change, COMMANDER_DAMAGE_LIMIT, isAsking, limitsReached, resume, shownLife, undo, worstDamage,
+  type Running,
+} from './table'
+import type { Entry } from './timeline'
+
+type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
+
+/** A game of four, one of them with a partner. Every change gets the next second as its time. */
+function game(commanders = [1, 1, 2, 1]): { running: Running; do: (...changes: Change[]) => Running } {
+  const holder = { running: begin({ startingLife: 40, commanders }), do: (..._: Change[]) => holder.running }
+  holder.do = (...changes) => {
+    for (const next of changes) holder.running = change(holder.running, { ...next, at: holder.running.timeline.length } as Entry)
+    return holder.running
+  }
+  return holder
+}
+const north = { direction: 'clockwise' as const }
+
+describe('life', () => {
+  it('adds up, and stops at 0 for what players take away', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 0, delta: -5 }, { kind: 'life', seat: 0, delta: 2 })
+    expect(g.running.table.seats[0].life).toBe(37)
+
+    g.do({ kind: 'life', seat: 0, delta: -100 })
+    expect(g.running.table.seats[0].life).toBe(0)
+    expect(g.running.timeline.at(-1)).toMatchObject({ delta: -37 })
+
+    const before = g.running.timeline.length
+    g.do({ kind: 'life', seat: 0, delta: -1 })
+    expect(g.running.timeline).toHaveLength(before)
+  })
+
+  it('has no entry for a change that does nothing, or for a seat that is not there', () => {
+    const g = game()
+    expect(g.do({ kind: 'life', seat: 0, delta: 0 }, { kind: 'life', seat: 4, delta: 1 }, { kind: 'poison', seat: 0, delta: -1 }).timeline).toEqual([])
+  })
+
+  it('does not grow past 9999', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 1, delta: 9999 })
+    expect(g.running.table.seats[1].life).toBe(9999)
+  })
+})
+
+describe('commander damage', () => {
+  it('lowers life by the same amount, and a correction gives it back', () => {
+    const g = game()
+    g.do({ kind: 'commander-damage', seat: 1, from: 0, commander: 0, delta: 7 })
+    expect(g.running.table.seats[1]).toMatchObject({ life: 33 })
+    g.do({ kind: 'commander-damage', seat: 1, from: 0, commander: 0, delta: -3 })
+    expect(g.running.table.seats[1]).toMatchObject({ life: 36 })
+  })
+
+  it('remembers what was taken beyond 0, so a correction gives back the right amount', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 1, delta: -37 }, { kind: 'commander-damage', seat: 1, from: 0, commander: 0, delta: 5 })
+    expect(shownLife(g.running.table.seats[1])).toBe(0)
+    expect(g.running.table.seats[1].life).toBe(-2)
+
+    g.do({ kind: 'commander-damage', seat: 1, from: 0, commander: 0, delta: -2 })
+    expect(g.running.table.seats[1].life).toBe(0)
+    g.do({ kind: 'commander-damage', seat: 1, from: 0, commander: 0, delta: -3 })
+    expect(g.running.table.seats[1].life).toBe(3)
+  })
+
+  it('counts each commander on its own, and not from oneself', () => {
+    const g = game()
+    g.do(
+      { kind: 'commander-damage', seat: 0, from: 2, commander: 0, delta: 15 },
+      { kind: 'commander-damage', seat: 0, from: 2, commander: 1, delta: 15 },
+      { kind: 'commander-damage', seat: 0, from: 0, commander: 0, delta: 5 },
+      { kind: 'commander-damage', seat: 0, from: 1, commander: 1, delta: 5 },
+    )
+    const seat = g.running.table.seats[0]
+    expect(seat.life).toBe(10)
+    expect(worstDamage(seat)).toBe(15)
+    expect(limitsReached(seat)).toEqual([])
+  })
+
+  it('does not go below 0 for one commander', () => {
+    const g = game()
+    g.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 4 }, { kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: -10 })
+    expect(g.running.table.seats[0]).toMatchObject({ life: 40 })
+    expect(g.running.timeline.at(-1)).toMatchObject({ delta: -4 })
+  })
+})
+
+describe('poison and tax', () => {
+  it('count up from 0 and never below', () => {
+    const g = game()
+    g.do({ kind: 'poison', seat: 3, delta: 3 }, { kind: 'poison', seat: 3, delta: -5 })
+    expect(g.running.table.seats[3].poison).toBe(0)
+    g.do({ kind: 'commander-tax', seat: 2, commander: 1, delta: 2 }, { kind: 'commander-tax', seat: 2, commander: 1, delta: 2 })
+    expect(g.running.table.seats[2].tax).toEqual([0, 4])
+  })
+
+  it('refuse a second commander that is not there', () => {
+    expect(game().do({ kind: 'commander-tax', seat: 0, commander: 1, delta: 2 }).timeline).toEqual([])
+  })
+})
+
+describe('turns', () => {
+  it('start with whoever goes first, and pass in the direction, up a turn each time it comes round', () => {
+    const g = game()
+    g.do({ kind: 'next-turn' })
+    expect(g.running.table.active).toBeNull()
+
+    g.do({ kind: 'first', seat: 2, ...north })
+    expect(g.running.table).toMatchObject({ active: 2, turn: 1 })
+    const seen = []
+    for (let i = 0; i < 5; i++) {
+      g.do({ kind: 'next-turn' })
+      seen.push([g.running.table.active, g.running.table.turn])
+    }
+    expect(seen).toEqual([[3, 1], [0, 1], [1, 1], [2, 2], [3, 2]])
+  })
+
+  it('go the other way round', () => {
+    const g = game()
+    g.do({ kind: 'first', seat: 1, direction: 'counterclockwise' })
+    const seen = []
+    for (let i = 0; i < 5; i++) {
+      g.do({ kind: 'next-turn' })
+      seen.push([g.running.table.active, g.running.table.turn])
+    }
+    expect(seen).toEqual([[0, 1], [3, 1], [2, 1], [1, 2], [0, 2]])
+  })
+
+  it('skip whoever is out, also when it is the one who started', () => {
+    const g = game()
+    g.do({ kind: 'first', seat: 0, ...north }, { kind: 'knock-out', seat: 1, how: 'other' }, { kind: 'knock-out', seat: 0, how: 'gave-up' })
+    const seen = []
+    for (let i = 0; i < 4; i++) {
+      g.do({ kind: 'next-turn' })
+      seen.push([g.running.table.active, g.running.table.turn])
+    }
+    expect(seen).toEqual([[2, 1], [3, 1], [2, 2], [3, 2]])
+  })
+
+  it('stay with the last one who is in', () => {
+    const g = game([1, 1])
+    g.do({ kind: 'first', seat: 0, ...north }, { kind: 'knock-out', seat: 1, how: 'life' }, { kind: 'next-turn' })
+    expect(g.running.table).toMatchObject({ active: 0, turn: 2 })
+  })
+
+  it('do not pass when everyone is out', () => {
+    const g = game([1, 1])
+    g.do({ kind: 'first', seat: 0, ...north }, { kind: 'knock-out', seat: 0, how: 'life' }, { kind: 'knock-out', seat: 1, how: 'life' }, { kind: 'next-turn' })
+    expect(g.running.timeline.at(-1)).toMatchObject({ kind: 'knock-out' })
+  })
+})
+
+describe('knock-outs', () => {
+  it('ask at each limit, and give the limit as the reason', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 0, delta: -39 }, { kind: 'poison', seat: 1, delta: 9 }, { kind: 'commander-damage', seat: 3, from: 0, commander: 0, delta: 20 })
+    expect(g.running.table.seats.map(isAsking)).toEqual([false, false, false, false])
+
+    g.do({ kind: 'life', seat: 0, delta: -1 }, { kind: 'poison', seat: 1, delta: 1 }, { kind: 'commander-damage', seat: 3, from: 0, commander: 0, delta: 1 })
+    expect(g.running.table.seats.map(isAsking)).toEqual([true, true, false, true])
+    expect(limitsReached(g.running.table.seats[3])).toEqual(['commander-damage'])
+    expect(worstDamage(g.running.table.seats[3])).toBe(COMMANDER_DAMAGE_LIMIT)
+  })
+
+  it('keep the turn and the reason, and are asked no more', () => {
+    const g = game()
+    g.do({ kind: 'first', seat: 0, ...north }, { kind: 'next-turn' }, { kind: 'knock-out', seat: 0, how: 'gave-up' })
+    expect(g.running.table.seats[0].out).toEqual({ turn: 1, how: 'gave-up' })
+    g.do({ kind: 'knock-out', seat: 0, how: 'other' })
+    expect(g.running.table.seats[0].out?.how).toBe('gave-up')
+    g.do({ kind: 'life', seat: 0, delta: -40 })
+    expect(isAsking(g.running.table.seats[0])).toBe(false)
+  })
+
+  it('stay quiet after "Still in" until it gets worse', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 0, delta: -40 }, { kind: 'still-in', seat: 0 })
+    expect(isAsking(g.running.table.seats[0])).toBe(false)
+
+    g.do({ kind: 'poison', seat: 0, delta: 3 }, { kind: 'life', seat: 0, delta: -1 })
+    expect(isAsking(g.running.table.seats[0])).toBe(false)
+
+    g.do({ kind: 'poison', seat: 0, delta: 7 })
+    expect(isAsking(g.running.table.seats[0])).toBe(true)
+  })
+
+  it('ask again when what was ignored gets worse through commander damage', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 0, delta: -35 }, { kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 5 })
+    expect(isAsking(g.running.table.seats[0])).toBe(true)
+    g.do({ kind: 'still-in', seat: 0 }, { kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 1 })
+    expect(isAsking(g.running.table.seats[0])).toBe(true)
+  })
+
+  it('ask again after a recovery', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 0, delta: -40 }, { kind: 'still-in', seat: 0 }, { kind: 'life', seat: 0, delta: 5 })
+    g.do({ kind: 'life', seat: 0, delta: -5 })
+    expect(isAsking(g.running.table.seats[0])).toBe(true)
+  })
+
+  it('have no "Still in" when nobody asked', () => {
+    expect(game().do({ kind: 'still-in', seat: 0 }).timeline).toEqual([])
+  })
+
+  it('can come back in, without being asked again at once', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 1, delta: -40 }, { kind: 'knock-out', seat: 1, how: 'life' }, { kind: 'back-in', seat: 1 })
+    expect(g.running.table.seats[1].out).toBeNull()
+    expect(isAsking(g.running.table.seats[1])).toBe(false)
+    g.do({ kind: 'back-in', seat: 1 })
+    expect(g.running.timeline.at(-1)).toMatchObject({ kind: 'back-in' })
+    expect(g.running.timeline).toHaveLength(3)
+  })
+})
+
+describe('undo', () => {
+  /** Every kind of entry, with a knock-out and a recovery in between. */
+  const evening: Change[] = [
+    { kind: 'first', seat: 1, ...north },
+    { kind: 'life', seat: 0, delta: -12 },
+    { kind: 'commander-damage', seat: 2, from: 0, commander: 0, delta: 8 },
+    { kind: 'commander-tax', seat: 1, commander: 0, delta: 2 },
+    { kind: 'next-turn' },
+    { kind: 'poison', seat: 3, delta: 10 },
+    { kind: 'still-in', seat: 3 },
+    { kind: 'life', seat: 3, delta: -40 },
+    { kind: 'knock-out', seat: 3, how: 'life' },
+    { kind: 'next-turn' },
+    { kind: 'next-turn' },
+    { kind: 'back-in', seat: 3 },
+    { kind: 'commander-damage', seat: 2, from: 0, commander: 0, delta: -5 },
+    { kind: 'next-turn' },
+  ]
+
+  it('takes back one entry at a time, all the way to the start', () => {
+    const g = game()
+    const states = [g.running.table]
+    for (const next of evening) states.push(g.do(next).table)
+    expect(g.running.timeline).toHaveLength(evening.length)
+
+    for (let i = evening.length - 1; i >= 0; i--) {
+      g.running = undo(g.running)
+      expect(g.running.table).toEqual(states[i])
+      expect(g.running.timeline).toHaveLength(i)
+    }
+    expect(undo(g.running)).toBe(g.running)
+  })
+
+  it('works without a limit', () => {
+    const g = game()
+    for (let i = 0; i < 400; i++) g.do({ kind: 'life', seat: i % 4, delta: i % 2 ? 1 : -1 })
+    for (let i = 0; i < 400; i++) g.running = undo(g.running)
+    expect(g.running.table).toEqual(begin(g.running.setup).table)
+  })
+
+  it('gives the same table again from the entries alone, as after a reload', () => {
+    const g = game()
+    g.do(...evening)
+    const reloaded = resume(g.running.setup, JSON.parse(JSON.stringify(g.running.timeline)))
+    expect(reloaded).toEqual(g.running)
+    expect(undo(reloaded).table).toEqual(undo(g.running).table)
+  })
+
+  it('takes back a knock-out together with its effect on the turn', () => {
+    const g = game()
+    g.do({ kind: 'first', seat: 0, ...north }, { kind: 'knock-out', seat: 1, how: 'other' }, { kind: 'next-turn' })
+    expect(g.running.table.active).toBe(2)
+    g.running = undo(undo(g.running))
+    g.do({ kind: 'next-turn' })
+    expect(g.running.table.active).toBe(1)
+  })
+})
+
+describe('resume', () => {
+  it('leaves out entries that do not fit', () => {
+    const at = 0
+    const running = resume({ startingLife: 40, commanders: [1, 1] }, [
+      { at, kind: 'life', seat: 0, delta: -100 },
+      { at, kind: 'life', seat: 5, delta: -1 },
+      { at, kind: 'life', seat: 0, delta: -1 },
+    ])
+    expect(running.timeline).toEqual([{ at, kind: 'life', seat: 0, delta: -40 }])
+  })
+})

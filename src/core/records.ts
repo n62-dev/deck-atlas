@@ -1,4 +1,4 @@
-import type { Fields } from './values'
+import type { Entry } from './timeline'
 
 /** Players, decks and games as the app keeps them. The tables are in docs/data-and-sync.md. */
 
@@ -82,7 +82,7 @@ export interface GameRecord {
   startingLife: number | null
   planechase: boolean | null
   turnOrderBalance: boolean | null
-  /** What happened, in order. Its entries are settled in step 5 of PLAN.md, with the table that writes them. */
-  timeline: Fields[] | null
+  /** What happened, in order; the kinds of entry are in timeline.ts and docs/data-and-sync.md. */
+  timeline: Entry[] | null
   deletedAt: number | null
 }

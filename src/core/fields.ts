@@ -1,4 +1,5 @@
 import { isFields, numberIn } from './values'
+import { isEntry } from './timeline'
 import {
   DIRECTIONS, GAME_TYPES, WINNING_MOVE_TYPES, type DeckRecord, type GameRecord, type PlayerRecord,
 } from './records'
@@ -59,7 +60,7 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     startingLife: { allows: nothingOr(wholeWithin(1, 9999)), empty: null },
     planechase: { allows: nothingOr(isYesOrNo), empty: null },
     turnOrderBalance: { allows: nothingOr(isYesOrNo), empty: null },
-    timeline: { allows: nothingOr(value => Array.isArray(value) && value.every(isFields)), empty: null },
+    timeline: { allows: nothingOr(value => Array.isArray(value) && value.every(isEntry)), empty: null },
     deletedAt: { allows: nothingOr(isTime), empty: null },
   },
 }
