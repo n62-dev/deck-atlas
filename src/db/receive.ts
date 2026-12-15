@@ -1,6 +1,5 @@
 import { kindOf, type Kind } from '../core/fields'
 import { merge, readStored, type Stored } from '../core/merge'
-import { canonical } from '../core/values'
 import type { Database } from './database'
 
 const KINDS: Kind[] = ['players', 'decks', 'games']
@@ -31,7 +30,7 @@ export async function receive(db: Database, incoming: unknown[]): Promise<Receiv
       const kind = kindOf(record.id)!
       const mine = await db.records(kind).get(record.id)
       const merged = mine ? merge(mine, record) : record
-      if (mine && canonical(mine) === canonical(merged)) continue
+      if (merged === mine) continue
       await db.records(kind).put(merged)
       received[mine ? 'changed' : 'added'][kind]++
     }

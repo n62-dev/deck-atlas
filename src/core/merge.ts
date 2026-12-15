@@ -14,12 +14,14 @@ export type Stored<K extends Kind = Kind> = Records[K] & { edits: Record<string,
 
 const NEVER: Edit = { time: 0, byOwner: false }
 
-/** The winning version of every field. The same on every phone, whatever came first. */
+/** The winning version of every field. The same on every phone, whatever came first. It is `mine` itself if nothing of theirs won. */
 export function merge<K extends Kind>(mine: Stored<K>, theirs: Stored<K>): Stored<K> {
+  const won = fieldsOf(kindOf(mine.id)!).filter(([name]) => beats(theirs, mine, name))
+  if (won.length === 0) return mine
+
   const merged: Fields = { ...mine }
   const edits = { ...mine.edits }
-  for (const [name] of fieldsOf(kindOf(mine.id)!)) {
-    if (!beats(theirs, mine, name)) continue
+  for (const [name] of won) {
     merged[name] = valueOf(theirs, name)
     edits[name] = theirs.edits[name]
   }
@@ -30,7 +32,10 @@ function beats(a: Stored, b: Stored, field: string): boolean {
   const [x, y] = [a.edits[field] ?? NEVER, b.edits[field] ?? NEVER]
   if (x.byOwner !== y.byOwner) return x.byOwner
   if (x.time !== y.time) return x.time > y.time
-  return canonical(valueOf(a, field)) > canonical(valueOf(b, field))
+  const [one, other] = [valueOf(a, field), valueOf(b, field)]
+  // Nearly always the same, and this is much faster than `canonical` for long games.
+  if (JSON.stringify(one) === JSON.stringify(other)) return false
+  return canonical(one) > canonical(other)
 }
 
 function valueOf(record: Stored, field: string): unknown {

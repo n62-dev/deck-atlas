@@ -10,7 +10,10 @@ export function toBase64(bytes: Uint8Array): string {
 }
 
 export function fromBase64(text: string): Uint8Array<ArrayBuffer> {
-  return Uint8Array.from(atob(text), char => char.charCodeAt(0))
+  const decoded = atob(text)
+  const bytes = new Uint8Array(decoded.length)
+  for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index)
+  return bytes
 }
 
 export async function gzip(text: string): Promise<ArrayBuffer> {
