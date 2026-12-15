@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Minus, Plus, Swords, X } from '@lucide/svelte'
-  import type { Player } from './types'
+  import type { Player } from '../../core/types'
+  import Overlay from '../../ui/Overlay.svelte'
 
   interface Props {
     player: Player
@@ -13,13 +14,7 @@
   const { player, opponents, rotate, onClose, onQuickDamage }: Props = $props()
 </script>
 
-<div
-  class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm"
-  onclick={(e) => {
-    if (e.target === e.currentTarget) onClose()
-  }}
-  role="presentation"
->
+<Overlay onClose={onClose}>
   <div
     class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-sm flex-col overflow-hidden rounded-lg border border-white/15 bg-surface text-white shadow-2xl"
     class:rotate-180={rotate}
@@ -81,7 +76,7 @@
       {/each}
     </div>
   </div>
-</div>
+</Overlay>
 
 <style>
   .damage-step {

@@ -1,27 +1,17 @@
 {
-  "id": "/",
-  "name": "Forty Life - MTG Life Counter",
-  "short_name": "Forty Life",
-  "description": "A fast, touch-friendly Magic: The Gathering life counter for a shared table.",
-  "start_url": "/",
-  "scope": "/",
+  "name": "Deck Atlas",
+  "short_name": "Deck Atlas",
+  "description": "Decks, life counter and game records for a Commander group.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#08090c",
   "theme_color": "#08090c",
   "categories": ["games", "utilities"],
   "icons": [
-    {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

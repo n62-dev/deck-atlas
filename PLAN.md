@@ -1,7 +1,7 @@
 # Deck Atlas app: the plan
 
-Agreed with Norman on 2026-12-15, after an independent review. Work hasn't started beyond the bug fixes in the life
-counter. **Next: step 1, the skeleton.**
+Agreed with Norman on 2026-12-15, after an independent review. **Now: step 1, the skeleton.** It is built and passes the
+automated tests; what is missing for its "done" is installing it on an iPhone and an Android phone.
 
 An installable web app (iPhone and Android) for a Commander group: the group's decks, a life counter that records games,
 and the statistics that follow. Groups share data directly between their phones. There is no central server, and nobody
@@ -41,7 +41,8 @@ The life counter is our own design. Norman plays with Lifetap and describes what
 description is the only reference. Don't go through the Lifetap app or reproduce its screens. Ask Norman when building step 5.
 
 ### What a game records
-- As you play: life, poison, commander damage per commander, commander tax, length.
+- As you play: life, poison, commander damage per commander, commander tax, length. Everything goes into a full timeline.
+- Turns and timers: whose turn it is and how long each turn and the game take (details come from the design session).
 - At the start: format, players, decks (own, borrowed or not listed), seats, who goes first.
 - One tap: next turn. Confirmed when it happens: who is out, when and how (suggested at 0 life, 10 poison, 21 damage
   from one commander; can also be set by hand).
@@ -85,8 +86,9 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 - [ ] **1. Skeleton.** The folders above; `App.svelte`, `CommanderPicker.svelte` and `PlayerCounter.svelte` split up;
   `game.ts` moved to `core`; the four tabs, with Atlas and Chronicle still empty and the life counter in Battlefield;
   Settings with credits and forty-life's licence text; our own name and icon instead of Forty Life;
-  Android's back button closes panels; relative paths, so it works at any address; `vite-plugin-pwa` with an "update available" prompt that never appears during a game (replaces
-  `public/sw.js`; adapt `tests/security-files.test.ts`). A test for the folder rules.
+  Android's back button closes panels; relative paths, so it works at any address; our own small service worker in
+  `offline/` (chosen over `vite-plugin-pwa`, which adds 324 packages) with an "update available" prompt that never appears
+  during a game. A test for the folder rules.
   Done: it installs on both kinds of phone and the life counter works as before.
 - [ ] **2. Connection test.** A throwaway Trystero page, no app code. Two phones on mobile data **without** the Pi, then
   with it; installed from the Home Screen; lock a phone, then resume.

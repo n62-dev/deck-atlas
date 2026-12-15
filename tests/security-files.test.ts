@@ -15,15 +15,13 @@ describe('deployed security boundaries', () => {
     expect(headers).toContain('screen-wake-lock=(self)')
   })
 
-  it('restricts runtime caching to known app-shell assets', () => {
-    const worker = readProjectFile('public/sw.js')
+  it('caches only the app itself and never replaces a running version unasked', () => {
+    const worker = readProjectFile('offline/service-worker.js')
 
-    expect(worker).toContain("url.pathname.startsWith('/assets/')")
-    expect(worker).toContain('APP_SHELL.includes(url.pathname)')
-    expect(worker).toContain('if (!isAppShellAsset) return')
-    expect(worker).toContain('if (url.origin !== self.location.origin) return')
-    expect(worker).toContain('caches.match(request, { ignoreVary: true })')
-    expect(worker).toContain("response.headers.get('content-type')?.includes('text/html')")
+    expect(worker).toContain("origin !== self.location.origin) return")
+    expect(worker).not.toContain('cache.put')
+    expect(worker.match(/skipWaiting/g)).toHaveLength(1)
+    expect(worker).toContain("if (event.data === 'use-new-version') void self.skipWaiting()")
   })
 
   it('keeps dependency automation bounded and avoids duplicate branch CI', () => {

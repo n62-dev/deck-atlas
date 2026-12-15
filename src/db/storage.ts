@@ -1,6 +1,6 @@
-import { PLAYER_COLORS, type CommanderCard, type PartnerMode, type Player } from './types'
-import type { PlayerConfig } from './game'
-import { normalizePlayerName, normalizeScryfallImageUrl } from './security'
+import { PLAYER_COLORS, type CommanderCard, type PartnerMode, type Player } from '../core/types'
+import type { PlayerConfig } from '../core/game'
+import { normalizePlayerName, normalizeScryfallImageUrl } from '../core/security'
 
 export const STORAGE_KEY = 'mtg-life-counter'
 export const STORAGE_VERSION = 1

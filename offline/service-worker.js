@@ -1,0 +1,37 @@
+// Makes the app open without a connection. The build fills in VERSION and FILES and writes this as dist/sw.js.
+const VERSION = '__VERSION__'
+const FILES = ['__FILES__']
+
+const PREFIX = `deck-atlas ${self.registration.scope} `
+const CACHE = PREFIX + VERSION
+
+// A new version is downloaded completely before it can be used. If one file fails, the old version stays.
+self.addEventListener('install', event => {
+  const requests = FILES.map(file => new Request(file, { cache: 'reload' }))
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(requests)))
+})
+
+// It then waits until the app is closed, or until someone taps Update (src/app-update.svelte.ts).
+self.addEventListener('message', event => {
+  if (event.data === 'use-new-version') void self.skipWaiting()
+})
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(names =>
+      Promise.all(names.filter(name => name.startsWith(PREFIX) && name !== CACHE).map(name => caches.delete(name)))
+    )
+  )
+})
+
+// Only the app's own files come from the cache. Everything else goes to the network and is never stored.
+self.addEventListener('fetch', event => {
+  const { request } = event
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
+  event.respondWith(
+    caches
+      .open(CACHE)
+      .then(cache => cache.match(request.mode === 'navigate' ? './' : request, { ignoreVary: true }))
+      .then(cached => cached ?? fetch(request))
+  )
+})

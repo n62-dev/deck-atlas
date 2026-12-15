@@ -1,16 +1,19 @@
 import { defineConfig } from 'vitest/config'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
+import { offline } from './offline/vite-plugin.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [svelte(), tailwindcss()],
+  // Relative paths, so the app works at any address, also in a subfolder.
+  base: './',
+  plugins: [svelte(), tailwindcss(), offline()],
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/lib/{game,security,scryfall,storage}.ts'],
+      include: ['src/{core,db}/*.ts', 'src/features/battlefield/scryfall.ts'],
       reporter: ['text', 'html'],
       thresholds: {
         statements: 75,

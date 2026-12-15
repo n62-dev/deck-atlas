@@ -10,7 +10,7 @@ step is next and what Norman has to provide. Read `docs/data-and-sync.md` before
   Battlefield, Chronicle, Settings; simple tracking only.
 - Keep the folder rules in `PLAN.md`. The old page mixed everything in one file, which is what this project avoids.
 - Before committing: `npm test`, `npm run check`, `npm run build`. After pushing, check the CI run (`gh run list`).
-- Touch input has broken before: overlapping fingers made life run away. Keep `src/lib/press.test.ts` passing, and test
+- Touch input has broken before: overlapping fingers made life run away. Keep `src/features/battlefield/press.test.ts` and `e2e/touch.spec.ts` passing, and test
   changes to the life counter with several fingers at once.
 - Never commit the group's data (names, games, backups). This repo is private now but meant to become public.
 - Keep forty-life's notice in `LICENSE`. The life counter is our own design, built from what Norman

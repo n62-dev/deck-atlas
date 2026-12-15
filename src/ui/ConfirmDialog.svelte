@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { FilePlus2, RotateCcw } from '@lucide/svelte'
+  import Overlay from './Overlay.svelte'
 
   interface Props {
     title: string
@@ -23,21 +24,9 @@
   let confirmButton: HTMLButtonElement
 
   onMount(() => confirmButton.focus())
-
-  function handleKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') onCancel()
-  }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div
-  class="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
-  onclick={(event) => {
-    if (event.target === event.currentTarget) onCancel()
-  }}
-  role="presentation"
->
+<Overlay onClose={onCancel}>
   <div
     class="w-full max-w-sm rounded-lg border border-white/15 bg-surface p-4 text-white shadow-2xl"
     role="dialog"
@@ -83,7 +72,7 @@
       </button>
     </div>
   </div>
-</div>
+</Overlay>
 
 <style>
   .confirm-action {

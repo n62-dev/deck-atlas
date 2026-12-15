@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Crown, KeyRound, X } from '@lucide/svelte'
-  import type { CommanderCard, Player } from './types'
+  import type { CommanderCard, Player } from '../../core/types'
+  import Overlay from '../../ui/Overlay.svelte'
   import CommanderPicker from './CommanderPicker.svelte'
 
   interface Props {
@@ -38,16 +39,14 @@
   }: Props = $props()
 </script>
 
-<div
-  class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm"
-  onclick={onClose}
-  role="presentation"
->
+<Overlay onClose={onClose}>
   <div
     class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-y-auto rounded-lg border border-white/15 bg-surface p-4 text-white shadow-2xl sm:p-5"
     class:rotate-180={rotate}
-    onclick={(e) => e.stopPropagation()}
-    role="presentation"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Details for {player.name}"
+    tabindex="-1"
   >
     <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-4">
       <input
@@ -196,7 +195,7 @@
       </section>
     {/if}
   </div>
-</div>
+</Overlay>
 
 <style>
   .life-btn {

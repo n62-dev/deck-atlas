@@ -28,3 +28,29 @@ test('Scryfall failures are visible and do not block game setup', async ({ page 
   await expect(page.getByRole('alert').filter({ hasText: 'Scryfall is unavailable' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Start game' })).toBeEnabled()
 })
+
+test('a "Partner with" commander brings its partner along', async ({ page }) => {
+  const card = (name: string, other: string) => ({
+    name,
+    type_line: 'Legendary Creature — Human',
+    oracle_text: `Partner with ${other} (When this creature enters, target player may put ${other} into their hand.)`,
+    image_uris: { art_crop: `https://cards.scryfall.io/art_crop/front/a/b/${name.toLowerCase()}.jpg` },
+  })
+  await page.route('https://cards.scryfall.io/**', route => route.abort())
+  await page.route('https://api.scryfall.com/cards/search**', route => route.fulfill({ json: { data: [card('Pir', 'Toothy')] } }))
+  await page.route('https://api.scryfall.com/cards/named**', route => route.fulfill({ json: card('Toothy', 'Pir') }))
+  await openSetup(page)
+
+  const search = page.getByRole('textbox', { name: 'Search for a commander' }).first()
+  await search.fill('pir')
+  await page.getByRole('button', { name: 'Pir Partner with' }).click()
+  await expect(search).toHaveValue('Pir')
+  await expect(page.getByText('Partners with Toothy')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Remove partner' }).click()
+  await expect(page.getByText('Partners with Toothy')).toBeHidden()
+  await expect(search).toHaveValue('Pir')
+
+  await page.getByRole('button', { name: 'Clear commander' }).click()
+  await expect(search).toHaveValue('')
+})

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Play, RotateCcw } from '@lucide/svelte'
-  import type { PlayerConfig } from "./game";
-  import type { SavedPod } from "./storage";
-  import { PLAYER_COLORS, type CommanderCard } from "./types";
+  import type { PlayerConfig } from "../../core/game";
+  import type { SavedPod } from "../../db/storage";
+  import { PLAYER_COLORS, type CommanderCard } from "../../core/types";
   import CommanderPicker from "./CommanderPicker.svelte";
 
   interface Props {
@@ -74,7 +74,7 @@
 <div class="h-full overflow-y-auto">
   <div class="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-6 sm:px-6 sm:py-8">
     <header class="text-center">
-      <p class="text-xs font-bold text-accent uppercase">Forty Life</p>
+      <p class="text-xs font-bold text-accent uppercase">Deck Atlas</p>
       <h1 class="mt-1 text-3xl font-bold text-white">Set up your game</h1>
     </header>
 

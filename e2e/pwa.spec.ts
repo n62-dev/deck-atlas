@@ -1,36 +1,97 @@
-import { expect, test } from '@playwright/test'
-import { openSetup } from './helpers.js'
+import { expect, test, type Page } from '@playwright/test'
+import { serveInSubfolder } from './app-server.js'
+import { openSetup, startGame } from './helpers.js'
+
+const setupHeading = (page: Page) => page.getByRole('heading', { name: 'Set up your game' })
 
 test('publishes install metadata and required icons', async ({ page, request }) => {
   await openSetup(page)
 
-  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest')
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './manifest.webmanifest')
   const manifestResponse = await request.get('/manifest.webmanifest')
   expect(manifestResponse.ok()).toBe(true)
   const manifest = await manifestResponse.json()
-  expect(manifest).toMatchObject({ display: 'standalone', start_url: '/' })
+  expect(manifest).toMatchObject({ name: 'Deck Atlas', display: 'standalone', start_url: './', scope: './' })
   expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(
     expect.arrayContaining(['192x192', '512x512'])
   )
+  for (const icon of manifest.icons) expect((await request.get(`/${icon.src}`)).ok()).toBe(true)
 })
 
-test('serves the app shell offline after service-worker activation', async ({ page, context, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Playwright service-worker inspection is Chromium-only')
-  await openSetup(page)
+test.describe('service worker', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright service-worker inspection is Chromium-only')
 
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready
-    if (navigator.serviceWorker.controller) return
-    await new Promise<void>(resolve => {
-      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true })
-    })
+  let app: Awaited<ReturnType<typeof serveInSubfolder>>
+  test.beforeEach(async () => {
+    app = await serveInSubfolder()
+  })
+  test.afterEach(() => app.close())
+
+  test('opens offline, also in a subfolder', async ({ page, context }) => {
+    await page.goto(app.url)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+
+    await context.setOffline(true)
+    await page.reload()
+    await expect(setupHeading(page)).toBeVisible()
   })
 
-  await context.setOffline(true)
-  try {
-    await page.reload({ waitUntil: 'domcontentloaded' })
-    await expect(page.getByRole('heading', { name: 'Set up your game' })).toBeVisible()
-  } finally {
-    await context.setOffline(false)
+  test('offers a new version, but never during a game', async ({ page }) => {
+    const update = page.getByRole('button', { name: 'Update' })
+    await page.goto(app.url)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.reload()
+    await page.getByRole('button', { name: 'Start game' }).click()
+
+    app.publishNewVersion()
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready
+      await registration.update()
+    })
+    await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).waiting))
+    await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
+    await expect(update).toBeHidden()
+
+    await page.getByRole('button', { name: 'New game' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'New game' }).click()
+    await expect(update).toBeVisible()
+
+    await Promise.all([page.waitForEvent('load'), update.click()])
+    await expect(setupHeading(page)).toBeVisible()
+    await expect(update).toBeHidden()
+    expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(false)
+  })
+})
+
+test('Escape, which browsers treat like the back button, closes each panel and keeps the game', async ({ page }) => {
+  await startGame(page, 6)
+  const panel = page.getByRole('dialog')
+
+  for (const name of ['Open details for Player 1', 'Assign commander damage', 'Reset life', 'New game']) {
+    await page.getByRole('button', { name }).first().click()
+    await expect(panel).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
   }
+  await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
+})
+
+test('a close request from the browser closes the panel', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'CloseWatcher is only in Chromium here')
+  // Android's back button can't be pressed here, so this triggers the same CloseWatcher by hand.
+  await page.addInitScript(() => {
+    const scope = window as unknown as { CloseWatcher: new () => EventTarget; requestClose(): void }
+    const Original = scope.CloseWatcher
+    scope.CloseWatcher = class extends Original {
+      constructor() {
+        super()
+        scope.requestClose = () => (this as unknown as { requestClose(): void }).requestClose()
+      }
+    }
+  })
+  await startGame(page, 2)
+  await page.getByRole('button', { name: 'Reset life' }).click()
+  await page.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
 })

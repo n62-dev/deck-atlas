@@ -159,7 +159,11 @@ export function updatePlayerCommanders(
   })
 }
 
+/** The most damage taken from a single opponent's commander. */
+export function worstCommanderDamage(player: Player): number {
+  return Math.max(0, ...Object.values(player.commanderDamage))
+}
+
 export function isPlayerLethal(player: Player): boolean {
-  const worstCommanderDamage = Math.max(0, ...Object.values(player.commanderDamage))
-  return player.life <= 0 || player.poison >= 10 || worstCommanderDamage >= 21
+  return player.life <= 0 || player.poison >= 10 || worstCommanderDamage(player) >= 21
 }
