@@ -1,85 +1,116 @@
 # Deck Atlas app: the plan
 
-Proposed 2026-12-15. An installable web app (iPhone and Android) for a Commander group: the group's decks, a life
-counter that records games, and the statistics that follow. Groups share data directly between their phones. There is
-no central server, and nobody but the group holds its data.
+Agreed with Norman on 2026-12-15, after an independent review. Work hasn't started beyond the bug fixes in the life
+counter. **Next: step 1, the skeleton.**
 
-Stack: TypeScript, Svelte 5, Vite, IndexedDB through Dexie, Trystero for the connection between phones.
-The life counter started from [forty-life](https://github.com/slicedearth/forty-life) (MIT, keep `LICENSE`).
+An installable web app (iPhone and Android) for a Commander group: the group's decks, a life counter that records games,
+and the statistics that follow. Groups share data directly between their phones. There is no central server, and nobody
+but the group holds its data.
+
+Stack: TypeScript, Svelte 5, Vite, IndexedDB through Dexie, Trystero for the connection between phones. No React, no
+SvelteKit, no Rust. The life counter started from [forty-life](https://github.com/slicedearth/forty-life) (MIT, keep its
+notice in `LICENSE`).
+
+**Keep it simple:** build what the current step needs, nothing for "maybe later".
+
+## Norman's part
+
+| When | What |
+|---|---|
+| Before step 3 | Export a fresh backup in the current Deck Atlas (Decks tab, footer, **Back up everything**) and save it in `deck-atlas/playgroup/backups/`, never in this repo. The only copy there is from 2026-11-13, has no games and can't be restored. |
+| Step 2 | Two phones, ideally one iPhone and one Android, with mobile data, and the Raspberry Pi. Which Pi model is it? |
+| Before real data goes on phones | Choose the web address (see below). |
+| Before step 5 | Say what the standings should show. It decides what the end-of-game form must record. |
+
+**The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind.
+Recommended: an own domain, because it can move between hosts. GitHub Pages needs this repo to be public on the free
+plan and ignores `public/_headers`; Netlify (`netlify.toml` is already here) and Cloudflare Pages work with a private repo.
 
 ## Screens
 
-Tabs at the bottom of the screen; Settings behind a gear at the top. The tab bar hides while a game is running.
+Four tabs at the bottom of the screen, in this order. The tab bar hides while a game is running.
 
 | Tab | Contents |
 |---|---|
 | **Atlas** | deck grid with commander art, search and filters; deck page (colours, archetype mix, bracket, land count, average mana value, record, link); triangle map; import by pasting a list |
-| **Battlefield** | start a game, life counter, end-of-game form; list of games with notes, editing and life charts |
-| **Chronicle** | standings, player pages, trends, how games are won |
-| **Settings** | group (QR code, join, members), who you are, sharing status, backup and import, game defaults, admin, credits |
+| **Battlefield** | start a game, life counter, end-of-game form; enter a game by hand; list of games with notes and editing |
+| **Chronicle** | standings, player pages, how games are won |
+| **Settings** (far right) | group (key, join, members), who you are, sharing status, backup and restore, game defaults, admin, credits |
+
+The life counter should **work the way Lifetap does**, which the group is used to. Only how it works: no Lifetap code, art,
+icons or name. Ask Norman for screenshots or a description when building step 5.
+
+### What a game records
+- As you play: life, poison, commander damage per commander, commander tax, length.
+- At the start: format, players, decks (own, borrowed or not listed), seats, who goes first.
+- One tap: next turn. Confirmed when it happens: who is out, when and how (suggested at 0 life, 10 poison, 21 damage
+  from one commander; can also be set by hand).
+- At the end: winner or draw, how, notes; the number of turns can be corrected.
+
+### Commander damage
+Tap the swords on your own tile. Every opponent's tile then shows the damage you have taken from their commander, with −
+and +, turned to face you. Life moves with it. Partners split the tile in two. **Done** returns to the table.
+
+### Who may do what
+- **Everyone in the group:** add and edit their decks, start, record and edit games, add players and guests.
+- **Admin (Norman, or whoever creates a group), to keep it usable:** also fix or delete anything, merge duplicate players,
+  remove members, restore a backup for the group, tick games as Verified, make someone else admin.
 
 ## Structure
 
 ```
 src/
-  core/       rules, events, statistics. Plain TypeScript: no browser, no Svelte, no database
+  core/       rules, records, statistics. Plain TypeScript: no browser, no Svelte, no database
   db/         the only code that reads or writes the database; versions and upgrades
-  sync/       exchanges changes with other phones; knows db, not screens
+  sync/       exchanges changes with other phones through a small store interface; knows neither Dexie nor screens
   features/   atlas/  battlefield/  chronicle/  settings/
   ui/         shared parts: tab bar, buttons, dialogs, colours
-pi/           optional always-on peer, reusing core and sync
+pi/           optional always-on peer: core + sync with its own store (SQLite), because Node has no IndexedDB
 ```
 
-Rules:
-1. `core` imports nothing from the other folders. Features don't import each other.
+There is **one database** with a table each for players, decks, games and changes. Games point to decks and players, so
+standings and deck records need them together.
+
+1. `core` imports nothing from the other folders. Features don't import each other. A test enforces this.
 2. Screens don't calculate statistics or touch the database directly. They call `core` and `db`.
-3. `sync` watches the database, so sharing can change without touching a screen.
-4. Every rule and statistic has a test. Split a file before it passes about 300 lines.
-5. A change to stored data comes with an upgrade step and a test that opens old data.
+3. Every rule and statistic has a test. Split a file before it passes about 300 lines.
+4. A change to stored data comes with an upgrade step and a test that opens old data.
 
-## Data
-
-Records: group, player, deck, game. Needed from the first version, because they are hard to add later:
-- ids that are unique across phones
-- each saved change says which field, which phone and when (a counter, so wrong phone clocks don't matter)
-- on a conflict the latest change to a field wins; older values stay in the history
-- deleting marks a record, so a phone that was offline can't bring it back
-- unknown fields are kept, so an older app version can't damage newer data
-
-A game holds its own timeline (life, poison, commander damage and tax, next turn, knock-out, undo). The running game
-stays on the phone at the table and is shared once it is finished. Life, turns and charts are worked out from the timeline.
-
-## Group key and admin
-
-- The key is a random secret, shown as a QR code and as text. Whoever has it can read the group's data.
-- The app needs its own Scan button: scanning with an iPhone's camera opens the browser, whose storage is separate
-  from the installed app.
-- Every phone has its own identity and signs its changes.
-- Without a server nothing can stop a key holder from sending changes. Admin therefore means that all phones ignore
-  admin-only changes unless an admin's phone signed them.
-- Removing someone means a new key. They keep what they already have.
+How data is stored, merged, signed and imported: [docs/data-and-sync.md](docs/data-and-sync.md).
 
 ## Steps
 
-Each step ends with something to try on a phone.
+Each step ends with something to try on a phone. Tick it here when its "done" is met.
 
-1. **Skeleton.** Folders, three tabs, Settings, the life counter under Battlefield, installable. Android's back button
-   closes panels.
-2. **Data.** Database, change history, import of an old Deck Atlas backup. Done when the old decks and games show up.
-3. **Sharing test.** Two phones and the Pi, one phone on mobile data. Done when an edit made offline on one phone
-   reaches the others. If this fails, change the connection method now.
-4. **Battlefield.** Timeline with full undo, commander damage on the table itself, next turn, knock-outs, end form, game list.
-5. **Atlas.** Deck grid, deck page, paste import, triangle map.
-6. **Chronicle.** Standings and player pages, after agreeing what the standings should show.
-7. **Groups.** QR code, joining, members, admin, the Pi program. Then publish and switch over from the old page.
+- [ ] **1. Skeleton.** The folders above; `App.svelte`, `CommanderPicker.svelte` and `PlayerCounter.svelte` split up;
+  `game.ts` moved to `core`; the four tabs, with Atlas and Chronicle still empty and the life counter in Battlefield;
+  Settings with credits and forty-life's licence text; our own name and icon instead of Forty Life;
+  Android's back button closes panels; relative paths, so it works at any address; `vite-plugin-pwa` with an "update available" prompt that never appears during a game (replaces
+  `public/sw.js`; adapt `tests/security-files.test.ts`). A test for the folder rules.
+  Done: it installs on both kinds of phone and the life counter works as before.
+- [ ] **2. Connection test.** A throwaway Trystero page, no app code. Two phones on mobile data **without** the Pi, then
+  with it; installed from the Home Screen; lock a phone, then resume.
+  Allow the chosen relays in `public/_headers`.
+  Done: we know how often it connects and how quickly it recovers. If phones can't connect reliably without the Pi, decide
+  between a relay (TURN) and "send changes as a file" before building on it.
+- [ ] **3. Data.** Database, signed changes, import of an old Deck Atlas backup, **backup and restore**.
+  Done: the import test in `docs/data-and-sync.md` passes and a backup restores on another phone.
+- [ ] **4. Sharing.** Step 2's connection with step 3's data. Join by entering the group key.
+  Done: edits made offline on two phones end up the same on both, with and without the Pi.
+- [ ] **5. Battlefield.** Game timeline with full undo that survives a reload, the new commander damage, next turn,
+  knock-outs, end form, entering a game by hand, game list. Live table for 2 to 6 players and Two-Headed Giant; larger or
+  unusual formats are entered by hand.
+  Done: a whole game night is recorded without Lifetap.
+- [ ] **6. Atlas.** Deck grid, deck page, paste import through Scryfall, triangle map.
+- [ ] **7. Chronicle.** Standings and player pages.
+- [ ] **8. Groups.** Members, admin rights, the key as a QR code with a scanner (allow the camera in `public/_headers`), the
+  "unofficial fan content" notice. Removing a member means a new group key. Then publish, move the group over and make the old page read-only.
 
-## Left out for now
+## Later
 
-Accounts, a hosted server, tournaments, card collections, live view of a running game on other phones, energy and
-experience counters, who caused ordinary life loss.
+Life charts (the data is recorded from step 5), trends, a packaged Pi program, Emperor, Star and Archenemy on
+the live table, following a running game on another phone.
 
-## Open
+## Not doing
 
-- What the standings should rank by and show.
-- The Raspberry Pi's model and memory.
-- Uploaded deck pictures aren't in the old backup file: use Scryfall art, or copy them separately.
+Accounts, a hosted server, tournaments, card collections, energy and experience counters, who caused ordinary life loss.

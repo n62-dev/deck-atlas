@@ -1,6 +1,10 @@
 MIT License
 
 Copyright (c) 2026 slicedearth
+Copyright (c) 2026 Deck Atlas app contributors
+
+The life counter in this software is based on forty-life by slicedearth
+(https://github.com/slicedearth/forty-life).
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
