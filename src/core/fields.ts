@@ -33,16 +33,11 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
   decks: {
     player: { allows: idOf('players') },
     commander: { allows: filled(120) },
+    secondCommander: { allows: textUpTo(120), empty: '' },
     label: { allows: textUpTo(40), empty: '' },
-    theme: { allows: textUpTo(60), empty: '' },
     bracket: { allows: nothingOr(within(1, 5)), empty: null },
     colors: { allows: value => typeof value === 'string' && /^W?U?B?R?G?$/.test(value), empty: '' },
-    manaCost: { allows: textUpTo(80), empty: '' },
-    typeLine: { allows: textUpTo(100), empty: '' },
     mix: { allows: nothingOr(isMix), empty: null },
-    gamePlan: { allows: value => typeof value === 'string', empty: '' },
-    keyCards: { allows: value => Array.isArray(value) && value.every(textUpTo(80)), empty: [] },
-    stats: { allows: isStats, empty: { lands: null, creatures: null, instantsSorceries: null, avgManaValue: null } },
     artist: { allows: textUpTo(80), empty: '' },
     deckUrl: { allows: isWebLinkOrEmpty, empty: '' },
     deletedAt: { allows: nothingOr(isTime), empty: null },
@@ -70,12 +65,6 @@ function isMix(value: unknown): boolean {
   const shares = [value.aggro, value.control, value.combo, value.midrange]
   return shares.every(share => Number.isInteger(share) && within(0, 100)(share))
     && shares.reduce<number>((sum, share) => sum + (share as number), 0) === 100
-}
-
-function isStats(value: unknown): boolean {
-  return isFields(value) && Object.keys(value).length === 4
-    && [value.lands, value.creatures, value.instantsSorceries].every(nothingOr(within(0, 99)))
-    && nothingOr(within(0, 20))(value.avgManaValue)
 }
 
 /** The app shows it as a link, so nothing but a web address. */

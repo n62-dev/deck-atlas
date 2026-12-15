@@ -62,8 +62,8 @@ it('4: edits to different fields are both kept', async () => {
 it('5: the same value twice is no conflict', async () => {
   const [a, b] = await phones(2)
   const deck = await sharedDeck(a, b)
-  await edit(a, deck, { bracket: 4, stats: { lands: 36, creatures: 20, instantsSorceries: 9, avgManaValue: 3 } })
-  await edit(b, deck, { bracket: 4, stats: { avgManaValue: 3, instantsSorceries: 9, creatures: 20, lands: 36 } })
+  await edit(a, deck, { bracket: 4, mix: { aggro: 10, control: 20, combo: 30, midrange: 40 } })
+  await edit(b, deck, { bracket: 4, mix: { midrange: 40, combo: 30, control: 20, aggro: 10 } })
   await exchange(a, b)
   await expectOn([a, b], deck, { bracket: 4, conflicts: [] })
 })
@@ -115,17 +115,17 @@ it('9: deleted and edited: stays deleted, and restoring shows the edit', async (
   const [a, b] = await phones(2)
   const deck = await sharedDeck(a, b)
   await edit(a, deck, { deletedAt: Date.now() })
-  await edit(b, deck, { gamePlan: 'Win later.' })
+  await edit(b, deck, { deckUrl: 'https://example.com/new' })
   expect((await send(b, a)).deleted).toEqual([deck])
   expect((await send(a, b)).deleted).toEqual([deck])
   for (const db of [a, b]) {
-    expect(await db.decks.get(deck)).toMatchObject({ deletedAt: expect.any(Number), gamePlan: 'Win later.' })
+    expect(await db.decks.get(deck)).toMatchObject({ deletedAt: expect.any(Number), deckUrl: 'https://example.com/new' })
   }
 
   await edit(a, deck, { deletedAt: null })
   await send(a, b)
   for (const db of [a, b]) {
-    expect(await db.decks.get(deck)).toMatchObject({ deletedAt: null, gamePlan: 'Win later.' })
+    expect(await db.decks.get(deck)).toMatchObject({ deletedAt: null, deckUrl: 'https://example.com/new' })
   }
 })
 

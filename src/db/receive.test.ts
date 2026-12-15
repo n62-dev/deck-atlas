@@ -40,12 +40,24 @@ it('leaves out what isn’t a change or has a value that isn’t allowed, though
     await forge(a, { record: deck, field: 'deckUrl', value: 'javascript:alert(1)' }),
     await forge(a, { record: deck, field: 'mix', value: { aggro: 50, control: 0, combo: 0, midrange: 0 } }),
     await forge(a, { record: deck, field: 'mergedInto', value: 'players/x' }),
-    await forge(a, { record: deck, field: 'gamePlan', value: 'x'.repeat(300_000) }),
+    await forge(a, { record: deck, field: 'deckUrl', value: `https://example.com/${'x'.repeat(300_000)}` }),
     await forge(a, { record: deck, field: 'sleeves', value: 'green' }),
     await forge(a, { record: 'lists/x', field: 'name', value: 'x' }),
   ]
   expect(await receive(b, wrong)).toMatchObject({ broken: wrong.length, added: [], changed: [] })
   expect(await shown(b)).toEqual(before)
+})
+
+it('adds a deck with only an owner and a commander, and its style can be emptied again', async () => {
+  const a = await phone()
+  const deck = await sharedDeck(a)
+  expect(await a.decks.get(deck)).toEqual({
+    id: deck, player: expect.any(String), commander: 'Cog Regent', secondCommander: '', label: '', bracket: null,
+    colors: '', mix: null, artist: '', deckUrl: '', deletedAt: null, mergedInto: null,
+  })
+  await edit(a, deck, { mix: { aggro: 0, control: 0, combo: 0, midrange: 100 }, secondCommander: 'Cog Squire' })
+  await edit(a, deck, { mix: null })
+  expect(await a.decks.get(deck)).toMatchObject({ mix: null, secondCommander: 'Cog Squire' })
 })
 
 it('doesn’t show a wrong value from a newer app, also after updating', async () => {
