@@ -39,6 +39,10 @@ For the coordinator after a compaction: this file is the plan. `README.md` has t
 10. Owner gap: a design proposal (doc only) for the full fix of "the owner's edit always wins" against a phone acting on old data.
     Norman reads it; nothing is built.
 11. Norman's feedback packages from tonight, wherever they fit.
+12. If the queue runs out: a moving-day guide for Norman (step by step) plus a dry run of the moving script on made-up data. Docs and
+    tests only, never the real data (Norman, 23:35).
+
+No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23:35). Quality before speed.
 
 ## Log for Norman (newest last)
 
@@ -46,3 +50,4 @@ For the coordinator after a compaction: this file is the plan. `README.md` has t
 - 2026-12-16 23:15: Norman: if CI stays red, leave it red and go on; the second push only after 7d. Old `../deck-atlas` folder stays until the data move (memory note).
 - 2026-12-16 23:20: a-4 done in 8 commits (721 tests, check, build pass; own files only). Phone checks added. Pushing (Norman's extra milestone).
 - 2026-12-16 23:25: pushed 3e23e5e (60 commits), CI running. fb-3 started.
+- 2026-12-16 23:35: Norman: Friday is no deadline; if the queue runs out, the moving-day guide and a dry run on made-up data.
