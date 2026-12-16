@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { startGame } from './helpers.js'
 
 /*
@@ -60,6 +60,116 @@ test('several fingers at once count once each, and a hold stops when lifted', as
   await touch('touchEnd', [one])
   await page.clock.runFor(1_500)
   await expect(life(0)).toHaveText('29')
+})
+
+/** A finger in the middle of a button, and touches sent through the Chromium debugging protocol. */
+async function fingers(page: Page) {
+  const finger = async (name: string, id: number) => {
+    const box = (await page.getByRole('button', { name }).boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, id }
+  }
+  const client = await page.context().newCDPSession(page)
+  // touchStart and touchMove take every finger that is down, touchEnd the ones being lifted; touchCancel ends them all.
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', touchPoints: Awaited<ReturnType<typeof finger>>[]) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints })
+  return { finger, touch }
+}
+
+test('a hold stops when its finger lifts under a window that another player opened', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await page.clock.install({ time: START })
+  await startGame(page, 4)
+  await page.clock.pauseAt(STILL)
+  const life = page.locator('[data-player-id="0"] [data-life-total]')
+  const { finger, touch } = await fingers(page)
+
+  // Player 1 holds their + while Player 2 opens their own window, then the menu. Player 1 lifts over the window.
+  let shown = 40
+  for (const [opener, window] of [['Commander damage, poison and counters for Player 2', 'Player 2'], ['Menu', 'Menu']]) {
+    const hold = await finger("Increase Player 1's life", 1)
+    const open = await finger(opener, 2)
+    await touch('touchStart', [hold])
+    await page.clock.runFor(550)
+    shown += 5
+    await expect(life).toHaveText(String(shown))
+    await touch('touchStart', [hold, open])
+    await touch('touchEnd', [open])
+    await expect(page.getByRole('dialog', { name: window })).toBeVisible()
+    await touch('touchEnd', [hold])
+    await page.clock.runFor(2_000)
+    await expect(life).toHaveText(String(shown))
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: window })).toBeHidden()
+  }
+})
+
+test('a hold ends when the browser cancels it, the finger slides off, the app loses focus, or the button goes away', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await page.clock.install({ time: START })
+  await startGame(page, 4)
+  await page.clock.pauseAt(STILL)
+  const life = page.locator('[data-player-id="0"] [data-life-total]')
+  const { finger, touch } = await fingers(page)
+  const plus = await finger("Increase Player 1's life", 1)
+  const minus = await finger("Decrease Player 1's life", 1)
+  /** Holds Player 1's + until it has counted once: 5 more. */
+  const startHold = async (expected: string) => {
+    await touch('touchStart', [plus])
+    await page.clock.runFor(550)
+    await expect(life).toHaveText(expected)
+  }
+  const staysAt = async (expected: string) => {
+    await page.clock.runFor(2_000)
+    await expect(life).toHaveText(expected)
+  }
+
+  // The browser takes the touch over. Chromium follows its pointercancel with a pointerleave, which ends a hold too; so first the
+  // pointercancel alone, as a browser might send it, then the real one.
+  await page.evaluate(() => addEventListener('pointerdown', event => (document.body.dataset.pointer = String(event.pointerId)), { capture: true }))
+  await startHold('45')
+  await page.getByRole('button', { name: "Increase Player 1's life" }).evaluate(button =>
+    button.dispatchEvent(new PointerEvent('pointercancel', { pointerId: Number(document.body.dataset.pointer), bubbles: true })))
+  await staysAt('45')
+  await touch('touchCancel', [])
+  await staysAt('45')
+  await startHold('50')
+  await touch('touchCancel', [])
+  await staysAt('50')
+
+  // The finger slides off onto the −, and is lifted there.
+  await startHold('55')
+  await touch('touchMove', [minus])
+  await staysAt('55')
+  await touch('touchEnd', [minus])
+  await staysAt('55')
+
+  // The phone switches to another app.
+  await startHold('60')
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await staysAt('60')
+  await touch('touchEnd', [plus])
+  await staysAt('60')
+
+  // The correction in the player window closes under a held "More" (another finger taps Done), and the first finger lifts later.
+  await page.getByRole('button', { name: 'Commander damage, poison and counters for Player 1' }).click()
+  await page.getByRole('button', { name: /^Commander damage from Player 2,/ }).click()
+  await expect(life).toHaveText('59')
+  const opener = await finger('Commander damage from Player 2, 1', 1)
+  await touch('touchStart', [opener])
+  await page.clock.runFor(550)
+  await touch('touchEnd', [opener])
+  await expect(page.getByRole('heading', { name: 'Commander damage from Player 2' })).toBeVisible()
+  const more = await finger('More', 1)
+  const done = await finger('Done', 2)
+  await touch('touchStart', [more])
+  await page.clock.runFor(550)
+  await expect(life).toHaveText('54')
+  await touch('touchStart', [more, done])
+  await touch('touchEnd', [done])
+  await expect(page.getByRole('heading', { name: 'Commander damage from Player 2' })).toBeHidden()
+  await staysAt('54')
+  await touch('touchEnd', [more])
+  await staysAt('54')
 })
 
 // With 5 and 6 players the big button is a long bar over the inner edges of the tiles, with the menu button above it.

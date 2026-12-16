@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changes, deckLink, deckValues, sameDeck } from './deck-form'
+import { allows } from './fields'
 import type { DeckRecord, PlayerRecord } from './records'
 
 const player = (id: string, rest: Partial<PlayerRecord> = {}) =>
@@ -46,6 +47,19 @@ describe('the link', () => {
 
   it('may stay empty', () => {
     expect(deckLink('  ')).toBe('')
+  })
+
+  it('writes the scheme in lower case', () => {
+    expect(deckLink('HTTPS://moxfield.com/decks/aT4xa')).toBe('https://moxfield.com/decks/aT4xa')
+    expect(deckLink('Http://example.com/List')).toBe('http://example.com/List')
+  })
+
+  it('gives only links that a deck can keep', () => {
+    const typed = [' moxfield.com/x ', 'HTTPS://moxfield.com/x', 'Https://a.b', 'http://example.com/list', '', 'archidekt.com/decks/1#top', 'mailto:a@b.c', 'https://..']
+    for (const text of typed) {
+      const link = deckLink(text)
+      if (link !== null) expect(allows('decks', 'deckUrl', link), `${text} gives ${link}`).toBe(true)
+    }
   })
 
   it('refuses what is no web address', () => {

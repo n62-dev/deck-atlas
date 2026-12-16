@@ -20,6 +20,9 @@ updates:
       - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
+      # Pinned: phones update one at a time, and a Trystero that greets differently can't reach the ones not yet updated, without a word.
+      # An upgrade is its own change, tried with an old phone against a new one before it goes live.
+      - dependency-name: trystero
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -90,6 +90,19 @@ describe('lookUpArt', () => {
     expect(asked).toEqual([['later']])
   })
 
+  it('keeps what another lookup found while it waited', async () => {
+    const storage = memory()
+    const card = (name: string) => ({ name, artist: 'A', image_uris: { art_crop: art(name) } })
+    // A deck's page asks for its commander and waits for Scryfall; meanwhile the list asks for three and gets them.
+    let answer!: (response: Response) => void
+    const slow = vi.fn(() => new Promise<Response>(resolve => (answer = resolve)))
+    const page = lookUpArt(['Slow Commander'], { storage, fetcher: slow as unknown as typeof fetch })
+    await lookUpArt(['One', 'Two', 'Three'], { storage, fetcher: scryfall(['One', 'Two', 'Three'].map(card)).fetcher })
+    answer(new Response(JSON.stringify({ data: [card('Slow Commander')] })))
+    await page
+    expect(Object.keys(JSON.parse(storage.items.get(ART_KEY)!)).sort()).toEqual(['one', 'slow commander', 'three', 'two'])
+  })
+
   it('does not ask when the phone knows it is offline', async () => {
     vi.stubGlobal('navigator', { onLine: false })
     try {

@@ -103,7 +103,8 @@ export async function lookUpArt(names: string[], { storage = localStorage, fetch
       // Offline, too slow or a bad answer: no picture this time, and it is asked for again next time.
     }
     try {
-      storage.setItem(ART_KEY, JSON.stringify(kept))
+      // Another lookup may have kept pictures while this one waited for Scryfall: add to what is stored now.
+      storage.setItem(ART_KEY, JSON.stringify({ ...load(storage), ...kept }))
     } catch {
       // The storage is full: the pictures are looked up again next time.
     }

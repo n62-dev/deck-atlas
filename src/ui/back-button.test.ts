@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXIT_WINDOW, guardBack } from './back-button'
 import { closeOnBack } from './close-on-back'
 
-/** A browser's history, small: entries with a state and an address, and the back button. */
-function fakeBrowser(start: string) {
+/** A browser's history, small: entries with a state and an address, and the back button. It starts on the last of `start`. */
+function fakeBrowser(start: string[]) {
   const window = new EventTarget()
-  const entries = [{ state: null as unknown, url: start }]
-  let index = 0
+  const entries = start.map(url => ({ state: null as unknown, url }))
+  let index = entries.length - 1
   const at = () => new URL(entries[index].url, 'https://atlas.example')
   const browser = {
     left: false,
@@ -27,8 +27,11 @@ function fakeBrowser(start: string) {
       window.dispatchEvent(new Event('popstate'))
     },
   }
-  vi.stubGlobal('addEventListener', window.addEventListener.bind(window))
-  vi.stubGlobal('removeEventListener', window.removeEventListener.bind(window))
+  // Node's EventTarget doesn't remove a listener that was added with `true` for capture; browsers do.
+  type Listen = [type: string, listener: EventListener, capture?: boolean]
+  const options = (capture?: boolean) => ({ capture: capture === true })
+  vi.stubGlobal('addEventListener', (...[type, listener, capture]: Listen) => window.addEventListener(type, listener, options(capture)))
+  vi.stubGlobal('removeEventListener', (...[type, listener, capture]: Listen) => window.removeEventListener(type, listener, options(capture)))
   vi.stubGlobal('location', {
     get pathname() { return at().pathname },
     get search() { return at().search },
@@ -62,8 +65,8 @@ describe('the back button', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
   })
-  const start = (url = '/app/') => {
-    const browser = fakeBrowser(url)
+  const start = (...urls: string[]) => {
+    const browser = fakeBrowser(urls.length > 0 ? urls : ['/app/'])
     stop = guardBack({ atHome: () => home, goBack, showExitHint: shown => (hint = shown) })
     return browser
   }
@@ -110,6 +113,17 @@ describe('the back button', () => {
     expect(browser.left).toBe(true)
   })
 
+  it('leaves on the second press also when the tab has more of the app behind it', () => {
+    home = true
+    // The app was open in this tab before.
+    const browser = start('/app/', '/app/')
+    browser.tap()
+    browser.back()
+    expect(hint).toBe(true)
+    browser.back()
+    expect(browser.left).toBe(true)
+  })
+
   it('asks again once the time is over, or after a tap', () => {
     home = true
     const browser = start()
@@ -124,6 +138,16 @@ describe('the back button', () => {
     browser.back()
     expect(hint).toBe(true)
     expect(browser.left).toBe(false)
+  })
+
+  it('does nothing more once stopped', () => {
+    const browser = start()
+    browser.tap()
+    stop()
+    browser.back()
+    expect(goBack).not.toHaveBeenCalled()
+    browser.tap()
+    expect(browser.entries).toHaveLength(1)
   })
 
   it('takes a link with a # for no back press', () => {

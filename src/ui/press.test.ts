@@ -76,6 +76,23 @@ describe('PressTracker', () => {
     expect(hold).not.toHaveBeenCalled()
   })
 
+  it('forgets a held press when the same finger id goes down again, so one lift stops everything', () => {
+    // A browser that lost a pointerup may hand out the same id again.
+    const tracker = new PressTracker()
+    const first = vi.fn()
+    const second = vi.fn()
+    tracker.start(1, vi.fn(), first)
+    vi.advanceTimersByTime(QUICK_HOLD.delay)
+    expect(first).toHaveBeenCalledTimes(1)
+    tracker.start(1, vi.fn(), second)
+    vi.advanceTimersByTime(QUICK_HOLD.delay)
+    tracker.end(1)
+    vi.advanceTimersByTime(10_000)
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+    expect(tracker.pressing).toBe(false)
+  })
+
   it('is only a tap, however long, when there is no hold', () => {
     const tracker = new PressTracker()
     const tap = vi.fn()

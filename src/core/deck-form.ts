@@ -38,7 +38,9 @@ export function sameDeck(decks: DeckRecord[], players: PlayerRecord[], owner: st
 export function deckLink(text: string): string | null {
   const typed = text.trim()
   if (!typed) return ''
-  const link = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`
+  // The scheme in lower case, as the field takes it (fields.ts).
+  const scheme = typed.match(/^https?:\/\//i)?.[0]
+  const link = scheme ? scheme.toLowerCase() + typed.slice(scheme.length) : `https://${typed}`
   if (/\s/.test(link)) return null
   try {
     return new URL(link).hostname.includes('.') ? link : null

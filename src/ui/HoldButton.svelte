@@ -37,7 +37,11 @@
   const cancel = (event: PointerEvent) => presses.cancel(event.pointerId)
 </script>
 
-<svelte:window onblur={() => presses.cancelAll()} />
+<!--
+  A finger can also lift somewhere else: on a window another player opened over the button. Then the button may get neither pointerup nor
+  pointerleave, so the window ends the press; the button's own pointerup comes first. A pointercancel reaches the window from the button too.
+-->
+<svelte:window onblur={() => presses.cancelAll()} onpointerup={cancel} onpointercancel={cancel} />
 
 <button
   type="button"
@@ -46,7 +50,6 @@
   onpointerdown={start}
   onpointerup={end}
   onpointerleave={cancel}
-  onpointercancel={cancel}
   onclick={key}
 >
   {@render children?.()}

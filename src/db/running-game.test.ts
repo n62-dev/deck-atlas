@@ -125,6 +125,21 @@ describe('the running game on this phone', () => {
     expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(ok) }))).toMatchObject({ type: 'duel', seats: SEATS.slice(0, 2), planechase: false, startedAt: 1, ending: null })
   })
 
+  // For each limit the last value taken and the first refused, so a limit can't move either way unnoticed.
+  const life = (delta: number) => ({ ...ok, timeline: [{ kind: 'life', at: 0, seat: 0, delta }] })
+  it.each([
+    ['starting life', { ...ok, setup: { ...ok.setup, startingLife: 9999 } }, { ...ok, setup: { ...ok.setup, startingLife: 10000 } }],
+    ['the poison limit', { ...ok, setup: { ...ok.setup, poisonLimit: 99 } }, { ...ok, setup: { ...ok.setup, poisonLimit: 100 } }],
+    ['sides', { ...ok, setup: { ...ok.setup, sides: [0, 7] } }, { ...ok, setup: { ...ok.setup, sides: [0, 8] } }],
+    ['an entry', life(-9999), life(-10000)],
+    ['the turns at the end', { ...ok, ending: { ...ending, turns: 999 } }, { ...ok, ending: { ...ending, turns: 1000 } }],
+    ['the winning move', { ...ok, ending: { ...ending, move: 'x'.repeat(200) } }, { ...ok, ending: { ...ending, move: 'x'.repeat(201) } }],
+    ['the note', { ...ok, ending: { ...ending, note: 'x'.repeat(2000) } }, { ...ok, ending: { ...ending, note: 'x'.repeat(2001) } }],
+  ])('takes %s up to its limit, and not beyond', (_, last, beyond) => {
+    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(last) }))).not.toBeNull()
+    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(beyond) }))).toBeNull()
+  })
+
   it('keeps what the table decided at the end, typed text included', () => {
     const storage = fakeStorage()
     const over = { type: 'free-for-all' as const, running: played(), seats: SEATS, planechase: false, startedAt: 5, ending: { ...ending, winners: [0, 2], moveType: null, note: 'Ünïcode, “quotes” and\nlines' } as never }
