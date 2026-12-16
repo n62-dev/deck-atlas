@@ -18,12 +18,14 @@
     choosing: boolean
     /** One per seat of the new game, while choosing. */
     lights: Light[]
+    /** The line about the latest game, which opens Chronicle; null without one. */
+    lastGame: { when: string; text: string } | null
     onGo: (area: Area) => void
     /** Battlefield, the core. */
     onCore: () => void
   }
 
-  const { choosing, lights, onGo, onCore }: Props = $props()
+  const { choosing, lights, lastGame, onGo, onCore }: Props = $props()
 
   const [atlas, battlefield, chronicle, settings] = AREAS
   /** Degrees, clockwise from the top. */
@@ -66,6 +68,11 @@
       {/each}
     </div>
   </div>
+  {#if lastGame}
+    <button type="button" class="last" tabindex={choosing ? -1 : 0} onclick={() => onGo('chronicle')}>
+      <small>Last game, {lastGame.when}</small>{lastGame.text}
+    </button>
+  {/if}
 </div>
 
 <style>
@@ -85,11 +92,35 @@
     font-weight: 700;
     text-align: center;
   }
-  header {
+  header,
+  .last {
     transition: opacity 0.3s;
   }
-  .choosing header {
+  .choosing header,
+  .choosing .last {
     opacity: 0;
+    pointer-events: none;
+  }
+  /* The latest game, at the bottom as in the mockup. */
+  .last {
+    min-height: 56px;
+    max-width: 100%;
+    padding: 8px 20px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .last small {
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .last:active {
+    background: var(--raised);
   }
   small {
     font-size: 12px;

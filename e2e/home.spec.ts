@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow, openStart, startGame } from './helpers.js'
+import { openTab, phone, startGroup } from './phones.js'
 
 /* Home is the atlas device: Battlefield at its core, Atlas, Chronicle and Settings as portals around it. The way back is the same device,
    half visible at the bottom edge. */
@@ -186,6 +188,64 @@ test('the window for a new game: type, players, turn order balance and a light f
   await window.getByRole('button', { name: 'Back' }).click()
   await expect(page.locator('.start .seat')).toHaveCount(3)
   await expect(typeButton(page)).toContainText('3 players')
+})
+
+const lastGame = (page: Page) => page.getByRole('button', { name: /^Last game, / })
+
+test('the latest game at the bottom: when, who won with which deck, or a draw; a tap opens Chronicle; none before the first game', async ({ browser }) => {
+  // No group, then a group without games: no line.
+  const page = await phone(browser)
+  await wayBack(page).click()
+  await expect(home(page)).toBeVisible()
+  await expect(lastGame(page)).toHaveCount(0)
+  await openTab(page, 'Settings')
+  await startGroup(page, 'Mira')
+  await wayBack(page).click()
+  await expect(home(page)).toBeVisible()
+  await expect(lastGame(page)).toHaveCount(0)
+
+  // The made-up group's latest game, on 4 November: Tobin won with Wren's Krenko.
+  const friday = await phone(browser)
+  await groupWith(friday, FRIDAY)
+  await wayBack(friday).click()
+  await expect(lastGame(friday)).toHaveText(/^Last game, 4 November( 2026)?Tobin won with Krenko$/)
+  await expectNoPageOverflow(friday)
+
+  // Two fingers at once, on the line and on Atlas: at most one area opens, and the next tap works.
+  if (browser.browserType().name() === 'chromium') {
+    const centre = async (name: RegExp | string) => {
+      const box = (await friday.getByRole('button', { name, exact: typeof name === 'string' }).boundingBox())!
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    }
+    const fingers = [{ ...(await centre(/^Last game, /)), id: 1 }, { ...(await centre('Atlas')), id: 2 }]
+    const client = await friday.context().newCDPSession(friday)
+    const touch = (type: 'touchStart' | 'touchEnd', touchPoints: typeof fingers) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await touch('touchStart', fingers.slice(0, 1))
+    await touch('touchStart', fingers)
+    await touch('touchEnd', fingers.slice(1))
+    await touch('touchEnd', fingers.slice(0, 1))
+    await friday.waitForTimeout(300)
+    expect(await friday.getByRole('heading', { name: /^(Atlas|Chronicle)$/ }).count()).toBeLessThanOrEqual(1)
+    if (await wayBack(friday).isVisible()) await wayBack(friday).click()
+  }
+  await lastGame(friday).tap()
+  await expect(heading(friday, 'Chronicle')).toBeVisible()
+
+  // While the window for a new game is open the line fades and catches no taps.
+  await wayBack(friday).click()
+  await friday.getByRole('button', { name: 'Battlefield', exact: true }).click()
+  await expect(newGame(friday)).toBeVisible()
+  await expect(lastGame(friday)).toHaveCSS('pointer-events', 'none')
+})
+
+test('a draw at home names who drew', async ({ browser }) => {
+  const draw = records(['Wren', 'Tobin', 'Isolde'], [['Wren', 'Krenko, Mob Boss', 'Krenko', null, null], ['Tobin', 'Kess, Dissident Mage', '', null, null], ['Isolde', 'Edgar Markov', 'Edgar', null, null]], [[['wren:0', 'tobin:1', 'isolde:2'], 0]])
+  const game = draw.find(record => record.id === 'games/0') as { result: { winners: number[] } }
+  game.result.winners = [0, 1]
+  const page = await phone(browser)
+  await groupWith(page, draw)
+  await wayBack(page).click()
+  await expect(lastGame(page)).toContainText('Draw between Wren and Tobin')
 })
 
 test('without a group Battlefield opens without the window', async ({ page }) => {

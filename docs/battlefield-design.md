@@ -195,8 +195,15 @@ Decided while building 2, 5 and 6 players, Duel, turn order balance and Two-Head
 
 Decided while building the atlas device as home, 2026-12-16. The rest is as in "New look, atlas as home, AMOLED mode" above and `mockups/3-atlas.html`.
 - **Home** is the atlas device (`src/ui/Home.svelte`; the rings are `src/ui/Device.svelte`, also used by the way back and the table): "Deck Atlas" at the
-  top, Battlefield at the core, Atlas, Settings and Chronicle as portals at 0°, 120° and 240°. The mockup's group name and its line with the last game
-  are left out for now. The app opens at home, unless a game runs: then on its table.
+  top, Battlefield at the core, Atlas, Settings and Chronicle as portals at 0°, 120° and 240°. The app opens at home, unless a game runs: then on its table.
+- **The last game** (Norman, 2026-12-16), at the bottom as in the mockup: "Last game, Friday" small, over "Wren won with Krenko" (the deck's short
+  name, else its commander); a team "Wren and Isolde won with Krenko and Edgar"; a draw "Draw between Wren and Tobin". The day is "today",
+  "yesterday", the weekday within the last week, else the date ("4 November", with the year when it isn't this one), by the phone's calendar.
+  A tap opens Chronicle, as in the mockup. Without a group or before the first game the line isn't there. It fades with the header while the
+  window for a new game is open. The words are `lastGame` and `whenPlayed` in `src/core/last-game.ts`; `App.svelte` reads `readLastGame`
+  (`src/db/last-game.ts`) and gives `Home.svelte` the line.
+- **The group's name** under "Deck Atlas" is still left out: the app keeps no name for a group (only its key), so there is nothing to show.
+  Giving a group a name is a change to the shared data and waits for Norman: who enters it, when, and who may change it.
 - **Areas** fill the screen. Moving between them is a 0.14-second fade, none with Reduce motion and none with the tab bar (as in the mockup).
   Battlefield is only hidden while another area shows, so a half-filled start table survives a look elsewhere.
 - **The way back** (`src/ui/WayBack.svelte`): 96 px, about half of it visible at the bottom edge; every area keeps 48 px free at the bottom, so it
