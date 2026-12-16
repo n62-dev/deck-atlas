@@ -22,6 +22,8 @@
 /* Where only one end of the column touches a tile, scry and mana take the other corner. */
 .table.slim .column-left .bonus.scry { left:auto; right:5px; }
 .table.slim .column-right .bonus.mana { right:auto; left:5px; }
+/* The left and right tiles are narrow, and "Scry 1" would reach into the life total, at every size: scry is its eye only there. */
+.table.slim :is(.left, .right) .bonus.scry { padding:0; } .table.slim :is(.left, .right) .bonus.scry span { display:none; }
 @container (max-height: 250px) {
   .table.slim :is(.left, .right).has-bonus .half span { top:52%; }
 }

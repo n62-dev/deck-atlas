@@ -2,6 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 import { knockOut, startGame } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
+// The font CI has, wider than most phones' own: what fits in it fits on the phones too, and the test finds the same on every computer.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    const wide = document.createElement('style'); wide.textContent = '* { font-family: "DejaVu Sans" !important }'; document.head.append(wide)
+  }))
+})
 
 /** Phones from small to large; the table must fit on all of them, with every number of players. */
 const SIZES = [{ width: 360, height: 620 }, { width: 360, height: 640 }, { width: 375, height: 667 }, { width: 390, height: 800 }, { width: 412, height: 915 }]
@@ -150,9 +156,6 @@ for (const { count, balance } of [3, 4, 5, 6].flatMap(count => (count < 5 ? [tru
 
 for (const count of [2, 5, 6]) {
   test(`${count} players: gravestones, the player window and the menu fit on a small phone`, async ({ page }) => {
-    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { // the font CI has, wider than most phones' own
-      const wide = document.createElement('style'); wide.textContent = '* { font-family: "DejaVu Sans" !important }'; document.head.append(wide)
-    }))
     await page.setViewportSize(SIZES[0])
     await startGame(page, count)
 
