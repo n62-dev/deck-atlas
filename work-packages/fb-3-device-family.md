@@ -11,7 +11,10 @@ Decided:
 3. **Table:** no turning ring or dots behind End turn; the blue turn arc stays, but on the grey ring right round the button (the button's half + 4 px, a 3 px line, 56° span), as in the
    mockup. Today's `arc(91, …)` in `Table.svelte` lies 7 px into the bottom player's life with 3 players (also 6 px into a life with 2
    and 1–2 px with 4 at 360×640; numbers in `docs/battlefield-design.md`). It can only move in together with the orbs. Add the arc to
-   the checks in `e2e/fit.ts`: it covers no name, life, − or + at any player count and turn. Menu, Planechase,
+   the checks in `e2e/fit.ts`: it covers no name, life, − or + at any player count and turn.
+   With 5 and 6 players the slim bar gets a mark too (Norman, mockup v6): a lit stretch of its grey ring where the line from the bar's
+   middle to the active seat meets it, a 2 px line and a 1.5 px dot (names beside the bar start 4 px from its edge), jumping to the next
+   seat. Details in `docs/battlefield-design.md`; the drawing is in `mockups/family-table.js`. Menu, Planechase,
    dice and mana are small orbs **joined to the End turn orb by short dark grey bars, with a dark grey ring round the big orb**, along the
    lines between tiles, for 2–6 players and Two-Headed Giant. They cover nothing.
 4. **Way back without the black bar:** clear, with a soft halo; lists scroll under it with room at the end; on the iPhone the orb sits

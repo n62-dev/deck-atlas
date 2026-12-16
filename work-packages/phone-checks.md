@@ -33,6 +33,7 @@ becomes a fix.
   - **Judge the hold pace:** − or + held: first step after 0.5 s, then 5 every 0.6 s, also while others tap. The window's correction
     counts the same way. (Atlas's style hold stays quick; say if it should be slower too.)
   - With Reduce motion on in the phone's settings, nothing animates: home, the way back, the table, the AMOLED drift.
-- **Mockup** (`/device-family.html?v=5`, the top says "Version 5"): the table at 3 players on the bottom player's turn, and 2HG: the turn
-  arc sits on the grey ring and touches no life or name.
+- **Mockup** (`/device-family.html?v=6`, the top says "Version 6"): the table at 3 players on the bottom player's turn, and 2HG: the turn
+  arc sits on the grey ring and touches no life or name. With 5 and 6 players, tap End turn round the table: the blue mark on the bar's
+  ring moves to each seat. Is the finer mark (2 px) bright enough? If not, the names beside the bar move a few px out to make it wider.
 - Then whatever the turn order balance, sharing, device family and 7b–7d reports add.
