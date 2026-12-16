@@ -53,3 +53,16 @@ game types data-driven:
 - Stored data: the type names in saved games and preferences stay exactly the same; phones on an older version must still read
   what newer ones send (an unknown type from a newer phone: say what happens today and keep it safe).
 - The Settings fold shows one turn order table per type that has balance, built from the registry.
+
+## Making the registry robust (Norman, 2026-12-16)
+
+- **The rules live in code, not in the database.** Every phone on the same version has the same table: nothing to sync or merge. Only
+  when the group may edit it (BACKLOG) does the group store its changes, as one shared record; the code table stays the default.
+- **The compiler checks it:** every field of a mode is required, so a mode with a missing field doesn't build.
+- **A test checks every entry makes sense:** player counts within 2–6, balance rows only for allowed counts with exactly one cell per seat,
+  teams that divide the players evenly, only bonuses the table can show.
+- **A game saves its own rules.** When a game starts it stores what each seat got (e.g. which seat scries 2, which has the mana), shared
+  like the rest of the game, so changing the table never rewrites history: old and running games show what was really played. Old
+  games that saved only `turnOrderBalance: true` read as the rule they were played with (the old 3rd-scry-1 / last-mana rule); say how.
+  This is a change to shared data: document it in `docs/data-and-sync.md` and say what an older phone does with it.
+- The Settings fold is built from the registry, so it can't go out of date.
