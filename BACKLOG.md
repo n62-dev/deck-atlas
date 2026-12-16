@@ -9,7 +9,6 @@ Everything that still needs Norman's answer. Remove a line once its answer is in
 
 | Question | Needed before | Recommended |
 |---|---|---|
-| The points marked **Proposed** for the Chronicle screens | mockups for step 7 | as written there |
 | What "how games are won" shows | step 7 | decide once there are live games to look at |
 | What the mana button does | nothing yet, the button is for later | |
 | Is monarch recorded after all? So far it is only an aid during the game | nothing, it can be added to the timeline later | no |
@@ -25,3 +24,9 @@ else waits for it, because files work everywhere.
 - Test an iPhone as the provider.
 - Chromium may offer all its addresses once a page has camera permission, which the QR scanner needs anyway. Test before
   relying on it.
+
+## Explaining the number in Chronicle
+
+Norman, 2026-12-16: the "?" beside "Win rate at a table of 4" needs a better page. The first try is `explain` in `mockups/chronicle.js`
+(see [docs/chronicle-design.md](docs/chronicle-design.md)): a few paragraphs, a table of the same strength at other table sizes, and your own games
+as the worked example. Ask Norman what is missing before changing it. Step 7 can build the ranking without it and add the "?" once it is decided.

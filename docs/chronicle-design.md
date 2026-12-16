@@ -1,8 +1,19 @@
 # Chronicle design
 
 For steps 3 and 7 of [the plan](../PLAN.md). Chronicle holds everything about games that are over: the ranking, the list of
-games, adding a game, and a page for each player. **Agreed** comes from Norman (2026-12-15, after an analysis
-with the group's real games and simulations); **Proposed** waits for his answer. There are no mockups yet. All names are made up.
+games, and a page for each player and each game. Everything below is **Agreed** by Norman (2026-12-15, after an analysis
+with the group's real games and simulations; the mockups on 2026-12-16). All names are made up.
+
+| Screen | Mockup | State |
+|---|---|---|
+| Ranking of players and decks, with both filters | `mockups/3-atlas.html` → Chronicle; `chronicle.js` | approved 2026-12-16 |
+| Player page | `mockups/chronicle-pages.js`, tap a player | approved 2026-12-16 |
+| List of games, one line per night | `mockups/chronicle.js`, Games | approved 2026-12-16 |
+| A game's page | `mockups/chronicle-pages.js`, tap a game | approved 2026-12-16 |
+| How the number works (the "?") | `mockups/chronicle.js`, `explain` | a first try; to be made better, see [BACKLOG.md](../BACKLOG.md) |
+
+The mockups use the example group in `mockups/example-group.js`, whose numbers come from the formula below; `mockups/chronicle-games.js` makes up
+turns, knock-outs and winning moves. `node mockups/check-chronicle.mjs [folder]` tries them in Chromium, with pictures.
 
 ## Ranking
 
@@ -15,10 +26,14 @@ Agreed
   Three-player games are easier to win, so 50% there counts like 40% at a table of 4.
 - With one table size chosen, it is the plain win rate at that size.
 - A place and a percentage need **5 games**. Players and decks with fewer stand below the others with only their record, `1 of 3`.
+  The same holds on the pages: a table size or a deck with fewer than 5 games shows only its record.
+- **Order and places** (Norman, 2026-12-16): the higher percentage as shown first. At the same percentage, **fewer games** first (the same
+  wins in fewer games is the better result). Only the same percentage and the same number of games share a place, and the next one is skipped,
+  as in sports: 1, 1, 3.
 - A deck's number counts **only the games its owner played with it**. Games others played with it are on the deck's page under
   "Played by others". A win always counts for whoever played. There is no switch and no "doesn't count" mark.
-- A line on the screen says that after few games one evening can swap places. With 16 games, luck alone often makes gaps
-  as big as the real ones.
+- A line under the list says that after few games one evening can swap places. With 16 games, luck alone often makes gaps
+  as big as the real ones. The "?" beside the heading explains the number; how exactly is in the backlog.
 
 **The formula.** `s` is how strong someone is compared with one average opponent, so their chance to win against `n − 1`
 opponents is `s / (s + n − 1)`. Find the `s` whose chances, added up over all games, give the number of wins. Show `s / (s + 3)`.
@@ -53,25 +68,31 @@ Agreed
 | View | Question it answers | Where |
 |---|---|---|
 | Players | Who is doing best? | Chronicle, first screen; your own row stands out |
-| Decks | Which deck does best in its owner's hands? | the other half of the switch |
+| Decks | Which deck does best in its owner's hands? | the second part of the switch; your own decks have their owner in blue |
+| Games | What happened on a night? | the third part of the switch, see "List of games" |
 | Player page | With which of my decks, at which table sizes, and against whom? | tap a player; this is "only my decks" |
 | Deck page | How is this deck doing, and who else played it? | Atlas; tap a deck anywhere |
 
-**Two filters,** on the two lists only. Pages always show all games.
-- **Table size:** all, or one of the sizes that occurred.
+Chronicle's first screen has **one switch: Players | Decks | Games** (2026-12-16). Players is open first.
+
+**Two filters,** as rows of chips, on Players and Decks only. Pages always show all games.
+- **Table size:** "All tables", or "Table of 3" and so on for the sizes that occurred. The heading then says "Win rate at tables of 3".
 - **Year:** appears once there are games from two years.
 
+**The player page** shows the total with the place, then a row per table size, their own decks, the decks they borrowed, and **Against**:
+for every opponent the games both played and how many each of them won. A teammate in Two-Headed Giant isn't an opponent.
+
 ```
- Players | Decks        All games v     Ada                    40% at a table of 4
- -----------------------------------    7 of 16                          1st place
- Win rate at a table of 4        (?)    Table size
- 1  Ada     you     40%     7 of 16       3 players       50%     3 of 6
- 2  Brik            27%     3 of 11       4 players       40%    4 of 10
- 3  Cleo            15%     2 of 14     My decks
- Fewer than 5 games                       ...
-    Dora                     1 of 3     Borrowed decks
- After few games, one evening             ...
- can swap places.                       Against       games     Ada    they
+ [ Players ][ Decks ][ Games ]          Ada
+ (All tables) (Table of 3) (Table of 4)  40%                         1st
+ Win rate at a table of 4        (?)    at a table of 4 · 7 of 16    place
+ 1  Ada     you     40%     7 of 16     Table size
+ 2  Brik            27%     3 of 11       Table of 3      50%     3 of 6
+ 3  Cleo            15%     2 of 14       Table of 4      40%    4 of 10
+ Fewer than 5 games                     Own decks ...
+    Dora                     1 of 3     Borrowed decks ...
+ After few games, one evening           Against       games     Ada    they
+ can swap places.                         Brik           9        4       3
 ```
 
 Left out: sortable columns, filters for owner, archetype, format, night, "with player" and minimum games, streaks, trends, a
@@ -85,8 +106,8 @@ head-to-head matrix. One evening is answered by the list of games.
 |---|---|---|
 | Duel, Two-Headed Giant | two sides. Everyone on the winning side gets a whole win | agreed with the number |
 | Draw | stays in the list of games, the ranking leaves it out for everyone at the table | agreed |
-| Nobody knows who won | the same | proposed |
-| Same percentage as shown | same place: 1, 1, 3 | proposed |
+| Nobody knows who won | can't be saved: a game has a winner or a draw (Norman, 2026-12-16) | agreed; see "To change in step 7" |
+| Same percentage as shown | fewer games first; the same games too share a place: 1, 1, 3 | agreed 2026-12-16; see "To change in step 7" |
 | Guest | an ordinary player, below the line until 5 games. Their games count for the others | agreed with the number |
 | Seat without a player or deck | can't be saved | agreed |
 | Merged player or deck | counts as the one it was merged into, also as the owner of a deck | as built |
@@ -94,7 +115,7 @@ head-to-head matrix. One evening is answered by the list of games.
 | Deleted player or deck | still counts | as built |
 
 ### How it is built
-Built in step 3b, in `src/core/ranking.ts`, with the proposed rules above. Plain functions in `core`, no browser, Svelte or database. Games become one flat list with a result per seat; every view is
+Built in step 3b, in `src/core/ranking.ts`, with the rules proposed then. Plain functions in `core`, no browser, Svelte or database. Games become one flat list with a result per seat; every view is
 **choose results, then count**. Nothing is stored or cached: 3,000 games took 17 ms on a computer (not measured on a phone).
 
 ```ts
@@ -128,33 +149,45 @@ ranking(results, keyOf, table = 4): Row[]    // group, count, place
 - Tests: the table and the example above; one table size gives wins ÷ games; a win never lowers the number; correcting a game never
   moves anyone who wasn't a winner before or after; a borrowed game changes the player and not the deck; every special case.
 
+### To change in step 7
+Step 3b built two rules that have changed since, so the code and [data-and-sync.md](data-and-sync.md) still say otherwise:
+- `ranking` in `src/core/ranking.ts`: order and places as in "Order and places" above.
+- A game without a winner: `resultsOf` handles "undecided", and data-and-sync.md says `winners` is empty "if nobody knows". From now on a saved game has
+  one winning side or a draw; saving refuses an empty `winners`. Battlefield's end of game already always ends with a winner or a draw.
+- Adding a game afterwards moved to Later (below), so the "Added afterwards" column in data-and-sync.md describes something that isn't built.
+  Games from the old page look the same: no timeline, no places.
+
 ## List of games
 
 Agreed
-- In Chronicle, not in Battlefield. Grouped by night; a night runs until 6 in the morning.
+- In Chronicle, not in Battlefield. Grouped by night; a night runs until 6 in the morning, so a game at 00:20 belongs to the evening before.
+- **Each night is one line** with its date, the number of games and the wins per player (draws as "1 draw"). A tap opens the night's games, one line
+  each: who won, with which deck, against whom, and the table size. A tap on a game opens its page. (2026-12-16)
+- Every game was played in Battlefield, or comes from the old page. Two games recorded on two phones are two records and reach every phone.
 - In a finished game only the winning move and the description can be changed (Norman, 2026-12-15). Everything else has to be right before it is
   saved. Two phones recorded the same game, or the winner is wrong: see "Who may change what" in [data-and-sync.md](data-and-sync.md).
 
-Proposed: each night is one line with its date and the wins per player; a tap on a game shows it.
-
-## Adding a game
-
-Agreed
-- For games nobody recorded live: players (2 to 8) with their decks, who won or a draw, the date (today unless changed), and an
-  optional note. Everyone plays for themselves, or it is a duel.
-- Once saved it is final, like a live game. So Save first shows the game in one sentence and asks.
+**A game's page** shows who won (with which decks) or the draw, the type, the number of players and turns, and when it started and ended. Then the
+seats: in a live game by place, with the turn and the way each player went out; in a game from the old page just the players and decks, winners first.
+Player and deck names open their pages. Then the winning move with its type, and the note, each with "Add" or "Change", and the line "Players, decks
+and the winner can't be changed once a game is saved." For a draw the winning move is asked as "How did it end?".
 
 ```
- Add a game                     Tue 15 Dec v
- Ada        Cog Regent               [ won ]
- Brik       Tide                     [     ]
- Cleo       Vale                     [     ]
- + player                           [ draw ]
- Note (optional) ___________________________
-                                    [ Save ]
+ < Back   Fri 11 Dec 2026
+ Caspian won
+ with Prosper
+ Free-for-all · 4 players · 10 turns · 20:00 to 21:41
+ Places
+ 1st  Caspian   Prosper                       won
+ 2nd  Fenn      Yuriko           out on turn 10, Poison
+ Winning move                              Change
+ Note                                         Add
 ```
 
-- Players and decks are chosen as on the game table, including "someone new" and a new deck.
+## Adding a game afterwards: Later
 
-Left out: entering team games, Emperor, Star and Archenemy; turns, life and places of an entered game; renaming a deck across
-games (decks are records, so one correction is enough); correcting the result of a saved game; merging two recordings of the same game.
+Moved out of step 7 on 2026-12-16. Norman: every game is played in Battlefield; when a game really has to be added afterwards, that needs a careful
+way, like an admin, later. What was agreed for it on 2026-12-15, kept for then: players (2 to 8) with their decks, the winner or a draw, the date
+(today unless changed), an optional note; free-for-all or a duel; final once saved, so Save first shows the game in one sentence. An idea from a first
+mockup, not kept: players as chips, each one's deck filled in with the deck they played last, the winner tapped as at the end of a game (more than one
+is a draw). That took 9 taps for four players.

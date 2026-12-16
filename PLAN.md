@@ -66,7 +66,7 @@ in the design; a setting swaps it for a bar with four tabs, which is also what t
 |---|---|
 | **Atlas** | list of decks with commander art, search and filters; deck page (style, bracket, record, who else played it, link); triangle map |
 | **Battlefield** | the table: seat players and decks, play, end of game |
-| **Chronicle** | ranking of players and decks, player pages, list of games, add a game, how games are won |
+| **Chronicle** | ranking of players and decks, player pages, list of games, a page for each game, how games are won |
 | **Settings** (far right) | group (key, join), who you are, save and open a file, sharing over Wi-Fi, Battlefield defaults, reduce motion, credits (list below) |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
@@ -80,7 +80,8 @@ The full list is "What a game must record" in [docs/battlefield-design.md](docs/
 - At the end: winner or draw, the winning move and its type, a note, final places; the number of turns can be corrected.
 - Counters that are only an aid during the game, and aren't saved with it: monarch, initiative, ascend, day/night, energy,
   experience, treasure, rad. They still survive a reload while it runs.
-- A game added afterwards has only players, decks, the winner or a draw, the date and a note.
+- A game from the old page has only players, decks, the winner or a draw, the date, a note and sometimes the winning move. Every new game is
+  played in Battlefield; adding one afterwards is for later.
 
 ### What comes over from the old page
 The group's data, once, through a script outside the app: players, decks and finished games. See "Moving over from the old page"
@@ -192,6 +193,10 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     Done: back on each of those levels does what is listed, tested with simulated back presses (`e2e`), also with several fingers down.
   - [ ] **5g. Look:** the atlas device as home screen and its window for a new game, the first-start OLED question, AMOLED mode, commander art on
     the tiles. Until then the tab bar is the only way around. Settings gets the switches for OLED mode, the home screen (atlas device or tab bar) and commander art.
+    In three parts (2026-12-16), briefs in [WORK-PACKAGES.md](WORK-PACKAGES.md):
+    - [ ] **Part 1. Home:** the atlas device as home with the half-visible way back, the window for a new game, the device behind the round button, the home screen switch.
+    - [ ] **Part 2. AMOLED mode:** the first-start OLED question, AMOLED mode, the OLED switch, burn-in measured in the real app.
+    - [ ] **Part 3. Art:** commander art on the tiles and its switch, looked up on each phone; 6f uses the same lookup.
 
   Done: a whole game night is recorded without Lifetap.
 - [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).
@@ -212,9 +217,20 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     that lookup for the tiles already, 6f only uses it. Done: art in the list, card and deck page; grey squares in airplane mode, art once online.
 
   Done: a deck is added on a phone in under a minute and shows up on the map.
-- [ ] **7. Chronicle.** Ranking, player pages, list of games, add a game, how games are won, from
-  [docs/chronicle-design.md](docs/chronicle-design.md). Mockups first.
-  Done: with the real data, games and wins are the same as on the old page, and a forgotten game is added in under a minute.
+- [ ] **7. Chronicle.** Ranking, player pages, list of games, a game's page, how games are won, from
+  [docs/chronicle-design.md](docs/chronicle-design.md). Mockups approved on 2026-12-16; adding a game afterwards moved to Later the same day.
+  Split into five parts with Norman on 2026-12-16:
+  - [ ] **7a. Rules,** without screens: order and places in `ranking` (at the same percentage fewer games first; only the same games too share a
+    place: 1, 1, 3), and saving refuses a game without a winner or a draw. [docs/data-and-sync.md](docs/data-and-sync.md) follows; see "To change in
+    step 7" in [docs/chronicle-design.md](docs/chronicle-design.md). Done: tests for both.
+  - [ ] **7b. Ranking:** the switch Players | Decks | Games, the table-size and year chips, players and decks below the line, the luck line, your own row.
+    A deck opens its page in Atlas once step 6 has built it. Done: with the real data, games and wins are the same as on the old page.
+  - [ ] **7c. Player page:** total and place, table sizes, own and borrowed decks, Against.
+  - [ ] **7d. Games:** the list by night, a game's page, changing the winning move and the note.
+  - [ ] **7e. How games are won.** Decide with Norman first, from live games (see [BACKLOG.md](BACKLOG.md)). The "?" beside the ranking's heading
+    follows once its backlog task is decided.
+
+  Done: with the real data, games and wins are the same as on the old page.
 - [ ] **8. Moving in.** Restoring deleted things, the "unofficial fan content" notice. Then publish, move the group's data over, make the old
   page read-only, and delete `tools/move-old-data/`.
   - [x] **The key as a QR code with a scanner.** Built on 2026-12-16, tried in Chromium with a canvas as the camera (`e2e/qr-code.spec.ts`):
@@ -225,8 +241,8 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 
 Statistics from final places (2nd, 3rd, 4th are known for every live game from step 5, but don't count in the ranking), removing a
 member (a new group key that everyone else enters), life charts (the data is
-recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy, entering team games
-afterwards, dice and mana buttons, plane cards, following a running game on another phone.
+recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy, adding a game afterwards
+(also team games) in a careful way, like an admin (see [docs/chronicle-design.md](docs/chronicle-design.md)), dice and mana buttons, plane cards, following a running game on another phone.
 
 ## Not doing
 

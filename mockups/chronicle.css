@@ -1,0 +1,59 @@
+/* Chronicle: the ranking, the list of games, a player's and a game's page, adding a game. Same flat greys as Atlas; blue for what is chosen and for your own row. */
+.chronicle .views { margin-bottom:12px; }
+.chronicle .chips { margin:0 -18px 6px; padding:2px 18px; }
+
+/* The ranking: place, name, percentage, and the real record beside it */
+.rank-head { display:flex; align-items:center; justify-content:space-between; margin:14px 2px 8px; font-size:14px; font-weight:600; color:var(--soft); }
+.ask { width:36px; height:36px; border-radius:50%; background:var(--tile); color:var(--portal); font-weight:700; }
+.ranks { display:grid; gap:6px; }
+.rank { display:grid; grid-template-columns:24px auto minmax(0, 1fr) 46px 72px; align-items:center; gap:10px; width:100%; min-height:56px; padding:8px 14px 8px 10px; border-radius:14px; background:var(--tile); text-align:left; }
+.rank > i { font-style:normal; color:var(--soft); text-align:center; font-variant-numeric:tabular-nums; font-weight:600; }
+.rank .who { display:grid; min-width:0; } .rank .who b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rank .who small { color:var(--soft); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rank .pct { font-weight:800; font-size:18px; text-align:right; font-variant-numeric:tabular-nums; } .rank .rec { text-align:right; color:var(--soft); font-size:14px; } .rec.soft { font-weight:400; }
+.rank:not(:has(.art)) { grid-template-columns:24px minmax(0, 1fr) 46px 72px; }
+.sub .rank:not(:has(> i)) { grid-template-columns:auto minmax(0, 1fr) 46px 72px; padding-left:10px; } .sub .rank:not(:has(> i)):not(:has(.art)) { grid-template-columns:minmax(0, 1fr) 46px 72px; padding-left:14px; }
+.art.small { width:36px; height:36px; border-radius:9px; }
+.rank.me[data-player] { outline:2px solid var(--portal); outline-offset:-2px; } .rank.me .who small { color:var(--portal); font-weight:600; }
+button.rank:active { background:var(--raised); }
+.ranks.few .rank { min-height:48px; }
+.luck { margin:14px 2px 0; font-size:13px; color:var(--soft); }
+
+/* The list of games: one line per night, a tap shows its games */
+.nights { display:grid; gap:6px; } .nights h3 { margin:14px 2px 2px; }
+.night { border-radius:14px; background:var(--tile); overflow:hidden; }
+.night-head { display:grid; grid-template-columns:96px minmax(0, 1fr); align-items:center; gap:10px; width:100%; min-height:58px; padding:8px 14px; text-align:left; }
+.night-head .when { display:grid; } .night-head .when b { font-weight:600; } .night-head .when small { color:var(--soft); font-size:13px; }
+.wins { display:flex; flex-wrap:wrap; gap:2px 12px; font-size:14px; color:var(--soft); } .wins b { color:var(--text); font-variant-numeric:tabular-nums; }
+.night.open .night-head { background:var(--raised); }
+.night-games { display:grid; gap:1px; background:var(--line); border-top:1px solid var(--line); }
+.game { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:10px; width:100%; min-height:56px; padding:8px 14px 8px 28px; background:var(--tile); text-align:left; }
+.game .what { display:grid; min-width:0; } .game b { font-weight:600; } .game small { color:var(--soft); font-size:13px; }
+.game .size { font-size:13px; color:var(--soft); white-space:nowrap; } .game:active { background:var(--raised); }
+
+/* A player's page */
+.total { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.place { margin:0; font-size:24px; font-weight:800; text-align:right; } .place small { display:block; font-size:13px; font-weight:400; color:var(--soft); }
+.against { display:grid; gap:1px; border-radius:14px; overflow:hidden; background:var(--line); }
+.vs { display:grid; grid-template-columns:minmax(0, 1fr) 54px 64px 48px; align-items:center; gap:8px; min-height:48px; padding:0 14px; background:var(--tile); text-align:left; font-variant-numeric:tabular-nums; }
+.vs b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .vs span { text-align:right; } .vs span + span + span { font-weight:700; }
+.vs.head { min-height:36px; font-size:13px; color:var(--soft); } .vs.head span { font-weight:600 !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+button.vs:active { background:var(--raised); }
+
+/* A game's page */
+.outcome .result { margin:0; font-size:26px; font-weight:800; } .outcome .hint { margin:2px 0 0; } .meta { margin:12px 0 0; font-size:14px; color:var(--soft); }
+.seats { display:grid; gap:1px; border-radius:14px; overflow:hidden; background:var(--line); }
+.seat-row { display:grid; grid-template-columns:34px minmax(0, 1fr) auto; align-items:center; gap:10px; min-height:60px; padding:6px 14px 6px 10px; background:var(--tile); }
+.seat-row > i { font-style:normal; font-weight:700; text-align:center; color:var(--soft); } .seat-row.winner > i { color:var(--portal); }
+.seat-row .who { display:grid; justify-items:start; min-width:0; } .seat-row .who button { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; min-height:24px; }
+.seat-row .who button:first-child { font-weight:600; } .seat-row .who button + button { color:var(--soft); font-size:14px; }
+.seat-row em { font-style:normal; font-size:13px; color:var(--soft); text-align:right; } .seat-row.winner em { color:var(--portal); font-weight:700; font-size:15px; }
+.card .text { margin:0; overflow-wrap:anywhere; } .tag { display:inline-block; margin-top:8px; padding:4px 10px; border-radius:99px; background:var(--raised); font-size:13px; font-weight:600; }
+.change { display:block; margin:6px -4px -6px auto; } .types { margin-top:10px; } .card textarea.field { padding:12px 14px; resize:vertical; }
+.final { margin:18px 2px 0; }
+
+/* The number, explained */
+.explain p { line-height:1.45; } .explain .card { margin:14px 0; } .explain .card p { margin:0; } .explain .card p + p { margin-top:8px; }
+.same { width:100%; border-collapse:collapse; margin:6px 0 4px; font-variant-numeric:tabular-nums; } .same caption { text-align:left; padding:0 2px 6px; font-size:14px; font-weight:600; color:var(--soft); }
+.same th { text-align:left; font-weight:600; padding:8px 2px; } .same td { text-align:right; padding:8px 2px; } .same tr + tr { border-top:1px solid var(--line); } .same tr:first-child { color:var(--portal); }
+
+@media (max-width:360px) { .rank { grid-template-columns:20px auto minmax(0, 1fr) 40px 64px; gap:8px; } .night-head { grid-template-columns:84px minmax(0, 1fr); } }

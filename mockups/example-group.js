@@ -79,7 +79,23 @@ const ExampleGroup = (() => {
       Object.assign(decks[10], { label: 'The Ur-Dragon, Eternal Wish of Five Colours', deckUrl: 'archidekt.com/decks/1442907/the-ur-dragon-eternal-wish-of-five-colours' })
     }
     const games = kind === 'empty' ? [] : makeGames(players, decks, kind === 'many' ? 190 : 46, kind === 'many' ? 11 : 5)
+    if (kind === 'normal' || kind === 'long') addRareCases(players, games)
     return { kind, name: kind === 'empty' ? 'New group' : 'Friday table', me: 'p1', players, decks, games }
+  }
+
+  /** For Chronicle: a guest with only 3 games, a game after midnight, and a Two-Headed Giant game. */
+  function addRareCases(players, games) {
+    players.push({ id: 'p7', name: 'Juno', usesApp: false })
+    const at = (month, day, hour, minute) => new Date(2026, month - 1, day, hour, minute).getTime()
+    const seats = list => list.map(([player, deck], side) => ({ player, deck, side }))
+    games.push(
+      { id: 'g47', playedAt: at(12, 12, 0, 20), seats: seats([['p7', 'd3'], ['p1', 'd1'], ['p3', 'd8'], ['p2', 'd5']]), winners: [0], note: '' },
+      { id: 'g48', playedAt: at(12, 4, 22, 30), seats: seats([['p7', 'd9'], ['p4', 'd13'], ['p5', 'd14']]), winners: [2], note: '' },
+      { id: 'g49', playedAt: at(11, 27, 22, 15), seats: seats([['p7', 'd3'], ['p6', 'd17'], ['p1', 'd2'], ['p2', 'd4']]), winners: [1], note: '' },
+      { id: 'g50', type: 'two-headed-giant', playedAt: at(12, 11, 21, 45), winners: [1], note: 'Our first Two-Headed Giant.',
+        seats: [{ player: 'p1', deck: 'd1', side: 0 }, { player: 'p2', deck: 'd5', side: 1 }, { player: 'p3', deck: 'd9', side: 0 }, { player: 'p4', deck: 'd11', side: 1 }] },
+    )
+    games.sort((a, b) => b.playedAt - a.playedAt)
   }
 
   const cache = {}
