@@ -53,7 +53,10 @@
   const names = $derived(
     namedDots(dots, { chosen, pointed, found, every }).map(dot => ({ dot, width: textWidth(dotName(dot), fontSize, has(dot, chosen)) + 4 }))
   )
-  const { placed, free } = $derived(placeNames(dots, names, { width, height }, fontSize + 3))
+  // A found deck's name may cover faded dots. The chosen and the pointed deck count as found here: lit up, so no name covers them.
+  const { placed, free } = $derived(
+    placeNames(dots, names, { width, height }, fontSize + 3, dot => faded(dot) && !has(dot, chosen) && !has(dot, pointed))
+  )
 
   /** Where a tap or the mouse is, in the map's pixels. */
   function spot(event: MouseEvent): [number, number] {

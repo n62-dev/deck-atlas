@@ -125,6 +125,25 @@ describe('where names go', () => {
     expect([...placeNames(dots, [name(b, 70), name(a, 70)], SIZE, 15).placed.keys()]).toEqual([b])
   })
 
+  it('with a filter on, a found deck’s name may cover faded dots, never a found dot or another name', () => {
+    const [found, fadedRight, fadedLeft] = [dot(100, 100), dot(130, 100), dot(70, 100)]
+    const faded = (dot: Dot) => dot === fadedRight || dot === fadedLeft
+    // Right of it, over the faded dot.
+    expect(placeNames([found, fadedRight, fadedLeft], [name(found)], SIZE, 15, faded).placed.get(found)!.x).toBe(108.5)
+    // A found dot on the right sends it left, over the other faded dot.
+    const other = dot(130, 100)
+    const both = placeNames([found, other, fadedLeft], [name(found), name(other)], SIZE, 15, dot => dot === fadedLeft).placed
+    expect(both.get(found)!.x).toBe(100 - 8.5 - 60)
+    expect(covers(both.get(found)!, { x: 130 - 9, y: 100 - 9, width: 18, height: 18 })).toBe(false)
+    expect(covers(both.get(other)!, both.get(found)!)).toBe(false)
+    // A faded deck's own name (on a computer) still covers no dot.
+    expect(placeNames([fadedRight, found], [name(fadedRight)], SIZE, 15, faded).placed.get(fadedRight)!.x).toBe(130 + 8.5)
+    const [a, b] = [dot(200, 100), dot(230, 100)]
+    expect(placeNames([a, b], [name(a)], SIZE, 15, () => true).placed.get(a)!.x).toBe(200 - 8.5 - 60)
+    // Other labels avoid faded dots too.
+    expect(placeNames([fadedRight], [], SIZE, 15, faded).free({ x: 125, y: 95, width: 10, height: 10 })).toBe(false)
+  })
+
   it('leaves out a name that fits nowhere, and stays inside the box', () => {
     const corner = dot(5, 5)
     expect(placeNames([corner], [name(corner, 400)], SIZE, 15).placed.size).toBe(0)

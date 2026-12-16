@@ -91,14 +91,16 @@ const apart = (a: Box, b: Box) => a.x + a.width <= b.x || b.x + b.width <= a.x |
 
 /**
  * Puts names beside their dots, in the order given: right of the dot, left, above or below, the first of these that stays inside the
- * map's box and covers no dot and no name put there before. A name without such a place is left out. `free` tells whether another
- * label (like "Midrange") would cover nothing.
+ * map's box and covers no dot and no name put there before. While a filter is on, the name of a dot that isn't `faded` may cover faded
+ * dots (decks not found), never another name or a dot that isn't faded. A name without such a place is left out. `free` tells whether
+ * another label (like "Midrange") would cover nothing, faded dots included.
  */
 export function placeNames(
   dots: Dot[],
   names: { dot: Dot; width: number }[],
   size: { width: number; height: number },
-  lineHeight: number
+  lineHeight: number,
+  faded: (dot: Dot) => boolean = () => false
 ): { placed: Map<Dot, Box>; free: (box: Box) => boolean } {
   // A dot keeps a little room around it.
   const marks = dots.map(dot => {
@@ -107,8 +109,9 @@ export function placeNames(
   })
   const placed = new Map<Dot, Box>()
   const inside = (box: Box) => box.x >= 2 && box.y >= 2 && box.x + box.width <= size.width - 2 && box.y + box.height <= size.height - 2
+  const mayCover = (own: Dot | null, dot: Dot) => dot === own || (own !== null && !faded(own) && faded(dot))
   const covers = (box: Box, own: Dot | null) =>
-    marks.some(mark => mark.dot !== own && !apart(mark.box, box)) || [...placed.values()].some(other => !apart(other, box))
+    marks.some(mark => !mayCover(own, mark.dot) && !apart(mark.box, box)) || [...placed.values()].some(other => !apart(other, box))
 
   for (const { dot, width } of names) {
     const gap = dotRadius(dot) + 2

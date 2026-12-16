@@ -217,20 +217,26 @@ test('on a computer the map and the list sit side by side, pointing links them, 
   await expectNoPageOverflow(page)
 })
 
-/** Whether any name covers another name or a dot, as drawn. */
+/** How many names cover another name or a dot, as drawn. A found or the chosen deck's name may cover faded dots (decks not found); `overFaded` counts those. */
 const overlaps = (page: Page) =>
   page.evaluate(() => {
     const boxes = (selector: string, inset: number) =>
       [...document.querySelectorAll(selector)].map(element => {
         const box = element.getBoundingClientRect()
-        return { x: box.x + inset, y: box.y + inset, right: box.right - inset, bottom: box.bottom - inset }
+        // Faded and not lit up as the chosen deck or the one pointed at.
+        const faded = !!element.closest('.faded') && !element.closest('.chosen, .pointed')
+        return { x: box.x + inset, y: box.y + inset, right: box.right - inset, bottom: box.bottom - inset, faded }
       })
     type Box = ReturnType<typeof boxes>[number]
     const meet = (a: Box, b: Box) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
     // Glyph boxes are a little taller than the line the names are placed on.
     const labels = boxes('.deck-map .name', 2)
     const marks = boxes('.deck-map .dot circle:not(.halo)', 0.5)
-    return labels.filter((label, i) => labels.some((other, j) => i !== j && meet(label, other)) || marks.some(mark => meet(label, mark))).length
+    const mayCover = (label: Box, mark: Box) => !label.faded && mark.faded
+    return {
+      wrong: labels.filter((label, i) => labels.some((other, j) => i !== j && meet(label, other)) || marks.some(mark => !mayCover(label, mark) && meet(label, mark))).length,
+      overFaded: labels.filter(label => marks.some(mark => mayCover(label, mark) && meet(label, mark))).length,
+    }
   })
 
 test('a name never covers another name or a dot, on a crowded map on a computer and on a phone', async ({ browser }) => {
@@ -238,15 +244,17 @@ test('a name never covers another name or a dot, on a crowded map on a computer 
   await groupWith(page, many())
   await page.setViewportSize({ width: 1280, height: 800 })
   expect(await names(page).count()).toBeGreaterThan(5)
-  expect(await overlaps(page)).toBe(0)
+  expect(await overlaps(page)).toEqual({ wrong: 0, overFaded: 0 })
   await page.locator('.found-decks .deck').nth(20).getByRole('button').click()
   await expect(page.locator('.deck-map .dot.chosen')).toHaveCount(1)
-  expect(await overlaps(page)).toBe(0)
+  expect(await overlaps(page)).toEqual({ wrong: 0, overFaded: 0 })
 
   await page.setViewportSize({ width: 393, height: 727 })
   await showMap(page)
   await chip(page, 'Player', 'Wren').click()
-  // Crowded, so only some of Wren's decks find room.
+  // Crowded, so only some of Wren's decks find room; their names may lie over the faded dots of the others.
   await expect(names(page).first()).toBeVisible()
-  expect(await overlaps(page)).toBe(0)
+  const { wrong, overFaded } = await overlaps(page)
+  expect(wrong).toBe(0)
+  expect(overFaded).toBeGreaterThan(0)
 })

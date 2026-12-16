@@ -169,6 +169,7 @@ Agreed with the mockup (2026-12-16)
   fall off the screen it stays just above the tab bar. "Which one?" has small rows.
 - **Names on a phone:** none until a search or a chip filters the map, then only for the decks found, and for the chosen deck. On a computer every dot
   gets its name where it fits. Either way a name goes only where it covers no other name or dot; the chosen deck goes first, then found ones.
+  With a filter on, a found deck's name may cover faded dots, the decks not found (Norman, 2026-12-16); never another name or a found dot.
 
 ### Built in step 6e
 
@@ -189,9 +190,11 @@ with several fingers at once on the map and the card (`e2e/deck-map.spec.ts`).
   (scrolling in itself when long). The line for decks without a style keeps its height when empty. In the Map view the map takes the height
   that is left, at least 250 pixels; on a smaller screen the page scrolls and the card's place stays just above the bottom edge.
 - **Names:** the chosen deck first, then the one pointed at, then those found; on a computer then all others. A name goes right of its dot,
-  else left, above or below, where it stays inside the map and covers no name and no dot, also no faded dot; names are measured in the
-  font they are drawn in and cut after 18 letters. "Midrange" and "Tempo" are left out where a dot or a name would be under them. Faded dots
-  lie under the others and the chosen one on top. On a crowded map few names find room, on a phone with a filter as well.
+  else left, above or below, where it stays inside the map and covers no name and no dot. With a filter on, the name of a found deck may
+  cover faded dots (Norman, 2026-12-16; `faded` in `placeNames`), so more of them find room; the chosen deck and the one pointed at count as
+  found for this, so no name covers their dots. The name of a faded deck (on a computer) still covers no dot. Names are measured in the
+  font they are drawn in and cut after 18 letters. "Midrange" and "Tempo" are left out where a dot, faded or not, or a name would be under
+  them. Faded dots lie under the others and the names, and the chosen one on top. On a crowded map few names find room.
 - **On a computer** pointing at a row lights its dot, and pointing near a dot (24 pixels) lights its row. A click on a row shows the card
   instead of opening the page; the card opens it, as on a phone.
 - The art on the card and in "Which one?" is a grey square until 6f.
