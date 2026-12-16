@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MAX_STARTING_LIFE, toStartingLife } from '../../core/preferences'
   import Sheet from './Sheet.svelte'
 
   interface Props {
@@ -10,14 +11,14 @@
 
   const { life, count, onChange, onClose }: Props = $props()
 
-  /** Any whole number from 1 to 999. */
-  const set = (value: number) => onChange(Math.min(999, Math.max(1, Math.round(value) || 40)))
+  const set = (value: number) => onChange(toStartingLife(value, life))
 </script>
 
 <Sheet title="Starting life" {count} upright {onClose}>
   <div class="life">
     <button type="button" aria-label="5 less" onclick={() => set(life - 5)}>−</button>
-    <input type="number" inputmode="numeric" min="1" max="999" value={life} aria-label="Starting life" onchange={event => set(event.currentTarget.valueAsNumber)} />
+    <input type="number" inputmode="numeric" min="1" max={MAX_STARTING_LIFE} value={life} aria-label="Starting life"
+      onchange={event => { const next = toStartingLife(event.currentTarget.valueAsNumber, life); event.currentTarget.value = String(next); onChange(next) }} />
     <button type="button" aria-label="5 more" onclick={() => set(life + 5)}>+</button>
   </div>
   <div class="list four">

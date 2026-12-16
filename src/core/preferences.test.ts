@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GAME_TYPES } from './game-types'
-import { amoledMode, damageOf, DEFAULT_PREFERENCES, lifeOf, readPreferences, showsArt } from './preferences'
+import { amoledMode, damageOf, DEFAULT_PREFERENCES, lifeOf, readPreferences, showsArt, toStartingLife } from './preferences'
 
 describe('readPreferences', () => {
   it('gives the defaults when nothing was stored or it is not an object', () => {
@@ -45,5 +45,20 @@ describe('readPreferences', () => {
     expect(showsArt({ ...DEFAULT_PREFERENCES, commanderArt: true, oled: true })).toBe(false)
     expect(showsArt({ ...DEFAULT_PREFERENCES, commanderArt: true, oled: false })).toBe(true)
     expect(showsArt({ ...DEFAULT_PREFERENCES, oled: false })).toBe(false)
+  })
+})
+
+describe('toStartingLife', () => {
+  it('keeps a starting life whole and from 1 to 999, whatever its sign', () => {
+    expect(toStartingLife(37, 40)).toBe(37)
+    expect(toStartingLife(37.6, 40)).toBe(38)
+    expect(toStartingLife(0, 40)).toBe(1)
+    expect(toStartingLife(-1, 40)).toBe(1)
+    expect(toStartingLife(-35, 40)).toBe(1)
+    expect(toStartingLife(1000, 40)).toBe(999)
+  })
+
+  it('keeps the life it had when nothing was typed', () => {
+    expect(toStartingLife(Number.NaN, 30)).toBe(30)
   })
 })

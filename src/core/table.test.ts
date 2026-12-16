@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { begin, change, isChoosingSecond, resume, turnsOf, undo, type Running } from './running'
+import { begin, change, isChoosingSecond, resume, secondChoices, turnsOf, undo, type Running } from './running'
 import { COMMANDER_DAMAGE_LIMIT, isActive, isAsking, limitsReached, shownLife, startTable, worstDamage, type CommanderDamage } from './table'
 import type { Entry } from './timeline'
 
@@ -482,6 +482,18 @@ describe('isChoosingSecond', () => {
     const duel = game([1, 1])
     duel.do(first(0))
     expect(isChoosingSecond(duel.running)).toBe(false)
+  })
+
+  it('offers the two neighbours of the first, the next one clockwise making the turns go clockwise', () => {
+    const g = game()
+    expect(secondChoices(g.running)).toEqual(new Map())
+    g.do(first(0))
+    expect(secondChoices(g.running)).toEqual(new Map([[1, 'clockwise'], [3, 'counterclockwise']]))
+    const three = game([1, 1, 1])
+    three.do(first(2))
+    expect(secondChoices(three.running)).toEqual(new Map([[0, 'clockwise'], [1, 'counterclockwise']]))
+    g.do({ kind: 'first', seat: 0, direction: 'counterclockwise' })
+    expect(secondChoices(g.running)).toEqual(new Map())
   })
 })
 

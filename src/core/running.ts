@@ -1,5 +1,5 @@
 import { apply, fit, hasTeams, startTable, type Table, type TableSetup } from './table'
-import type { Entry } from './timeline'
+import type { Direction, Entry } from './timeline'
 import { canonical } from './values'
 
 /** Taps on the same side of the same number within this many milliseconds are one change, also for undo. */
@@ -67,4 +67,12 @@ export function isChoosingSecond({ table, timeline }: Running): boolean {
   const [last, before] = [firsts.at(-1), firsts.at(-2)]
   return table.seats.length > 2 && !hasTeams(table) && last !== undefined && !timeline.slice(last.index).some(entry => entry.kind === 'next-turn')
     && before?.seat !== last.seat
+}
+
+/** While the table asks who is second: the two neighbours of the first seat, and the way round each one makes the turns go. */
+export function secondChoices(running: Running): Map<number, Direction> {
+  const { first, seats } = running.table
+  if (!isChoosingSecond(running) || first === null) return new Map()
+  const count = seats.length
+  return new Map([[(first + 1) % count, 'clockwise'], [(first + count - 1) % count, 'counterclockwise']])
 }

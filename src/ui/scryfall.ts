@@ -27,29 +27,23 @@ function extractOracleText(card: ScryfallCard): string {
   return card.card_faces?.map(f => f.oracle_text ?? '').join('\n') ?? ''
 }
 
-function detectPartnering(card: ScryfallCard): { partnerMode: PartnerMode; partnerWithName: string | null } {
+function detectPartnering(card: ScryfallCard): PartnerMode {
   const text = extractOracleText(card)
   const typeLine = card.type_line ?? ''
 
-  const partnerWithMatch = text.match(/Partner with ([^(]+)\(/)
-  if (partnerWithMatch) {
-    return { partnerMode: 'partner-with', partnerWithName: partnerWithMatch[1].trim() }
-  }
-  if (/choose a background/i.test(text)) return { partnerMode: 'background', partnerWithName: null }
-  if (/doctor's companion/i.test(text)) return { partnerMode: 'doctors-companion', partnerWithName: null }
-  if (typeLine.includes('Time Lord Doctor')) return { partnerMode: 'time-lord-doctor', partnerWithName: null }
-  if (/friends forever/i.test(text)) return { partnerMode: 'friends-forever', partnerWithName: null }
-  if (card.keywords?.includes('Partner') || /^partner\b/i.test(text)) {
-    return { partnerMode: 'partner', partnerWithName: null }
-  }
-  return { partnerMode: null, partnerWithName: null }
+  if (/Partner with [^(]+\(/.test(text)) return 'partner-with'
+  if (/choose a background/i.test(text)) return 'background'
+  if (/doctor's companion/i.test(text)) return 'doctors-companion'
+  if (typeLine.includes('Time Lord Doctor')) return 'time-lord-doctor'
+  if (/friends forever/i.test(text)) return 'friends-forever'
+  if (card.keywords?.includes('Partner') || /^partner\b/i.test(text)) return 'partner'
+  return null
 }
 
 function toCommanderCard(card: ScryfallCard): CommanderCard | null {
   const imageUrl = extractImage(card)
   if (!imageUrl || typeof card.name !== 'string' || !card.name.trim()) return null
-  const { partnerMode, partnerWithName } = detectPartnering(card)
-  return { name: card.name.slice(0, 200), imageUrl, partnerMode, partnerWithName }
+  return { name: card.name.slice(0, 200), imageUrl, partnerMode: detectPartnering(card) }
 }
 
 function parseCard(value: unknown): ScryfallCard | null {
@@ -145,15 +139,6 @@ export async function searchSecondaryCommander(
   const trimmed = query.trim()
   if (!trimmed) return []
   return searchCards(`${SECONDARY_FILTERS[kind]} ${trimmed}`, signal)
-}
-
-export async function fetchCardByExactName(name: string, signal?: AbortSignal): Promise<CommanderCard | null> {
-  const res = await fetchWithTimeout(`${API_BASE}/cards/named?exact=${encodeURIComponent(name)}`, signal)
-  if (res.status === 404) return null
-  if (!res.ok) throw new Error(`Scryfall card lookup failed with status ${res.status}`)
-  const card = parseCard(await res.json())
-  if (!card) throw new Error('Scryfall returned an invalid card response')
-  return toCommanderCard(card)
 }
 
 export function clearScryfallCache(): void {

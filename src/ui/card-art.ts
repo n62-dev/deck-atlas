@@ -1,3 +1,5 @@
+import { normalizeScryfallImageUrl } from '../core/security'
+
 /**
  * Commander art from Scryfall, for the tiles and the Atlas. Every phone looks it up for itself and keeps what it found in its own
  * storage; nothing of it is stored with a deck or shared. The pictures themselves stay in the browser's cache (Scryfall lets it keep them for
@@ -34,13 +36,8 @@ function artOf(card: Card): CardArt | null {
   const front = card.card_faces?.[0]
   const url = card.image_uris?.art_crop ?? front?.image_uris?.art_crop
   const artist = card.artist ?? front?.artist
-  if (typeof url !== 'string' || typeof artist !== 'string') return null
-  try {
-    const parsed = new URL(url)
-    return parsed.protocol === 'https:' && parsed.hostname === 'cards.scryfall.io' ? { url: parsed.href, artist: artist.slice(0, 200) } : null
-  } catch {
-    return null
-  }
+  const checked = normalizeScryfallImageUrl(url)
+  return checked && typeof artist === 'string' ? { url: checked, artist: artist.slice(0, 200) } : null
 }
 
 function load(storage: Pick<Storage, 'getItem'>): Record<string, CardArt> {

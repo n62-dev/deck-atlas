@@ -78,6 +78,14 @@ describe('a duel', () => {
   })
 })
 
+describe('the long sides', () => {
+  // A quarter turn clockwise (90) puts the foot of the text at the left edge, where that player sits; the right column turns the other way.
+  it('turn each tile towards the edge its player sits at', () => {
+    expect(placesFor(4).map(place => FACING[place.side])).toEqual([90, -90, -90, 90])
+    expect(placesFor(5).map(place => FACING[place.side])).toEqual([90, -90, -90, 0, 90])
+  })
+})
+
 describe('the slim device', () => {
   const each = <T>(count: number, rule: (places: ReturnType<typeof placesFor>, index: number) => T) => placesFor(count).map((_, i) => rule(placesFor(count), i))
 

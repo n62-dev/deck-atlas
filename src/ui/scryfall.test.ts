@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   clearScryfallCache,
-  fetchCardByExactName,
   searchCommanders,
   searchSecondaryCommander,
   secondaryKindFor,
@@ -24,35 +23,35 @@ const PARTNERS = [
     type_line: 'Legendary Creature — Illusion',
     oracle_text: 'Partner with Pir, Imaginative Rascal (When this creature enters, target player may put Pir into their hand from their library, then shuffle.)\nWhenever you draw a card, put a +1/+1 counter on Toothy.\nWhen Toothy leaves the battlefield, draw a card for each +1/+1 counter on it.',
     keywords: ['Partner with', 'Partner'],
-    expected: { partnerMode: 'partner-with', partnerWithName: 'Pir, Imaginative Rascal' },
+    expected: { partnerMode: 'partner-with' },
   },
   {
     name: 'Thrasios, Triton Hero',
     type_line: 'Legendary Creature — Merfolk Wizard',
     oracle_text: "{4}: Scry 1, then reveal the top card of your library. If it's a land card, put it onto the battlefield tapped. Otherwise, draw a card.\nPartner (You can have two commanders if both have partner.)",
     keywords: ['Partner', 'Scry'],
-    expected: { partnerMode: 'partner', partnerWithName: null },
+    expected: { partnerMode: 'partner' },
   },
   {
     name: 'Bjorna, Nightfall Alchemist',
     type_line: 'Legendary Creature — Human',
     oracle_text: '{T}, Sacrifice an artifact: Bjorna, Nightfall Alchemist deals 1 damage to target creature. Goad that creature. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)\nPartner—Friends forever (You can have two commanders if both have this ability.)',
     keywords: ['Goad', 'Partner'],
-    expected: { partnerMode: 'friends-forever', partnerWithName: null },
+    expected: { partnerMode: 'friends-forever' },
   },
   {
     name: 'Clara Oswald',
     type_line: 'Legendary Creature — Human Advisor',
     oracle_text: "Impossible Girl — If Clara Oswald is your commander, choose a color before the game begins. Clara Oswald is the chosen color.\nIf a triggered ability of a Doctor you control triggers, that ability triggers an additional time.\nDoctor's companion (You can have two commanders if the other is the Doctor.)",
     keywords: ['Impossible Girl', "Doctor's companion"],
-    expected: { partnerMode: 'doctors-companion', partnerWithName: null },
+    expected: { partnerMode: 'doctors-companion' },
   },
   {
     name: 'The Tenth Doctor',
     type_line: 'Legendary Creature — Time Lord Doctor',
     oracle_text: "Allons-y! — Whenever you attack, exile cards from the top of your library until you exile a nonland card. Put three time counters on it. If it doesn't have suspend, it gains suspend.\nTimey-Wimey — {7}: Time travel three times. Activate only as a sorcery. (For each suspended card you own and each permanent you control with a time counter on it, you may add or remove a time counter. Then do it two more times.)",
     keywords: ['Allons-y!', 'Time Travel', 'Timey-Wimey'],
-    expected: { partnerMode: 'time-lord-doctor', partnerWithName: null },
+    expected: { partnerMode: 'time-lord-doctor' },
   },
 ]
 
@@ -93,11 +92,11 @@ describe('Scryfall client', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('looks a name up exactly as it is written', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(card)))
+  it('searches a name exactly as it is written', async () => {
+    const fetchMock = found([card])
     vi.stubGlobal('fetch', fetchMock)
-    await fetchCardByExactName('Pir, Imaginative Rascal & Co?')
-    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('exact')).toBe('Pir, Imaginative Rascal & Co?')
+    await searchCommanders('Pir, Imaginative Rascal & Co?')
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('q')).toBe('is:commander Pir, Imaginative Rascal & Co?')
   })
 
   it('gives up after 8 seconds, and when the search is no longer wanted', async () => {
@@ -190,25 +189,5 @@ describe('Scryfall client', () => {
 
     await expect(searchCommanders('missing')).resolves.toEqual([])
     await expect(searchCommanders('   ')).resolves.toEqual([])
-  })
-
-  it('handles exact-name misses and valid partner cards', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response('{}', { status: 404 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(card)))
-    vi.stubGlobal('fetch', fetchMock)
-
-    await expect(fetchCardByExactName('Missing')).resolves.toBeNull()
-    await expect(fetchCardByExactName('Wilson, Refined Grizzly')).resolves.toMatchObject({
-      name: 'Wilson, Refined Grizzly',
-      partnerMode: 'background',
-    })
-  })
-
-  it('rejects malformed exact-name responses', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ name: 42 }))))
-
-    await expect(fetchCardByExactName('Malformed')).rejects.toThrow('invalid card response')
   })
 })

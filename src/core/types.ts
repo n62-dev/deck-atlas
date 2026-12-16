@@ -12,6 +12,4 @@ export interface CommanderCard {
   name: string
   imageUrl: string
   partnerMode: PartnerMode
-  /** Only set when partnerMode is 'partner-with' — the exact card it pairs with. */
-  partnerWithName: string | null
 }

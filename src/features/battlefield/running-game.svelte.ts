@@ -2,7 +2,7 @@ import { firstNameOf } from '../../core/deck-names'
 import { endedIn, isDraw, moveTypeOf, wonBy, type Ending } from '../../core/ending'
 import { GAME_TYPES, setupFor, type Choices, type GameType } from '../../core/game-types'
 import { BONUSES, type Bonus } from '../../core/turn-order'
-import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
+import { begin, change, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
 import { db } from '../../db/database'
@@ -119,10 +119,6 @@ export class RunningGame {
   }
 
   /** The table asks who is second, now that the first player was chosen. */
-  get choosingSecond(): boolean {
-    return this.current !== null && isChoosingSecond(this.current)
-  }
-
   save(): void {
     if (this.current) saveRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
   }

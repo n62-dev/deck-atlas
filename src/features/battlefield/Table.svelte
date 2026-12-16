@@ -2,7 +2,7 @@
   import { Menu } from '@lucide/svelte'
   import { onDestroy, onMount, untrack } from 'svelte'
   import { amoledMode, showsArt, type Preferences } from '../../core/preferences'
-  import type { Running } from '../../core/running'
+  import { secondChoices, type Running } from '../../core/running'
   import { lookUpArt, type CardArt } from '../../ui/card-art'
   import Device, { arc } from '../../ui/Device.svelte'
   import { bonusesLeft, isActive } from '../../core/table'
@@ -31,7 +31,7 @@
   const places = $derived(placesFor(count))
   const slim = $derived(slimDevice(count))
   const nobody = $derived(table.active === null)
-  const choosing = $derived(game.choosingSecond)
+  const seconds = $derived(secondChoices(running))
   const partners = $derived(table.seats.some(seat => seat.tax.length === 2))
   const facing = $derived(table.active === null ? 0 : FACING[places[table.active].side])
   const sideways = $derived(Math.abs(facing) === 90)
@@ -123,16 +123,14 @@
     hintTimer = setTimeout(() => (hint = false), 2600)
   }
 
-  /** Whoever may be tapped to start, or to be second: they are the neighbours of the first seat, one on each side. */
+  /** Whoever may be tapped to start, or to be second. */
   function choiceOf(seat: number): 'starts' | 'second' | null {
     if (nobody) return 'starts'
-    if (!choosing || table.first === null) return null
-    return seat === (table.first + 1) % count || seat === (table.first + count - 1) % count ? 'second' : null
+    return seconds.has(seat) ? 'second' : null
   }
   function choose(seat: number) {
     if (nobody) return game.chooseFirst(seat)
-    // The one after the first, clockwise, makes the turns go clockwise; the other one, the other way.
-    game.chooseFirst(table.first!, seat === (table.first! + 1) % count ? 'clockwise' : 'counterclockwise')
+    game.chooseFirst(table.first!, seconds.get(seat))
   }
 
   // The light of the big button falls into the corner of the tile whose turn it is, and the arc round the device behind it points there.

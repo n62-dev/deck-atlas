@@ -55,6 +55,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
 export const isStartingLife = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_STARTING_LIFE
 
+/** A starting life typed or stepped at the table, made whole and kept from 1 to 999; what isn't a number keeps `current`. */
+export const toStartingLife = (value: number, current: number): number =>
+  Number.isFinite(value) ? Math.min(MAX_STARTING_LIFE, Math.max(1, Math.round(value))) : current
+
 /** The life a new table of this mode starts with. */
 export const lifeOf = (preferences: Preferences, type: GameType): number => preferences.lives[type] ?? MODES[type].life
 
