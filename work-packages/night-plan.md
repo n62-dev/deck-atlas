@@ -1,4 +1,4 @@
-# Night plan, 2026-12-16 to 2026-12-17 (Norman back at about 06:00)
+# Night plan, 2026-12-16 to 2026-12-17 (Norman back at about 07:00)
 
 For the coordinator after a compaction: this file is the plan. `README.md` has the order, `phone-checks.md` the list for Norman.
 
@@ -52,3 +52,4 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
 - 2026-12-16 23:25: pushed 3e23e5e (60 commits), CI running. fb-3 started.
 - 2026-12-16 23:35: Norman: Friday is no deadline; if the queue runs out, the moving-day guide and a dry run on made-up data.
 - 2026-12-16 23:45: CI green on 3e23e5e (verify, chromium 1/2 and 2/2, webkit 1/2 9m43s, webkit 2/2 15m32s: the WebKit halves are uneven, worth balancing later). Deploy green, live. Dependabot #5 got a new commit (10c09a2) and its CI is green: Norman's call, never merged by us.
+- 2026-12-16 23:50: Norman goes to sleep, back at about 07:00 (not 06:00). No feedback tonight: he checks once fb-3 and Chronicle are in. Questions parked for the morning wait until 07:00.
