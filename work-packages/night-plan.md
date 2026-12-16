@@ -1,0 +1,42 @@
+# Night plan, 2026-12-16 to 2026-12-17 (Norman back at about 06:00)
+
+For the coordinator after a compaction: this file is the plan. `README.md` has the order, `phone-checks.md` the list for Norman.
+
+## Norman's rules for the night
+
+- **Pushes:** push `main` at the two night milestones, after 7d and after g-1 + 8a. Before each push: `npm test`, `npm run check`,
+  `npm run build`, `git fetch`, then look at what goes along. Then watch CI (`gh run list -R n62-dev/deck-atlas`). Deploy only happens
+  when CI is green. If CI fails, fix it and push again. This permission is only for this night's milestones.
+- **Decisions:** if it's easy to undo later (looks, wording, layout), pick the recommended option, log it below, and go on. If it changes
+  stored data or can't easily be undone, park that part, go on with the next package, and log the question for 06:00.
+- **Agents:** one at a time, on Opus (memory `subagents-one-by-one-on-opus`). Check each result as usual: report, `git show --stat`, only
+  its own files, `npm test` again. Add its phone checks to `phone-checks.md`. Never commit group data or a key.
+- **Usage:** if Norman's usage runs out, stop cleanly; everything done is committed.
+
+## Before Norman sleeps
+
+1. a-4 cleanup (running), then check it. It also adds two BACKLOG lines (the owner gap, full fix later; merging duplicates).
+2. Push (the extra milestone Norman chose) and watch the first two-shard CI: does WebKit's `resize()` in `e2e/fit.ts` hang, does
+   reduced motion work in WebKit, are the job names `verify` and `e2e (…)`, does deploy wait for the whole run?
+3. Norman tries the live app and gives feedback; turn it into packages and put them into the queue below.
+4. Dependabot #5: look after the push; if it still hasn't moved, suggest closing it to Norman (never merge).
+
+## Night queue, in order
+
+1. fb-3 device family (`fb-3-device-family.md`)
+2. 7b ranking
+3. 7c player page
+4. 7d games
+5. **Push** (step 7), watch CI
+6. g-1 group name
+7. 8a restore decks
+8. **Push**, watch CI
+9. Fan content notice: an agent checks Wizards' Fan Content Policy and drafts the "unofficial fan content" text and where it shows.
+   A draft only, written into a doc for Norman to approve; nothing in the app yet.
+10. Owner gap: a design proposal (doc only) for the full fix of "the owner's edit always wins" against a phone acting on old data.
+    Norman reads it; nothing is built.
+11. Norman's feedback packages from tonight, wherever they fit.
+
+## Log for Norman (newest last)
+
+- 2026-12-16 22:50: plan written. a-4 running.
