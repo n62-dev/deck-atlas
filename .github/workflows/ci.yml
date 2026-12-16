@@ -14,9 +14,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One job for each browser, side by side: the tests run with one worker, and both browsers in one job no longer fit.
+  # Deploy waits for the whole workflow, so it needs both.
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser:
+          - chromium
+          - webkit
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,14 +43,14 @@ jobs:
         run: npm run check
       - name: Build production application
         run: npm run build
-      - name: Install browser engines
-        run: npm run test:e2e:install
+      - name: Install browser engine
+        run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run mobile browser tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --project=mobile-${{ matrix.browser }}
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 7

@@ -17,6 +17,13 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name, 
 /** Where each area stands in the fan above the device, in degrees from straight up. */
 const FAN = { Atlas: -66, Battlefield: -22, Chronicle: 22, Settings: 66 }
 
+/** Where the device stands once it has risen from the bottom edge, half a second after an area opened. Measured earlier, the press can
+ *  miss it, below the screen's edge. */
+async function deviceBox(page: Page) {
+  await wayBack(page).evaluate(device => Promise.all(device.getAnimations().map(animation => animation.finished)))
+  return (await wayBack(page).boundingBox())!
+}
+
 test('the app opens on the atlas device; each area opens from it, and a tap on the device at the bottom comes home', async ({ page }) => {
   await openStart(page, 3)
   await page.reload()
@@ -47,7 +54,7 @@ test('the app opens on the atlas device; each area opens from it, and a tap on t
 
 test('press and slide on the device goes straight to another area', async ({ page }) => {
   await openStart(page, 3)
-  const box = (await wayBack(page).boundingBox())!
+  const box = await deviceBox(page)
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   async function slide(name: keyof typeof FAN) {
     const angle = (FAN[name] * Math.PI) / 180
@@ -80,7 +87,7 @@ test('press and slide on the device goes straight to another area', async ({ pag
 test('press and slide with another finger down, and a second finger on the device', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   await openStart(page, 3)
-  const box = (await wayBack(page).boundingBox())!
+  const box = await deviceBox(page)
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   const client = await page.context().newCDPSession(page)
   type Finger = { x: number; y: number; id: number }
