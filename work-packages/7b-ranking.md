@@ -16,3 +16,7 @@ Mockups: mockups/3-atlas.html → Chronicle, chronicle.js.
 - Check the screen's numbers against the old standings in e2e: load tools/move-old-data/made-up-backup.json
   through the script and compare with made-up-standings.json.
 Report: how Norman compares the ranking on the phone with the old page.
+
+Decided 2026-12-16 (Norman, from `docs/scaling-review.md` finding 9): a game counts for **the year of its night**. Game nights end at 6 in
+the morning, so a game at 00:20 on 1 January belongs to the old year. Write one function in `src/core` for "the evening a game belongs
+to" and use it for the year chip; 7d's list of nights must use the same one.

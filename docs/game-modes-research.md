@@ -196,3 +196,30 @@ What `card-art.ts` does for commander art is a good model and is **enough for th
 13. **A single table deck, or one per player?** *Recommendation:* **one communal deck on the phone** (CR 901.15), because the phone is the table's: no one needs to own a planar deck.
 14. **Text only, or also the picture?** *Recommendation:* show the **card picture, turned to landscape**, with the text as the fallback; and do the **light** picture caching first (the browser cache), the full download only if the group really plays without Wi-Fi. If the group does play offline, the download is a Settings button, about 9 MB, on Wi-Fi.
 15. **Do plane visits belong in Chronicle?** *Recommendation:* no. A plane has no effect on who won; it would only need shared-data changes for a statistic nobody asked for.
+
+## Decided with Norman, 2026-12-16
+
+Modes in the rules table (designed in now; only the first three can be started until each is built):
+
+| Mode | Players | Life | Teams | Commander damage | First draw | Turn order balance |
+|---|---|---|---|---|---|---|
+| Free-for-all | 3–6 | 40 | none | per player | no skip (CR 103.8c); house malus in the balance table | Norman's table |
+| Duel | 2 | 40 | none | per player | first player skips (103.8a) | none |
+| Two-Headed Giant | 4 | **setting**, default 60 per team | 2 of 2, shared life and turns, poison 15 | **setting**, default **team total** (Wizards' 2HG page); per player as option | first team skips (103.8b) | none |
+| Archenemy (later) | 4–6 | **setting**, default 60 vs a shared 60 (CR 904.13); 40 vs 20 each as option | archenemy vs a team with shared turns; poison not shared | per player | no skip; archenemy goes first | none |
+| Emperor (later) | 6 | 40 each | two teams of 3; the team loses when its emperor dies | per player | no skip | none |
+| Star (later) | 5 | 40 each | none; each seat is a colour of the pentagram, white goes first, your enemies are the two across | per player | no skip | none |
+
+- Emperor: the app records only who the emperors are; range of influence is left to the players.
+- Star: the colours are names for the seats only; decks need not be those colours (Star isn't in the CR, and the original article
+  sets no deck rule).
+- Commander damage is a per-mode field that can be off (for Brawl/Oathbreaker-like modes, which are not planned).
+- At most 6 players at one table; stored games may still hold up to 8.
+- Not planned: Team vs Team 2v2, Brawl, Oathbreaker, Alternating Teams, Grand Melee.
+
+Planechase:
+- Card sets are a **setting**: Anthology (86) on by default; March of the Machine Commander and Doctor Who can be switched on.
+- Offline: the card list and text are kept on the phone; pictures are kept once seen, and Settings has a "Download planes" button
+  (about 9 MB for the Anthology). The card list is never committed to the repo (Scryfall's terms).
+- One communal planar deck on the phone (CR 901.15). Plane visits are not recorded in Chronicle; no change to shared data.
+- Building it is a backlog task ("Planechase deck").

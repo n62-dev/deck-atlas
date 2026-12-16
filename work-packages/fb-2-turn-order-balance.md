@@ -66,3 +66,21 @@ game types data-driven:
   games that saved only `turnOrderBalance: true` read as the rule they were played with (the old 3rd-scry-1 / last-mana rule); say how.
   This is a change to shared data: document it in `docs/data-and-sync.md` and say what an older phone does with it.
 - The Settings fold is built from the registry, so it can't go out of date.
+
+## The complete rules table and the scaling review (Norman, 2026-12-16)
+
+- **The modes and their rules** are decided in `docs/game-modes-research.md`, section "Decided with Norman". Put all six modes in the
+  registry; Archenemy, Emperor and Star are listed but can't be started yet (the registry says so). Build now only what the three
+  startable modes need, but give the registry the fields the table there shows (teams and what they share, poison limit, commander
+  damage per player / team total / off, first-draw skip, who goes first, balance rows), so the later modes are data plus their table code.
+- **Settings for rule variants:** Two-Headed Giant's starting life (default 60) and commander damage (default **team total**, per player as
+  option). Team total changes how the player window sums commander damage in 2HG: build it. A game saves the variant it was started with,
+  like `turnOrderBalance`. Archenemy's setting comes when Archenemy is built.
+- **From `docs/scaling-review.md`, with this package:** finding 2 (an update mid-game throws the running game away: upgrade from version 3
+  instead, with a test loading a version-3 game), finding 3 (replays use today's rules; `used` in `table.ts` is one flag for the table, so
+  the first scry hides the second at 5–6 players: per seat, and a test that replays saved example games), finding 4 (keep `type` in the
+  running game's setup; don't infer it from seat count; "has teams" must not stand for all 2HG rules), finding 5 (store each seat's
+  bonuses as a new top-level game field, and add the rule to `docs/data-and-sync.md`: new things go in new top-level fields, never into
+  `result`, a seat or an existing kind of entry; a game an older phone can't read is still left out with "update", as today), finding 7
+  (player counts from the registry, a test that every count has a layout, tests loop over the registry; 6 is the maximum), and the
+  hand-written bonus labels ("Scry 1" in 6 places).

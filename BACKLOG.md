@@ -40,3 +40,9 @@ as the worked example. Ask Norman what is missing before changing it. Step 7 can
 
 Norman, 2026-12-16: later the group may edit the turn order balance table themselves. The table built in
 `work-packages/fb-2-turn-order-balance.md` is made so it can become the input for that.
+
+## Planechase deck
+
+Norman, 2026-12-16: decided in `docs/game-modes-research.md` ("Decided with Norman", Planechase): sets as a setting (Anthology on), text
+kept on the phone, pictures kept once seen plus a "Download planes" button, one communal deck, nothing recorded in Chronicle. Start when
+Norman says so.
