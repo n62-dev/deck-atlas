@@ -7,8 +7,10 @@ test.use({ serviceWorkers: 'block' })
 const SIZES = [{ width: 360, height: 620 }, { width: 360, height: 640 }, { width: 375, height: 667 }, { width: 390, height: 800 }, { width: 412, height: 915 }]
 
 interface Box { x: number; y: number; width: number; height: number }
+/** A button in the middle: round, or with 5 and 6 players a bar with rounded corners of `radius`. */
+interface Button extends Box { radius: number }
 
-/** What a tile shows and the round buttons in the middle, as boxes on the screen: the letters and digits themselves, not the boxes that hold them. */
+/** What a tile shows and the buttons in the middle, as boxes on the screen: the letters and digits themselves, not the boxes that hold them. */
 async function measure(page: Page) {
   return page.evaluate(() => {
     const box = (r: DOMRect): Box => ({ x: r.x, y: r.y, width: r.width, height: r.height })
@@ -33,28 +35,39 @@ async function measure(page: Page) {
         ...[...tile.querySelectorAll('.bonus')].map(el => ({ what: 'bonus', box: box(el.getBoundingClientRect()) })),
       ],
     }))
-    const buttons = [...document.querySelectorAll('.table .strip button')].map(el => box(el.getBoundingClientRect()))
-    return { tiles, buttons, width: innerWidth, height: innerHeight }
+    const buttons = [...document.querySelectorAll('.table .strip button')].map(el => {
+      const rect = el.getBoundingClientRect(), corner = getComputedStyle(el).borderTopLeftRadius
+      return { ...box(rect), radius: corner.endsWith('%') ? (rect.width * parseFloat(corner)) / 100 : parseFloat(corner) }
+    })
+    // With 5 and 6 players the lines of the device run where the names are, so they have to be painted behind them: the device comes
+    // before the tiles, neither is lifted out of that order, and the tiles have no background of their own to hide it.
+    const device = document.querySelector('.table .slim-device')
+    const deviceInFront = device !== null && [...document.querySelectorAll('.table .seat')].some(tile => {
+      const style = getComputedStyle(tile)
+      return !(device.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING) || getComputedStyle(device).zIndex !== 'auto' || style.zIndex !== 'auto' || style.backgroundColor !== 'rgba(0, 0, 0, 0)'
+    })
+    return { tiles, buttons, deviceInFront, width: innerWidth, height: innerHeight }
   })
 }
 
 const overlap = (a: Box, b: Box) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
-/** The round buttons are circles: a box is covered when its nearest point is closer than the radius. */
-const underCircle = (circle: Box, box: Box) => {
-  const [cx, cy] = [circle.x + circle.width / 2, circle.y + circle.height / 2]
-  return Math.hypot(cx - Math.min(box.x + box.width, Math.max(box.x, cx)), cy - Math.min(box.y + box.height, Math.max(box.y, cy))) < circle.width / 2 - 1
+/** How far a box is from a button's shape; below 0 it is under the button. A circle and a bar are both a smaller box with `radius` around it. */
+const reach = (b: Button, box: Box) => {
+  const r = Math.min(b.radius, b.width / 2, b.height / 2)
+  return Math.hypot(Math.max(b.x + r - (box.x + box.width), box.x - (b.x + b.width - r), 0), Math.max(b.y + r - (box.y + box.height), box.y - (b.y + b.height - r), 0)) - r
 }
 
-/** Everything is on the screen and inside its tile, nothing lies on something else, and the round buttons cover nothing. */
+/** Everything is on the screen and inside its tile, nothing lies on something else, and the buttons in the middle cover nothing. */
 async function expectFits(page: Page, label: string) {
-  const { tiles, buttons, width, height } = await measure(page)
-  const problems: string[] = []
+  const { tiles, buttons, deviceInFront, width, height } = await measure(page)
+  const problems: string[] = deviceInFront ? ['the device is not behind the names'] : []
+  for (const b of buttons) if (b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) problems.push('a button in the middle is off the screen')
   tiles.forEach(({ tile, things }, i) => {
     for (const { what, box } of things) {
       if (box.width === 0) continue
       if (box.x < tile.x - 1 || box.y < tile.y - 1 || box.x + box.width > tile.x + tile.width + 1 || box.y + box.height > tile.y + tile.height + 1) problems.push(`seat ${i}: ${what} sticks out of its tile`)
       if (box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height) problems.push(`seat ${i}: ${what} is off the screen`)
-      buttons.forEach(button => underCircle(button, box) && problems.push(`seat ${i}: ${what} is under a button`))
+      buttons.forEach(button => reach(button, box) < -1 && problems.push(`seat ${i}: ${what} is under a button`))
     }
     const named = (what: string) => things.filter(thing => thing.what === what && thing.box.width > 0)
     for (const [a, b] of [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field']] as const) {
@@ -103,25 +116,28 @@ test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a sma
   }
 })
 
-/** The game on the table with turn order balance on, `first` going first and the turns going `direction`, as after a reload. */
-async function balanceOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise') {
-  await page.evaluate(([first, direction]) => {
+/** The game on the table with `first` going first and the turns going `direction`, as after a reload. */
+async function gameOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise', balance: boolean) {
+  await page.evaluate(([first, direction, balance]) => {
     const key = 'deck-atlas-running-game'
     const game = JSON.parse(localStorage.getItem(key)!)
-    game.setup.turnOrderBalance = true
+    game.setup.turnOrderBalance = balance
     game.timeline = [{ at: 1, kind: 'first', seat: first, direction: 'clockwise' }, { at: 2, kind: 'first', seat: first, direction }]
     localStorage.setItem(key, JSON.stringify(game))
-  }, [first, direction] as const)
+  }, [first, direction, balance] as const)
   await page.reload()
-  await expect(page.locator('.table .bonus').first()).toBeVisible()
+  await expect(page.locator(`[data-player-id="${first}"]`)).toHaveClass(/turn/)
+  await expect(page.locator('.table .bonus')).toHaveCount(balance ? (await page.locator('.table .seat').count() === 3 ? 1 : 2) : 0)
 }
 
-for (const count of [3, 4, 5, 6]) {
-  test(`${count} players with turn order balance: scry and mana fit in their corner, whoever goes first`, async ({ page }) => {
+// Without turn order balance only 5 and 6 players go through every first player: there the arc stands somewhere else for each.
+for (const { count, balance } of [3, 4, 5, 6].flatMap(count => (count < 5 ? [true] : [true, false]).map(balance => ({ count, balance })))) {
+  test(`${count} players ${balance ? 'with' : 'without'} turn order balance: everything fits, whoever goes first and whichever way`, async ({ page }) => {
+    test.slow()
     await startGame(page, count)
     for (const direction of ['clockwise', 'counterclockwise'] as const) {
       for (let first = 0; first < count; first++) {
-        await balanceOn(page, first, direction)
+        await gameOn(page, first, direction, balance)
         for (const size of SIZES) {
           await page.setViewportSize(size)
           await page.waitForTimeout(100)
@@ -164,7 +180,10 @@ for (const count of [2, 5, 6]) {
     for (let seat = 1; seat < count - 1; seat++) await knockOut(page, seat, 'Card effect')
     const found = await page.evaluate(() => {
       const problems: string[] = []
-      const buttons = [...document.querySelectorAll('.table .strip button')].map(el => el.getBoundingClientRect())
+      const buttons = [...document.querySelectorAll('.table .strip button')].map(el => {
+        const rect = el.getBoundingClientRect(), corner = getComputedStyle(el).borderTopLeftRadius
+        return { rect, radius: Math.min(corner.endsWith('%') ? (rect.width * parseFloat(corner)) / 100 : parseFloat(corner), rect.width / 2, rect.height / 2) }
+      })
       for (const gone of document.querySelectorAll('.table .gone')) {
         const tile = gone.closest('.seat')!.getBoundingClientRect()
         for (const part of gone.querySelectorAll('.stone, .stone *, .epitaph > *')) {
@@ -174,9 +193,8 @@ for (const count of [2, 5, 6]) {
           if (part.matches('.stone')) continue
           // A line of text that wraps leaves its box wider than the text, so for text the lines themselves count (a wider font showed this on CI).
           const seen = part.matches('strong, p') ? (() => { const range = document.createRange(); range.selectNodeContents(part); return range.getBoundingClientRect() })() : r
-          for (const b of buttons) {
-            const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
-            const depth = b.width / 2 - Math.hypot(x - Math.min(seen.right, Math.max(seen.left, x)), y - Math.min(seen.bottom, Math.max(seen.top, y)))
+          for (const { rect: b, radius } of buttons) {
+            const depth = radius - Math.hypot(Math.max(b.left + radius - seen.right, seen.left - (b.right - radius), 0), Math.max(b.top + radius - seen.bottom, seen.top - (b.bottom - radius), 0))
             if (depth > 3) problems.push(`${part.className || part.tagName} is under a button by ${Math.round(depth)}px`)
           }
         }

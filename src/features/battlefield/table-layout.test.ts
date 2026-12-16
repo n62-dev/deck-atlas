@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FACING, gridArea, miniArea, placesFor, rowsFor, teamSides, underStrip } from './table-layout'
+import { columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, slimDevice, teamSides, underStrip } from './table-layout'
 
 const text = (count: number) => placesFor(count).map(({ side, row }) => `${side}${row}`)
 
@@ -69,9 +69,21 @@ describe('a duel', () => {
   })
 })
 
-describe('the strip with 6 players', () => {
-  it('covers nothing on the third row', () => {
-    const places = placesFor(6)
-    expect(places.map((_, i) => underStrip(places, i))).toEqual(['right', 'left', 'right', null, null, 'left'])
+describe('the slim device', () => {
+  const each = <T>(count: number, rule: (places: ReturnType<typeof placesFor>, index: number) => T) => placesFor(count).map((_, i) => rule(placesFor(count), i))
+
+  it('is for 5 and 6 players only', () => {
+    expect([2, 3, 4, 5, 6].map(slimDevice)).toEqual([false, false, false, true, true])
+  })
+
+  it('runs along the top edge of every tile on the long sides', () => {
+    expect(each(5, underStrip)).toEqual(['top', 'top', 'top', null, 'top'])
+    expect(each(6, underStrip)).toEqual(['top', 'top', 'top', 'top', 'top', 'top'])
+  })
+
+  it('touches only one corner of the tiles where the column begins or ends', () => {
+    expect(each(5, columnEnd)).toEqual(['right', 'left', null, null, null])
+    expect(each(6, columnEnd)).toEqual(['right', 'left', null, 'right', 'left', null])
+    expect(each(4, columnEnd)).toEqual([null, null, null, null])
   })
 })

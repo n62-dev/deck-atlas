@@ -31,6 +31,8 @@
     /** The sum of quick taps, while it is shown. */
     quick: number | null
     under: 'top' | 'left' | 'right' | null
+    /** The top corner where the column of the slim device begins or ends. */
+    columnEnd: 'left' | 'right' | null
     /** Whether the border and the numbers light up as a player gets close to being out. */
     warn: boolean
     /** Picks the lines on the gravestones; another game gets other ones. */
@@ -45,7 +47,7 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, warn, graveSeed, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, columnEnd, warn, graveSeed, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -69,6 +71,8 @@
   class:strip-top={under === 'top'}
   class:strip-left={under === 'left'}
   class:strip-right={under === 'right'}
+  class:column-left={columnEnd === 'left'}
+  class:column-right={columnEnd === 'right'}
   data-player-id={index}
   aria-label={name}
   style:grid-area={gridArea(place)}

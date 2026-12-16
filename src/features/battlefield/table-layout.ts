@@ -39,13 +39,30 @@ export function gridArea({ side, row }: Place): string {
 export const FACING: Record<Side, number> = { left: 90, right: -90, bottom: 0, top: 180 }
 
 /**
+ * With 5 and 6 players the round big button would crowd the corners of the tiles. There it is a slim bar that stands upright on the
+ * line between the left and the right tiles, along the middle row, with the menu button above it.
+ */
+export const slimDevice = (count: number): boolean => count >= 5
+
+/**
  * The edge of a tile that lies under the strip in the middle, seen from its player; what stands there moves inwards.
- * With 2 players the strip lies between the tiles, and with more where the first two rows meet.
+ * With 2 players the strip lies between the tiles, with 3 and 4 where the first two rows meet, and with 5 and 6 along every tile of the long sides.
  */
 export function underStrip(places: Place[], index: number): 'top' | 'left' | 'right' | null {
   const { side, row } = places[index]
+  if (slimDevice(places.length)) return side === 'bottom' ? null : 'top'
   if (places.length === 2 || (side === 'bottom' && row === 2)) return 'top'
   if (row > 2 || side === 'bottom') return null
+  return (side === 'left') === (row === 1) ? 'right' : 'left'
+}
+
+/**
+ * The top corner of a tile, seen from its player, where the column of the slim device begins or ends; scry and mana take the other one.
+ * None where the bar runs along the whole edge, and none without the slim device.
+ */
+export function columnEnd(places: Place[], index: number): 'left' | 'right' | null {
+  const { side, row } = places[index]
+  if (!slimDevice(places.length) || side === 'bottom' || row === 2) return null
   return (side === 'left') === (row === 1) ? 'right' : 'left'
 }
 

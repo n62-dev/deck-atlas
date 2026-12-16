@@ -41,3 +41,68 @@ test('several fingers at once count once each, and a hold stops when lifted', as
   await page.waitForTimeout(800)
   await expect(life(0)).toHaveText(afterHold!)
 })
+
+// With 5 and 6 players the big button is a long bar over the inner edges of the tiles, with the menu button above it.
+for (const count of [5, 6]) {
+  test(`${count} players: End turn and the menu with other fingers down, and the tiles still count next to the bar`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+    await startGame(page, count)
+    const tile = (id: number) => page.locator(`[data-player-id="${id}"]`)
+    const life = (id: number) => tile(id).locator('[data-life-total]')
+    await tile(0).locator('.name').click()
+    await expect(tile(0)).toHaveClass(/turn/)
+
+    const bar = (await page.getByRole('button', { name: /^End turn/ }).boundingBox())!
+    expect(bar.height).toBeGreaterThan(bar.width * 3)
+    const minus = (await page.getByRole('button', { name: "Decrease Player 3's life" }).boundingBox())!
+    const menu = (await page.getByRole('button', { name: 'Menu' }).boundingBox())!
+    const middle = (box: { x: number; y: number; width: number; height: number }, id: number) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2, id })
+    const life3 = middle(minus, 1)
+    // Both ends of the bar belong to it, far from its text.
+    const top = { x: bar.x + bar.width / 2, y: bar.y + bar.height * 0.07, id: 2 }
+    const bottom = { x: bar.x + bar.width / 2, y: bar.y + bar.height * 0.93, id: 3 }
+    const client = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: (typeof life3)[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints })
+
+    // A finger stays on a player's minus while two others end a turn each, at either end of the bar.
+    await touch('touchStart', [life3])
+    await touch('touchStart', [life3, top])
+    await touch('touchEnd', [top])
+    await expect(tile(1)).toHaveClass(/turn/)
+    await touch('touchStart', [life3, bottom])
+    await touch('touchEnd', [bottom])
+    await expect(tile(2)).toHaveClass(/turn/)
+    await touch('touchEnd', [life3])
+    await expect(life(2)).toHaveText('39')
+
+    // Two fingers on the bar; the one that slides off onto a tile ends nothing.
+    await touch('touchStart', [top])
+    await touch('touchStart', [top, bottom])
+    await touch('touchMove', [top, { ...bottom, x: bar.x + bar.width + 70 }])
+    await touch('touchEnd', [{ ...bottom, x: bar.x + bar.width + 70 }])
+    await touch('touchEnd', [top])
+    await expect(tile(3)).toHaveClass(/turn/)
+    await page.waitForTimeout(300)
+    await expect(tile(3)).toHaveClass(/turn/)
+
+    // Just beside the bar, under the lines of the device, the tile still takes the tap.
+    const beside = { x: bar.x + bar.width + 5, y: bar.y + bar.height * 0.3, id: 4 }
+    const owner = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.seat')?.getAttribute('data-player-id') ?? null, beside)
+    expect(owner).toBe('2')
+    const before = Number(await life(2).textContent())
+    await touch('touchStart', [beside])
+    await touch('touchEnd', [beside])
+    await expect.poll(async () => Math.abs(Number(await life(2).textContent()) - before)).toBe(1)
+
+    // The menu opens while another finger is still down, and no turn is ended with it.
+    const held = middle(minus, 5)
+    const open = middle(menu, 6)
+    await touch('touchStart', [held])
+    await touch('touchStart', [held, open])
+    await touch('touchEnd', [open])
+    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
+    await expect(tile(3)).toHaveClass(/turn/)
+    await touch('touchEnd', [held])
+  })
+}

@@ -8,9 +8,11 @@
   import { ICONS } from './icons'
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
-  import { FACING, placesFor, rowsFor, underStrip } from './table-layout'
+  import SlimDevice from './SlimDevice.svelte'
+  import { columnEnd, FACING, gridArea, placesFor, rowsFor, slimDevice, underStrip } from './table-layout'
   import TableMenu from './TableMenu.svelte'
   import './table.css'
+  import './slim-table.css'
   import TapButton from './TapButton.svelte'
   import Tile from './Tile.svelte'
 
@@ -19,10 +21,12 @@
   const table = $derived(running.table)
   const count = $derived(table.seats.length)
   const places = $derived(placesFor(count))
+  const slim = $derived(slimDevice(count))
   const nobody = $derived(table.active === null)
   const choosing = $derived(game.choosingSecond)
   const partners = $derived(table.seats.some(seat => seat.tax.length === 2))
   const facing = $derived(table.active === null ? 0 : FACING[places[table.active].side])
+  const sideways = $derived(Math.abs(facing) === 90)
 
   let menu = $state(false)
   /** The seat whose player window is open. */
@@ -79,7 +83,14 @@
 
 <svelte:window onresize={aim} />
 
-<div class="table" class:duel={count === 2} class:deep={count === 5} class:partners bind:this={element} style:grid-template-rows={rowsFor(count)}>
+<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners bind:this={element} style:grid-template-rows={rowsFor(count)}>
+  {#if slim}
+    {#each table.seats as seat, i (i)}
+      <div class="tile-back" class:is-out={seat.out !== null} style:grid-area={gridArea(places[i])}></div>
+    {/each}
+    <SlimDevice active={table.active} />
+  {/if}
+
   {#each table.seats as _, i (i)}
     <Tile
       index={i}
@@ -93,6 +104,7 @@
       bonuses={bonusesLeft(table, i)}
       quick={game.quick?.seat === i ? game.quick.total : null}
       under={underStrip(places, i)}
+      columnEnd={columnEnd(places, i)}
       warn={prefs.warnings}
       graveSeed={game.startedAt}
       onLife={delta => game.changeLife(i, delta)}
@@ -106,9 +118,9 @@
   {/each}
 
   <div class="strip" class:nobody bind:this={strip} role="toolbar" aria-label="Game controls">
-    <TapButton aria-label="Menu" onTap={() => (menu = true)}><Menu /></TapButton>
-    <TapButton class="middle" aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
-      <span class="label"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}<b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
+    <TapButton class="menu" aria-label="Menu" onTap={() => (menu = true)}><Menu /></TapButton>
+    <TapButton class={['middle', { sideways }]} aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
+      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
     </TapButton>
     {#if hint}<span class="hint" role="status">Tap whoever starts, on their tile.</span>{/if}
   </div>
