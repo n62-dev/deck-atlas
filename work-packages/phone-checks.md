@@ -73,4 +73,12 @@ becomes a fix.
     prefills commander damage.
   - Deck form: a "Partner—Survivors" commander (Abby) or a Friends forever one offers only its own kind as second commander.
   - After a push that changes only docs, no "A new version is available".
-- Then whatever the device family and 7b–7d reports add.
+- **New look (fb-3),** Fairphone and iPhone:
+  - Home: tap each portal, its orb flies to the bottom and becomes the way back; tap it, it flies home. The halo shows only once the
+    orb rests. iPhone: the way back sits above the home indicator. Press the Battlefield core: a soft inner glow.
+  - Scroll Atlas, Settings and the deck form to the end: the last row ends above the orb; a focused field doesn't hide under it.
+  - New game: the type orbs' places, the chosen one grows; tap it again: it goes into the core and the start screen opens out of it.
+  - Table, 2–6 players and Two-Headed Giant: orbs, bars and the blue mark on every turn (slim bar at 5 and 6: corners). Tap the orbs
+    while other fingers rest on the tiles: no turn ends. Planechase orb on and off.
+  - AMOLED: the orbs come back only after the first tap. Reduce motion: nothing turns or flies.
+- Then whatever the 7b–7d reports add.

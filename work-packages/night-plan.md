@@ -53,3 +53,9 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
 - 2026-12-16 23:35: Norman: Friday is no deadline; if the queue runs out, the moving-day guide and a dry run on made-up data.
 - 2026-12-16 23:45: CI green on 3e23e5e (verify, chromium 1/2 and 2/2, webkit 1/2 9m43s, webkit 2/2 15m32s: the WebKit halves are uneven, worth balancing later). Deploy green, live. Dependabot #5 got a new commit (10c09a2) and its CI is green: Norman's call, never merged by us.
 - 2026-12-16 23:50: Norman goes to sleep, back at about 07:00 (not 06:00). No feedback tonight: he checks once fb-3 and Chronicle are in. Questions parked for the morning wait until 07:00.
+- 2026-12-17 00:35: fb-3 done in 446fe23 (40 files, own only; 734 tests, check, build, 194 Chromium e2e pass). Phone checks added. 7b started.
+  Decided by the agent, easy to undo (in "Built (fb-3)", docs/battlefield-design.md); kept as built, for Norman to see at 07:00:
+  the Planechase orb switches the running game's Planechase on and off (no own undo step); dice and mana orbs are dimmed with "come
+  later"; the type orbs appear and leave without flying back into the device; the way back is labelled "Back to the start screen" /
+  "Back to the atlas" while the new-game window is open; "More" shows only past 6 built types. Size note: src/ui/Home.svelte is 372
+  lines, src/App.svelte 306 (over the ~300 rule): a split for later.

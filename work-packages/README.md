@@ -52,7 +52,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 11e | a-2-table-rules.md: done, see the plan step "Table rules from the architecture pass" | 11b |
 | 11f | a-3-tests-and-small-fixes.md: done, see the plan step "Tests and small fixes from the architecture pass" | 11e (both change touch tests) |
 | 11f2 | a-4-cleanup.md: done, see the plan step "Cleanup from the architecture pass"; afterwards push and watch CI (Norman, 2026-12-16) | 11f, 11c |
-| 11g | [fb-3-device-family.md](fb-3-device-family.md) | 11b (type orbs read the registry), the mockup's last commit (v7, approved) |
+| 11g | fb-3-device-family.md: done in 446fe23, see "Built (fb-3)" in docs/battlefield-design.md | 11b (type orbs read the registry), the mockup's last commit (v7, approved) |
 | 12 | [7b-ranking.md](7b-ranking.md) | 11, 2, and 6 for the link to a deck page |
 | 13 | [7c-player-page.md](7c-player-page.md) | 12 |
 | 14 | [7d-games.md](7d-games.md) | 13 |
