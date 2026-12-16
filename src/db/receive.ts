@@ -18,6 +18,22 @@ export async function everything(db: Database): Promise<Stored[]> {
   return db.transaction('r', db.tables, async () => (await Promise.all(KINDS.map(kind => db.records(kind).toArray()))).flat())
 }
 
+/**
+ * The same, a few records at a time, for sharing over Wi-Fi: reading years of games at once would hold up a running game. Each piece is read
+ * on its own, so a record that changes meanwhile may come in its older version; it is passed on anyway once it is saved (`onSaved`).
+ */
+export async function* inPieces(db: Database, size: number): AsyncGenerator<Stored[]> {
+  for (const kind of KINDS) {
+    for (let last: string | null = null; ; ) {
+      const table = db.records(kind)
+      const piece: Stored[] = await (last === null ? table.orderBy('id') : table.where('id').above(last)).limit(size).toArray()
+      if (piece.length) yield piece
+      if (piece.length < size) break
+      last = piece[piece.length - 1].id
+    }
+  }
+}
+
 /** Takes in records from another phone: all of them or, if something fails, none. */
 export async function receive(db: Database, incoming: unknown[]): Promise<Received> {
   const records = incoming.map(readStored).filter(record => record !== null)

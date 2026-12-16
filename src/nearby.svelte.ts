@@ -1,6 +1,6 @@
 import { db, live } from './db/database'
-import { everything, onSaved, receive } from './db/receive'
-import { connect, type Connection } from './sync/connection'
+import { inPieces, onSaved, receive } from './db/receive'
+import { connect, PIECE, type Connection } from './sync/connection'
 
 /** Sharing with phones on the same Wi-Fi: how many are connected, and whether one sent something that this version can't read. */
 export const nearby = $state({ phones: 0, outdated: false })
@@ -23,7 +23,7 @@ onSaved(db, records => void connection?.then(current => current.send(records)))
 
 function join(key: string): Promise<Connection> {
   return connect(key, {
-    everything: () => everything(db),
+    everything: () => inPieces(db, PIECE),
     receive: records =>
       db.transaction('rw', db.tables, async () => {
         // Something may still arrive after leaving, and must not end up in the next group.

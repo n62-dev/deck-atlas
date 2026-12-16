@@ -1,6 +1,8 @@
 import { joinRoom } from 'trystero'
+import type { Stored } from '../core/merge'
 import { pack, unpack } from './file'
 import { roomName } from './group-key'
+import { fingerprint, fingerprintOfSent, listOf, readList } from './list'
 
 /** The connection to the group's other phones on the same Wi-Fi. See "Over the same Wi-Fi" in docs/data-and-sync.md. */
 
@@ -24,11 +26,17 @@ export const RELAYS = [
 const STUN = 'stun:stun.cloudflare.com:3478'
 
 /** Records per message. Years of games at once would make a running game stutter. */
-const PIECE = 50
+export const PIECE = 50
+
+/**
+ * How long a phone waits for the other's list before it takes it for an older version, which sends no list and expects everything. A
+ * slow phone with years of games needs a few seconds for its list.
+ */
+export const WAIT_FOR_LIST = 15_000
 
 export interface Handlers {
-  /** What a phone gets when it connects. */
-  everything: () => Promise<unknown[]>
+  /** All records on this phone, a few at a time, so that reading them doesn't hold up a running game. */
+  everything: () => AsyncIterable<Stored[]>
   receive: (records: unknown[]) => Promise<void>
   /** Something arrived that can't be read, most likely from a newer version. */
   onProblem: () => void
@@ -37,12 +45,12 @@ export interface Handlers {
 }
 
 export interface Connection {
-  /** Gives records to every connected phone. The others get them when they connect. */
-  send: (records: unknown[]) => Promise<void>
+  /** Gives records to every connected phone that doesn't have them yet. The others get them when they connect. */
+  send: (records: Stored[]) => Promise<void>
   leave: () => Promise<void>
 }
 
-/** Sending fails when the other phone is gone. It gets everything when it comes back. */
+/** Sending fails when the other phone is gone. It gets what it lacks when it comes back. */
 const isGone = () => {}
 
 export async function connect(key: string, { everything, receive, onProblem, onPhones }: Handlers): Promise<Connection> {
@@ -57,27 +65,76 @@ export async function connect(key: string, { everything, receive, onProblem, onP
     },
     await roomName(key)
   )
-  // Packed like a file: compressed, and an older app notices that it has to be updated.
+  // Both packed like a file: compressed, and an older app notices that it has to be updated. An app from before 2026-12-16 has no `list`
+  // action: Trystero drops what comes for it.
   const messages = room.makeAction<string>('records')
+  const lists = room.makeAction<string>('list')
 
-  async function send(records: unknown[], target: string | null = null) {
-    for (let start = 0; start < records.length; start += PIECE) {
-      await messages.send(await pack(records.slice(start, start + PIECE), key), { target })
+  /** For each connected phone, what it has: its list, then what it sent and was sent. Only for this connection. */
+  const has = new Map<string, Map<string, string>>()
+  const heardFrom = new Set<string>()
+  const peer = (peerId: string) => has.get(peerId) ?? has.set(peerId, new Map()).get(peerId)!
+
+  /** Sends a phone what it doesn't have in this version, `PIECE` records per message. */
+  async function sendTo(peerId: string, pieces: AsyncIterable<Stored[]> | Stored[][]) {
+    const known = peer(peerId)
+    let missing: Stored[] = []
+    const sendMissing = async () => {
+      await messages.send(await pack(missing, key), { target: peerId })
+      missing = []
     }
+    for await (const piece of pieces) {
+      for (const record of piece) {
+        const print = fingerprint(record)
+        if (known.get(record.id) === print) continue
+        known.set(record.id, print)
+        missing.push(record)
+        if (missing.length === PIECE) await sendMissing()
+      }
+    }
+    if (missing.length) await sendMissing()
   }
 
-  messages.onMessage(async text => {
+  messages.onMessage(async (text, { peerId }) => {
     const records = await unpack(text, key).catch(() => null)
-    if (records) await receive(records)
-    else onProblem()
+    if (!records) return onProblem()
+    // So it isn't sent back.
+    for (const record of records) {
+      const print = fingerprintOfSent(record)
+      if (print) peer(peerId).set((record as Stored).id, print)
+    }
+    await receive(records)
+  })
+  lists.onMessage(async (text, { peerId }) => {
+    const list = await unpack(text, key).then(readList).catch(() => null)
+    if (!list) return onProblem()
+    heardFrom.add(peerId)
+    const known = peer(peerId)
+    for (const [id, print] of list) known.set(id, print)
+    await sendTo(peerId, everything()).catch(isGone)
   })
   // Users, not peers: every tab is a peer, also this phone's own other tabs.
   const count = () => onPhones(Object.keys(room.getUsers()).length)
   room.onPeerJoin(async ({ peerId }) => {
     count()
-    await send(await everything(), peerId).catch(isGone)
+    peer(peerId)
+    const list = []
+    for await (const piece of everything()) list.push(...listOf(piece))
+    await lists.send(await pack(list, key), { target: peerId }).catch(isGone)
+    setTimeout(async () => {
+      if (has.has(peerId) && !heardFrom.has(peerId)) await sendTo(peerId, everything()).catch(isGone)
+    }, WAIT_FOR_LIST)
   })
-  room.onPeerLeave(count)
+  room.onPeerLeave(({ peerId }) => {
+    has.delete(peerId)
+    heardFrom.delete(peerId)
+    count()
+  })
 
-  return { send: records => send(records).catch(isGone), leave: () => room.leave() }
+  return {
+    send: async records => {
+      await Promise.all([...has.keys()].map(peerId => sendTo(peerId, [records]).catch(isGone)))
+    },
+    leave: () => room.leave(),
+  }
 }

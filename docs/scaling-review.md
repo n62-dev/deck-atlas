@@ -164,6 +164,10 @@ loop over `PLAYER_COUNTS`. The e2e tests still list counts by hand.
 **Only when** the measurement shows a pause at the table of more than about half a second: first a list of ids with their newest edit time, then only
 what differs. That changes the protocol and needs an older-phone story. See decision 1.
 
+Done on 2026-12-16 with fb-4, which Norman wanted now rather than later: the measurement is `tools/measure-sharing/run.mjs`, the lists and the
+older-phone story are in "What a connect sends" in [data-and-sync.md](data-and-sync.md). The newest edit time alone wasn't enough: each record's
+list entry is a fingerprint of all its edit times and values.
+
 ### 9. Year and night disagree
 
 `pick` takes the calendar year (`src/core/ranking.ts:73`). 7d's list of games groups by night, which ends at 6 in the morning. A game at 00:20

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { create, edit } from './edit'
 import { addMe, chooseMe, forgetMe, joinGroup, leaveGroup, startGroup } from './group'
-import { everything, onSaved, receive } from './receive'
+import { everything, inPieces, onSaved, receive } from './receive'
 import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
 
 afterEach(() => vi.useRealTimers())
@@ -27,6 +27,15 @@ it('keeps edits to different fields, and a deleted deck stays deleted', async ()
   await edit(anna, deck, { bracket: 4, mix: { aggro: 10, control: 20, combo: 30, midrange: 40 } })
   await exchange(ben, anna)
   for (const db of [ben, anna]) expect(await db.decks.get(deck)).toMatchObject({ deletedAt: 5, bracket: 4, mix: { combo: 30 } })
+})
+
+it('gives the same in pieces', async () => {
+  const { ben } = await group()
+  for (const name of ['Finn', 'Gil', 'Hel']) await create(ben, 'players', { name })
+  const pieces = []
+  for await (const piece of inPieces(ben, 2)) pieces.push(piece)
+  expect(pieces.map(piece => piece.length)).toEqual([2, 2, 2])
+  expect(pieces.flat()).toEqual(await everything(ben))
 })
 
 it('changes nothing when everything is known already', async () => {

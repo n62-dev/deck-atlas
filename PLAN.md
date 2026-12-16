@@ -163,6 +163,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     security policy in `index.html`.
   - [x] **4e. The script** that turns an old backup into such a file. Done on 2026-12-15: run with the real backup, its file opened on the Fairphone,
     the iPhone joined with the key.
+  - [x] **Sharing sends only what's missing** (fb-4, Norman 2026-12-16): over the Wi-Fi, two phones first exchange a list of ids with a fingerprint of
+    each record's edits, then send only what the other lacks or has in another version, and nothing back to where it came from; merging is unchanged,
+    files and backups stay whole. An older phone sends no list; after 15 s it gets everything, as before. Built and measured on 2026-12-16 with
+    `tools/measure-sharing/run.mjs`: with 2000 made-up games and both phones up to date, 39 KB each way instead of 2.5 MB, and the table's longest pause
+    0.06 s instead of 0.7 s. Left: Norman tries it with two phones. Details in "What a connect sends" in [docs/data-and-sync.md](docs/data-and-sync.md).
 
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
   opened on an empty phone brings everything back.

@@ -148,9 +148,9 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
 
 ## Sharing
 
-Two phones give each other **everything they have**, and each keeps the winning version of every field. Doing it twice changes nothing, the order
-doesn't matter, and any phone can pass on the news of others. Sending everything is simpler than working out what the other one lacks, and
-small enough: 600 made-up games with long timelines are 1.5 MB compressed.
+Two phones give each other **what the other lacks**, and each keeps the winning version of every field. Doing it twice changes nothing, the order
+doesn't matter, and any phone can pass on the news of others. A file is always whole; over the Wi-Fi, phones first exchange a list of what they
+have (since 2026-12-16, below), because sending everything to every phone at every connect grows with the years of games.
 
 - An import, which is a file or one message, is one database transaction: all of it or nothing.
 - Every record is checked when it arrives. One with a value this version doesn't allow is left out, and the app says how many and suggests
@@ -177,11 +177,12 @@ small enough: 600 made-up games with long timelines are 1.5 MB compressed.
 
 ### Over the same Wi-Fi
 Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
-- On connecting, both phones send everything; after that, each edit and each finished game as it is saved. The phone at the table has its app
-  open all evening, so the others can catch up whenever they open theirs.
-- What a phone receives and didn't know, also from a file, it passes on to the others. If nothing is new it stays quiet, so this ends.
+- On connecting, both phones send only what the other lacks or has in another version (see "What a connect sends"); after that, each edit and
+  each finished game as it is saved. The phone at the table has its app open all evening, so the others can catch up whenever they open theirs.
+- What a phone receives and didn't know, also from a file, it passes on to the others, but not back to the phone it came from. If nothing is new
+  it stays quiet, so this ends.
 - A message is packed like a file. It holds at most 50 records, because sharing must never disturb a running game. Measured on a processor slowed
-  down six times: the longest pause is 0.1 s with 100 long games and 0.4 s with 600. In one message it was 0.9 s.
+  down six times (2026-12-15): the longest pause is 0.1 s with 100 long games and 0.4 s with 600. In one message it was 0.9 s.
 - Trystero's `makeAction` carries the messages. Its shared state isn't used: at most 64 KiB, last writer wins.
 - Both phones must have the app open. Settings says so, and that it needs the same Wi-Fi.
 - Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
@@ -198,6 +199,48 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - Settings counts phones, not tabs. Trystero gives each browser an identity for this, kept in a small database of its own
   (`identity: 'local'`). It holds no group data.
 - No connection without internet, on a guest Wi-Fi that keeps phones apart, or with one phone on mobile data. Then send the file.
+
+#### What a connect sends
+Decided by Norman on 2026-12-16 ([scaling-review.md](scaling-review.md), finding 8): a group plays about 150 games a year, and sending everything to
+every phone at every connect grows with them. Built the same day (fb-4). Only what is sent changed; merging is exactly as above.
+- **Lists first.** On connecting, each phone sends the other a list: every record's id and a fingerprint of its version (`src/sync/list.ts`), packed
+  like a message. The fingerprint is a 32-bit hash of each edited field's edit time, whether its owner made it, and its value. The newest edit time
+  alone isn't enough: one phone may have a newer edit of one field and the other of another. The value counts for the rare tie that merging settles by
+  value (two phones whose clocks were behind edit the same field). The timeline doesn't count: it is long, and never changes after Done.
+- **Then what is missing.** Each phone sends what the other's list doesn't have, or has with another fingerprint. If both changed the same record,
+  both send it, and merging decides as always; the merged one goes once more, since neither knows that the other merged the same.
+- **Nothing back.** For as long as they are connected, a phone remembers what the other has: its list, what it sent and what it got from it.
+  Edits and passed-on news go only to phones that don't have them, so nothing is sent back to where it came from (before, a new phone sent everything
+  it had just got back to the sender).
+- **Read in pieces.** Records are read 50 at a time (`inPieces` in `src/db/receive.ts`), each piece on its own, so reading years of games doesn't
+  hold up the table. A record that changes meanwhile is passed on when it is saved anyway.
+- **Older phones** (before 2026-12-16) send everything on connecting, send no list, and expect everything. They don't have the `list` action,
+  and Trystero drops a message for an action the app doesn't have, without disconnecting. A newer phone that has no list from the other after 15 s
+  (`WAIT_FOR_LIST` in `src/sync/connection.ts`) takes it for an older one and sends it everything, except what it got from it. So an older phone
+  gets its news 15 s later than before, and nothing is lost. A slow newer phone that needs longer for its list gets everything as well: more than
+  needed, never less.
+- A list this version can't read (from a newer version) counts as "update", like a record.
+- Between phones of different versions, a record with a field only one of them knows always differs, and is sent at every connect until both are
+  updated.
+- **Files and backups stay whole:** the file holds everything (`everything` in `src/db/receive.ts`).
+
+**Measured** with `tools/measure-sharing/run.mjs` (made-up games of 3 to 5 players with about 120 entries each, both phones' processors slowed
+down six times, the first phone at a running table, on a computer that other sessions were using too, so the pauses vary by about 0.1 s from
+run to run). "Same group" is a usual evening, both phones have everything; "new phone" has nothing yet.
+
+| Games | Second phone | Sent, before | Sent, after | Longest pause at the table, before | after | Until the last message, before | after |
+|---|---|---|---|---|---|---|---|
+| 1000 | same group | 1290 KB each way | 20 KB each way | 0.34 s | 0.00 s | 6.8 s | 3.9 s |
+| 1000 | new phone | 1290 KB each way | 1310 KB to it, 1 KB back | 0.27 s | 0.08 s | 12.6 s | 5.3 s |
+| 2000 | same group | 2573 KB each way | 39 KB each way | 0.73 s | 0.06 s | 10.6 s | 4.9 s |
+| 2000 | new phone | 2573 KB each way | 2611 KB to it, 1 KB back | 0.74 s | 0.10 s | 28.6 s | 9.2 s |
+
+0.00 s means no task over 50 ms. The time includes finding each other, about 2 s. The new phone itself, which opens on the atlas device, still pauses
+for up to 0.8 s (1000 games) and 1.7 s (2000), before and after: that is its own screens catching up with each message, not what is sent.
+
+With an older and a newer phone (`SECOND=` in the tool, 1000 games), everything arrived both ways. A newer phone at the table and an older new phone:
+the older one got all games after the 15 s wait, about 20 s after connecting. The other way round, the older phone sends everything at once as before,
+and the newer one sends nothing back after the wait, since it got it all from the older one.
 
 ### Connection test, 2026-12-15
 Fairphone 6 (Brave, Android 16) and Jelly Star (Firefox, Android 13), Trystero 0.27.0, no VPN (in the two tries with the app,
