@@ -35,6 +35,7 @@
   .left .face { width:100cqh; height:100cqw; transform:translate(-50%,-50%) rotate(90deg); }
   .right .face { width:100cqh; height:100cqw; transform:translate(-50%,-50%) rotate(-90deg); }
   .bottom .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%); }
+  .top .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%) rotate(180deg); }
   .face > * { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .name { font-size:22px; font-weight:700; }
   .deck { font-size:13px; color:var(--soft); }
@@ -62,6 +63,8 @@
   /* Lists for one seat face the player who sits there. Typing stays upright, like the phone's keyboard. */
   #sheet:is([data-side=left], [data-side=right]) { position:absolute; left:50%; top:50%; width:min(100dvh - 20px, 700px); height:min(100vw - 14px, 480px); max-width:none; max-height:none; border:1px solid var(--line); border-radius:20px; padding-bottom:14px; transform:translate(-50%,-50%) rotate(90deg); }
   #sheet[data-side=right] { transform:translate(-50%,-50%) rotate(-90deg) !important; }
+  #sheet[data-side=top] { align-self:flex-start; transform:rotate(180deg); }
+  #sheet[data-side=top] .mini { transform:rotate(180deg); }
   #sheet[data-side=left] .mini { transform:rotate(-90deg); margin:0 8px; } #sheet[data-side=right] .mini { transform:rotate(90deg); margin:0 8px; }
   #sheet[data-side=left] .wide, #sheet[data-side=right] .wide { grid-template-columns:1fr 1fr; }
   .head { position:sticky; top:-14px; z-index:1; background:var(--bg); padding:6px 0; margin-top:-6px; display:flex; align-items:center; gap:12px; margin-bottom:12px; }
@@ -156,6 +159,8 @@ const nameOf = i => state.seats[i].player ?? `Player ${i + 1}`
 
 /** Where every seat sits. Seats run clockwise from the top left, which is also the turn order. */
 function layout(count) {
+  // Duel: one at the top, turned to face down, and one at the bottom.
+  if (count === 2) return { places: [{ side: 'top', row: 1 }, { side: 'bottom', row: 2 }], perSide: 1, rows: '1fr 1fr' }
   const perSide = Math.floor(count / 2)
   const odd = count % 2 === 1
   const places = [{ side: 'left', row: 1 }]
@@ -165,7 +170,7 @@ function layout(count) {
   const endSize = count === 3 ? .5 : .75
   return { places, perSide, rows: `repeat(${perSide}, 1fr)${odd ? ` ${endSize}fr` : ''}` }
 }
-const gridPlace = p => p.side === 'bottom' ? `grid-area:${p.row}/1/auto/span 2` : `grid-area:${p.row}/${p.side === 'left' ? 1 : 2}`
+const gridPlace = p => p.side === 'bottom' || p.side === 'top' ? `grid-area:${p.row}/1/auto/span 2` : `grid-area:${p.row}/${p.side === 'left' ? 1 : 2}`
 
 // ---------- Drawing the screen ----------
 function render() {
@@ -186,7 +191,7 @@ function render() {
     const team = state.type === '2hg' ? `<span class="team">Team ${place.side === 'left' ? 'A' : 'B'}</span>` : ''
     const at = state.first === null ? null : turnPosition(i, state.first, state.dir, state.seats.length)
     const bonus = at === null || !hasBonus(state) ? [] : bonusFor(at, state.seats.length).map(kind => ({ scry: ' · scry 1', mana: ' · 1 mana' })[kind])
-    const pill = at === null || (state.type === '2hg' && !goesFirst(i)) ? '' : goesFirst(i) ? '<span class="pill">goes first</span>' : `<span class="pill later">${ordinal(at + 1)}${bonus.join('')}</span>`
+    const pill = at === null || (state.type === '2hg' && !goesFirst(i)) ? '' : goesFirst(i) ? `<span class="pill">${placeLabel(at)}</span>` : `<span class="pill later">${placeLabel(at)}${bonus.join('')}</span>`
     const inside = seat.player
       ? `${team}<span class="name">${esc(seat.player)}</span><span class="deck">${seat.deck ? esc(deckText(seat)) : 'deck later'}</span>${seat.again && seat.deck ? '<span class="team">same as last game</span>' : ''}${pill}`
       : `${team}<span class="add">+ Player</span>${pill}`
@@ -205,6 +210,7 @@ function render() {
 function placeDraw(perSide) {
   const table = $('#table'), draw = $('#draw')
   const sideTiles = [...table.querySelectorAll('.left')]
+  if (state.seats.length === 2) { const upper = table.querySelector('.top'); draw.style.left = '50%'; draw.style.top = `${upper.offsetTop + upper.offsetHeight + 3}px`; return }
   const bottom = Math.max(...sideTiles.map(t => t.offsetTop + t.offsetHeight))
   draw.style.left = '50%'
   draw.style.top = `${state.seats.length === 3 ? bottom / 2 : perSide === 2 ? sideTiles[0].offsetHeight + 3 : bottom / 2}px`

@@ -32,17 +32,20 @@ function place(seconds = clock) {
     // Name and field keep to their edge and move along it.
     const along = (part, left, right) => { const room = W - part.offsetWidth - left - right; return sway(x, room) - room / 2 + (left - right) / 2 }
     const under = has('top') ? duel || el.matches('.bottom') ? radius - 22 : 0 : 0       // the big button lies over the name's edge
-    name.style.translate = `${el.classList.contains('has-bonus') ? 0 : along(name, corner('left'), corner('right'))}px ${under}px`
+    // Scry and mana stand in a top corner, so the name keeps to the room between them and the other corner.
+    const taken = side => Math.max(corner(side), ...[...el.querySelectorAll('.bonus.on')].filter(b => (b.offsetLeft + b.offsetWidth / 2 < W / 2) === (side === 'left')).map(b => (side === 'left' ? b.offsetLeft + b.offsetWidth : W - b.offsetLeft) + 6))
+    name.style.translate = `${along(name, taken('left'), taken('right'))}px ${under}px`
     field.style.translate = `${marks ? (LOOKS.amoled ? sway(x, 6) - 3 : 0) : along(field, edge('left'), edge('right'))}px 0`
 
     // The life total gets everything between them. The signs at the sides, where there are any, stay clear.
     const sign = side => LOOKS.amoled ? 0 : (has(side) ? Math.max(W * .09, 34) : W * .09) + 22
-    // Counters stand above the field on short tiles; on long ones that only takes the two ends.
-    const above = marks && H < 250 && el.matches('.left, .right'), ends = above && W > 350 ? W * .31 : 0
+    // Counters stand beside the small field if each side has room for a counter and the strip's margin, otherwise above it.
+    const above = el.matches('.left, .right') && W - field.offsetWidth < 2 * (40 + 10) + 14
+    el.classList.toggle('marks-above', above)
     const bonus = Math.max(0, ...[...el.querySelectorAll('.bonus.on')].map(b => b.offsetTop + b.offsetHeight + 4))
-    const top = Math.max((has('top') ? 22 + under : 0) + 42, bonus), bottom = above && !ends ? 60 + Math.max(...[...el.querySelectorAll('.marks')].map(m => m.offsetHeight)) : field.offsetHeight + 12
+    const top = Math.max((has('top') ? (slimTable() ? slimPush() : 22) + under : 0) + 42, bonus), bottom = marks && above ? 60 + Math.max(...[...el.querySelectorAll('.marks')].map(m => m.offsetHeight)) : field.offsetHeight + 12
     life.style.setProperty('--fit', `${(H - top - bottom) / .76}px`)
-    const size = digitsSize(life), [left, right] = ['left', 'right'].map(side => Math.max(LOOKS.amoled ? corner(side) : 10, sign(side), ends))
+    const size = digitsSize(life), [left, right] = ['left', 'right'].map(side => Math.max(LOOKS.amoled ? corner(side) : 10, sign(side)))
     const lx = left + sway(x * 1.13, W - left - right - size.w), ly = top + sway(y, H - top - bottom - size.h)
     life.style.translate = `${lx}px ${ly}px`
 
@@ -55,10 +58,12 @@ function place(seconds = clock) {
     $('.stone', el).style.translate = LOOKS.amoled ? `${sway(x, 16) - 8}px ${sway(y, 8) - 4}px` : ''
   }
   // The words on the big button wander inside it; the button itself stays where fingers expect it.
+  placeDirection()
   $('#middle .label').style.translate = LOOKS.amoled ? `${sway(seconds * PACE, 36) - 18}px ${sway(seconds * PACE / GOLDEN, 36) - 18}px` : ''
 }
 
 function afterShow() {
+  if (slimTable()) slimDraw()
   const middle = $('#middle').getBoundingClientRect(), mx = middle.x + middle.width / 2, my = middle.y + middle.height / 2
   for (const s of seats) {
     const el = $(`.seat[data-i="${s.i}"]`), r = el.getBoundingClientRect()
@@ -72,6 +77,48 @@ function afterShow() {
   }
   pointTurnMark([...document.querySelectorAll('#table .seat.turn')], { x: mx, y: my })
   place()
+}
+
+/** The direction arrow points the way the turns go. Round button: it sits on a ring round the button, on the side where the first and second
+ *  player are. Slim button: it sits on the boundary between the first and the second player and points from one across to the other. Either
+ *  way it takes the nearest spot where it covers no name, number or button. */
+function placeDirection() {
+  const middle = $('#middle').getBoundingClientRect(), mx = middle.x + middle.width / 2, my = middle.y + middle.height / 2, radius = middle.width / 2
+  const arrow = $('.dir'), shown = ordering() && count > 2 && !teams
+  arrow.hidden = !shown
+  if (!shown) return
+  const table = $('#table').getBoundingClientRect(), dir = setup.dir ?? 1, slim = $('#table').classList.contains('slim')
+  const centre = i => { const r = $(`.seat[data-i="${i}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }
+  const second = (setup.first + dir + count) % count, [a, b] = [centre(setup.first), centre(second)]
+  const toward = Math.atan2((a.x + b.x) / 2 - mx, my - (a.y + b.y) / 2)          // clockwise from straight up
+  const size = arrow.offsetWidth
+  const things = [...document.querySelectorAll('#table .name, #table .field, #table .bonus.on, #table .marks span, #table .half span, #strip button' + (slim ? '' : ':not(#middle)'))]
+    .map(el => el.getBoundingClientRect()).filter(r => r.width)
+  for (const life of document.querySelectorAll('#table .life')) { const range = document.createRange(); range.selectNodeContents(life); things.push(range.getBoundingClientRect()) }
+  // The spots to try, best first: `turn` is how the arrow is turned, `extra` what the spot costs for being far from where it should be.
+  const spots = []
+  if (slim) {
+    const [ra, rb] = [setup.first, second].map(i => $(`.seat[data-i="${i}"]`).getBoundingClientRect())
+    const stacked = Math.min(ra.right, rb.right) > Math.max(ra.left, rb.left)    // one above the other: they meet along a horizontal line
+    const [from, to] = stacked ? [Math.max(ra.left, rb.left), Math.min(ra.right, rb.right)] : [Math.max(ra.top, rb.top), Math.min(ra.bottom, rb.bottom)]
+    const line = stacked ? (Math.min(ra.bottom, rb.bottom) + Math.max(ra.top, rb.top)) / 2 : (Math.min(ra.right, rb.right) + Math.max(ra.left, rb.left)) / 2
+    const turn = stacked ? (rb.y > ra.y ? Math.PI / 2 : -Math.PI / 2) : (rb.x > ra.x ? 0 : Math.PI)
+    for (const off of [0, 20, -20, 40, -40]) for (let at = from; at <= to; at += 6)                 // along the boundary, and a little to either side of it
+      spots.push({ x: stacked ? at : line + off, y: stacked ? line + off : at, turn, extra: Math.abs(at - (from + to) / 2) / 8 + Math.abs(off) * 2 })
+  } else for (const [ring, extra] of [0, 30, 60, 90, 120].entries()) for (let step = 0; step < 30; step++) {
+    const angle = toward + (step % 2 ? -1 : 1) * Math.ceil(step / 2) * Math.PI / 15, rim = radius + size / 2 + 6 + extra
+    spots.push({ x: mx + rim * Math.sin(angle), y: my - rim * Math.cos(angle), turn: dir === 1 ? angle : angle + Math.PI, extra: ring * 30 + Math.ceil(step / 2) * 2 })
+  }
+  let best = null
+  for (const spot of spots) {
+    if (spot.x < size / 2 || spot.x > innerWidth - size / 2 || spot.y < size / 2 || spot.y > innerHeight - size / 2) continue
+    const covers = things.reduce((sum, r) => sum + Math.max(0, size / 2 + 2 - Math.hypot(spot.x - Math.min(r.right, Math.max(r.left, spot.x)), spot.y - Math.min(r.bottom, Math.max(r.top, spot.y)))), 0)
+    const cost = covers * 100 + spot.extra
+    if (!best || cost < best.cost) best = { ...spot, cost }
+  }
+  arrow.style.left = `${best.x - table.x}px`; arrow.style.top = `${best.y - table.y}px`
+  arrow.firstElementChild.style.transform = `rotate(${best.turn}rad)`            // the arrow itself points right
+  arrow.setAttribute('aria-label', `Turns go ${dir === 1 ? 'clockwise' : 'counter-clockwise'}. ${seats[second].name} is second. Tap to go the other way round.`)
 }
 
 /** In AMOLED mode the symbols beside the big button are hidden: the first tap on one only brings them back, and so does ending a turn. */

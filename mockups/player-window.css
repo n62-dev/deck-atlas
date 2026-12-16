@@ -6,13 +6,14 @@
 #pw button { touch-action:none; }
 #pw[data-side=left] { width:min(100dvh - 20px, 700px); height:min(100vw - 14px, 380px); transform:translate(-50%,-50%) rotate(90deg); }
 #pw[data-side=right] { width:min(100dvh - 20px, 700px); height:min(100vw - 14px, 380px); transform:translate(-50%,-50%) rotate(-90deg); }
-#pw[data-side=bottom] { width:min(100vw - 14px, 440px); height:min(100dvh - 40px, 600px); transform:translate(-50%,-50%); }
+#pw:is([data-side=bottom], [data-side=top]) { width:min(100vw - 14px, 440px); height:min(100dvh - 40px, 600px); transform:translate(-50%,-50%); }
+#pw[data-side=top] { transform:translate(-50%,-50%) rotate(180deg); }
 
 .pw-head { display:flex; align-items:center; gap:12px; padding-left:8px; }
 .pw-head h2 { margin:0; font-size:18px; } .pw-head p { margin:0; flex:1; font-size:12px; color:var(--soft); }
 .pw-head button { width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; }
 .pw-body { flex:1; min-height:0; display:flex; gap:10px; }
-#pw[data-side=bottom] .pw-body { flex-direction:column; }
+#pw:is([data-side=bottom], [data-side=top]) .pw-body { flex-direction:column; }
 .pw-body > * { flex:1; min-width:0; min-height:0; display:grid; gap:5px; grid-auto-columns:1fr; grid-auto-rows:1fr; }
 
 /* The table, seen from this player */
@@ -44,13 +45,13 @@
 .pw-pill.main { background:var(--strong); color:var(--on-strong); }
 
 /* What shows on the tile itself, left and right of the small field */
-.marks { position:absolute; bottom:7px; width:calc(50% - 10px - var(--field, 100px) / 2); display:flex; flex-wrap:wrap-reverse; gap:3px 6px; pointer-events:none; font-size:12px; font-weight:700; line-height:1; }
+.marks { position:absolute; bottom:7px; --shift:0px; margin-inline:var(--shift); width:calc(50% - 10px - var(--shift) - var(--field, 100px) / 2); display:flex; flex-wrap:wrap-reverse; gap:3px 6px; pointer-events:none; font-size:12px; font-weight:700; line-height:1; }
 .marks.have { left:8px; } .marks.count { right:8px; justify-content:flex-end; }
 .marks span { display:flex; align-items:center; gap:2px; } .marks svg { width:16px; height:16px; }
 :is(.asking, .is-out) .marks { display:none; }
-/* Short tiles (6 players on a small phone) have no room beside the small field, so there it goes above it. */
+/* A tile with no room for them beside its small field (table-looks.js decides, from the field's real width) puts them above it. */
+.marks-above .marks { bottom:56px; width:calc(31% - var(--shift)); gap:2px 4px; font-size:11px; }
+.marks-above .marks svg { width:13px; height:13px; }
 @container (max-height: 250px) {
-  :is(.left, .right) .marks { bottom:56px; width:31%; gap:2px 4px; font-size:11px; }
-  :is(.left, .right) .marks svg { width:13px; height:13px; }
   :is(.left, .right) .half span { top:34%; }
 }

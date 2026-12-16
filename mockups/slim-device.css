@@ -1,0 +1,30 @@
+/* The slim atlas device (slim-device.js): the big button, the backdrop and the arc that points at whoever's turn it is. The whole strip stands in
+   a column on the line between the left and the right tiles, over their inner edges; its length is set by script (slimDraw). */
+#table.slim { --size:max(44px, calc(var(--core) * .4)); --stack:190px; }
+#table.slim #strip { margin-top:0; align-self:center; justify-self:center; flex-direction:column; }
+#table.slim #strip #middle { width:var(--size); height:var(--long); margin:1px 0; border-radius:calc(var(--size) * .35); }
+/* With 5 players the bar stands in the middle of the table, which is not the middle of the tiles beside it, and the four buttons stand above it. */
+#table.slim.odd #strip { translate:0 calc(var(--shift, 0px) - var(--stack) / 2); }          /* --stack: the height of the four buttons and their gaps */
+#table.slim.odd #strip #middle { order:1; }
+/* The bar reaches half its width into the tiles (22 to 27px): names stand 11px less in from the edge, as their letters start further in, scry
+   and mana 3px less (slimPush in slim-device.js). The − and + step down so that a scry or mana button stays clear. */
+#table.slim .strip-top .name { margin-top:calc(var(--size) / 2 - 11px); }
+#table.slim .strip-top .bonus { margin-top:calc(var(--size) / 2 - 3px); }
+@container (max-height: 250px) { #table.slim :is(.left, .right).has-bonus .half span { top:52%; } }
+/* Its text faces the left or right player, along the button; for the one at the bottom it stands upright and wraps. */
+#table.slim #middle .label { width:min-content; text-align:center; }
+#table.slim #middle .label b { font-size:calc(var(--core) * .155); }
+#table.slim #middle.sideways .label { width:max-content; }
+#table.slim #middle:not(.sideways) .turn svg { display:none; }
+#table.slim #strip .backdrop { aspect-ratio:auto; }
+/* It can't turn without sweeping over the tiles, so the four arcs and their studs travel round the outline instead: a quarter in 20 seconds. */
+#table.slim #strip .backdrop .gear { animation:none; }
+.gear .arcs { stroke-dasharray:80 20; animation:slim-arcs 20s linear infinite; }
+.gear .knobs { stroke:var(--portal); stroke-width:6.800; stroke-linecap:round; stroke-dasharray:.001 99.999; animation:slim-knobs 20s linear infinite; }
+@keyframes slim-arcs { from { stroke-dashoffset:90; } to { stroke-dashoffset:-10; } }
+@keyframes slim-knobs { from { stroke-dashoffset:0; } to { stroke-dashoffset:-100; } }
+/* The arc slides along the outline; middle-menu.js sets where, in 360ths of the way round. */
+#strip .turnmark.slim path { fill:none; stroke-linecap:round; transition:stroke-dashoffset .6s cubic-bezier(.3, 1.2, .5, 1); }
+#strip .turnmark.slim .arc { stroke-dasharray:50 310; }
+#strip .turnmark.slim .dot { stroke-width:9.200; stroke-dasharray:.001 359.999; }
+@media (prefers-reduced-motion: reduce) { #strip .turnmark.slim path { transition:none; } .gear .arcs, .gear .knobs { animation:none; } }

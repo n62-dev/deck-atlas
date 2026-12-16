@@ -1,7 +1,6 @@
 /* Mockup 4: the strip of symbols in the middle of the table, with the big button that ends the turn, and the menu. */
-#table { --size:calc(var(--d) * .54); } #table.duel { --size:calc(var(--d) * .44); }
+#table { --size:var(--core); }
 #strip { position:relative; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; gap:3px; }
-#table.duel #strip { flex-direction:column; align-self:center; justify-self:center; margin:0; gap:9px; }
 #strip button { width:44px; height:44px; border-radius:50%; display:grid; place-content:center; color:var(--soft); background:var(--raised); touch-action:none; pointer-events:auto; }
 #strip button:active { filter:brightness(1.2); }
 #strip svg { width:22px; height:22px; }
@@ -16,7 +15,8 @@
 /* Tiles make room for the strip along the edge it covers. */
 .strip-top :is(.name, .bonus) { margin-top:22px; }
 .strip-left .minus span { left:max(9%, 34px); } .strip-right .plus span { right:max(9%, 34px); }
-.strip-left .marks.have { margin-left:calc(var(--size) / 2 - 52px); } .strip-right .marks.count { margin-right:calc(var(--size) / 2 - 52px); }
+/* Next to the strip the counters keep 14px clear of its round buttons, which reach 20px into the tile; their room shrinks by as much (player-window.css). */
+.strip-left .marks.have, .strip-right .marks.count { --shift:14px; }
 /* The big button bulges 56px into the tile at the corner next to it, so scry and mana take the other corner. */
 .strip-left .bonus.scry { left:auto; right:5px; } .strip-right .bonus.mana { right:auto; left:5px; }
 
@@ -28,7 +28,6 @@
 .pw-panel p { margin:0; color:var(--soft); font-size:14px; max-width:46ch; }
 @container (max-height: 250px) {
   :is(.strip-left, .strip-right) .bonus { height:38px; min-width:38px; }
-  .strip-left .marks.have { margin-left:calc(var(--size) / 2 - 40px); width:24%; } .strip-right .marks.count { margin-right:calc(var(--size) / 2 - 40px); width:24%; }
   .strip-left .minus span, .strip-right .plus span { top:36%; }
   :is(.left, .right).has-bonus .half span { top:44%; }       /* the − and + step down, so the scry or mana button stays clear */
 }

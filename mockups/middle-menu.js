@@ -6,7 +6,7 @@ Object.assign(ICONS, {
   mana: svg('<path d="M12 3 4.500 8.500 7.300 17.500h9.400l2.800-9z"/><circle cx="12" cy="11.500" r="2.500"/>'),
   flip: svg('<path d="M4 9h13l-3-3M20 15H7l3 3"/>'),
 })
-const stripHtml = () => `<div id="strip" role="toolbar" aria-label="Game"><span class="backdrop" aria-hidden="true">${deviceHtml()}<svg class="turnmark" viewBox="-100 -100 200 200"><path d="${arc(91, -28, 28)}"/><circle r="4.600" cy="-91"/></svg></span>
+const stripHtml = () => `<div id="strip" role="toolbar" aria-label="Game"><span class="backdrop" aria-hidden="true">${slimTable() ? slimDeviceHtml() + slimMarkHtml() : deviceHtml() + `<svg class="turnmark" viewBox="-100 -100 200 200"><path d="${arc(91, -28, 28)}"/><circle r="4.600" cy="-91"/></svg>`}</span>
   <button data-strip="menu" aria-label="Menu">${ICONS.menu}</button>
   <button data-strip="plane" aria-label="Planechase">${ICONS.plane}</button>
   <button data-strip="end" id="middle"><span class="label"></span></button>
@@ -15,7 +15,8 @@ const stripHtml = () => `<div id="strip" role="toolbar" aria-label="Game"><span 
 function showStrip() {
   const nobody = active === null
   document.querySelector('#strip').classList.toggle('nobody', nobody)
-  document.querySelector('#middle').style.setProperty('--face', `${nobody ? 0 : { left: 90, right: -90, bottom: 0 }[places[active].side]}deg`)
+  document.querySelector('#middle').style.setProperty('--face', `${nobody ? 0 : { left: 90, right: -90, bottom: 0, top: 180 }[places[active].side]}deg`)
+  document.querySelector('#middle').classList.toggle('sideways', !nobody && ['left', 'right'].includes(places[active].side))
   document.querySelector('#middle .label').innerHTML = `<span class="turn">${extras.sky ? ICONS[extras.sky] : ''}Turn ${turn}</span><b>${nobody ? 'Who starts?' : 'End turn'}</b>`
   document.querySelector('[data-strip=plane]').classList.toggle('on', !!setup.plane)
 }
@@ -25,9 +26,12 @@ function pointTurnMark(lit, from) {
   if (!lit.length) return
   const x = lit.reduce((sum, el) => sum + box(el).x + box(el).width / 2, 0) / lit.length - from.x
   const y = lit.reduce((sum, el) => sum + box(el).y + box(el).height / 2, 0) / lit.length - from.y
-  const to = Math.atan2(x, -y) * 180 / Math.PI, was = mark.turned ?? to
-  mark.turned = was + ((to - was + 540) % 360 - 180)
-  mark.style.rotate = `${mark.turned}deg`
+  const slim = mark.classList.contains('slim'), w = +mark.dataset.w, h = +mark.dataset.h
+  const to = (slim ? slimNearest(x, y, w, h) : Math.atan2(x, -y)) * 180 / Math.PI                 // the slim one's arc goes to the nearest bit of its outline
+  const at = slim ? slimHit(to * Math.PI / 180, w, h).along * 360 : to, was = mark.turned ?? at   // and counts along it
+  mark.turned = was + ((at - was + 540) % 360 - 180)
+  if (!slim) return void (mark.style.rotate = `${mark.turned}deg`)
+  mark.querySelector('.arc').style.strokeDashoffset = 25 - mark.turned; mark.querySelector('.dot').style.strokeDashoffset = -mark.turned
 }
 const STRIP = {
   menu: () => openMenu('menu'),
@@ -76,12 +80,12 @@ Object.assign(PW, {
   menu: () => openMenu('menu'),
   undo: () => { undo(); buildMenu() },
   flip: () => {
-    const sides = ['left', 'right', ...(odd ? ['bottom'] : [])]
+    const sides = [...new Set(places.map(p => p.side))]
     menu.side = sides[(sides.indexOf(menu.side) + 1) % sides.length]
     buildMenu()
   },
   reset: () => openMenu('reset'),
   discard: () => openMenu('discard'),
   'discard-yes': () => toStart(),
-  'reset-yes': () => { closeWindow(); freshGame(); active = setup.first = null; choosing = false; show() },
+  'reset-yes': () => { closeWindow(); freshGame(); active = setup.first = null; show() },
 })

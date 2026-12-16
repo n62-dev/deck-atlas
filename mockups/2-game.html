@@ -20,6 +20,7 @@
   .left .face { transform:translate(-50%,-50%) rotate(90deg); }
   .right .face { transform:translate(-50%,-50%) rotate(-90deg); }
   .bottom .face { --w:100cqw; --h:100cqh; transform:translate(-50%,-50%); }
+  .top .face { --w:100cqw; --h:100cqh; transform:translate(-50%,-50%) rotate(180deg); }
 
   /* Warning: from the border inwards, never reaching the middle. Grows with the danger (--danger 0 to 1). */
   .glow { position:absolute; inset:0; border-radius:15px; pointer-events:none; opacity:0; transition:opacity .4s, box-shadow .4s;
@@ -35,13 +36,22 @@
   .life { position:absolute; left:0; right:0; top:calc(50% - 4px); text-align:center; line-height:1; font-weight:750; font-variant-numeric:tabular-nums; pointer-events:none;
     font-size:min(calc(var(--h) * .44), calc(var(--w) * .34)); transform:translateY(-50%); }
 
-  .bottom .life { top:calc(50% - 14px); font-size:min(calc(var(--h) - 132px), calc(var(--w) * .34)); }
+  :is(.bottom, .top) .life { top:calc(50% - 14px); font-size:min(calc(var(--h) - 132px), calc(var(--w) * .34)); }
 
   .name { touch-action:none; position:absolute; top:0; left:50%; transform:translateX(-50%); max-width:80%; height:44px; padding:0 14px; display:flex; align-items:center; gap:8px; font-size:15px; font-weight:650; white-space:nowrap; pointer-events:none; }
   .name b { font-weight:inherit; overflow:hidden; text-overflow:ellipsis; }
   .name i { font-style:normal; font-size:12px; font-weight:700; display:none; align-items:center; }
   .name.may-start { pointer-events:auto; } .name.may-start i { display:flex; }
   .name.may-start i { border:1px solid var(--soft); border-radius:99px; padding:3px 9px; }
+  /* Its place in the order, once somebody starts: the same words as on the start screen. */
+  .name.placed i { display:flex; border-radius:99px; padding:3px 9px; background:var(--raised); color:var(--text); }
+  .name.placed.first i { background:var(--strong); color:var(--on-strong); }
+  /* The direction arrow between the first and the second player; a tap turns the other way round. Until the first turn ends. */
+  .dir { position:absolute; z-index:4; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:50%; background:var(--strong); color:var(--on-strong); display:grid; place-content:center; touch-action:none; animation:ask-dir 1.8s ease-in-out infinite; }
+  .dir[hidden] { display:none; }
+  .dir svg { width:24px; height:24px; }
+  @keyframes ask-dir { 50% { box-shadow:0 0 0 7px #7c9cff44; } }
+  @media (prefers-reduced-motion: reduce) { .dir { animation:none; } }
 
   /* The small field: the table as this player sees it, plus poison. One button. */
   .field { touch-action:none; position:absolute; bottom:5px; left:50%; transform:translateX(-50%); display:flex; align-items:stretch; padding:4px; border-radius:11px; background:var(--raised); min-height:48px; z-index:1; }
@@ -89,6 +99,7 @@
 <link rel="stylesheet" href="middle-menu.css">
 <link rel="stylesheet" href="end-game.css">
 <link rel="stylesheet" href="gravestone.css">
+<link rel="stylesheet" href="slim-device.css">
 <link rel="stylesheet" href="looks.css">
 <script src="looks.js"></script>
 </head>
@@ -101,6 +112,7 @@
 <div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="title" tabindex="-1"></div></div>
 
 <script src="device.js"></script>
+<script src="slim-device.js"></script>
 <script src="turn-order.js"></script>
 <script src="player-window.js"></script>
 <script src="middle-menu.js"></script>
@@ -122,32 +134,41 @@ const seats = setup.seats.map((s, i) => ({ ...s, i, life: setup.life, over: 0, p
   damage: setup.seats.map(o => Array(o.commanders).fill(0)) }))
 seats.forEach(freshExtras)
 let active = setup.first, turn = 1
-let choosing = false                                 // the first player was chosen here, so the second can be too
 let startedAt = Date.now(), turnStarted = startedAt, outs = 0
 const used = { scry: false, mana: false }            // turn order balance
 const history = []                                   // every entry can take itself back
+/** From the moment somebody starts until the first turn ends, the table shows the order (arrow and places), whoever chose the first player. */
+const ordering = () => active !== null && active === setup.first && turn === 1 && !history.some(h => h.ended)
 
 // ---------- Helpers ----------
 const $ = (selector, root = document) => root.querySelector(selector)
 const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6.500 8 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 11 8 8 12 3z"/></svg>'
+const ARROW = '<svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg>'
 const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
 const signed = n => n > 0 ? `+${n}` : `−${-n}`
 
 /** Same seating as on the start screen: clockwise from the top left. */
 function layout() {
+  // Duel: one at the top, turned to face down, and one at the bottom.
+  if (count === 2) return { places: [{ side: 'top', row: 1 }, { side: 'bottom', row: 2 }], perSide: 1, odd: false, rows: ['1fr', '1fr'] }
   const perSide = Math.floor(count / 2), odd = count % 2 === 1
   const places = [{ side: 'left', row: 1 }]
   for (let row = 1; row <= perSide; row++) places.push({ side: 'right', row })
   if (odd) places.push({ side: 'bottom', row: perSide + 1 })
   for (let row = perSide; row > 1; row--) places.push({ side: 'left', row })
-  return { places, perSide, odd }
+  return { places, perSide, odd, rows: [...Array(perSide).fill('1fr'), ...(odd ? [count === 3 ? '.6fr' : '.75fr'] : [])] }
 }
-const { places, perSide, odd } = layout()
+const { places, perSide, odd, rows } = layout()
+/** Mockup only: from 5 players on, the atlas device can be slim (see slim-device.js). */
+let device = sessionStorage.getItem('mockup-device') ?? 'slim'
+const slimTable = () => count >= 5 && device === 'slim'
+const across = p => p.side === 'bottom' || p.side === 'top'          // a tile as wide as the table
 
 /** Where seat `j` lies in the small field of seat `i`, turned so it matches what that player sees on the table. */
 function miniPlace(i, j) {
+  if (count === 2) return `${i === j ? 2 : 1}/1`              // across the table from each other
   const view = places[i].side, p = places[j], depth = perSide + (odd ? 1 : 0)
   if (view === 'bottom') return p.side === 'bottom' ? `${p.row}/1/auto/span 2` : `${p.row}/${p.side === 'left' ? 1 : 2}`
   const column = view === 'left' ? p.row : depth + 1 - p.row
@@ -159,16 +180,18 @@ const mates = i => teams ? seats.filter(s => places[s.i].side === places[i].side
 function build() {
   const table = $('#table')
   // The strip of symbols lies over the tiles: where the first two rows meet; with 2 players, where the two tiles meet.
-  const duel = count === 2, strip = duel ? 'grid-area:1/1/auto/span 2' : 'grid-area:2/1/auto/span 2'
-  table.style.gridTemplateRows = [...Array(perSide).fill('1fr'), ...(odd ? [count === 3 ? '.6fr' : '.75fr'] : [])].join(' ')
+  const duel = count === 2, strip = slimTable() ? `grid-area:1/1/span ${rows.length}/span 2` : 'grid-area:2/1/auto/span 2'
+  table.style.gridTemplateRows = rows.join(' ')
   // The edge of a tile that lies under the strip, seen from its player. What stands there moves inwards.
-  const under = p => duel || (p.side === 'bottom' && p.row === 2) ? 'strip-top' : p.row > 2 || p.side === 'bottom' ? '' : (p.side === 'left') === (p.row === 1) ? 'strip-right' : 'strip-left'
+  const under = p => slimTable() ? across(p) ? '' : 'strip-top' : duel || (p.side === 'bottom' && p.row === 2) ? 'strip-top' : p.row > 2 || p.side === 'bottom' ? '' : (p.side === 'left') === (p.row === 1) ? 'strip-right' : 'strip-left'
   table.classList.toggle('duel', duel)
+  table.classList.toggle('slim', slimTable())
+  table.classList.toggle('odd', odd)
   table.classList.toggle('partners', seats.some(s => s.commanders === 2))
   table.innerHTML = seats.map((s, i) => {
     const hue = [...(s.deck ?? s.name)].reduce((sum, c) => sum + c.charCodeAt(0), 0) * 47 % 360
     const p = places[i]
-    const area = p.side === 'bottom' ? `${p.row}/1/auto/span 2` : `${p.row}/${p.side === 'left' ? 1 : 2}`
+    const area = across(p) ? `${p.row}/1/auto/span 2` : `${p.row}/${p.side === 'left' ? 1 : 2}`
     return `<section class="seat ${p.side} ${under(p)}" data-i="${i}" aria-label="${esc(s.name)}" style="grid-area:${area};--art:radial-gradient(circle at 30% 25%, hsl(${hue} 70% 60%), transparent 55%), linear-gradient(140deg, hsl(${hue + 40} 55% 35%), hsl(${hue + 150} 60% 22%))">
       <div class="glow"></div>
       <div class="face">
@@ -185,7 +208,7 @@ function build() {
         <div class="ask"><p></p><div><button class="yes">Out</button><button class="no">Still in</button></div></div>
         ${graveHtml}
       </div></section>`
-  }).join('') + stripHtml()
+  }).join('') + stripHtml() + `<button class="dir" data-dir hidden>${ARROW}</button>`
   $('#strip').style.cssText = strip
 }
 
@@ -209,7 +232,6 @@ function bonusLeft(i) {
   const at = k => turnPosition(k, setup.first, setup.dir ?? 1, count)
   return bonusFor(at(i), count).filter(kind => !used[kind] && (kind === 'mana' || turn === 1 && at(active) <= at(i)))
 }
-const maySecond = i => choosing && i !== setup.first && [1, count - 1].includes(turnPosition(i, setup.first, 1, count))
 
 function show() {
   for (const s of seats) {
@@ -222,9 +244,10 @@ function show() {
 
     const name = $('.name', el)
     const isActive = active !== null && sideOf(active) === sideOf(s.i)
-    const asks = active === null ? 'starts' : maySecond(s.i) ? 'second' : ''
-    name.className = `name ${isActive ? 'active' : asks && 'may-start'}`
-    $('i', name).textContent = isActive ? '' : asks
+    const asks = active === null ? 'starts' : ''
+    const at = !ordering() ? null : teams ? (sideOf(s.i) === sideOf(setup.first) ? 0 : null) : turnPosition(s.i, setup.first, setup.dir ?? 1, count)
+    name.className = `name ${isActive ? 'active' : ''} ${asks && 'may-start'} ${at === null ? '' : 'placed'} ${at === 0 ? 'first' : ''}`
+    $('i', name).textContent = asks || (at === null ? '' : placeLabel(at, true))
     name.tabIndex = asks ? 0 : -1
     const left = bonusLeft(s.i)
     el.classList.toggle('has-bonus', left.length > 0)
@@ -304,7 +327,6 @@ function passTurn() {
 function nextTurn() {
   const was = teamName(active), before = passTurn()
   if (before) record(`${was} ended their turn`, () => { ({ active, turn, turnStarted } = before) }, { ended: true, who: before.active, took: Date.now() - before.turnStarted })
-  choosing = false
   show()
 }
 function knockOut(i, how = reason(seats[i])) {
@@ -387,6 +409,8 @@ function mockSheet() {
     <button class="item" data-do="example" data-n="end">End of game<small>a finished game</small></button></div>
     <h3>Tiles</h3><div class="list two">${['plain', 'art'].map(l =>
       `<button class="item ${(l === 'art') === (look === 'art') ? 'on' : ''}" data-do="look" data-l="${l}">${{ plain: 'Plain', art: 'Commander art' }[l]}</button>`).join('')}</div>
+    <h3>Atlas device, 5 and 6 players</h3><div class="list two">${['round', 'slim'].map(d =>
+      `<button class="item ${d === device ? 'on' : ''}" data-do="device" data-d="${d}">${d === 'round' ? 'Round' : 'Slim'}</button>`).join('')}</div>
     <h3>Table</h3><div class="list two"><button class="item" data-do="reset">New game</button><button class="item" data-do="setup">Start screen</button></div>${looksHtml(['amoled', 'fast'])}`)
 }
 const applyLook = () => { document.documentElement.dataset.look = look }
@@ -439,24 +463,30 @@ const DO = {
   close: closeSheet,
   example: d => { closeSheet(); example(d.n) },
   look: d => { look = d.l; applyLook(); closeSheet() },
+  device: d => { device = d.d; sessionStorage.setItem('mockup-device', device); closeSheet(); build(); show() },
   reset: () => location.reload(),
   setup: () => { location.href = '1-start.html' },
 }
 /** A button on the table was pressed. */
 function act(button, amount = 1) {
   if (button.dataset.strip) return unfolds(button) || STRIP[button.dataset.strip]()
+  if (button.dataset.dir !== undefined) {
+    const was = setup.dir ?? 1
+    setup.dir = -was
+    return record(`Turns go ${setup.dir === 1 ? 'clockwise' : 'counter-clockwise'}`, () => { setup.dir = was }), show()
+  }
   const i = Number(button.closest('.seat').dataset.i), s = seats[i]
   const { bonus } = button.dataset
   if (bonus) { used[bonus] = true; record(`${s.name}: ${bonus === 'scry' ? 'scry 1 done' : 'bonus mana used'}`, () => { used[bonus] = false }); show() }
   else if (button.classList.contains('half')) changeLife(i, Number(button.dataset.by) * amount)
   else if (button.classList.contains('name')) {
-    if (active === null) { active = setup.first = i; choosing = count > 2 && !teams; turnStarted = Date.now(); record(`${teamName(i)} ${teams ? 'start' : 'starts'}`, () => { active = setup.first = null; choosing = false }); show() }
-    else if (maySecond(i)) {
-      const was = setup.dir
-      setup.dir = turnPosition(i, setup.first, 1, count) === 1 ? 1 : -1; choosing = false
-      record(`${s.name} is second`, () => { setup.dir = was; choosing = true }); show()
+    if (active === null) {
+      active = setup.first = i; turnStarted = Date.now()
+      record(`${teamName(i)} ${teams ? 'start' : 'starts'}`, () => { active = setup.first = null }); show()
+      if (count > 2 && !teams) toast(`${setup.dir === -1 ? 'Counter-clockwise' : 'Clockwise'}. Tap the arrow to go the other way round.`)
     }
   }
+
   else if (button.classList.contains('field')) openWindow(i)
   else if (button.classList.contains('yes')) knockOut(i)
   else if (button.classList.contains('no')) stayIn(i)

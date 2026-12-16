@@ -3,7 +3,7 @@ const MODES = { ffa: ['Free-for-all', [3, 4, 5, 6]], duel: ['Duel', [2]], '2hg':
 const game = { type: 'ffa', count: 4, bonus: true }
 
 /** Angles of the seats round the device, clockwise from the top, as the tiles lie on the table. */
-const seatAngles = count => ({ 2: [90, 270], 3: [60, 180, 300], 4: [45, 135, 225, 315], 5: [45, 110, 180, 250, 315], 6: [40, 90, 140, 220, 270, 320] })[count]
+const seatAngles = count => ({ 2: [0, 180], 3: [60, 180, 300], 4: [45, 135, 225, 315], 5: [45, 110, 180, 250, 315], 6: [40, 90, 140, 220, 270, 320] })[count]
 
 function chooseHtml() {
   return `<h2>New game</h2>
