@@ -1,11 +1,14 @@
 <script lang="ts">
   import { ArrowRight, Dices } from '@lucide/svelte'
   import { onMount } from 'svelte'
-  import { ordinal, turnPosition, type Seat, type Setup } from './start'
+  import { bonusesAt, turnPosition } from '../../core/turn-order'
+  import { ordinal, type Seat, type Setup } from './start'
   import { gridArea, placesFor, rowsFor } from './table-layout'
 
   interface Props {
     setup: Setup
+    /** Turn order balance is on for this table. */
+    balance: boolean
     nameOf: (player: string | null) => string
     /** The deck of a seat in words. */
     deckLine: (seat: Seat) => string
@@ -17,7 +20,7 @@
     onReverse: () => void
   }
 
-  const { setup, nameOf, deckLine, lit, onSeat, onSwap, onDraw, onReverse }: Props = $props()
+  const { setup, balance, nameOf, deckLine, lit, onSeat, onSwap, onDraw, onReverse }: Props = $props()
 
   const count = $derived(setup.seats.length)
   const places = $derived(placesFor(count))
@@ -120,7 +123,7 @@
         {:else}
           <span class="add">+ Player</span>
         {/if}
-        {#if at === 0}<span class="pill">goes first</span>{:else if at !== null}<span class="pill later">{ordinal(at + 1)}</span>{/if}
+        {#if at === 0}<span class="pill">goes first</span>{:else if at !== null}<span class="pill later">{ordinal(at + 1)}{#if balance}{#each bonusesAt(at, count) as bonus (bonus)}{` · ${bonus === 'scry' ? 'scry 1' : '1 mana'}`}{/each}{/if}</span>{/if}
       </span>
     </button>
   {/each}

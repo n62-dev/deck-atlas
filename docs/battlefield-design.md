@@ -152,12 +152,12 @@ Decided while building the end of the game, 2026-12-16. The rest is as in "End o
 - Facts: length, turns (corrected here), longest turn (from one minute), biggest hit (from 5 life, in one change) and the commander that dealt the most damage. Only what there is to tell.
 - The end screen takes no taps for its first 0.4 seconds, so the tap that ended the game can't land on it.
 - Gravestones use placeholder lines in `src/features/battlefield/gravestone.ts` until the real ones (`mockups/gravestone-texts.md`) exist. The line depends on the game's start time, the seat and the turn, so it stays the same during the game.
-- **Settings** (2026-12-16), kept per phone and never shared (`src/db/preferences.ts`, `localStorage`). Battlefield: starting life (default 40), number of players (3 or 4), start on the last table (on),
+- **Settings** (2026-12-16), kept per phone and never shared (`src/db/preferences.ts`, `localStorage`). Battlefield: starting life (default 40), number of players (3 or 4 then, 3 to 6 now), start on the last table (on),
   warning colours (on) and game timer (off). Display: reduce motion. Warning colours switch off the border and the coloured numbers together; the limits (life below 15, poison above 6,
   commander damage 12 or more) stay as they are. The life limit doesn't follow the starting life: in a 20-life game it lights up after 6 points lost, in a 40-life game after 26. Reduce motion sets `data-reduce-motion` on the page, as the phone's own setting does too. Game type came with 5f (below); still to come: turn order balance (5f), commander art, OLED mode and the home screen (5g).
 - The game timer shows the time since the game started as a line on the big button, once someone has been chosen to start. It runs from `startedAt`, so a reload doesn't reset it.
 - Haptics are gone: the phone doesn't vibrate (Norman, 2026-12-16), and there is no setting. The screen stays on while a game runs, also without a setting.
-- Turn order balance is saved as off until 5f. Only 3 and 4 players can be started, so Duel (saved for 2 seats) can't be reached yet.
+- (Until 5f the game was saved with turn order balance off, and only 3 and 4 players could be started.)
 
 ### Built in step 5f
 
@@ -167,6 +167,9 @@ Decided while building 2, 5 and 6 players and Duel, 2026-12-16. More follows und
 - **Duel layout:** one player at the top, turned to face down, and one at the bottom, both as wide as the table; the strip lies across the middle. Two tiles side by side were too narrow for life, name and the small field (the number disappeared on a 360 px phone). The window and the menu turn to either side (`top` in `src/features/battlefield/table-layout.ts`). There is no arrow: two players have no direction.
 - **5 players:** the player at the short end gets a full row like the others (the mockup's three-quarter row cut the number off behind the small field, which is three rows deep there). With 3 the row stays shorter.
 - **Settings** has "Type of game"; "Players" shows for a Free-for-all only (3 to 6). A Duel has 2.
+- **Turn order balance** (the rule is in the next section) is a setting, off at first, in Settings and at the bottom of the type list ("House rule, kept for the next games"). It is chosen when a game starts and saved with it (`turnOrderBalance`); switching it later doesn't change a game that runs. Only a Free-for-all has it (`hasBalance`). The start screen says what each seat gets in its place pill ("3rd · scry 1", "4th · 1 mana").
+- **At the table** (`bonusesLeft` in `src/core/table.ts`): once somebody was chosen to go first, the 3rd player has a "Scry 1" button in a top corner of their tile, and the last player (from 4 players) a mana button. The scry is there for the first round and goes when it is tapped or when that player's first turn has ended; it lights up on their own turn. The mana stays until it is tapped. Both are entries in the timeline (`scry`, `bonus-mana`), so Undo and a reload treat them like everything else, and a finished game keeps them. Someone who is out has neither.
+- The corner is the one away from the big button (`strip-left` and `strip-right` in `table.css`); on short tiles the scry loses its word and the − and + step down. `e2e/table-fit.spec.ts` tries every first player and both directions at 3 to 6 players.
 - **Checked on a small phone:** `e2e/table-fit.spec.ts` goes through 2 to 6 players at 360×620, 360×640, 375×667, 390×800 and 412×915 and checks that every name, number, small field and sign is inside its tile and is covered by neither the big button nor the menu button, and that gravestones, the window and the menu stay on the screen.
 
 ## Turn order balance

@@ -104,6 +104,8 @@ nothing marks it, and no statistic needs to ask.
   | `first` | `seat`, `direction` | who goes first and which way the turn goes; turn 1 |
   | `next-turn` | | to the next seat in the direction that is still in; one turn more when it passes the first seat |
   | `knock-out` | `seat`, `how` | `how`: `life`, `commander-damage`, `poison`, `empty-library`, `gave-up`, `card-effect`, `other`; the turn comes from the replay. If it was their turn, it passes as with `next-turn` |
+  | `scry` | `seat` | turn order balance: the scry of the 3rd player is done |
+  | `bonus-mana` | `seat` | turn order balance: the last player used their one mana |
   | `back-in` | `seat` | an out player is in again |
   | `still-in` | `seat` | the answer to "Out?"; running game only, left out when the game is saved (`recorded` in `src/core/timeline.ts`) |
   | `counter` | `seat`, `counter` (`energy`, `experience`, `treasure`, `rad`), `delta` | running game only, as `still-in` |
@@ -116,8 +118,8 @@ nothing marks it, and no statistic needs to ask.
   poison, commander damage, tax and counters.
 
   Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount;
-  gaining life by hand counts up from 0. More kinds
-  come with their step: scry and bonus mana in 5f. (The end of the game is no entry: it is an `Ending` kept beside the timeline until Done.) A received game's timeline must be made of
+  gaining life by hand counts up from 0. Scry and bonus mana
+  (turn order balance) came with 5f and are kept with a finished game; more kinds can still come with their step. (The end of the game is no entry: it is an `Ending` kept beside the timeline until Done.) A received game's timeline must be made of
   valid entries (`isEntry`).
 
   To replay a finished game, use `setupOf` in `src/core/table.ts`: it takes the number of commanders from the timeline, because the deck may have changed since.

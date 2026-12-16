@@ -31,6 +31,9 @@ export type Entry = { at: number } & (
   | { kind: 'first'; seat: number; direction: Direction }
   | { kind: 'next-turn' }
   | { kind: 'knock-out'; seat: number; how: KnockOutHow }
+  /** Turn order balance: the scry is done, or the bonus mana used. Each once per game, for the player who has it. */
+  | { kind: 'scry'; seat: number }
+  | { kind: 'bonus-mana'; seat: number }
   /** Out came back in. */
   | { kind: 'back-in'; seat: number }
   /** The answer "Still in" to the question "Out?"; only an aid for the table. */
@@ -61,6 +64,8 @@ const SHAPES: Record<Kind, Record<string, (value: unknown) => boolean>> = {
   first: { seat: SEAT, direction: oneOf(DIRECTIONS) },
   'next-turn': {},
   'knock-out': { seat: SEAT, how: oneOf(KNOCK_OUT_HOWS) },
+  scry: { seat: SEAT },
+  'bonus-mana': { seat: SEAT },
   'back-in': { seat: SEAT },
   'still-in': { seat: SEAT },
   counter: { seat: SEAT, counter: oneOf(COUNTERS), delta: DELTA },

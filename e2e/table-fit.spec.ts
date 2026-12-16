@@ -30,6 +30,7 @@ async function measure(page: Page) {
         ...[...tile.querySelectorAll('[data-life-total]')].map(el => ({ what: 'life', box: digits(el, tile.matches('.left, .right')) })),
         ...[...tile.querySelectorAll('.field')].map(el => ({ what: 'field', box: box(el.getBoundingClientRect()) })),
         ...[...tile.querySelectorAll('.half span')].map(el => ({ what: 'sign', box: box(el.getBoundingClientRect()) })),
+        ...[...tile.querySelectorAll('.bonus')].map(el => ({ what: 'bonus', box: box(el.getBoundingClientRect()) })),
       ],
     }))
     const buttons = [...document.querySelectorAll('.table .strip button')].map(el => box(el.getBoundingClientRect()))
@@ -56,7 +57,7 @@ async function expectFits(page: Page, label: string) {
       buttons.forEach(button => underCircle(button, box) && problems.push(`seat ${i}: ${what} is under a button`))
     }
     const named = (what: string) => things.filter(thing => thing.what === what && thing.box.width > 0)
-    for (const [a, b] of [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life']] as const) {
+    for (const [a, b] of [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field']] as const) {
       for (const first of named(a === 'pill' ? 'name pill' : a)) for (const second of named(b)) {
         if (overlap(first.box, second.box)) problems.push(`seat ${i}: ${a} and ${b} overlap`)
       }
@@ -79,6 +80,35 @@ for (const count of [2, 3, 4, 5, 6]) {
       await page.setViewportSize(size)
       await page.waitForTimeout(150)
       await expectFits(page, `${count} players at ${size.width}x${size.height}, game on`)
+    }
+  })
+}
+
+/** The game on the table with turn order balance on, `first` going first and the turns going `direction`, as after a reload. */
+async function balanceOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise') {
+  await page.evaluate(([first, direction]) => {
+    const key = 'deck-atlas-running-game'
+    const game = JSON.parse(localStorage.getItem(key)!)
+    game.setup.turnOrderBalance = true
+    game.timeline = [{ at: 1, kind: 'first', seat: first, direction: 'clockwise' }, { at: 2, kind: 'first', seat: first, direction }]
+    localStorage.setItem(key, JSON.stringify(game))
+  }, [first, direction] as const)
+  await page.reload()
+  await expect(page.locator('.table .bonus').first()).toBeVisible()
+}
+
+for (const count of [3, 4, 5, 6]) {
+  test(`${count} players with turn order balance: scry and mana fit in their corner, whoever goes first`, async ({ page }) => {
+    await startGame(page, count)
+    for (const direction of ['clockwise', 'counterclockwise'] as const) {
+      for (let first = 0; first < count; first++) {
+        await balanceOn(page, first, direction)
+        for (const size of SIZES) {
+          await page.setViewportSize(size)
+          await page.waitForTimeout(100)
+          await expectFits(page, `${count} players at ${size.width}x${size.height}, seat ${first} first, ${direction}`)
+        }
+      }
     }
   })
 }

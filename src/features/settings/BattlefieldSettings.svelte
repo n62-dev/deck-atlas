@@ -55,6 +55,7 @@
   </div>
 {/if}
 
+<Switch label="Turn order balance (Free-for-all)" checked={prefs.turnOrderBalance} onChange={turnOrderBalance => onChange({ turnOrderBalance })} />
 <Switch label="Start on the last table" checked={prefs.openLastTable} onChange={openLastTable => onChange({ openLastTable })} />
 <Switch label="Warning colours" checked={prefs.warnings} onChange={warnings => onChange({ warnings })} />
 <Switch label="Game timer" checked={prefs.timer} onChange={timer => onChange({ timer })} />

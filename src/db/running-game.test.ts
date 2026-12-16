@@ -47,6 +47,22 @@ describe('the running game on this phone', () => {
     expect(undo(reloaded!.running).timeline).toHaveLength(before.timeline.length - 1)
   })
 
+  it('keeps whether turn order balance was on, and takes a game kept before it as one without', () => {
+    const storage = fakeStorage()
+    let running = begin({ startingLife: 40, commanders: [1, 1, 1, 1], turnOrderBalance: true })
+    running = change(running, { kind: 'first', seat: 0, direction: 'clockwise', at: 1 })
+    running = change(running, { kind: 'scry', seat: 2, at: 2 })
+    saveRunningGame({ running, seats: [...SEATS, SEATS[0]], planechase: false, startedAt: 5, ending: null }, storage)
+    const reloaded = loadRunningGame(storage)!
+    expect(reloaded.running.setup.turnOrderBalance).toBe(true)
+    expect(reloaded.running.table.used.scry).toBe(true)
+
+    const old = { version: 3, setup: { startingLife: 40, commanders: [1, 1] }, seats: SEATS.slice(0, 2), planechase: false, timeline: [], startedAt: 1, ending: null }
+    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(old) }))!.running.table.balance).toBe(false)
+    const odd = { ...old, setup: { ...old.setup, turnOrderBalance: 'yes' } }
+    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(odd) }))).toBeNull()
+  })
+
   it('is gone once cleared, and when there never was one', () => {
     const storage = fakeStorage()
     expect(loadRunningGame(storage)).toBeNull()

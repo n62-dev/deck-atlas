@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../core/preferences'
-import { clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, ordinal, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, turnPosition, type Setup } from './start'
+import { clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, ordinal, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -121,9 +121,7 @@ describe('the table before the game', () => {
     ])
   })
 
-  it('works out the order of play from the first seat and the direction', () => {
-    expect([0, 1, 2, 3].map(i => turnPosition(i, 1, 'clockwise', 4))).toEqual([3, 0, 1, 2])
-    expect([0, 1, 2, 3].map(i => turnPosition(i, 1, 'counterclockwise', 4))).toEqual([1, 0, 3, 2])
+  it('says the places in words', () => {
     expect([1, 2, 3, 4].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th'])
   })
 })

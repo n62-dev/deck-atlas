@@ -1,9 +1,10 @@
+import { bonusesAt, turnPosition, type Bonus } from './turn-order'
 import { COUNTERS, type Counter, type Direction, type Entry, type KnockOutHow, type Marker, type Sky } from './timeline'
 
 /**
  * The game on the table, worked out from its timeline: life, damage, turns and knock-outs. Nothing is kept besides the setup and the
  * entries, so undo takes the last entry away and works the table out again, after a reload as well.
- * Free-for-all and Duel; Two-Headed Giant (shared life, turns by team) comes with step 5f.
+ * Free-for-all and Duel; Two-Headed Giant (shared life, turns by team) comes later in step 5f.
  */
 
 export const POISON_LIMIT = 10
@@ -15,18 +16,20 @@ export interface TableSetup {
   startingLife: number
   /** Per seat in clockwise order: 1 commander, or 2 with a partner. */
   commanders: number[]
+  /** The house rule is on: a scry and one bonus mana for the players who play later. Off if missing. */
+  turnOrderBalance?: boolean
 }
 
 /**
  * The setup of a finished game. The number of commanders comes from its timeline and not from the decks, because those can change
  * later, and the game must not change with them.
  */
-export function setupOf(startingLife: number, seats: number, timeline: Entry[]): TableSetup {
+export function setupOf(startingLife: number, seats: number, timeline: Entry[], turnOrderBalance = false): TableSetup {
   const usesSecond = (seat: number) => timeline.some(entry =>
     (entry.kind === 'commander-damage' && entry.commander === 1 && entry.from === seat)
     || (entry.kind === 'commander-tax' && entry.commander === 1 && entry.seat === seat))
   const commanders = Array.from({ length: seats }, (_, seat) => (usesSecond(seat) ? 2 : 1))
-  return { startingLife, commanders }
+  return { startingLife, commanders, turnOrderBalance }
 }
 
 /** How bad it was when someone said "Still in". */
@@ -67,9 +70,12 @@ export interface Table {
   markers: Record<Marker, number | null>
   /** Day or night for the whole table, or null as long as neither has come up. Not saved with the game. */
   sky: Sky | null
+  /** Turn order balance is on, and what of it has been used. */
+  balance: boolean
+  used: Record<Bonus, boolean>
 }
 
-export function startTable({ startingLife, commanders }: TableSetup): Table {
+export function startTable({ startingLife, commanders, turnOrderBalance = false }: TableSetup): Table {
   return {
     seats: commanders.map(count => ({
       life: startingLife,
@@ -87,7 +93,22 @@ export function startTable({ startingLife, commanders }: TableSetup): Table {
     turn: 0,
     markers: { monarch: null, initiative: null },
     sky: null,
+    balance: turnOrderBalance,
+    used: { scry: false, mana: false },
   }
+}
+
+/**
+ * What turn order balance still gives this player right now. The scry shows in the first round, until their first turn ends; the mana
+ * until it is used. Nothing for whoever is out, and nothing until somebody was chosen to go first.
+ */
+export function bonusesLeft(table: Table, seat: number): Bonus[] {
+  const { first, active, direction } = table
+  if (!table.balance || first === null || active === null || direction === null || table.seats[seat].out) return []
+  const count = table.seats.length
+  const mine = turnPosition(seat, first, direction, count)
+  const now = turnPosition(active, first, direction, count)
+  return bonusesAt(mine, count).filter(bonus => !table.used[bonus] && (bonus === 'mana' || (table.turn === 1 && now <= mine)))
 }
 
 /** The life to show: it stops at 0. */
@@ -149,6 +170,10 @@ export function fit(table: Table, entry: Entry): Entry | null {
       return table.active !== null && table.seats.some(other => !other.out) ? entry : null
     case 'knock-out':
       return seat!.out ? null : entry
+    case 'scry':
+      return bonusesLeft(table, entry.seat).includes('scry') ? entry : null
+    case 'bonus-mana':
+      return bonusesLeft(table, entry.seat).includes('mana') ? entry : null
     case 'back-in':
       return seat!.out ? entry : null
     case 'still-in':
@@ -208,6 +233,10 @@ export function apply(table: Table, entry: Entry): Table {
       const after = changeSeat(table, entry.seat, seat => ({ ...seat, out: { turn: table.turn, how: entry.how } }))
       return entry.seat === table.active && after.seats.some(seat => !seat.out) ? nextTurn(after) : after
     }
+    case 'scry':
+      return { ...table, used: { ...table.used, scry: true } }
+    case 'bonus-mana':
+      return { ...table, used: { ...table.used, mana: true } }
     case 'back-in':
       // Back in with a limit still reached is not asked about again, until it gets worse.
       return changeSeat(table, entry.seat, seat => ({ ...seat, out: null, ignored: levelOf(seat) }))

@@ -39,3 +39,6 @@ export function countFor(type: StartType, wanted: number): number {
   const { counts } = TYPES[type]
   return counts.includes(wanted) ? wanted : counts.includes(4) ? 4 : counts[0]
 }
+
+/** Turn order balance is a house rule for Free-for-all only. */
+export const hasBalance = (type: StartType, wanted: boolean): boolean => wanted && type === 'free-for-all'

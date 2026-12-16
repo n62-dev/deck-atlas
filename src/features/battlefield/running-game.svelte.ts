@@ -1,5 +1,6 @@
 import { moveTypeOf, wonBy, type Ending } from '../../core/ending'
 import type { StartType } from '../../core/game-types'
+import type { Bonus } from '../../core/turn-order'
 import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { limitsReached, shownLife } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
@@ -20,6 +21,8 @@ export interface Start {
   commanderNames: string[][]
   type: StartType
   startingLife: number
+  /** Turn order balance is on; only for a Free-for-all. */
+  turnOrderBalance: boolean
   planechase: boolean
   /** Chosen on the start screen, or null: then the table asks. */
   first: { seat: number; direction: Direction } | null
@@ -97,7 +100,7 @@ export class RunningGame {
     if (this.current) saveRunningGame({ running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
   }
 
-  start({ seats, names, commanders, commanderNames, type, startingLife, planechase, first }: Start): void {
+  start({ seats, names, commanders, commanderNames, type, startingLife, turnOrderBalance, planechase, first }: Start): void {
     this.lastTable = { seats, type, startingLife, planechase }
     saveLastTable(this.lastTable)
     this.seats = seats
@@ -106,7 +109,7 @@ export class RunningGame {
     this.planechase = planechase
     this.startedAt = Date.now()
     this.ending = null
-    let running = begin({ startingLife, commanders })
+    let running = begin({ startingLife, commanders, turnOrderBalance })
     // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again.
     if (first) {
       for (const direction of ['clockwise', first.direction] as const) {
@@ -213,6 +216,13 @@ export class RunningGame {
 
   chooseFirst(seat: number, direction: Direction = 'clockwise'): void {
     this.enter({ kind: 'first', seat, direction })
+  }
+
+  /** The scry is done, or the bonus mana used. */
+  useBonus(seat: number, bonus: Bonus): void {
+    if (this.enter({ kind: bonus === 'scry' ? 'scry' : 'bonus-mana', seat })) {
+      this.announcement = `${this.names[seat]}: ${bonus === 'scry' ? 'scry 1 done' : 'bonus mana used'}.`
+    }
   }
 
   knockOut(seat: number, how: KnockOutHow): void {

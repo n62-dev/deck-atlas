@@ -31,6 +31,10 @@ export function describe(entry: Entry, names: string[]): string {
       return 'Turn ended'
     case 'knock-out':
       return `${who(entry.seat)} is out, ${HOW[entry.how]}`
+    case 'scry':
+      return `${who(entry.seat)}: scry 1 done`
+    case 'bonus-mana':
+      return `${who(entry.seat)}: bonus mana used`
     case 'back-in':
       return `${who(entry.seat)} is back in`
     case 'still-in':

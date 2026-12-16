@@ -7,7 +7,7 @@ describe('readPreferences', () => {
   })
 
   it('keeps what makes sense', () => {
-    const chosen = { startingLife: 30, gameType: 'duel', players: 6, openLastTable: false, warnings: false, timer: true, reduceMotion: true }
+    const chosen = { startingLife: 30, gameType: 'duel', players: 6, turnOrderBalance: true, openLastTable: false, warnings: false, timer: true, reduceMotion: true }
     expect(readPreferences(chosen)).toEqual(chosen)
   })
 

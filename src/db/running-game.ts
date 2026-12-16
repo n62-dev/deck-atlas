@@ -23,8 +23,9 @@ type StorageRemover = Pick<Storage, 'removeItem'>
 
 function isSetup(value: unknown): value is TableSetup {
   if (typeof value !== 'object' || value === null) return false
-  const { startingLife, commanders } = value as Partial<TableSetup>
+  const { startingLife, commanders, turnOrderBalance } = value as Partial<TableSetup>
   return Number.isInteger(startingLife) && startingLife! >= 1 && startingLife! <= 9999
+    && (turnOrderBalance === undefined || typeof turnOrderBalance === 'boolean')
     && Array.isArray(commanders) && commanders.length >= 2 && commanders.length <= 6
     && commanders.every(count => count === 1 || count === 2)
 }

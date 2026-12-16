@@ -25,7 +25,7 @@
   <div class="min-h-0 flex-1">
     <!-- Only hidden, so that a half-filled start screen survives a look at another tab. -->
     <div class="h-full" hidden={tab !== 'battlefield'}>
-      <Battlefield {game} prefs={preferences.values} onOpenSettings={() => (tab = 'settings')} />
+      <Battlefield {game} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => (tab = 'settings')} />
     </div>
     {#if tab === 'atlas'}
       <Atlas />

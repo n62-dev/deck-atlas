@@ -3,6 +3,7 @@
   import { onMount } from 'svelte'
   import type { Preferences } from '../../core/preferences'
   import type { Running } from '../../core/running'
+  import { bonusesLeft } from '../../core/table'
   import { clockText } from './clock'
   import { ICONS } from './icons'
   import PlayerWindow from './PlayerWindow.svelte'
@@ -88,12 +89,14 @@
       markers={table.markers}
       active={table.active === i}
       choice={choiceOf(i)}
+      bonuses={bonusesLeft(table, i)}
       quick={game.quick?.seat === i ? game.quick.total : null}
       under={underStrip(places, i)}
       warn={prefs.warnings}
       graveSeed={game.startedAt}
       onLife={delta => game.changeLife(i, delta)}
       onOpen={() => (opened = i)}
+      onBonus={bonus => game.useBonus(i, bonus)}
       onChoose={() => choose(i)}
       onOut={() => game.knockOutAtLimit(i)}
       onStillIn={() => game.stillIn(i)}

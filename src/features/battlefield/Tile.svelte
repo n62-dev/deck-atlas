@@ -1,11 +1,13 @@
 <script lang="ts">
   import { Droplet } from '@lucide/svelte'
   import { isAsking, shownLife, type SeatState } from '../../core/table'
+  import type { Bonus } from '../../core/turn-order'
   import type { Marker } from '../../core/timeline'
   import { warningsOf } from '../../core/warnings'
   import { reasonOf } from './changes'
   import Gravestone from './Gravestone.svelte'
   import HoldButton from './HoldButton.svelte'
+  import { ICONS } from './icons'
   import Marks from './Marks.svelte'
   import { gridArea, miniArea, type Place } from './table-layout'
   import TapButton from './TapButton.svelte'
@@ -22,6 +24,8 @@
     active: boolean
     /** Nobody was chosen yet ("starts"), or the table asks who is second. */
     choice: 'starts' | 'second' | null
+    /** What turn order balance still gives this player: a button in a corner of the tile for each, until it is used. */
+    bonuses: Bonus[]
     /** The sum of quick taps, while it is shown. */
     quick: number | null
     under: 'top' | 'left' | 'right' | null
@@ -32,13 +36,14 @@
     onLife: (delta: number) => void
     /** Opens the player window. */
     onOpen: () => void
+    onBonus: (bonus: Bonus) => void
     onChoose: () => void
     onOut: () => void
     onStillIn: () => void
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, markers, active, choice, quick, under, warn, graveSeed, onLife, onOpen, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, markers, active, choice, bonuses, quick, under, warn, graveSeed, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -58,6 +63,7 @@
   class="seat {place.side}"
   class:turn={active}
   class:is-out={seat.out !== null}
+  class:has-bonus={bonuses.length > 0}
   class:strip-top={under === 'top'}
   class:strip-left={under === 'left'}
   class:strip-right={under === 'right'}
@@ -87,6 +93,14 @@
         <span class:delta={quick !== null && quick > 0}>{quick !== null && quick > 0 ? signed(quick) : '+'}</span>
       </HoldButton>
       <div class="life" class:is-red={warnings.some(w => w.kind === 'life') && worst.kind !== 'life'} data-life-total>{shownLife(seat)}</div>
+      {#each bonuses as bonus (bonus)}
+        {@const Icon = ICONS[bonus]}
+        {#if bonus === 'scry'}
+          <TapButton class="bonus scry {active ? 'now' : ''}" aria-label="{name}: scry 1, tap when done" onTap={() => onBonus(bonus)}><Icon /><span>Scry 1</span></TapButton>
+        {:else}
+          <TapButton class="bonus mana" aria-label="{name}: use one mana of any colour" onTap={() => onBonus(bonus)}><Icon /></TapButton>
+        {/if}
+      {/each}
       {#if choice}
         <TapButton class="name may-start" onTap={onChoose}><b data-player-name>{name}</b><i>{choice}</i></TapButton>
       {:else}

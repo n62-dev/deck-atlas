@@ -9,6 +9,8 @@ export interface Preferences {
   gameType: StartType
   /** The number of seats a new Free-for-all starts with; the other types have their own. */
   players: number
+  /** Turn order balance, a house rule for Free-for-all: the 3rd player scries and the last one has a mana. */
+  turnOrderBalance: boolean
   /** The start screen opens on the table of the last game. */
   openLastTable: boolean
   /** The tile border lights up as life, poison or commander damage get dangerous. */
@@ -25,6 +27,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   startingLife: 40,
   gameType: 'free-for-all',
   players: 4,
+  turnOrderBalance: false,
   openLastTable: true,
   warnings: true,
   timer: false,
@@ -37,12 +40,13 @@ export const isStartingLife = (value: unknown): value is number =>
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, gameType, players, openLastTable, warnings, timer, reduceMotion } = saved
+  const { startingLife, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   return {
     startingLife: isStartingLife(startingLife) ? startingLife : DEFAULT_PREFERENCES.startingLife,
     gameType: isStartType(gameType) ? gameType : DEFAULT_PREFERENCES.gameType,
     players: TYPES['free-for-all'].counts.includes(players as number) ? (players as number) : DEFAULT_PREFERENCES.players,
+    turnOrderBalance: flag(turnOrderBalance, DEFAULT_PREFERENCES.turnOrderBalance),
     openLastTable: flag(openLastTable, DEFAULT_PREFERENCES.openLastTable),
     warnings: flag(warnings, DEFAULT_PREFERENCES.warnings),
     timer: flag(timer, DEFAULT_PREFERENCES.timer),

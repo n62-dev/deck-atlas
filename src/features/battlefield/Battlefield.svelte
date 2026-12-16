@@ -12,10 +12,11 @@
   interface Props {
     game: RunningGame
     prefs: Preferences
+    onPrefs: (change: Partial<Preferences>) => void
     onOpenSettings: () => void
   }
 
-  const { game, prefs, onOpenSettings }: Props = $props()
+  const { game, prefs, onPrefs, onOpenSettings }: Props = $props()
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
@@ -48,5 +49,5 @@
     <button type="button" class="mt-5 min-h-11 rounded-lg bg-accent px-5 text-sm font-bold text-black" onclick={onOpenSettings}>Open Settings</button>
   </div>
 {:else if $group && $decks}
-  <Start {game} players={$group.players} decks={$decks} {prefs} />
+  <Start {game} players={$group.players} decks={$decks} {prefs} {onPrefs} />
 {/if}

@@ -37,8 +37,7 @@ export function saveGame(db: Database, { running, seats, planechase, startedAt, 
     turns: ending.turns,
     startingLife: setup.startingLife,
     planechase,
-    // Not built yet (step 5f).
-    turnOrderBalance: false,
+    turnOrderBalance: setup.turnOrderBalance ?? false,
     timeline: recorded(timeline),
   })
 }

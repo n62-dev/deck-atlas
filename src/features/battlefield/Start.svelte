@@ -2,7 +2,7 @@
   import { ChevronDown, Pencil } from '@lucide/svelte'
   import { onDestroy, untrack } from 'svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
-  import { PLAYER_COUNTS, TYPES } from '../../core/game-types'
+  import { hasBalance, PLAYER_COUNTS, TYPES } from '../../core/game-types'
   import type { Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import type { RunningGame } from './running-game.svelte'
@@ -18,9 +18,10 @@
     players: PlayerRecord[]
     decks: DeckRecord[]
     prefs: Preferences
+    onPrefs: (change: Partial<Preferences>) => void
   }
 
-  const { game, players, decks, prefs }: Props = $props()
+  const { game, players, decks, prefs, onPrefs }: Props = $props()
 
   const nameOf = (id: string | null) => players.find(player => player.id === id)?.name ?? ''
   const deckOf = (id: string | null) => decks.find(deck => deck.id === id)
@@ -42,6 +43,7 @@
   const count = $derived(setup.seats.length)
   const ready = $derived(isReady(setup))
   const nobody = $derived(isEmpty(setup))
+  const balance = $derived(hasBalance(setup.type, prefs.turnOrderBalance))
 
   /** "Atraxa", or "Atraxa (Wren's)" for a borrowed deck. */
   function deckLine(seat: Seat): string {
@@ -96,6 +98,7 @@
       commanderNames: seats.map(seat => { const deck = deckOf(seat.deck); return deck ? commanderNamesOf(deck) : [] }),
       type: setup.type,
       startingLife: setup.startingLife,
+      turnOrderBalance: balance,
       planechase: setup.planechase,
       first: setup.first === null ? null : { seat: setup.first, direction: setup.direction },
     })
@@ -123,6 +126,7 @@
 
   <StartTable
     {setup}
+    {balance}
     {nameOf}
     {deckLine}
     {lit}
@@ -143,6 +147,6 @@
   </div>
 
   {#if open}
-    <Sheets {open} {setup} {players} {decks} onSetup={next => (setup = next)} onOpen={next => (open = next)} />
+    <Sheets {open} {setup} {players} {decks} {prefs} {onPrefs} onSetup={next => (setup = next)} onOpen={next => (open = next)} />
   {/if}
 </div>

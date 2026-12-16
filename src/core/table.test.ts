@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { begin, change, isChoosingSecond, resume, turnsOf, undo, type Running } from './running'
-import { COMMANDER_DAMAGE_LIMIT, isAsking, limitsReached, setupOf, shownLife, worstDamage } from './table'
+import { bonusesLeft, COMMANDER_DAMAGE_LIMIT, isAsking, limitsReached, setupOf, shownLife, worstDamage } from './table'
 import type { Entry } from './timeline'
 
 type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
@@ -443,5 +443,73 @@ describe('isChoosingSecond', () => {
     const duel = game([1, 1])
     duel.do(first(0))
     expect(isChoosingSecond(duel.running)).toBe(false)
+  })
+})
+
+describe('turn order balance', () => {
+  /** Four players, Anna, Ben, Cleo and Dov in seats 0 to 3. Ben (seat 1) goes first, clockwise: Ben, Cleo, Dov (scry), Anna (mana). */
+  function balanced(commanders = [1, 1, 1, 1]) {
+    const holder = { running: begin({ startingLife: 40, commanders, turnOrderBalance: true }), do: (..._: Change[]) => holder.running }
+    holder.do = (...changes) => {
+      for (const next of changes) holder.running = change(holder.running, { ...next, at: holder.running.timeline.length } as Entry)
+      return holder.running
+    }
+    return holder
+  }
+  const left = (g: ReturnType<typeof balanced>) => [0, 1, 2, 3].map(seat => bonusesLeft(g.running.table, seat))
+
+  it('gives nothing until somebody was chosen to go first, and nothing when the rule is off', () => {
+    expect(left(balanced())).toEqual([[], [], [], []])
+    const off = game()
+    off.do({ kind: 'first', seat: 1, direction: 'clockwise' })
+    expect([0, 1, 2, 3].map(seat => bonusesLeft(off.running.table, seat))).toEqual([[], [], [], []])
+    expect(off.do({ kind: 'scry', seat: 3 }).timeline).toHaveLength(1)
+  })
+
+  it('gives the 3rd player a scry for the first round and the last one a mana, whichever way the turns go', () => {
+    const g = balanced()
+    g.do({ kind: 'first', seat: 1, direction: 'clockwise' })
+    expect(left(g)).toEqual([['mana'], [], [], ['scry']])
+    g.do({ kind: 'first', seat: 1, direction: 'counterclockwise' })
+    // Ben, Anna, Dov (scry), Cleo (mana).
+    expect(left(g)).toEqual([[], [], ['mana'], ['scry']])
+  })
+
+  it('takes the scry away when it is used or when the player\'s first turn has ended, and the mana only when it is used', () => {
+    const g = balanced()
+    g.do({ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'next-turn' }, { kind: 'next-turn' })
+    expect(left(g)).toEqual([['mana'], [], [], ['scry']]) // Dov's turn: the scry is still there
+    g.do({ kind: 'next-turn' }, { kind: 'next-turn' }) // Dov, then Anna, then round 2
+    expect(left(g)).toEqual([['mana'], [], [], []])
+    expect(g.running.table.turn).toBe(2)
+
+    const used = balanced()
+    used.do({ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'scry', seat: 3 }, { kind: 'bonus-mana', seat: 0 })
+    expect(left(used)).toEqual([[], [], [], []])
+    expect(used.running.timeline.map(entry => entry.kind)).toEqual(['first', 'scry', 'bonus-mana'])
+  })
+
+  it('records an entry only for whoever has it, and only once', () => {
+    const g = balanced()
+    g.do({ kind: 'first', seat: 1, direction: 'clockwise' })
+    g.do({ kind: 'scry', seat: 0 }, { kind: 'bonus-mana', seat: 2 }, { kind: 'scry', seat: 3 }, { kind: 'scry', seat: 3 }, { kind: 'bonus-mana', seat: 0 }, { kind: 'bonus-mana', seat: 0 })
+    expect(g.running.timeline.map(entry => entry.kind)).toEqual(['first', 'scry', 'bonus-mana'])
+    expect(undo(g.running).table.used).toEqual({ scry: true, mana: false })
+    expect(undo(undo(g.running)).table.used).toEqual({ scry: false, mana: false })
+  })
+
+  it('has only the scry with 3 players, and nothing for someone who is out', () => {
+    const three = balanced([1, 1, 1])
+    three.do({ kind: 'first', seat: 0, direction: 'clockwise' })
+    expect([0, 1, 2].map(seat => bonusesLeft(three.running.table, seat))).toEqual([[], [], ['scry']])
+
+    const g = balanced()
+    g.do({ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'knock-out', seat: 3, how: 'gave-up' })
+    expect(left(g)).toEqual([['mana'], [], [], []])
+  })
+
+  it('is kept in a finished game, whose setup says whether the rule was on', () => {
+    expect(setupOf(40, 4, [], true).turnOrderBalance).toBe(true)
+    expect(setupOf(40, 4, []).turnOrderBalance).toBe(false)
   })
 })

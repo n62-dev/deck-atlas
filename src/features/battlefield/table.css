@@ -74,6 +74,23 @@
 .table .poison { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:28px; margin-left:3px; font-size:14px; font-weight:700; line-height:1; }
 .table .is-yellow { color:var(--yellow); } .table .is-green { color:var(--green); }
 
+/* Turn order balance: a button in a top corner of the tile, gone once used. The big button bulges into the corner next to it, so scry and
+   mana take the other corner there. */
+.table .bonus { position:absolute; top:4px; z-index:1; display:flex; align-items:center; justify-content:center; gap:4px; height:44px; min-width:44px; padding:0 10px; border-radius:14px;
+  background:var(--raised); border:0; font-size:13px; font-weight:700; white-space:nowrap; }
+.table .bonus.scry { left:5px; }
+.table .bonus.mana { right:5px; padding:0; border:2px solid transparent;
+  background:linear-gradient(var(--raised), var(--raised)) padding-box, conic-gradient(#f5edc8, #3b8fd4, #7a6a80, #d9482f, #3a9a5b, #f5edc8) border-box; }
+.table .bonus.now { background:var(--strong); color:var(--on-strong); }
+.table .bonus.mana svg { width:26px; height:26px; }
+.table .strip-left .bonus.scry { left:auto; right:5px; } .table .strip-right .bonus.mana { right:auto; left:5px; }
+.table .has-bonus .name { max-width:calc(100% - 108px); }
+@container (max-height: 250px) {
+  .table :is(.left, .right) .bonus.scry { padding:0; } .table :is(.left, .right) .bonus.scry span { display:none; }
+  .table :is(.strip-left, .strip-right) .bonus { height:38px; min-width:38px; }
+  .table :is(.left, .right).has-bonus .half span { top:44%; }
+}
+
 /* Out? and out */
 .table .ask { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; }
 .table .ask p { margin:0; font-weight:700; font-size:18px; }

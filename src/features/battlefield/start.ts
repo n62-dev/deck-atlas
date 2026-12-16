@@ -140,12 +140,6 @@ function replace(setup: Setup, index: number, seat: Seat): Setup {
   return { ...setup, seats: setup.seats.map((other, i) => (i === index ? seat : other)) }
 }
 
-/** How many turns after the first player someone plays: 0 is first. */
-export function turnPosition(index: number, first: number, direction: Direction, count: number): number {
-  const step = direction === 'clockwise' ? 1 : -1
-  return ((((index - first) * step) % count) + count) % count
-}
-
 export const ordinal = (n: number): string => `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n] ?? 'th'}`
 
 /** What is open on top of the start screen. The three that need a seat are about that seat. */
