@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mockup: Spotlight (idea for a second AMOLED mode)</title>
+<!-- Opens the game table (2-game.html, whatever state it is in) and adds spotlight.css and spotlight.js to it. Needs a web server, like the others. -->
+<script>
+fetch('2-game.html').then(r => r.text()).then(html => {
+  document.open()
+  document.write(html.replace('</head>', '<link rel="stylesheet" href="spotlight.css"></head>').replace(/<\/body>\s*<\/html>\s*$/, '<script src="spotlight.js"><\/script></body></html>'))
+  document.close()
+})
+</script>
