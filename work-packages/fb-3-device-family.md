@@ -8,13 +8,13 @@ Decided:
 1. **Home:** portals lower, 22 px clear of the device; home and the new-game screen use the same places.
 2. **Portal → way back:** the portal's orb itself flies to the bottom middle and becomes the way-back orb, and flies back on the way
    back. Portals look like today's way-back orb. The way back's halo shows only while the orb rests there.
-3. **Table:** no turning ring or dots behind End turn; the blue turn arc stays, but on the grey ring right round the button (the button's half + 4 px, a 3 px line, 56° span), as in the
-   mockup. Today's `arc(91, …)` in `Table.svelte` lies 7 px into the bottom player's life with 3 players (also 6 px into a life with 2
-   and 1–2 px with 4 at 360×640; numbers in `docs/battlefield-design.md`). It can only move in together with the orbs. Add the arc to
-   the checks in `e2e/fit.ts`: it covers no name, life, − or + at any player count and turn.
-   With 5 and 6 players the slim bar gets a mark too (Norman, mockup v6): a lit stretch of its grey ring where the line from the bar's
-   middle to the active seat meets it, a 2 px line and a 1.5 px dot (names beside the bar start 4 px from its edge), jumping to the next
-   seat. Details in `docs/battlefield-design.md`; the drawing is in `mockups/family-table.js`. Menu, Planechase,
+3. **Table:** no turning ring or dots behind End turn. The blue turn mark stays, as in the mockup (v7): a 4 px blue line snug on the
+   button's edge, no dot, 1 px past a 3 px grey ring, the same on the round orb and the slim bar of 5 and 6 players. On the round orb
+   it is an arc (56°) that turns to whoever's turn it is; on the slim bar it jumps to the seat: the end, the side, or for the corner
+   seats (5: top two; 6: top two and bottom two) the corner. Names beside the slim bar don't move (Norman). Details in
+   `docs/battlefield-design.md`; the drawing is in `mockups/family-table.js`. Today's `arc(91, …)` in `Table.svelte` lies 7 px into
+   the bottom player's life with 3 players (more numbers in the doc); it can only move in together with the orbs. Add the mark to the
+   checks in `e2e/fit.ts`: it covers no name, life, − or + at any player count and turn. Menu, Planechase,
    dice and mana are small orbs **joined to the End turn orb by short dark grey bars, with a dark grey ring round the big orb**, along the
    lines between tiles, for 2–6 players and Two-Headed Giant. They cover nothing.
 4. **Way back without the black bar:** clear, with a soft halo; lists scroll under it with room at the end; on the iPhone the orb sits
