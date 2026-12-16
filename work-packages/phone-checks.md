@@ -52,4 +52,7 @@ becomes a fix.
   - Fairphone: the installed app and a Brave tab at atlas.n62.dev open at once. Change life in one, switch: the other shows it. Done in
     one: the other goes back to the start and saves no second game. Also after one window sat in the background for a few minutes.
   - The screen stays on through a whole game.
-- Then whatever the sharing, architecture, device family and 7b–7d reports add.
+- **Holds (a-3):** hold + on one tile while someone else opens their player window or the menu, then lift: life stops (iPhone
+  especially). Hold + and switch apps: it stops. Holding still counts in fives and stops on lifting.
+- **Atlas:** a deck link pasted as "HTTPS://…" saves.
+- Then whatever the sharing, data rules, cleanup, device family and 7b–7d reports add.
