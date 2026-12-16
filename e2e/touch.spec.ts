@@ -38,18 +38,28 @@ test('several fingers at once count once each, and a hold stops when lifted', as
   await expect(life(0)).toHaveText('39')
   await expect(life(1)).toHaveText('40')
 
-  // A hold counts in fives, while a tap elsewhere re-renders the table.
+  // A hold counts 5 a step, slowly (COUNT_HOLD in src/ui/press.ts: the first step after 0.5 s, then one every 0.6 s), while other fingers
+  // tap elsewhere and re-render the table.
   await touch('touchStart', [one])
   await touch('touchStart', [one, three])
   await touch('touchEnd', [three])
   await expect(life(1)).toHaveText('41')
-  await page.clock.runFor(1_000)
-  await expect.poll(async () => Number(await life(0).textContent())).toBeLessThanOrEqual(29)
+  await page.clock.runFor(450)
+  await expect(life(0)).toHaveText('39')
+  await page.clock.runFor(100)
+  await expect(life(0)).toHaveText('34')
+  await touch('touchStart', [one, two])
+  await touch('touchStart', [one, two, three])
+  await touch('touchEnd', [two])
+  await touch('touchEnd', [three])
+  await expect(life(1)).toHaveText('41')
+  await page.clock.runFor(500)
+  await expect(life(0)).toHaveText('34')
+  await page.clock.runFor(100)
+  await expect(life(0)).toHaveText('29')
   await touch('touchEnd', [one])
-  const afterHold = await life(0).textContent()
-  expect((39 - Number(afterHold)) % 5).toBe(0)
-  await page.clock.runFor(800)
-  await expect(life(0)).toHaveText(afterHold!)
+  await page.clock.runFor(1_500)
+  await expect(life(0)).toHaveText('29')
 })
 
 // With 5 and 6 players the big button is a long bar over the inner edges of the tiles, with the menu button above it.

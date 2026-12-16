@@ -50,6 +50,7 @@ what IndexedDB does when it hands them over, took about 0.5 s on a computer for 
 - When a phone joins, 1000 games arrive in 20 messages, so the table phone reads all games 20 times per phone that joins.
 
 **Fix, now:** open the query only while home is shown (inside `Home.svelte`, or under `{#if area === null}`). One file, no stored data.
+Done on 2026-12-16: `App.svelte` opens it while `area` is home and closes it otherwise.
 **With g-1** (which raises Dexie to version 2 anyway): an index on `playedAt` (`games: 'id, playedAt'`), and `readLastGame` reads only the newest
 games until one isn't deleted. No upgrade code: Dexie builds the index.
 **Only when** Atlas or Chronicle feel slow with ~1000 games (`src/db/deck-list.ts:9`, `:18`, and 7b's ranking read all games too): keep timelines

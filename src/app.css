@@ -77,13 +77,15 @@ input {
   --color-bg: #000;
 }
 
-/* Set on <html> by App.svelte, when the setting or the phone asks for less motion. */
+/*
+ * Set on <html> by App.svelte, when the setting or the phone asks for less motion. No transition or animation at all: with a duration of
+ * 0.01ms every change still ran for a frame, and whatever measured the page right after it (AMOLED's wander) found the old place.
+ */
 [data-reduce-motion],
 [data-reduce-motion] *,
 [data-reduce-motion] *::before,
 [data-reduce-motion] *::after {
   scroll-behavior: auto !important;
-  transition-duration: 0.01ms !important;
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
+  transition: none !important;
+  animation: none !important;
 }

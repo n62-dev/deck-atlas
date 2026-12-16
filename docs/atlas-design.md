@@ -136,7 +136,8 @@ buttons (`e2e/deck-style.spec.ts`).
   `src/core/style-map.ts` (corners, the cycle, `mapShares` with midrange as m/3, `pointOf`, the zones), which the big map in 6e uses too. A test
   checks that a dot lands where the old page put it. The screen is `src/features/atlas/DeckStyle.svelte`, the small map `StyleMap.svelte`.
 - **Holding:** `HoldButton.svelte` and `press.ts` moved from Battlefield to `src/ui`. A HoldButton given a shared tracker (`oneFinger`) counts
-  as the finger goes down and then every 150 ms after 450 ms, about six a second, as Battlefield's hold does; while one finger is down on
+  as the finger goes down and then every 150 ms after 450 ms, about six a second (`QUICK_HOLD` in `press.ts`; the table's life counts slower
+  since 2026-12-16, `COUNT_HOLD`); while one finger is down on
   one of the eight buttons, the others count nothing. Sliding off, lifting, and the window losing focus stop it; at 0 and 100 the next step
   changes nothing and stops the count.
 - **An inner screen** above the form, from the form's style row or from "Add the style" on the deck page (only for whoever may change the

@@ -208,3 +208,47 @@ test('a finger that slides off the window does not close it', async ({ page }) =
   await page.mouse.click(3, 3)
   await expect(dialogOf(page, 'Player 1')).toBeHidden()
 })
+
+test('a tap on the room round the window closes it and does nothing else, also with another finger on the window', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await startGame(page, 4)
+  const lives = () => page.locator('.table [data-life-total]').allTextContents()
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+
+  // Every side of the card has room, and beneath it are the tiles: their − and +, which the tap must not reach.
+  for (const seat of [0, 1]) {
+    await field(page, seat).click()
+    const card = (await page.locator('.pw').boundingBox())!
+    const { width, height } = page.viewportSize()!
+    expect(Math.min(card.x, card.y, width - card.x - card.width, height - card.y - card.height)).toBeGreaterThanOrEqual(19)
+    const beside = [{ x: card.x / 2, y: height / 3, id: 1 }, { x: width * 0.75, y: card.y / 2, id: 1 }][seat]
+    const under = await page.evaluate(({ x, y }) => {
+      const backdrop = document.elementFromPoint(x, y) as HTMLElement
+      backdrop.style.pointerEvents = 'none'
+      const below = document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label')
+      backdrop.style.pointerEvents = ''
+      return below
+    }, beside)
+    expect(under).toMatch(/life$/)
+    await touch('touchStart', [beside])
+    await touch('touchEnd', [beside])
+    await expect(dialogOf(page, `Player ${seat + 1}`)).toBeHidden()
+    expect(await lives()).toEqual(['40', '40', '40', '40'])
+  }
+
+  // One finger stays on the window's Energy while another taps beside it: it closes, and lifting the first one adds nothing, here or on the tile.
+  await field(page, 0).click()
+  const energy = (await number(page, /^Energy,/).boundingBox())!
+  const held = { x: energy.x + energy.width / 2, y: energy.y + energy.height / 2, id: 2 }
+  const beside = { x: 8, y: 8, id: 3 }
+  await touch('touchStart', [held])
+  await touch('touchStart', [held, beside])
+  await touch('touchEnd', [beside])
+  await expect(dialogOf(page, 'Player 1')).toBeHidden()
+  await touch('touchEnd', [held])
+  await page.waitForTimeout(800)
+  expect(await lives()).toEqual(['40', '40', '40', '40'])
+  await expect(page.locator('[data-player-id="0"] .marks span')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Who starts?' })).toBeVisible()
+})

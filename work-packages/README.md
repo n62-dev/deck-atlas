@@ -45,7 +45,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 9 | 6e-triangle-map.md: done, see the plan step 6e | 8 (geometry in `core`) |
 | 10 | 6f-art.md: done, see the plan step 6f | 9, 4 |
 | 11 | 7a-ranking-rules.md: done, see the plan step 7a | nothing; may run beside any package |
-| 11a | [fb-1-table-fixes.md](fb-1-table-fixes.md): Norman's feedback, after the CI speed-up (it changes the touch tests) | nothing open |
+| 11a | fb-1-table-fixes.md: done, see the plan step "Table fixes from Norman's feedback" | nothing open |
 | 11b | [fb-2-turn-order-balance.md](fb-2-turn-order-balance.md): with game types as data | 11a (both change the table) |
 | 11c | [fb-4-sync-delta.md](fb-4-sync-delta.md) | 11b |
 | 11d | [fb-3-device-family.md](fb-3-device-family.md) | 11b (type orbs read the registry), the mockup's last commit |

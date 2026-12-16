@@ -261,7 +261,7 @@ Decided while building the end of the game, 2026-12-16. The rest is as in "End o
 - Gravestones use placeholder lines in `src/features/battlefield/gravestone.ts` until the real ones (`mockups/gravestone-texts.md`) exist. The line depends on the game's start time, the seat and the turn, so it stays the same during the game.
 - **Settings** (2026-12-16), kept per phone and never shared (`src/db/preferences.ts`, `localStorage`). Battlefield: starting life (default 40), number of players (3 or 4 then, 3 to 6 now), start on the last table (on),
   warning colours (on) and game timer (off). Display: reduce motion. Warning colours switch off the border and the coloured numbers together; the limits (life below 15, poison above 6,
-  commander damage 12 or more) stay as they are. The life limit doesn't follow the starting life: in a 20-life game it lights up after 6 points lost, in a 40-life game after 26. Reduce motion sets `data-reduce-motion` on the page, as the phone's own setting does too. Game type came with 5f (below); still to come: turn order balance (5f), commander art, OLED mode and the home screen (5g).
+  commander damage 12 or more) stay as they are. The life limit doesn't follow the starting life: in a 20-life game it lights up after 6 points lost, in a 40-life game after 26. Reduce motion sets `data-reduce-motion` on the page, as the phone's own setting does too; with it there is no transition or animation at all (`src/app.css`, since 2026-12-16: before, every change still ran for 0.01 ms, so AMOLED's wander could measure the old place). Game type came with 5f (below); still to come: turn order balance (5f), commander art, OLED mode and the home screen (5g).
 - The game timer shows the time since the game started as a line on the big button, once someone has been chosen to start. It runs from `startedAt`, so a reload doesn't reset it.
 - Haptics are gone: the phone doesn't vibrate (Norman, 2026-12-16), and there is no setting. The screen stays on while a game runs, also without a setting.
 - (Until 5f the game was saved with turn order balance off, and only 3 and 4 players could be started.)
@@ -403,6 +403,32 @@ Decided while building commander art on the tiles, 2026-12-16. The rest is as in
   and on the tile, partners half each, out, 6 players, several fingers at once (also one on the artist's line), offline and back online, a
   picture that can't load, and AMOLED mode.
 
+### Table fixes from Norman's feedback, 2026-12-16
+
+Found on the phone and decided with Norman; built the same day.
+- **The big button is in the middle.** With 2, 3 and 4 players it stood 23.5 px right of the middle, at every screen size, with and without a
+  home indicator: the menu button was in the same row and the row was centred, while the rings behind it were centred on the strip. The menu now
+  stands left of the big button outside that row (`table.css`), so the big button and its rings are in the middle across, on the line where the
+  first row of tiles meets the next. With 3 players that line is lower than the middle of the screen, where the three tiles meet, as before; with
+  5 and 6 the bar was already in the middle. With a home indicator (and a status bar) the table keeps clear of both, so the button is in the
+  middle of the table, a few pixels from the middle of the screen. The menu now reaches about 20 px into the tile below with 2 and 3 players, so
+  scry and mana there stand 18 px lower. `e2e/fit.ts` checks the place of the button and its rings for every table it measures (`table-fit.spec.ts`,
+  `amoled.spec.ts`), also with a home indicator made by hand.
+- **The player window is a card in the middle with room round it:** at least 20 px across the phone and 48 px along it (`player-window.css`), so
+  the table shows dimmed round it. A finger that goes down and lifts in that room closes it and does nothing else: `Overlay.svelte` closes on that
+  finger's lift, not on the browser's click, which went missing while another finger was down, and swallows the click that follows, so nothing
+  under the window gets it. This holds for every window that uses `Overlay.svelte`. The X and the back button close it as before.
+  `table-fit.spec.ts` opens it for a seat on every side, for 2 to 6 players and Two-Headed Giant at every size, with the whole window, a
+  correction and the K.O. question: room all round, everything inside, no button smaller than 40 px or on another; `player-window.spec.ts` taps
+  the room over a tile's − and + with one finger and while another is on the window.
+- **Holding − or + counts 5 a step, slowly:** the first step after 0.5 s, then one every 0.6 s (about 8 life a second; it was 5 every 0.15 s,
+  33 a second). A tap is still 1. The same for the large − and + of a correction in the player window. Both numbers are `COUNT_HOLD` in
+  `src/ui/press.ts`, for Norman to judge on the phone. Opening a correction by holding a number, and the deck style's − and + in Atlas, keep
+  `QUICK_HOLD` (0.45 s, then every 0.15 s). `press.test.ts` and `touch.spec.ts` check the pace, also with a finger held on one tile while
+  others tap.
+- **Home's line about the last game** reads its query only while home is shown (`App.svelte`), not during a game or in another area
+  (`docs/scaling-review.md`, finding 1).
+
 ## Turn order balance
 
 Agreed
@@ -429,7 +455,7 @@ Agreed
 | Yellow | 12 or more commander damage from one commander |
 
 Agreed with the mockup
-- **Life:** the right half of a tile adds, the left half takes away. A tap is 1, holding repeats 5. The sum of quick taps
+- **Life:** the right half of a tile adds, the left half takes away. A tap is 1, holding repeats 5, slowly (see "Table fixes" above). The sum of quick taps
   shows where the − or + is and disappears after about two seconds; it is one change, also for undo.
 - **Several warnings at once:** the border takes the colour of whatever is closest to knocking the player out. The other
   numbers are coloured too. The glow grows stronger towards the limit.

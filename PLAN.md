@@ -209,6 +209,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
       Built on 2026-12-16, tried in Chromium with Scryfall faked, also with several fingers at once (`e2e/art.spec.ts`); left: Norman tries it on a phone. The lookup is
       `src/ui/card-art.ts`: one request for a table, kept on the phone; the pictures stay in the browser's cache, not the service worker's. The artist is in the
       player's window. Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5g-part-3).
+  - [x] **Table fixes from Norman's feedback** (2026-12-16): the big button in the middle (it stood 23.5 px to the right with 2 to 4 players), the
+    player window a card with room round it that a tap there closes and nothing else, holding − or + counts 5 a step and slower (`COUNT_HOLD` in
+    `src/ui/press.ts`), home's last-game query only while home is shown, and Reduce motion without any transition. Built and tried in Chromium,
+    also with several fingers at once (`e2e/table-fit.spec.ts`, `e2e/player-window.spec.ts`, `e2e/touch.spec.ts`); left: Norman tries it on a
+    phone and judges the pace of holding. Details in [docs/battlefield-design.md](docs/battlefield-design.md#table-fixes-from-normans-feedback-2026-12-16).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

@@ -5,8 +5,7 @@ import { openTab } from './phones.js'
 
 /* AMOLED mode: the first start's OLED question, the setting, and the table that is black, hides what nobody needs and wanders. */
 
-// With motion: see playwright.config.ts.
-test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'no-preference' } })
+test.use({ serviceWorkers: 'block' })
 
 const tile = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"]`)
 const life = (page: Page, seat: number) => tile(page, seat).locator('[data-life-total]')

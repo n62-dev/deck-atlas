@@ -2,8 +2,10 @@
 .pw { --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22; --green:#4ade80; --yellow:#f2bd2c;
   position:fixed; left:50%; top:50%; display:flex; flex-direction:column; gap:8px; padding:8px; border-radius:20px; background:var(--tile); border:1px solid var(--soft);
   color:var(--text); font:16px/1.25 system-ui, sans-serif; touch-action:none; rotate:var(--turn, 0deg); translate:-50% -50%; transform-origin:center; }
-.pw:is(.bottom, .top) { width:min(100vw - 14px, 440px); height:min(100dvh - 40px, 600px); }
-.pw.left, .pw.right { width:min(100dvh - 20px, 700px); height:min(100vw - 14px, 380px); }
+/* A card in the middle with room round it, at least 20px across the phone and 48px along it: a tap there closes it (Norman, 2026-12-16; it
+   covered the whole table). */
+.pw:is(.bottom, .top) { width:min(100vw - 40px, 400px); height:min(100dvh - 96px, 540px); }
+.pw.left, .pw.right { width:min(100dvh - 96px, 600px); height:min(100vw - 40px, 360px); }
 .pw button { color:inherit; border:0; touch-action:none; }
 .pw button:focus-visible { outline:2px solid var(--text); outline-offset:-3px; }
 .pw button:active { filter:brightness(1.5); }

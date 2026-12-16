@@ -4,8 +4,7 @@ import { knockOut, startGame } from './helpers.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
 // With commander art, so the line with its artist has to fit as well.
-// With motion: see playwright.config.ts.
-test.use({ serviceWorkers: 'block', ...preferences({ oled: false, commanderArt: true }), contextOptions: { reducedMotion: 'no-preference' } })
+test.use({ serviceWorkers: 'block', ...preferences({ oled: false, commanderArt: true }) })
 test.beforeEach(async ({ page }) => {
   await wideFont(page)
   await fakeScryfall(page)
@@ -24,6 +23,13 @@ for (const count of [2, 3, 4, 5, 6]) {
     for (const size of SIZES) {
       await resize(page, size)
       await expectFits(page, `${count} players at ${size.width}x${size.height}, game on`)
+    }
+    // An iPhone keeps the table clear of its status bar and home indicator (env(safe-area-inset-*) in App.svelte), which a test browser has
+    // none of: the same room, made by hand. The big button stays where the tiles meet, a few pixels below the middle of the screen.
+    await page.locator('main').evaluate(main => (main.style.padding = '47px 0 34px'))
+    for (const size of SIZES) {
+      await resize(page, size)
+      await expectFits(page, `${count} players at ${size.width}x${size.height}, with a home indicator`)
     }
   })
 }
@@ -129,5 +135,71 @@ for (const count of [2, 5, 6]) {
       return problems
     })
     expect(found).toEqual([])
+  })
+}
+
+/** Problems with the player window: it keeps room round it, and what is in it stays inside it, inside its own button, and off the others. */
+async function windowProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const problems: string[] = []
+    const card = document.querySelector('.pw')!.getBoundingClientRect()
+    const room = Math.min(card.left, card.top, innerWidth - card.right, innerHeight - card.bottom)
+    if (room < 19) problems.push(`only ${Math.round(room)}px of room round the window`)
+    const inside = (r: DOMRect, box: DOMRect) => r.left >= box.left - 1 && r.top >= box.top - 1 && r.right <= box.right + 1 && r.bottom <= box.bottom + 1
+    const buttons = [...document.querySelectorAll('.pw button, .pw .me')]
+    for (const button of buttons) {
+      const r = button.getBoundingClientRect()
+      const name = button.getAttribute('aria-label') ?? button.textContent?.trim()
+      if (!inside(r, card)) problems.push(`${name} sticks out of the window`)
+      if (Math.min(r.width, r.height) < 40) problems.push(`${name} is only ${Math.round(r.width)}x${Math.round(r.height)}`)
+      for (const other of buttons) {
+        const o = other.getBoundingClientRect()
+        if (other !== button && !button.contains(other) && r.left < o.right - 1 && o.left < r.right - 1 && r.top < o.bottom - 1 && o.top < r.bottom - 1) problems.push(`${name} overlaps another button`)
+      }
+      // Numbers and icons whole inside their button; names may be cut short with an ellipsis.
+      for (const part of button.querySelectorAll(':scope b, :scope svg')) if (!inside(part.getBoundingClientRect(), r)) problems.push(`${name}: its ${part.tagName} sticks out`)
+    }
+    for (const part of document.querySelectorAll('.pw h2, .pw h3, .pw .row')) if (!inside(part.getBoundingClientRect(), card)) problems.push(`${part.tagName} sticks out of the window`)
+    return problems
+  })
+}
+
+// A card in the middle with room round it, a tap there closes it: for every seat's side and every number of players, the whole window, the
+// correction of one number and the question how someone is out still fit.
+for (const { count, giant } of [2, 3, 4, 5, 6].map(count => ({ count, giant: false })).concat({ count: 4, giant: true })) {
+  test(`${giant ? 'Two-Headed Giant' : `${count} players`}: the player window fits with room round it, from a small phone to a big one`, async ({ page }) => {
+    test.slow()
+    await startGame(page, count)
+    if (giant) {
+      await page.evaluate(() => {
+        const key = 'deck-atlas-running-game'
+        const game = JSON.parse(localStorage.getItem(key)!)
+        game.setup.sides = [0, 1, 1, 0]
+        game.setup.startingLife = 60
+        localStorage.setItem(key, JSON.stringify(game))
+      })
+      await page.reload()
+    }
+    // One seat on each side of the table: left, right and, with an odd number or a duel, the short end (with a duel the top too).
+    const sides = await page.locator('.table .seat').evaluateAll(tiles => tiles.map(tile => ['left', 'right', 'bottom', 'top'].find(side => tile.classList.contains(side))))
+    const seats = [...new Set(sides)].map(side => sides.indexOf(side))
+    for (const size of SIZES) {
+      await resize(page, size)
+      for (const seat of seats) {
+        const label = `seat ${seat} (${sides[seat]}) at ${size.width}x${size.height}`
+        await page.locator(`[data-player-id="${seat}"]`).getByRole('button', { name: /^Commander damage, poison and counters/ }).click()
+        const dialog = page.getByRole('dialog', { name: `Player ${seat + 1}` })
+        expect(await windowProblems(page), label).toEqual([])
+        await dialog.getByRole('button', { name: /^Poison,/ }).click({ delay: 700 })
+        await expect(dialog.getByRole('button', { name: 'More' })).toBeVisible()
+        expect(await windowProblems(page), `${label}, correcting poison`).toEqual([])
+        await dialog.getByRole('button', { name: 'Done' }).click()
+        await dialog.getByRole('button', { name: 'K.O.' }).click()
+        expect(await windowProblems(page), `${label}, how out`).toEqual([])
+        await dialog.getByRole('button', { name: 'Still in' }).click()
+        await dialog.getByRole('button', { name: 'Close' }).click()
+        await expect(dialog).toBeHidden()
+      }
+    }
   })
 }

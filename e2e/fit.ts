@@ -64,7 +64,21 @@ async function measure(page: Page) {
       const style = getComputedStyle(tile)
       return !(device.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING) || getComputedStyle(device).zIndex !== 'auto' || style.zIndex !== 'auto' || style.backgroundColor !== 'rgba(0, 0, 0, 0)'
     })
-    return { tiles, buttons, deviceInFront, width: innerWidth, height: innerHeight }
+    // Where the big button is, and where it belongs: in the middle across, and along on the line under the first row of tiles, where they meet
+    // (with 3 players that line is lower than the middle); with 5 and 6 the bar stands in the middle of the table. The rings behind it go round it.
+    const table = document.querySelector('.table')!.getBoundingClientRect()
+    const centre = (r: DOMRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
+    const rows = [...document.querySelectorAll('.table .seat')].map(tile => tile.getBoundingClientRect())
+    const firstRow = Math.max(...rows.filter(r => r.top < table.top + 1).map(r => r.bottom))
+    const below = Math.min(...rows.filter(r => r.top >= firstRow).map(r => r.top))
+    const slim = document.querySelector('.table.slim') !== null
+    const orb = {
+      at: centre(document.querySelector('.table .strip .middle')!.getBoundingClientRect()),
+      // None in AMOLED mode.
+      rings: [document.querySelector('.table .backdrop, .table .slim-device')!.getBoundingClientRect()].filter(r => r.width > 0).map(centre)[0] ?? null,
+      belongs: { x: table.x + table.width / 2, y: slim ? table.y + table.height / 2 : (firstRow + below) / 2 },
+    }
+    return { tiles, buttons, orb, deviceInFront, width: innerWidth, height: innerHeight }
   })
 }
 
@@ -77,8 +91,11 @@ const reach = (b: Button, box: Box) => {
 
 /** Everything is on the screen and inside its tile, nothing lies on something else, and the buttons in the middle cover nothing. */
 export async function expectFits(page: Page, label: string) {
-  const { tiles, buttons, deviceInFront, width, height } = await measure(page)
+  const { tiles, buttons, orb, deviceInFront, width, height } = await measure(page)
   const problems: string[] = deviceInFront ? ['the device is not behind the names'] : []
+  const off = (a: { x: number; y: number }, b: { x: number; y: number }) => `${Math.round(a.x - b.x)}px across, ${Math.round(a.y - b.y)}px along`
+  if (Math.hypot(orb.at.x - orb.belongs.x, orb.at.y - orb.belongs.y) > 1) problems.push(`the big button is off the middle by ${off(orb.at, orb.belongs)}`)
+  if (orb.rings && Math.hypot(orb.rings.x - orb.at.x, orb.rings.y - orb.at.y) > 1) problems.push(`the rings are off the big button by ${off(orb.rings, orb.at)}`)
   for (const b of buttons) if (b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) problems.push('a button in the middle is off the screen')
   tiles.forEach(({ tile, things }, i) => {
     for (const { what, box } of things) {

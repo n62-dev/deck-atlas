@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onDestroy, untrack, type Snippet } from 'svelte'
   import type { HTMLButtonAttributes } from 'svelte/elements'
-  import { PressTracker } from './press'
+  import { COUNT_HOLD, PressTracker } from './press'
 
   interface Props extends HTMLButtonAttributes {
-    /** Called with 1 for a tap, and with 5 again and again while held. */
+    /** Called with 1 for a tap, and with 5 again and again while held, at the pace of `COUNT_HOLD`. */
     onPress: (amount: number) => void
     /**
      * Shared by buttons of which only one finger at a time counts (the style's − and +). Such a button calls `onPress(1)` as the finger
@@ -17,7 +17,7 @@
   const { onPress, oneFinger, children, ...attributes }: Props = $props()
 
   const shared = untrack(() => oneFinger)
-  const presses = shared ?? new PressTracker()
+  const presses = shared ?? new PressTracker(COUNT_HOLD)
   onDestroy(() => presses.cancelAll())
 
   function start(event: PointerEvent) {

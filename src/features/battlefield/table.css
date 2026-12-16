@@ -99,6 +99,8 @@
 .table .bonus.now { background:var(--strong); color:var(--on-strong); }
 .table .bonus.mana svg { width:26px; height:26px; }
 .table .strip-left .bonus.scry { left:auto; right:5px; } .table .strip-right .bonus.mana { right:auto; left:5px; }
+/* With 2 and 3 players the strip runs along the top edge of the tile at the bottom, and the menu beside the big button reaches 20px into it. */
+.table:not(.slim) .strip-top .bonus { margin-top:18px; }
 .table .has-bonus .name { max-width:calc(100% - 108px); }
 @container (max-height: 250px) {
   .table :is(.left, .right) .bonus.scry { padding:0; } .table :is(.left, .right) .bonus.scry span { display:none; }
@@ -116,11 +118,14 @@
 .table .seat.is-out { background:var(--bg); }
 
 /* The strip in the middle: the big button that ends the turn, and the menu. It lies over the tiles. */
-.table .strip { position:relative; grid-area:2 / 1 / auto / span 2; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; gap:3px; }
+.table .strip { position:relative; grid-area:2 / 1 / auto / span 2; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; }
 .table .strip button { width:44px; height:44px; border-radius:50%; display:grid; place-content:center; color:var(--soft); background:var(--raised); pointer-events:auto; border:0; padding:0; }
 .table .strip button:active { filter:brightness(1.2); }
 .table .strip svg { width:22px; height:22px; }
 .table .strip .middle { width:var(--size); height:var(--size); margin:0 1px; color:var(--on-strong); background:var(--strong); transition:background .3s; }
+/* The big button stands alone in the strip, so it is in the middle of the table where the tiles meet; the menu stands left of it, out of the row.
+   In the row it pushed the big button 24px to the right of the rings behind it (fixed 2026-12-16, checked by e2e/fit.ts). */
+.table:not(.slim) .strip .menu { position:absolute; right:calc(50% + var(--size) / 2 + 4px); }
 .table .middle .label { display:flex; flex-direction:column; align-items:center; gap:3px; line-height:1.1; rotate:var(--face, 0deg); transition:rotate .5s cubic-bezier(.3, 1.2, .5, 1); }
 .table .middle b { font-size:calc(var(--size) * .155); font-weight:750; }
 .table .middle .meta { display:flex; flex-direction:column; align-items:center; gap:3px; }

@@ -1,7 +1,17 @@
-/** How long a finger must stay down before it counts as a hold. */
-export const HOLD_DELAY = 450
-/** How often a hold repeats. */
-export const HOLD_INTERVAL = 150
+/** How long a finger stays down before it counts as a hold, and how often a hold that repeats does it again, in ms. */
+export interface HoldTiming {
+  delay: number
+  interval: number
+}
+
+/** A hold that opens something (the table's numbers, day and night), and the deck style's − and +: about six steps a second. */
+export const QUICK_HOLD: HoldTiming = { delay: 450, interval: 150 }
+
+/**
+ * Holding − or + on the table, for life and in the player window's correction: 5 a step. Slow enough that people at the table can react and
+ * let go in time (Norman, 2026-12-16; it was 150 ms, far too fast). Tune it here.
+ */
+export const COUNT_HOLD: HoldTiming = { delay: 500, interval: 600 }
 
 interface Press {
   onTap: () => void
@@ -17,6 +27,12 @@ interface Press {
 export class PressTracker {
   private presses = new Map<number, Press>()
 
+  private timing: HoldTiming
+
+  constructor(timing: HoldTiming = QUICK_HOLD) {
+    this.timing = timing
+  }
+
   /** `onHold` is called again and again while held, unless `repeat` is false: then once. */
   start(pointerId: number, onTap: () => void, onHold?: () => void, repeat = true): void {
     this.cancel(pointerId)
@@ -25,8 +41,8 @@ export class PressTracker {
       press.timeout = setTimeout(() => {
         press.held = true
         onHold()
-        if (repeat) press.interval = setInterval(onHold, HOLD_INTERVAL)
-      }, HOLD_DELAY)
+        if (repeat) press.interval = setInterval(onHold, this.timing.interval)
+      }, this.timing.delay)
     }
     this.presses.set(pointerId, press)
   }

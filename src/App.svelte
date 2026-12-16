@@ -1,6 +1,6 @@
 <script lang="ts">
   import { appUpdate } from './app-update.svelte'
-  import { whenPlayed } from './core/last-game'
+  import { whenPlayed, type LastGame } from './core/last-game'
   import { amoledMode } from './core/preferences'
   import { db, live } from './db/database'
   import { readLastGame } from './db/last-game'
@@ -36,8 +36,16 @@
   let editingDeck = $state(false)
   /** The style is being entered, above the deck's form; back goes to the form. */
   let stylingDeck = $state(false)
-  /** For the line about it at home. */
-  const latest = live(() => readLastGame(db))
+  /**
+   * For the line about it at home. The query reads every game and runs again after every write, also every Wi-Fi message, so it is open only
+   * while home is shown (docs/scaling-review.md, finding 1).
+   */
+  let latest = $state<LastGame | null>(null)
+  $effect(() => {
+    if (area !== null) return
+    const query = live(() => readLastGame(db)).subscribe(value => value !== undefined && (latest = value))
+    return () => query.unsubscribe()
+  })
 
   /** To an area, or home with null. */
   function go(to: Area | null) {
@@ -120,7 +128,7 @@
       <Home
         choosing={choosing !== null}
         lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length, startSetup.current.type === 'two-headed-giant') : []}
-        lastGame={$latest ? { when: whenPlayed($latest.playedAt, new Date()), text: $latest.text } : null}
+        lastGame={latest ? { when: whenPlayed(latest.playedAt, new Date()), text: latest.text } : null}
         onGo={go}
         onCore={openBattlefield}
       />
