@@ -8,12 +8,12 @@
   import Art from './Art.svelte'
   import { reasonOf } from './changes'
   import Gravestone from './Gravestone.svelte'
-  import HoldButton from './HoldButton.svelte'
   import { ICONS } from './icons'
   import Marks from './Marks.svelte'
   import { gridArea, miniArea, type Place } from './table-layout'
   import TapButton from './TapButton.svelte'
   import { waitAtFirst } from './waiting.svelte'
+  import HoldButton from '../../ui/HoldButton.svelte'
 
   interface Props {
     index: number

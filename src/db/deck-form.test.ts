@@ -12,7 +12,7 @@ import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-pho
 afterEach(() => vi.useRealTimers())
 
 const typed = (player: string, rest: Partial<DeckForm> = {}): DeckForm =>
-  ({ player, commander: 'Krenko, Mob Boss', secondCommander: '', label: 'Krenko', bracket: null, link: '', ...rest })
+  ({ player, commander: 'Krenko, Mob Boss', secondCommander: '', label: 'Krenko', bracket: null, mix: null, link: '', ...rest })
 
 async function gamesOf(db: Database, deck: string) {
   const results = resultsOf(await db.games.toArray(), await db.players.toArray(), await db.decks.toArray())
@@ -29,6 +29,21 @@ it('adds a deck with everything the form asks for, and it arrives on the other p
   })
   expect((await readDeckList(anna)).map(({ deck }) => deck.id)).toEqual([id])
   await expectSame(ben, anna, gorge)
+})
+
+it('saves the style as one, and a change of it arrives beside another field changed elsewhere', async () => {
+  const { ben, anna, ids } = await group()
+  const guest = await create(ben, 'players', { name: 'Finn' })
+  at('18:00')
+  const id = await saveDeck(ben, deckValues(typed(guest, { mix: { aggro: 60, control: 0, combo: 0, midrange: 40 } })), null)
+  await exchange(ben, anna)
+  at('19:00')
+  await saveDeck(anna, deckValues(typed(guest, { mix: { aggro: 50, control: 10, combo: 0, midrange: 40 } })), (await readDeckForm(anna, id)).deck)
+  at('20:00')
+  await saveDeck(ben, deckValues(typed(guest, { bracket: 4, mix: { aggro: 60, control: 0, combo: 0, midrange: 40 } })), (await readDeckForm(ben, id)).deck)
+  await exchange(ben, anna)
+  expect(await ben.decks.get(id)).toMatchObject({ bracket: 4, mix: { aggro: 50, control: 10, combo: 0, midrange: 40 } })
+  await expectSame(ben, anna)
 })
 
 it('finds the deck Anna already has, also when Ben added it for her', async () => {

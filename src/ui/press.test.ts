@@ -64,4 +64,15 @@ describe('PressTracker', () => {
     tracker.end(1)
     expect(tap).toHaveBeenCalledTimes(1)
   })
+
+  it('knows whether a finger is down', () => {
+    const tracker = new PressTracker()
+    tracker.start(1, vi.fn(), vi.fn())
+    tracker.start(2, vi.fn())
+    expect(tracker.pressing).toBe(true)
+    tracker.end(1)
+    expect(tracker.pressing).toBe(true)
+    tracker.cancel(2)
+    expect(tracker.pressing).toBe(false)
+  })
 })

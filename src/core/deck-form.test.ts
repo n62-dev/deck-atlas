@@ -57,18 +57,31 @@ describe('the link', () => {
 })
 
 describe('what is saved', () => {
-  const form = { player: 'players/wren', commander: ' Thrasios, Triton Hero ', secondCommander: ' Tymna the Weaver ', label: ' Pod ', bracket: 4, link: 'moxfield.com/x' }
+  const form = { player: 'players/wren', commander: ' Thrasios, Triton Hero ', secondCommander: ' Tymna the Weaver ', label: ' Pod ', bracket: 4, mix: null, link: 'moxfield.com/x' }
 
   it('is trimmed, and the link starts with https://', () => {
     expect(deckValues(form)).toEqual({
-      player: 'players/wren', commander: 'Thrasios, Triton Hero', secondCommander: 'Tymna the Weaver', label: 'Pod', bracket: 4, deckUrl: 'https://moxfield.com/x',
+      player: 'players/wren', commander: 'Thrasios, Triton Hero', secondCommander: 'Tymna the Weaver', label: 'Pod', bracket: 4, mix: null, deckUrl: 'https://moxfield.com/x',
     })
   })
 
   it('changes only the fields that differ, so a new commander keeps the rest of the deck', () => {
     const before = deck('decks/krenko', 'players/wren', 'Krenko, Mob Boss', { label: 'Krenko', bracket: 3, mix: { aggro: 60, control: 0, combo: 0, midrange: 40 } })
-    const typed = { player: 'players/wren', commander: 'Krenko, Tin Street Kingpin', secondCommander: '', label: 'Krenko', bracket: 3, link: '' }
+    const typed = {
+      player: 'players/wren', commander: 'Krenko, Tin Street Kingpin', secondCommander: '', label: 'Krenko', bracket: 3,
+      mix: { aggro: 60, control: 0, combo: 0, midrange: 40 }, link: '',
+    }
     expect(changes(before, deckValues(typed))).toEqual({ commander: 'Krenko, Tin Street Kingpin' })
     expect(changes(before, deckValues({ ...typed, commander: 'Krenko, Mob Boss' }))).toEqual({})
+  })
+
+  it('changes the style only when a share differs, and may empty it', () => {
+    const before = deck('decks/krenko', 'players/wren', 'Krenko, Mob Boss', { mix: { aggro: 60, control: 0, combo: 0, midrange: 40 } })
+    const typed = { player: 'players/wren', commander: 'Krenko, Mob Boss', secondCommander: '', label: '', bracket: null, link: '' }
+    expect(changes(before, deckValues({ ...typed, mix: { aggro: 60, control: 0, combo: 0, midrange: 40 } }))).toEqual({})
+    expect(changes(before, deckValues({ ...typed, mix: { aggro: 55, control: 0, combo: 0, midrange: 45 } }))).toEqual({
+      mix: { aggro: 55, control: 0, combo: 0, midrange: 45 },
+    })
+    expect(changes(before, deckValues({ ...typed, mix: null }))).toEqual({ mix: null })
   })
 })

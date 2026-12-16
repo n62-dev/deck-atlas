@@ -1,11 +1,12 @@
 import { plain } from './deck-list'
 import { listed, mergeFinder } from './merged-into'
-import type { DeckRecord, PlayerRecord } from './records'
+import type { ArchetypeMix, DeckRecord, PlayerRecord } from './records'
+import { ARCHETYPES } from './styles'
 
 /** The form for adding and changing a deck. See "Adding a deck" in docs/atlas-design.md. */
 
-/** What the form saves; the style comes with step 6d. */
-export type DeckValues = Pick<DeckRecord, 'player' | 'commander' | 'secondCommander' | 'label' | 'bracket' | 'deckUrl'>
+/** What the form saves. */
+export type DeckValues = Pick<DeckRecord, 'player' | 'commander' | 'secondCommander' | 'label' | 'bracket' | 'mix' | 'deckUrl'>
 
 /** What was typed and chosen. `link` may lack the https:// in front. */
 export interface DeckForm {
@@ -14,6 +15,8 @@ export interface DeckForm {
   secondCommander: string
   label: string
   bracket: number | null
+  /** All 100 points given, or null for no style. */
+  mix: ArchetypeMix | null
   link: string
 }
 
@@ -55,11 +58,15 @@ export function deckValues(form: DeckForm): DeckValues {
     secondCommander: form.secondCommander.trim(),
     label: form.label.trim(),
     bracket: form.bracket,
+    mix: form.mix,
     deckUrl: deckLink(form.link) ?? '',
   }
 }
 
 /** Only the fields that differ from the deck: each field that is saved wins over what others set before, so the rest is left alone. */
 export function changes(deck: DeckRecord, values: DeckValues): Partial<DeckValues> {
-  return Object.fromEntries(Object.entries(values).filter(([name, value]) => deck[name as keyof DeckValues] !== value))
+  return Object.fromEntries(Object.entries(values).filter(([name, value]) =>
+    name === 'mix' ? !sameMix(deck.mix, values.mix) : deck[name as keyof DeckValues] !== value))
 }
+
+const sameMix = (a: ArchetypeMix | null, b: ArchetypeMix | null) => a === b || (!!a && !!b && ARCHETYPES.every(archetype => a[archetype] === b[archetype]))

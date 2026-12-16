@@ -265,6 +265,8 @@ test('the form pressed with several fingers at once adds one deck, and the next 
 
   // A finger rests on the form while another taps "Add the deck", then taps it again quickly: one deck.
   const resting = { x: 20, y: 300, id: 5 }
+  // Below the style's row it may be under the edge of the screen: scrolled to first, as a person would.
+  await addButton(page).scrollIntoViewIfNeeded()
   const add = await finger(addButton(page), 6)
   await touch('touchStart', [resting])
   await touch('touchStart', [resting, add])

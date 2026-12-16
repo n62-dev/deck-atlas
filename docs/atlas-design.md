@@ -9,7 +9,7 @@ Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 | Triangle map and the card of the chosen deck | `mockups/deck-map.js`, the Map view of `decks.js` | approved 2026-12-16 |
 | Deck page | `mockups/deck-page.js`, opens from a deck | approved 2026-12-16, built in 6b |
 | Adding and changing a deck | `mockups/deck-edit.js`, "+ Deck" | approved 2026-12-16, built in 6c |
-| Entering the style | `mockups/deck-style.js`, from the form | approved 2026-12-16 |
+| Entering the style | `mockups/deck-style.js`, from the form | approved 2026-12-16, built in 6d |
 | The made-up group: normal, empty, many (60 decks), long names | `mockups/example-group.js`, purple **mockup** tab | for trying only |
 
 ## How to use the mockups
@@ -125,8 +125,28 @@ the database (`src/db/deck-form.test.ts`).
   check leave the deck out, its page and games stay (see "Built in step 6b"). Afterwards the list is shown with "Deleted".
 - The second commander's link keeps Battlefield's wording, "Has two commanders (partner, background …)", and Scryfall's suggestions are the
   list under the field as at the table, not the mockup's chips.
-- Not yet: the style's row in the form (6d) and "Add the style" on the deck page; the new deck isn't marked in the list (the mockup marks it
-  for the map, 6e).
+- Not yet: the new deck isn't marked in the list (the mockup marks it for the map, 6e). The style came in 6d.
+
+### Built in step 6d
+
+Entering the style and the small map, on 2026-12-16. Tried in Chromium with a made-up group, also with several fingers at once on the − and +
+buttons (`e2e/deck-style.spec.ts`).
+- **Where:** the rules for entering are in `src/core/styles.ts` (`stepShare`, `leftToGive`, `styleToSave`); the map's geometry is
+  `src/core/style-map.ts` (corners, the cycle, `mapShares` with midrange as m/3, `pointOf`, the zones), which the big map in 6e uses too. A test
+  checks that a dot lands where the old page put it. The screen is `src/features/atlas/DeckStyle.svelte`, the small map `StyleMap.svelte`.
+- **Holding:** `HoldButton.svelte` and `press.ts` moved from Battlefield to `src/ui`. A HoldButton given a shared tracker (`oneFinger`) counts
+  as the finger goes down and then every 150 ms after 450 ms, about six a second, as Battlefield's hold does; while one finger is down on
+  one of the eight buttons, the others count nothing. Sliding off, lifting, and the window losing focus stop it; at 0 and 100 the next step
+  changes nothing and stops the count.
+- **An inner screen** above the form, from the form's style row or from "Add the style" on the deck page (only for whoever may change the
+  deck), which opens the form with the style on top. Its Back says "Deck"; Android's back button does the same: back to the form, without
+  the style. "Use this style" puts it in the form, which saves it with Save or "Add the deck". `App.svelte` knows it is open (`stylingDeck`).
+- **The style is saved as one** (`changes` compares all four shares), so a style changed on two phones is one of the two, never a mix.
+- **A style from the old page** may have shares that aren't steps of 5, like 33. A step then stops at 0 or at what is left, so it can be
+  smaller than 5; nothing is rounded.
+- **The small map** shows the zones, the arrows of the cycle, the corner names, "Midrange" and "Tempo", and the dot: on the deck page under
+  the numbers, and above the rows while entering, hollow until all 100 are given and missing while none are. "Clear all four" empties the
+  rows.
 
 ## Triangle map
 

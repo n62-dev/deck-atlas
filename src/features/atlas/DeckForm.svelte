@@ -3,25 +3,28 @@
   import { ChevronLeft } from '@lucide/svelte'
   import { deckLink, deckValues, sameDeck } from '../../core/deck-form'
   import { deckName, shortNameOf } from '../../core/deck-names'
+  import { ARCHETYPES, styleName } from '../../core/styles'
   import { db } from '../../db/database'
   import { deleteDeck, saveDeck, type DeckFormData } from '../../db/deck-form'
   import { addPlayer } from '../../db/seating'
   import CommanderFields from '../../ui/CommanderFields.svelte'
   import { focusFirst } from '../../ui/focus'
   import './deck-form.css'
+  import DeckStyle from './DeckStyle.svelte'
 
   /**
    * Adding a deck, or changing `data.deck`. Only the commander and the owner are needed; the rest can follow. See "Adding a deck" in
-   * docs/atlas-design.md. `onOpen` shows the deck that this one would duplicate.
+   * docs/atlas-design.md. `onOpen` shows the deck that this one would duplicate. `styling` opens the style above the form.
    */
   interface Props {
     data: DeckFormData
+    styling?: boolean
     onClose: () => void
     onOpen: (id: string) => void
     onSaved: (message: string) => void
     onDeleted: () => void
   }
-  const { data, onClose, onOpen, onSaved, onDeleted }: Props = $props()
+  let { data, styling = $bindable(false), onClose, onOpen, onSaved, onDeleted }: Props = $props()
   // The form is a snapshot of when it opened.
   const { me, players, decks, deck } = untrack(() => data)
 
@@ -37,6 +40,8 @@
   let labelTouched = $state(deck !== null)
   let bracket = $state(deck?.bracket ?? null)
   let link = $state(deck?.deckUrl ?? '')
+  // Raw: a proxy could not be stored. A new style replaces the whole.
+  let mix = $state.raw(deck?.mix ?? null)
   /** The deck that was confirmed to be a different one: "add it anyway". */
   let anyway = $state<string | null>(null)
   let deleting = $state(false)
@@ -65,7 +70,7 @@
     problem = false
     try {
       const player = newPlayer ? (added ??= await addPlayer(db, newName.trim())) : owner!
-      const values = deckValues({ player, commander, secondCommander: secondName, label: shownLabel, bracket, link })
+      const values = deckValues({ player, commander, secondCommander: secondName, label: shownLabel, bracket, mix, link })
       await saveDeck(db, values, deck)
       onSaved(deck ? 'Saved' : `Added ${deckName(values)}`)
     } catch (error) {
@@ -88,7 +93,7 @@
   }
 </script>
 
-<section class="atlas-deck-form" aria-label={deck ? 'Change the deck' : 'New deck'}>
+<section class="atlas-deck-form" aria-label={deck ? 'Change the deck' : 'New deck'} inert={styling}>
   <div class="inner">
     <div class="top">
       <button type="button" class="back" onclick={onClose}><ChevronLeft size={22} aria-hidden="true" />{deck ? 'Deck' : 'Cancel'}</button>
@@ -156,7 +161,25 @@
       />
       {#if !linkOk}<p class="problem" role="alert">That isn’t a web address.</p>{/if}
 
-      <!-- The style comes here in step 6d. -->
+      <span class="label">Style <small>(optional)</small></span>
+      <button type="button" class="style-row" aria-label={mix ? `Change the style: ${styleName(mix)}` : 'Add the style'} onclick={() => (styling = true)}>
+        {#if mix}
+          {@const shares = mix}
+          <span class="bar" aria-hidden="true">
+            {#each ARCHETYPES.filter(archetype => shares[archetype] > 0) as archetype (archetype)}
+              <i style:flex={shares[archetype]} style:background="var(--{archetype})"></i>
+            {/each}
+          </span>
+          <span class="what">
+            <b>{styleName(mix)}</b>
+            <small>{ARCHETYPES.filter(archetype => shares[archetype] > 0).map(archetype => `${archetype} ${shares[archetype]}`).join(' · ')}</small>
+          </span>
+          <span class="go">Change ›</span>
+        {:else}
+          <span class="what"><b>Not set yet</b></span>
+          <span class="go">Add ›</span>
+        {/if}
+      </button>
 
       {#if !duplicate}
         <button class="btn primary save" disabled={!valid || saving}>{deck ? 'Save' : 'Add the deck'}</button>
@@ -178,3 +201,12 @@
     {/if}
   </div>
 </section>
+
+{#if styling}
+  <DeckStyle
+    name={shownLabel.trim() || commander.trim() || 'the deck'}
+    {mix}
+    onBack={() => (styling = false)}
+    onUse={chosen => { mix = chosen; styling = false }}
+  />
+{/if}

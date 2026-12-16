@@ -8,7 +8,7 @@ file, then your package. A part of step 6 or 7 also reads [steps-6-and-7.md](ste
 - **Other sessions work in this folder.** Before you start, run `git status` and `git log`. If another session has uncommitted changes in a
   file you need, stop and report it. Never commit them.
 - **Keep it simple** (KISS), and keep the folder rules in PLAN.md.
-- **Touch has broken before.** Keep `src/features/battlefield/press.test.ts` and `e2e/touch.spec.ts` passing, and test anything you press
+- **Touch has broken before.** Keep `src/ui/press.test.ts` and `e2e/touch.spec.ts` passing, and test anything you press
   with several fingers at once. The iPhone (WebKit) tests can't start on this computer; CI runs them.
 - **Before committing:** `npm test`, `npm run check`, `npm run build`. Commit only the files you changed, by name (`git commit -- <files>`).
   **Never push.**

@@ -11,9 +11,13 @@
   /**
    * Atlas's first screen: the group's decks, with search and chips. See "Search and filters" in docs/atlas-design.md. `openDeck` is the
    * deck whose page is open over the list, which keeps its search, chips and scroll place underneath. `editing` opens the form above
-   * them: for the open deck, or for a new one.
+   * them: for the open deck, or for a new one. `styling` opens the style above the form.
    */
-  let { openDeck = $bindable(null), editing = $bindable(false) }: { openDeck?: string | null; editing?: boolean } = $props()
+  let {
+    openDeck = $bindable(null),
+    editing = $bindable(false),
+    styling = $bindable(false),
+  }: { openDeck?: string | null; editing?: boolean; styling?: boolean } = $props()
 
   // undefined until it has been read.
   const decks = live(() => readDeckList(db))
@@ -115,7 +119,7 @@
   {#if openDeck !== null}
     <div inert={editing}>
       {#key openDeck}
-        <DeckPage id={openDeck} onBack={() => (openDeck = null)} onChange={() => (editing = true)} />
+        <DeckPage id={openDeck} onBack={() => (openDeck = null)} onChange={style => { editing = true; styling = style }} />
       {/key}
     </div>
   {/if}
@@ -123,6 +127,7 @@
     {#await readDeckForm(db, openDeck) then data}
       <DeckForm
         {data}
+        bind:styling
         onClose={() => (editing = false)}
         onOpen={id => { editing = false; openDeck = id }}
         onSaved={done}

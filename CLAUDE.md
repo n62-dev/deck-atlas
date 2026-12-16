@@ -17,7 +17,7 @@ Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `at
 - Before committing: `npm test`, `npm run check`, `npm run build`. After pushing, check the CI run with
   `gh run list -R n62-dev/deck-atlas`. Without `-R`, `gh` uses the original forty-life repo, also for pull requests.
 - The iPhone (WebKit) browser tests can't start on Norman's computer (missing system libraries); CI runs them.
-- Touch input has broken before: overlapping fingers made life run away. Keep `src/features/battlefield/press.test.ts` and `e2e/touch.spec.ts` passing, and test
+- Touch input has broken before: overlapping fingers made life run away. Keep `src/ui/press.test.ts` and `e2e/touch.spec.ts` passing, and test
   changes to the life counter with several fingers at once.
 - Never commit the group's data (names, games, backups) or a group key. This repo is public, and every push to `main` that passes CI goes live.
 - Keep forty-life's notice in `LICENSE`. The life counter is our own design, built from what Norman

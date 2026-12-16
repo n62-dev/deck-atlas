@@ -5,9 +5,13 @@
   import { ARCHETYPES, archetypeName } from '../../core/styles'
   import { db, live } from '../../db/database'
   import { readDeckPage } from '../../db/deck-list'
+  import StyleMap from './StyleMap.svelte'
 
-  /** A deck's page, over the list: style, bracket, record, who else played it, the link. See "Deck page" in docs/atlas-design.md. */
-  const { id, onBack, onChange }: { id: string; onBack: () => void; onChange: () => void } = $props()
+  /**
+   * A deck's page, over the list: style, bracket, record, who else played it, the link. See "Deck page" in docs/atlas-design.md.
+   * `onChange(true)` opens the form with the style first.
+   */
+  const { id, onBack, onChange }: { id: string; onBack: () => void; onChange: (style: boolean) => void } = $props()
 
   // undefined until it has been read, null if this phone doesn't have the deck.
   const page = live(() => readDeckPage(db, id))
@@ -32,7 +36,7 @@
       {#if deck.deletedAt !== null}<p class="soft">This deck was deleted. Its games still count.</p>{/if}
       {#if mayChange || deck.deckUrl}
         <div class="actions">
-          {#if mayChange}<button type="button" class="btn" onclick={onChange}>Change the deck</button>{/if}
+          {#if mayChange}<button type="button" class="btn" onclick={() => onChange(false)}>Change the deck</button>{/if}
           {#if deck.deckUrl}<a class="btn" href={deck.deckUrl} target="_blank" rel="noreferrer">Deck list ↗</a>{/if}
         </div>
       {/if}
@@ -51,9 +55,12 @@
               <li><i style:background="var(--{archetype})"></i>{archetypeName(archetype)} <b>{mix[archetype]}</b></li>
             {/each}
           </ul>
-          <!-- The small map comes here in step 6d. -->
+          <div class="map"><StyleMap {mix} /></div>
         {:else}
           <p class="soft">No style yet.</p>
+          {#if mayChange}
+            <button type="button" class="btn add-style" onclick={() => onChange(true)}>Add the style</button>
+          {/if}
         {/if}
       </div>
 
@@ -205,6 +212,12 @@
   }
   .bar i {
     min-width: 0;
+  }
+  .map {
+    margin-top: 10px;
+  }
+  .add-style {
+    margin-top: 12px;
   }
   .legend {
     display: flex;

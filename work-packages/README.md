@@ -41,7 +41,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 5 | 6a-deck-list.md: done, see the plan step 6a | 2 (Atlas is reached through the device) |
 | 6 | 6b-deck-page.md: done, see the plan step 6b | 5 |
 | 7 | 6c-adding-a-deck.md: done, see the plan step 6c | 6, 4 |
-| 8 | [6d-style.md](6d-style.md) | 7 |
+| 8 | 6d-style.md: done, see the plan step 6d | 7 |
 | 9 | [6e-triangle-map.md](6e-triangle-map.md) | 8 (geometry in `core`) |
 | 10 | [6f-art.md](6f-art.md) | 9, 4 |
 | 11 | [7a-ranking-rules.md](7a-ranking-rules.md) | nothing; may run beside any package |

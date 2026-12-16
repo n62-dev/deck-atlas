@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, type Snippet } from 'svelte'
   import type { HTMLButtonAttributes } from 'svelte/elements'
-  import { PressTracker } from './press'
+  import { PressTracker } from '../../ui/press'
 
   interface Props extends HTMLButtonAttributes {
     onTap: () => void

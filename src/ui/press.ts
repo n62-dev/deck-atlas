@@ -47,6 +47,11 @@ export class PressTracker {
     this.presses.delete(pointerId)
   }
 
+  /** A finger is down on one of the buttons. */
+  get pressing(): boolean {
+    return this.presses.size > 0
+  }
+
   cancelAll(): void {
     for (const pointerId of [...this.presses.keys()]) this.cancel(pointerId)
   }
