@@ -13,10 +13,17 @@
   const game = new RunningGame()
   let tab = $state<Tab>('battlefield')
 
-  // A link from a group's QR code, opened on a phone without a group.
-  void openedToJoin().then(join => {
-    if (join) tab = 'settings'
-  })
+  // A link from a group's QR code, opened on a phone without a group. In a tab that already shows the app such a link only changes the
+  // address after the #, so the app listens for that too, and opens Settings anew to take the key.
+  let joinLinks = $state(0)
+  const followJoinLink = () =>
+    void openedToJoin().then(join => {
+      if (!join) return
+      tab = 'settings'
+      joinLinks++
+    })
+  followJoinLink()
+  addEventListener('hashchange', followJoinLink)
 
   // Read by the stylesheets, which have no other way to know the setting.
   $effect(() => {
@@ -38,7 +45,9 @@
     {:else if tab === 'chronicle'}
       <Chronicle />
     {:else if tab === 'settings'}
-      <Settings {nearby} prefs={preferences.values} onChange={change => preferences.set(change)} />
+      {#key joinLinks}
+        <Settings {nearby} prefs={preferences.values} onChange={change => preferences.set(change)} />
+      {/key}
     {/if}
   </div>
 

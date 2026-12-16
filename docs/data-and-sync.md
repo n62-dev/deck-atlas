@@ -216,8 +216,8 @@ native one; `sync` is separate so it can be swapped.
   the button isn't there; a camera that isn't allowed says to type the key.
 - **A link** with the key, from the phone's own camera or pasted into the key field, only fills in the field, on a phone without a group. The
   key leaves the address and the history at once, and the person taps Join. A phone with a group ignores it. In an iPhone's browser tab it
-  adds "On iPhone, add the app to your Home Screen and join inside it". Only a link that starts the app does this; in a tab where the app is
-  already open it changes nothing, and the key stays in the address bar.
+  adds "On iPhone, add the app to your Home Screen and join inside it". In a tab where the app is already open the link only changes the
+  address after `#`; the app notices that too and does the same.
 - The group's id, the encryption key and the room where phones meet are worked out from the key, so nothing else has to be entered.
 - **Starting a group** asks for your name. **Joining** asks for the key, then for the group's data, and only then "Who are you?" with the
   names in it. Otherwise everyone who joins would add themselves a second time.

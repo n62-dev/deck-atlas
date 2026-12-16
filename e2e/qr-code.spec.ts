@@ -163,3 +163,20 @@ test('a link with the key fills in the field, leaves the address and doesn’t j
   await anna.getByText('Show the key').click()
   await expect(anna.locator('code')).toHaveText(ben.key)
 })
+
+test('a link opened in a tab that already shows the app fills in the field too, also from another tab of the app', async ({ browser }) => {
+  const ben = await groupPhone(browser)
+  const anna = await scanningPhone(browser, 'none')
+  const link = `#join=${ben.key.replaceAll(' ', '')}`
+
+  // Settings is already open: it opens anew, with the key.
+  await anna.evaluate(link => (location.hash = link), link)
+  await expect(keyField(anna)).toHaveValue(ben.key)
+  expect(anna.url()).not.toContain('#')
+
+  await keyField(anna).fill('')
+  await openTab(anna, 'Atlas')
+  await anna.evaluate(link => (location.hash = link), link)
+  await expect(keyField(anna)).toHaveValue(ben.key)
+  expect(anna.url()).not.toContain('#')
+})
