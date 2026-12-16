@@ -44,6 +44,7 @@ export interface DeckRecord {
 }
 
 export const GAME_TYPES = ['free-for-all', 'duel', 'two-headed-giant'] as const
+export type GameType = (typeof GAME_TYPES)[number]
 export const DIRECTIONS = ['clockwise', 'counterclockwise'] as const
 export const WINNING_MOVE_TYPES = [
   'combat-damage', 'commander-damage', 'other-damage', 'poison', 'combo', 'empty-library', 'card-says-win', 'gave-up', 'other',
@@ -58,7 +59,7 @@ export interface Seat {
 
 /** Changes as one unit, because its parts refer to each other. */
 export interface GameResult {
-  type: (typeof GAME_TYPES)[number]
+  type: GameType
   /** 2 to 8; clockwise in a live game. */
   seats: Seat[]
   /** Sides, lowest first. One won, several drew, none: nobody knows. */

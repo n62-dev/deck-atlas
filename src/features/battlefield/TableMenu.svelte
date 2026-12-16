@@ -17,7 +17,7 @@
   const { game, running, places, onClose }: Props = $props()
 
   /** The menu faces the player whose turn it is; the arrows turn it to another side. */
-  const sides = $derived<Side[]>(['left', 'right', ...(places.length % 2 === 1 ? ['bottom' as const] : [])])
+  const sides = $derived<Side[]>([...new Set(places.map(place => place.side))])
   let side = $state<Side>('bottom')
   $effect.pre(() => {
     side = running.table.active === null ? places[0].side : places[running.table.active].side
@@ -36,7 +36,7 @@
 </script>
 
 <Overlay {onClose}>
-  <div class="menu-box" class:side={side !== 'bottom'} style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="menu-box" class:side={side === 'left' || side === 'right'} style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="head">
       <div><h2>Turn {running.table.turn}</h2><p>{who}</p></div>
       <TapButton class="round" aria-label="Turn to another side" onTap={flip}><FlipHorizontal2 size={20} /></TapButton>

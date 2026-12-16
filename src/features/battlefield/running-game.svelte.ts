@@ -1,4 +1,5 @@
 import { moveTypeOf, wonBy, type Ending } from '../../core/ending'
+import type { StartType } from '../../core/game-types'
 import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { limitsReached, shownLife } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
@@ -17,6 +18,7 @@ export interface Start {
   commanders: number[]
   /** Per seat: the names of those commanders. */
   commanderNames: string[][]
+  type: StartType
   startingLife: number
   planechase: boolean
   /** Chosen on the start screen, or null: then the table asks. */
@@ -95,8 +97,8 @@ export class RunningGame {
     if (this.current) saveRunningGame({ running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
   }
 
-  start({ seats, names, commanders, commanderNames, startingLife, planechase, first }: Start): void {
-    this.lastTable = { seats, startingLife, planechase }
+  start({ seats, names, commanders, commanderNames, type, startingLife, planechase, first }: Start): void {
+    this.lastTable = { seats, type, startingLife, planechase }
     saveLastTable(this.lastTable)
     this.seats = seats
     this.names = names

@@ -122,7 +122,7 @@ Agreed later
 
 Decided while building the start screen, 2026-12-15. The rest of the screen is as above.
 - A phone that is in no group yet doesn't show the table: a short text says to start or join the group first, with a button that opens Settings (Norman's answer).
-- Only Free-for-all with 3 or 4 players can be set up so far; 2, 5 and 6 players, Duel and Two-Headed Giant come in 5f. The type is shown as text, not as a button yet.
+- Only Free-for-all with 3 or 4 players can be set up so far; 2, 5 and 6 players, Duel and Two-Headed Giant come in 5f (see "Built in step 5f").
 - The decks to choose from are the player's own, then "Borrow a deck"; a deck that is already seated elsewhere is greyed out. There is no "Choose later".
 - A new player must have a name that isn't in the group yet; if it is, the app says so.
 - The screen opens with the table of the latest game that started, marked "same as last game". **Clear table** empties it and **Last table** brings it back. Both go back to 4 seats, 40 life and no Planechase, as in the mockup.
@@ -154,10 +154,20 @@ Decided while building the end of the game, 2026-12-16. The rest is as in "End o
 - Gravestones use placeholder lines in `src/features/battlefield/gravestone.ts` until the real ones (`mockups/gravestone-texts.md`) exist. The line depends on the game's start time, the seat and the turn, so it stays the same during the game.
 - **Settings** (2026-12-16), kept per phone and never shared (`src/db/preferences.ts`, `localStorage`). Battlefield: starting life (default 40), number of players (3 or 4), start on the last table (on),
   warning colours (on) and game timer (off). Display: reduce motion. Warning colours switch off the border and the coloured numbers together; the limits (life below 15, poison above 6,
-  commander damage 12 or more) stay as they are. The life limit doesn't follow the starting life: in a 20-life game it lights up after 6 points lost, in a 40-life game after 26. Reduce motion sets `data-reduce-motion` on the page, as the phone's own setting does too. Still to come: game type and turn order balance (5f), commander art, OLED mode and the home screen (5g).
+  commander damage 12 or more) stay as they are. The life limit doesn't follow the starting life: in a 20-life game it lights up after 6 points lost, in a 40-life game after 26. Reduce motion sets `data-reduce-motion` on the page, as the phone's own setting does too. Game type came with 5f (below); still to come: turn order balance (5f), commander art, OLED mode and the home screen (5g).
 - The game timer shows the time since the game started as a line on the big button, once someone has been chosen to start. It runs from `startedAt`, so a reload doesn't reset it.
 - Haptics are gone: the phone doesn't vibrate (Norman, 2026-12-16), and there is no setting. The screen stays on while a game runs, also without a setting.
 - Turn order balance is saved as off until 5f. Only 3 and 4 players can be started, so Duel (saved for 2 seats) can't be reached yet.
+
+### Built in step 5f
+
+Decided while building 2, 5 and 6 players and Duel, 2026-12-16. More follows under Turn order balance and Two-Headed Giant as they are built.
+- **Type of game** is a button with a list (`Sheets.svelte`); the numbers 2 to 6 are always there. Two players are a Duel, and a Duel with more is a Free-for-all (`typeFor` in `src/core/game-types.ts`). The type is kept with "Last table".
+- **Starting life** follows the type (40 for both so far) unless somebody chose their own. Settings keeps 40 as "the usual life of the type", so a type with another life starts with its own.
+- **Duel layout:** one player at the top, turned to face down, and one at the bottom, both as wide as the table; the strip lies across the middle. Two tiles side by side were too narrow for life, name and the small field (the number disappeared on a 360 px phone). The window and the menu turn to either side (`top` in `src/features/battlefield/table-layout.ts`). There is no arrow: two players have no direction.
+- **5 players:** the player at the short end gets a full row like the others (the mockup's three-quarter row cut the number off behind the small field, which is three rows deep there). With 3 the row stays shorter.
+- **Settings** has "Type of game"; "Players" shows for a Free-for-all only (3 to 6). A Duel has 2.
+- **Checked on a small phone:** `e2e/table-fit.spec.ts` goes through 2 to 6 players at 360×620, 360×640, 375×667, 390×800 and 412×915 and checks that every name, number, small field and sign is inside its tile and is covered by neither the big button nor the menu button, and that gravestones, the window and the menu stay on the screen.
 
 ## Turn order balance
 

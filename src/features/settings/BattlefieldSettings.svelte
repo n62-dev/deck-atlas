@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { isStartingLife, MAX_STARTING_LIFE, PLAYER_COUNTS, type Preferences } from '../../core/preferences'
+  import { START_TYPES, TYPES } from '../../core/game-types'
+  import { isStartingLife, MAX_STARTING_LIFE, type Preferences } from '../../core/preferences'
   import Switch from './Switch.svelte'
 
   interface Props {
@@ -34,14 +35,25 @@
   />
 </div>
 
-<div class="row" role="group" aria-label="Players">
-  <span>Players</span>
+<div class="row" role="group" aria-label="Type of game">
+  <span>Type of game</span>
   <div class="counts">
-    {#each PLAYER_COUNTS as count (count)}
-      <button type="button" aria-pressed={prefs.players === count} onclick={() => onChange({ players: count })}>{count}</button>
+    {#each START_TYPES as type (type)}
+      <button type="button" class="type" aria-pressed={prefs.gameType === type} onclick={() => onChange({ gameType: type })}>{TYPES[type].label}</button>
     {/each}
   </div>
 </div>
+
+{#if TYPES[prefs.gameType].counts.length > 1}
+  <div class="row" role="group" aria-label="Players">
+    <span>Players</span>
+    <div class="counts">
+      {#each TYPES[prefs.gameType].counts as count (count)}
+        <button type="button" aria-pressed={prefs.players === count} onclick={() => onChange({ players: count })}>{count}</button>
+      {/each}
+    </div>
+  </div>
+{/if}
 
 <Switch label="Start on the last table" checked={prefs.openLastTable} onChange={openLastTable => onChange({ openLastTable })} />
 <Switch label="Warning colours" checked={prefs.warnings} onChange={warnings => onChange({ warnings })} />
@@ -74,6 +86,8 @@
 
   .counts {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 0.5rem;
   }
 
@@ -85,6 +99,10 @@
     background: none;
     color: white;
     font-weight: 600;
+  }
+
+  .counts .type {
+    padding: 0 0.75rem;
   }
 
   .counts button[aria-pressed='true'] {

@@ -94,13 +94,20 @@ describe('the running game on this phone', () => {
 })
 
 describe('the last table', () => {
-  const table = { seats: SEATS, startingLife: 30, planechase: true }
+  const table = { seats: SEATS, type: 'free-for-all' as const, startingLife: 30, planechase: true }
 
   it('comes back as it was saved', () => {
     const storage = fakeStorage()
     expect(loadLastTable(storage)).toBeNull()
     expect(saveLastTable(table, storage)).toBe(true)
     expect(loadLastTable(storage)).toEqual(table)
+  })
+
+  it('takes a table kept before there were types as a duel with two seats, and a free-for-all with more', () => {
+    const { type: _, ...old } = table
+    const kept = (seats: typeof SEATS) => loadLastTable(fakeStorage({ [LAST_TABLE_KEY]: JSON.stringify({ version: 1, ...old, seats }) }))
+    expect(kept(SEATS.slice(0, 2))?.type).toBe('duel')
+    expect(kept(SEATS)?.type).toBe('free-for-all')
   })
 
   it.each([

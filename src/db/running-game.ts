@@ -1,5 +1,6 @@
 import { isEnding, type Ending } from '../core/ending'
 import { kindOf } from '../core/fields'
+import { isStartType, type StartType } from '../core/game-types'
 import { resume, type Running } from '../core/running'
 import type { TableSetup } from '../core/table'
 import { isEntry } from '../core/timeline'
@@ -79,6 +80,7 @@ export function clearRunningGame(storage: StorageRemover = localStorage): void {
 /** The table of the latest game that started: what "Last table" brings back. Who goes first is open again. */
 export interface LastTable {
   seats: SeatIds[]
+  type: StartType
   startingLife: number
   planechase: boolean
 }
@@ -87,11 +89,12 @@ export function loadLastTable(storage: StorageReader = localStorage): LastTable 
   try {
     const saved: unknown = JSON.parse(storage.getItem(LAST_TABLE_KEY) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
-    const { version, seats, startingLife, planechase } = saved as Record<string, unknown>
+    const { version, seats, type, startingLife, planechase } = saved as Record<string, unknown>
     const count = Array.isArray(seats) ? seats.length : 0
     if (version !== 1 || count < 2 || count > 6 || !isSeats(seats, count) || typeof planechase !== 'boolean') return null
     if (!Number.isInteger(startingLife) || (startingLife as number) < 1 || (startingLife as number) > 9999) return null
-    return { seats, startingLife: startingLife as number, planechase }
+    // Tables kept before there were types: two seats are a duel.
+    return { seats, type: isStartType(type) ? type : count === 2 ? 'duel' : 'free-for-all', startingLife: startingLife as number, planechase }
   } catch {
     return null
   }

@@ -1,4 +1,5 @@
-import { DEFAULT_PREFERENCES } from '../../core/preferences'
+import { countFor, lifeFor, TYPES, typeFor, type StartType } from '../../core/game-types'
+import { DEFAULT_PREFERENCES, type Preferences } from '../../core/preferences'
 import type { Direction } from '../../core/timeline'
 import type { LastTable } from '../../db/running-game'
 import { placesFor } from './table-layout'
@@ -17,6 +18,7 @@ export interface Seat {
 }
 
 export interface Setup {
+  type: StartType
   startingLife: number
   planechase: boolean
   /** A seat, or null while nobody was chosen. */
@@ -27,9 +29,18 @@ export interface Setup {
 
 const emptySeat = (): Seat => ({ player: null, deck: null, again: false })
 
-export const fresh = (count = DEFAULT_PREFERENCES.players, startingLife = DEFAULT_PREFERENCES.startingLife): Setup => ({
-  startingLife, planechase: false, first: null, direction: 'clockwise', seats: Array.from({ length: count }, emptySeat),
+export const fresh = (
+  count = DEFAULT_PREFERENCES.players,
+  startingLife = DEFAULT_PREFERENCES.startingLife,
+  type: StartType = typeFor(DEFAULT_PREFERENCES.gameType, count),
+): Setup => ({
+  type, startingLife, planechase: false, first: null, direction: 'clockwise', seats: Array.from({ length: count }, emptySeat),
 })
+
+/** An empty table as Settings asks for it: its type, its number of players and its life. */
+export function freshFrom({ gameType, players, startingLife }: Preferences): Setup {
+  return fresh(countFor(gameType, players), lifeFor(gameType, startingLife), gameType)
+}
 
 /** The table of the last game, with whoever or whatever is gone left out. */
 export function fromLast(last: LastTable, players: string[], decks: string[]): Setup {
@@ -37,7 +48,7 @@ export function fromLast(last: LastTable, players: string[], decks: string[]): S
     if (!players.includes(player)) return emptySeat()
     return { player, deck: decks.includes(deck) ? deck : null, again: decks.includes(deck) }
   })
-  return { ...fresh(seats.length), startingLife: last.startingLife, planechase: last.planechase, seats }
+  return { ...fresh(seats.length, last.startingLife, last.type), planechase: last.planechase, seats }
 }
 
 export const isEmpty = (setup: Setup): boolean => setup.seats.every(seat => seat.player === null)
@@ -50,6 +61,7 @@ export function lastOf(setup: Setup): LastTable | null {
   if (!isReady(setup)) return null
   return {
     seats: setup.seats.map(seat => ({ player: seat.player!, deck: seat.deck! })),
+    type: setup.type,
     startingLife: setup.startingLife,
     planechase: setup.planechase,
   }
@@ -57,9 +69,24 @@ export function lastOf(setup: Setup): LastTable | null {
 
 /**
  * Another number of players. Everyone keeps their place at the table; only those whose place disappears move to a free seat,
- * and whoever doesn't fit is left out.
+ * and whoever doesn't fit is left out. Two players are a duel, and a duel with more is a free-for-all.
  */
 export function resize(setup: Setup, count: number): Setup {
+  return withLife(resized(setup, count), typeFor(setup.type, count))
+}
+
+/** Another type of game, with the number of players it takes: this one's, or the nearest that fits. */
+export function retype(setup: Setup, type: StartType): Setup {
+  return withLife(resized(setup, countFor(type, setup.seats.length)), type)
+}
+
+/** The same table with this type; its life changes with it unless somebody chose their own. */
+function withLife(setup: Setup, type: StartType): Setup {
+  const own = setup.startingLife !== TYPES[setup.type].life
+  return { ...setup, type, startingLife: own ? setup.startingLife : TYPES[type].life }
+}
+
+function resized(setup: Setup, count: number): Setup {
   const key = ({ side, row }: { side: string; row: number }) => `${side}${row}`
   const before = placesFor(setup.seats.length).map(key)
   const moving: (Seat | null)[] = [...setup.seats]
@@ -123,5 +150,5 @@ export const ordinal = (n: number): string => `${n}${({ 1: 'st', 2: 'nd', 3: 'rd
 
 /** What is open on top of the start screen. The three that need a seat are about that seat. */
 export type Sheet =
-  | { kind: 'life' }
+  | { kind: 'life' | 'type' }
   | { kind: 'player' | 'seat' | 'deck' | 'new-player' | 'new-deck'; seat: number }

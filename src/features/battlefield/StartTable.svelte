@@ -30,6 +30,11 @@
   /** The draw button sits where tiles meet, so it never covers a name. The arrow lies between the first and the second player and points at the second. */
   function place() {
     const seat = (index: number) => table.querySelector<HTMLElement>(`[data-seat="${index}"]`)!
+    if (count === 2) {
+      const upper = table.querySelector<HTMLElement>('.top')!
+      drawTop = upper.offsetTop + upper.offsetHeight + 3
+      return
+    }
     const sideTiles = [...table.querySelectorAll<HTMLElement>('.left')]
     const bottom = Math.max(...sideTiles.map(tile => tile.offsetTop + tile.offsetHeight))
     const perSide = Math.floor(count / 2)
@@ -95,7 +100,7 @@
 <svelte:window onpointermove={move} onpointerup={up} onpointercancel={up} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="board" bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
+<div class="board" class:dense={count >= 5} bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
   {#each setup.seats as seat, i (i)}
     {@const at = setup.first === null ? null : turnPosition(i, setup.first, setup.direction, count)}
     <button

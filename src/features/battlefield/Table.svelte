@@ -78,7 +78,7 @@
 
 <svelte:window onresize={aim} />
 
-<div class="table" class:duel={count === 2} class:partners bind:this={element} style:grid-template-rows={rowsFor(count)}>
+<div class="table" class:duel={count === 2} class:deep={count === 5} class:partners bind:this={element} style:grid-template-rows={rowsFor(count)}>
   {#each table.seats as _, i (i)}
     <Tile
       index={i}

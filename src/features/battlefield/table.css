@@ -12,7 +12,8 @@
 .table .face { position:absolute; left:50%; top:50%; --w:100cqh; --h:100cqw; width:var(--w); height:var(--h); }
 .table .left .face { transform:translate(-50%,-50%) rotate(90deg); }
 .table .right .face { transform:translate(-50%,-50%) rotate(-90deg); }
-.table .bottom .face { --w:100cqw; --h:100cqh; transform:translate(-50%,-50%); }
+.table :is(.bottom, .top) .face { --w:100cqw; --h:100cqh; transform:translate(-50%,-50%); }
+.table .top .face { transform:translate(-50%,-50%) rotate(180deg); }
 
 /* Light from the big button falls on whoever's turn it is. */
 .table .seat::before { content:""; position:absolute; inset:0; opacity:0; transition:opacity .7s; pointer-events:none;
@@ -35,8 +36,10 @@
   font-size:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 108px) / .76)); }
 .table .strip-top .life { top:calc(var(--size) / 2 + 22px); font-size:min(calc(var(--h) * .36), calc(var(--w) * .34), calc((var(--h) - var(--size) / 2 - 130px) / .76)); }
 .table .is-red { color:var(--redtext); }
+/* With 5 players the small field of the player at the short end is three rows deep, so their number keeps clear of it. */
+.table.deep .bottom .life { bottom:84px; font-size:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 130px) / .76)); }
 
-.table .name { position:absolute; top:0; left:50%; transform:translateX(-50%); max-width:calc(100% - 64px); height:44px; padding:0 14px; display:flex; align-items:center; gap:8px;
+.table .name { position:absolute; top:0; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 64px); height:44px; padding:0 14px; display:flex; align-items:center; gap:8px;
   font-size:15px; font-weight:650; white-space:nowrap; pointer-events:none; color:var(--soft); background:none; border:0; touch-action:none; }
 .table .strip-top .name { margin-top:calc(var(--size) / 2); }
 .table .name b { font-weight:inherit; overflow:hidden; text-overflow:ellipsis; }
@@ -82,7 +85,6 @@
 
 /* The strip in the middle: the big button that ends the turn, and the menu. It lies over the tiles. */
 .table .strip { grid-area:2 / 1 / auto / span 2; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; gap:3px; }
-.table.duel .strip { grid-area:1 / 1 / auto / span 2; flex-direction:column; align-self:center; justify-self:center; margin:0; gap:9px; }
 .table .strip button { width:44px; height:44px; border-radius:50%; display:grid; place-content:center; color:var(--soft); background:var(--raised); pointer-events:auto; border:0; padding:0; }
 .table .strip button:active { filter:brightness(1.2); }
 .table .strip svg { width:22px; height:22px; }

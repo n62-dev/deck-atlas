@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { clearSeat, fresh, fromLast, isEmpty, isReady, lastOf, ordinal, playedAt, resize, reverse, seatDeck, seatPlayer, setFirst, swap, turnPosition, type Setup } from './start'
+import { DEFAULT_PREFERENCES } from '../../core/preferences'
+import { clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, ordinal, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, turnPosition, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -72,10 +73,42 @@ describe('the table before the game', () => {
     expect(who(resize(seatPlayer(fresh(3), 2, 'c'), 4))).toEqual(['c', null, null, null])
   })
 
+  it('seats 2, 5 and 6 players, each keeping their place, and two players are a duel', () => {
+    // Five seats: left1, right1, right2, bottom3, left2. Six: left1, right1, right2, right3, left3, left2.
+    const five = resize(seated(4), 5)
+    expect(who(five)).toEqual(['a', 'b', 'c', null, 'd'])
+    expect(five.type).toBe('free-for-all')
+    expect(who(resize(five, 6))).toEqual(['a', 'b', 'c', null, null, 'd'])
+    expect(who(resize(resize(five, 6), 4))).toEqual(['a', 'b', 'c', 'd'])
+
+    const duel = resize(seated(4), 2)
+    expect(duel.type).toBe('duel')
+    expect(who(duel)).toEqual(['a', 'b'])
+    expect(resize(duel, 4).type).toBe('free-for-all')
+    expect(resize(duel, 2)).toEqual(duel)
+  })
+
+  it('changes the type of game: a duel is two players, and the life follows unless it was chosen', () => {
+    expect(retype(seated(4), 'duel')).toMatchObject({ type: 'duel', startingLife: 40 })
+    expect(who(retype(seated(4), 'duel'))).toEqual(['a', 'b'])
+    expect(retype(retype(seated(2), 'free-for-all'), 'free-for-all').seats).toHaveLength(4)
+    expect(retype({ ...seated(4), startingLife: 30 }, 'duel').startingLife).toBe(30)
+    expect(resize({ ...seated(4), startingLife: 30 }, 2).startingLife).toBe(30)
+  })
+
+  it('opens an empty table as Settings asks for', () => {
+    expect(freshFrom(DEFAULT_PREFERENCES)).toMatchObject({ type: 'free-for-all', startingLife: 40, seats: expect.arrayContaining([]) })
+    expect(freshFrom(DEFAULT_PREFERENCES).seats).toHaveLength(4)
+    expect(freshFrom({ ...DEFAULT_PREFERENCES, players: 6 }).seats).toHaveLength(6)
+    const duel = freshFrom({ ...DEFAULT_PREFERENCES, gameType: 'duel', players: 6, startingLife: 25 })
+    expect(duel).toMatchObject({ type: 'duel', startingLife: 25 })
+    expect(duel.seats).toHaveLength(2)
+  })
+
   it('brings the last table back with its decks, leaving out whoever or whatever is gone', () => {
     const last = lastOf(seated())!
     const back = fromLast({ ...last, startingLife: 30, planechase: true }, ['a', 'b', 'c', 'd'], ['deck-a', 'deck-b', 'deck-c', 'deck-d'])
-    expect(back).toMatchObject({ startingLife: 30, planechase: true, first: null })
+    expect(back).toMatchObject({ type: 'free-for-all', startingLife: 30, planechase: true, first: null })
     expect(back.seats.every(seat => seat.again)).toBe(true)
     expect(isReady(back)).toBe(true)
 

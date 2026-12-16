@@ -7,7 +7,7 @@
   import Gravestone from './Gravestone.svelte'
   import HoldButton from './HoldButton.svelte'
   import Marks from './Marks.svelte'
-  import { miniArea, type Place } from './table-layout'
+  import { gridArea, miniArea, type Place } from './table-layout'
   import TapButton from './TapButton.svelte'
   import { waitAtFirst } from './waiting.svelte'
 
@@ -63,7 +63,7 @@
   class:strip-right={under === 'right'}
   data-player-id={index}
   aria-label={name}
-  style:grid-area={place.side === 'bottom' ? `${place.row} / 1 / auto / span 2` : `${place.row} / ${place.side === 'left' ? 1 : 2}`}
+  style:grid-area={gridArea(place)}
 >
   <div class="glow" class:on={!seat.out && warnings.length > 0} style:--warn={worst && WARN_COLORS[worst.kind]} style:--danger={worst?.danger ?? 0}></div>
   <div class="face">

@@ -9,7 +9,7 @@
 .start .row { display:flex; gap:8px; }
 .start .box { min-height:46px; border-radius:12px; background:var(--raised); display:flex; align-items:center; gap:8px; padding:0 14px; font-weight:600; white-space:nowrap; }
 .start .grow { flex:1; min-width:0; }
-.start .box .end { margin-left:auto; color:var(--soft); }
+.start .box .chevron { margin-left:auto; color:var(--soft); }
 .start .kind { color:var(--soft); }
 .start .box[aria-pressed=true], .start .count button[aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
 .start .count { padding:4px; gap:2px; }
@@ -25,9 +25,13 @@
 .start .left .face { width:100cqh; height:100cqw; transform:translate(-50%,-50%) rotate(90deg); }
 .start .right .face { width:100cqh; height:100cqw; transform:translate(-50%,-50%) rotate(-90deg); }
 .start .bottom .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%); }
+.start .top .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%) rotate(180deg); }
 .start .face > * { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .start .name { font-size:22px; font-weight:700; color:var(--soft); }
 .start .deck { font-size:13px; color:var(--soft); }
+/* 5 or 6 players: tiles are short, and a name turned sideways has little room. */
+.start .dense .face { padding:10px 8px; }
+.start .dense .name { font-size:18px; }
 .start .add { color:var(--soft); font-weight:600; }
 .start .pill { font-size:11px; font-weight:700; background:var(--strong); color:var(--on-strong); border-radius:99px; padding:2px 9px; margin-top:3px; }
 .start .pill.later { background:var(--raised); color:var(--text); }
@@ -48,6 +52,8 @@
 .start .sheet:is(.left, .right) { position:absolute; left:50%; top:50%; align-self:auto; margin:0; width:min(100dvh - 20px, 700px); height:min(100vw - 14px, 480px); max-width:none; max-height:none;
   transform:translate(-50%,-50%) rotate(90deg); }
 .start .sheet.right { transform:translate(-50%,-50%) rotate(-90deg); }
+.start .sheet.top { align-self:flex-start; transform:rotate(180deg); }
+.start .sheet.top .mini { transform:rotate(180deg); }
 .start .sheet.left .mini { transform:rotate(-90deg); margin:0 8px; } .start .sheet.right .mini { transform:rotate(90deg); margin:0 8px; }
 .start .sheet:is(.left, .right) .wide { grid-template-columns:1fr 1fr; }
 .start .head { position:sticky; top:-14px; z-index:1; background:var(--bg); padding:6px 0; margin-top:-6px; display:flex; align-items:center; gap:12px; margin-bottom:12px; }

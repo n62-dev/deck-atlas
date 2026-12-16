@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { gridArea, miniArea, placesFor, rowsFor, underStrip } from './table-layout'
+import { FACING, gridArea, miniArea, placesFor, rowsFor, underStrip } from './table-layout'
 
 const text = (count: number) => placesFor(count).map(({ side, row }) => `${side}${row}`)
 
 describe('table layout', () => {
   it('seats run clockwise from the top left, with the odd one at the short end', () => {
-    expect(text(2)).toEqual(['left1', 'right1'])
+    expect(text(2)).toEqual(['top1', 'bottom2']) // a duel: one at the top, facing down, and one at the bottom
     expect(text(3)).toEqual(['left1', 'right1', 'bottom2'])
     expect(text(4)).toEqual(['left1', 'right1', 'right2', 'left2'])
     expect(text(5)).toEqual(['left1', 'right1', 'right2', 'bottom3', 'left2'])
@@ -18,9 +18,12 @@ describe('table layout', () => {
       expect(new Set(areas).size).toBe(count)
     }
     expect(placesFor(3).map(gridArea)).toEqual(['1 / 1', '1 / 2', '2 / 1 / auto / span 2'])
+    expect(placesFor(2).map(gridArea)).toEqual(['1 / 1 / auto / span 2', '2 / 1 / auto / span 2'])
+    expect(rowsFor(2)).toBe('1fr 1fr')
     expect(rowsFor(4)).toBe('1fr 1fr')
     expect(rowsFor(3)).toBe('1fr .6fr')
-    expect(rowsFor(5)).toBe('1fr 1fr .75fr')
+    expect(rowsFor(5)).toBe('1fr 1fr 1fr')
+    expect(rowsFor(6)).toBe('1fr 1fr 1fr')
   })
 
   it('says which edge of a tile the strip covers, also for the second row, and none for rows further down', () => {
@@ -39,12 +42,24 @@ describe('table layout', () => {
     }
   })
 
+  it('shows the other player of a duel across the table', () => {
+    const places = placesFor(2)
+    expect([miniArea(places, 0, 0), miniArea(places, 0, 1)]).toEqual(['2 / 1', '1 / 1'])
+    expect([miniArea(places, 1, 1), miniArea(places, 1, 0)]).toEqual(['2 / 1', '1 / 1'])
+  })
+
   it('shows the seat opposite as a player sees it, turned to their view', () => {
     const places = placesFor(4)
     // Seat 0 sits at the left, row 1: itself on the near side, its left neighbour (seat 3) in the same column.
     expect(miniArea(places, 0, 0)).toBe('2 / 1')
     expect(miniArea(places, 0, 3)).toBe('2 / 2')
     expect(miniArea(places, 0, 1)).toBe('1 / 1')
+  })
+})
+
+describe('a duel', () => {
+  it('turns the top player to face down', () => {
+    expect(placesFor(2).map(place => FACING[place.side])).toEqual([180, 0])
   })
 })
 

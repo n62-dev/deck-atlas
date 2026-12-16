@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { Pencil } from '@lucide/svelte'
+  import { ChevronDown, Pencil } from '@lucide/svelte'
   import { onDestroy, untrack } from 'svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
-  import { PLAYER_COUNTS, type Preferences } from '../../core/preferences'
+  import { PLAYER_COUNTS, TYPES } from '../../core/game-types'
+  import type { Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
-    fresh, fromLast, isEmpty, isReady, resize, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
+    freshFrom, fromLast, isEmpty, isReady, resize, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
   } from './start'
   import './start.css'
   import StartTable from './StartTable.svelte'
@@ -24,7 +25,7 @@
   const nameOf = (id: string | null) => players.find(player => player.id === id)?.name ?? ''
   const deckOf = (id: string | null) => decks.find(deck => deck.id === id)
 
-  const emptyTable = () => fresh(prefs.players, prefs.startingLife)
+  const emptyTable = () => freshFrom(prefs)
   /** The last game's table, so people can switch decks. */
   function lastGame(): Setup | null {
     return game.lastTable ? fromLast(game.lastTable, players.map(player => player.id), decks.map(deck => deck.id)) : null
@@ -93,6 +94,7 @@
       names: seats.map(seat => nameOf(seat.player)),
       commanders: seats.map(seat => (deckOf(seat.deck)?.secondCommander ? 2 : 1)),
       commanderNames: seats.map(seat => { const deck = deckOf(seat.deck); return deck ? commanderNamesOf(deck) : [] }),
+      type: setup.type,
       startingLife: setup.startingLife,
       planechase: setup.planechase,
       first: setup.first === null ? null : { seat: setup.first, direction: setup.direction },
@@ -103,7 +105,9 @@
 <div class="start">
   <h1 class="sr-only">Set up your game</h1>
   <div class="row">
-    <div class="box grow kind">Free-for-all</div>
+    <button type="button" class="box grow" aria-haspopup="dialog" aria-label="Type of game: {TYPES[setup.type].label}, change" onclick={() => (open = { kind: 'type' })}>
+      <span>{TYPES[setup.type].label}</span><span class="chevron"><ChevronDown /></span>
+    </button>
     <button type="button" class="box" aria-pressed={setup.planechase} onclick={() => (setup = { ...setup, planechase: !setup.planechase })}>Planechase</button>
   </div>
   <div class="row">
