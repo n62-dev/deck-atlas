@@ -55,4 +55,8 @@ becomes a fix.
 - **Holds (a-3):** hold + on one tile while someone else opens their player window or the menu, then lift: life stops (iPhone
   especially). Hold + and switch apps: it stops. Holding still counts in fives and stops on lifting.
 - **Atlas:** a deck link pasted as "HTTPS://…" saves.
-- Then whatever the sharing, data rules, cleanup, device family and 7b–7d reports add.
+- **Sharing sends only what's missing (fb-4),** both phones updated, same Wi-Fi:
+  - Add a deck offline on one; change a different field of the same guest deck on each. After connecting both show the same.
+  - With a game running on one phone, open the app on the other: the game doesn't stutter.
+  - Leave the group on one phone and join again: it gets everything.
+- Then whatever the data rules, cleanup, device family and 7b–7d reports add.

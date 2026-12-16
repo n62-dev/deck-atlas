@@ -34,7 +34,8 @@ into the repo. Keep it a cleanup: small, one commit per theme, no new layers.
   "Partner—X", with tests (`src/ui/scryfall.ts`).
 
 Not part of this: `data-5`, `data-6`, `screens-2`, `stats-10` (notes for a merge feature that doesn't exist yet), `build-4`, `build-5`,
-`build-7`, `build-8`, `build-10`, `build-12`, `tests-9`, `tests-14`, `tests-15`, `screens-7`, `screens-9`, `stats-11`: list them in
+`build-7`, `build-8`, `build-10`, `build-12`, `tests-9`, `tests-14`, `tests-15`, `screens-7`, `screens-9`, `stats-11`, and from fb-4: a
+new, empty phone freezes 0.8 s (1000 games) to 1.7 s (2000) while data arrives, because home re-reads all games after each message: list them in
 `BACKLOG.md` under one heading "From the architecture pass", one line each, unless already there.
 
 Keep `src/ui/press.test.ts` and `e2e/touch.spec.ts` passing. Report what Norman should try on the phones, if anything.
