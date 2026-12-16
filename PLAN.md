@@ -239,11 +239,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     Built on 2026-12-16, tried in Chromium with a made-up group on a phone, a small phone and a computer, also with several fingers at once on the map
     and the card; a test checks that taps leave the scroll place as it was (`e2e/deck-map.spec.ts`). Where names go is `placeNames` in
     `src/core/deck-map.ts`, with tests. Left: Norman tries it on a phone. Details in [docs/atlas-design.md](docs/atlas-design.md#built-in-step-6e).
-  - [x] **6f. Commander art:** picture and colours from Scryfall, looked up on each phone and kept there, filled in later when offline. If 5g has built
+  - [x] **6f. Commander art:** picture from Scryfall, looked up on each phone and kept there, filled in later when offline. If 5g has built
     that lookup for the tiles already, 6f only uses it. Done: art in the list, card and deck page; grey squares in airplane mode, art once online.
     Built on 2026-12-16, tried in Chromium with Scryfall faked: online, offline, coming online later, also rows and the card pressed with several
-    fingers at once (`e2e/atlas-art.spec.ts`). The lookup is the tiles' `src/ui/card-art.ts`, which now keeps the colours too; the square is
-    `src/ui/CommanderArt.svelte`, the picture over the colours in stripes. The artist is on the deck page. Left: Norman tries it on a phone, in
+    fingers at once (`e2e/atlas-art.spec.ts`). The lookup is the tiles' `src/ui/card-art.ts`; the square is
+    `src/ui/CommanderArt.svelte`, plain grey until the picture is there (the colour stripes were dropped with Norman on 2026-12-16). The artist is on the deck page. Left: Norman tries it on a phone, in
     airplane mode and back online. Details in [docs/atlas-design.md](docs/atlas-design.md#built-in-step-6f).
 
   Done: a deck is added on a phone in under a minute and shows up on the map.

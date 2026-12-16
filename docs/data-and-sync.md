@@ -145,8 +145,8 @@ small enough: 600 made-up games with long timelines are 1.5 MB compressed.
   another phone or from a file. Only that game is left out; the rest of the exchange is taken in, and sharing goes on as before. The app then says
   that something couldn't be read and suggests updating, although an update won't bring that game: it can only be repaired in a saved file.
 - `FORMAT` is raised only when an older app would misunderstand the data. It then refuses the file and asks for the update.
-- **Scryfall data isn't shared.** Every phone looks up colours, picture and artist by the commander's name. Otherwise a phone that still has the
-  old commander could fill in the wrong colours for everyone.
+- **Scryfall data isn't shared.** Every phone looks up the picture and the artist by the commander's name. Otherwise a phone that still has the
+  old commander could fill in the wrong picture for everyone.
 
 ### By file (works everywhere)
 - **The file is also the backup.** Settings has one button to send it and one to open it.

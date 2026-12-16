@@ -2,18 +2,11 @@
   import type { CardArt } from './card-art'
 
   /**
-   * A deck's commander art in Atlas, filling the place its parent gives it: the picture, two partners side by side, half each, over the
-   * commanders' colours in flat stripes as the mockup drew them. Grey while nothing is known (offline, never looked up). A picture that
-   * can't load leaves the colours, and is tried again when the phone comes back online.
+   * A deck's commander art in Atlas, filling the place its parent gives it: the picture, two partners side by side, half each. Until a
+   * picture is there the parent's plain grey shows: offline, never looked up, or a picture that can't load, which is tried again when the
+   * phone comes back online.
    */
   const { pictures }: { pictures: CardArt[] } = $props()
-
-  const COLOURS: Record<string, string> = { W: '#e6dfc4', U: '#6aa5dc', B: '#645d6a', R: '#d6705e', G: '#6aab78' }
-  const stripes = $derived.by(() => {
-    const colours = [...'WUBRG'].filter(colour => pictures.some(picture => picture.colors.includes(colour))).map(colour => COLOURS[colour])
-    const step = 100 / colours.length
-    return colours.length ? `linear-gradient(115deg, ${colours.map((colour, i) => `${colour} ${i * step}% ${(i + 1) * step}%`).join(', ')})` : undefined
-  })
 
   let loaded = $state<string[]>([])
   let failed = $state<string[]>([])
@@ -21,7 +14,7 @@
 
 <svelte:window ononline={() => (failed = [])} />
 
-<span class="commander-art" style:background={stripes}>
+<span class="commander-art">
   {#each pictures as picture, i (i)}
     {#if !failed.includes(picture.url)}
       <img

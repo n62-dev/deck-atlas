@@ -271,7 +271,7 @@ Decided while building commander art on the tiles, 2026-12-16. The rest is as in
   beside it says that it shows nothing with an OLED screen. `showsArt` is the switch and not AMOLED mode; in AMOLED mode Scryfall isn't even asked.
 - **The lookup** (`src/ui/card-art.ts`, `lookUpArt`, also for step 6f): Scryfall's `/cards/collection`, one request for all of a table's commanders
   (up to 75 names), by the deck's full commander names. A card answers to its full name and to each face's name; a card with two faces shows its front.
-  What it finds (the art crop's address and the artist, and since step 6f the colours for Atlas) is kept in this phone's `localStorage` (`deck-atlas-card-art`), so the same commanders are
+  What it finds (the art crop's address and the artist) is kept in this phone's `localStorage` (`deck-atlas-card-art`), so the same commanders are
   never asked for twice; nothing of it is stored with the deck or shared. A name Scryfall doesn't know is asked for again only after the app starts anew.
   Only pictures from `https://cards.scryfall.io` are taken. Offline (the phone says so) nothing is asked; a failed or slow request (8 seconds) leaves
   the tiles plain and is tried again with the next table, or as soon as the phone is back online during a game.

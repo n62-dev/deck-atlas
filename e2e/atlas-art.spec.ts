@@ -10,7 +10,7 @@ test.use({ serviceWorkers: 'block' })
 /** A picture of 1 pixel, for every art crop. */
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
 
-/** Scryfall, faked: it knows every commander, painted by "Artist of …", in white and blue. `pictures: false` lets no picture load. */
+/** Scryfall, faked: it knows every commander, painted by "Artist of …". `pictures: false` lets no picture load. */
 async function fakeScryfall(page: Page, { pictures = true } = {}) {
   const asked: string[][] = []
   await page.route('https://api.scryfall.com/**', async route => {
@@ -19,7 +19,6 @@ async function fakeScryfall(page: Page, { pictures = true } = {}) {
     const data = names.map(name => ({
       name,
       artist: `Artist of ${name}`,
-      color_identity: ['U', 'W'],
       image_uris: { art_crop: `https://cards.scryfall.io/art_crop/front/a/b/${encodeURIComponent(name)}.jpg?1` },
     }))
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ object: 'list', not_found: [], data }) })
@@ -41,7 +40,13 @@ const loaded = (where: ReturnType<Page['locator']>) => where.locator('.commander
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
 const showMap = (page: Page) => page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click()
-const backgroundOf = (where: ReturnType<Page['locator']>) => where.locator('.commander-art').first().evaluate(art => getComputedStyle(art).backgroundImage)
+/** The square's colour where no picture covers it: its place's plain grey, and nothing drawn by the art itself. */
+const backgroundOf = (where: ReturnType<Page['locator']>) =>
+  where.locator('.commander-art').first().evaluate(art => {
+    const [own, place] = [getComputedStyle(art), getComputedStyle(art.parentElement!)]
+    return `${own.backgroundImage} ${own.backgroundColor} | ${place.backgroundColor}`
+  })
+const GREY = 'none rgba(0, 0, 0, 0) | rgb(74, 79, 87)'
 
 async function tapDot(page: Page, decks: string) {
   const box = (await page.locator(`.deck-map .dot[data-decks="${decks}"] circle:not(.halo)`).boundingBox())!
@@ -62,10 +67,8 @@ test('online: art in the list, on the deck page with its artist, and on the map�
   ])
   const partners = await loaded(rows(page).filter({ hasText: 'Thrasios' })).evaluateAll(images => images.map(image => image.getBoundingClientRect().width))
   expect(partners).toEqual([26, 26])
-  // The colours lie under the picture, white and blue.
-  expect(await backgroundOf(rows(page).filter({ hasText: 'Krenko' }))).toBe(
-    'linear-gradient(115deg, rgb(230, 223, 196) 0%, rgb(230, 223, 196) 50%, rgb(106, 165, 220) 50%, rgb(106, 165, 220) 100%)'
-  )
+  // No colours under the picture, only the plain grey.
+  expect(await backgroundOf(rows(page).filter({ hasText: 'Krenko' }))).toBe(GREY)
 
   await rows(page).filter({ hasText: 'Thrasios' }).click()
   await expect(loaded(deckPage(page))).toHaveCount(2)
@@ -107,7 +110,7 @@ test('offline: grey squares, filled in once the phone is online again, without a
   await expect(deckPage(page)).toBeVisible()
   await page.waitForTimeout(300)
   await expect(page.locator('.commander-art img')).toHaveCount(0)
-  expect(await backgroundOf(deckPage(page))).toBe('none')
+  expect(await backgroundOf(deckPage(page))).toBe(GREY)
   await expect(deckPage(page)).not.toContainText('Art by')
 
   // Airplane mode: the phone knows it is offline and asks nothing. Then the connection comes back.
@@ -126,13 +129,13 @@ test('offline: grey squares, filled in once the phone is online again, without a
   expect(asked.length).toBeLessThanOrEqual(2)
 })
 
-test('a picture that can’t load leaves the colours, and loads once the phone is online again', async ({ browser }) => {
+test('a picture that can’t load leaves the square plain grey, and loads once the phone is online again', async ({ browser }) => {
   const page = await phone(browser)
   await fakeScryfall(page, { pictures: false })
   await groupWith(page, records(['Wren'], [['Wren', 'Krenko, Mob Boss', 'Krenko', [60, 0, 0, 40], 3]], []))
   const krenko = rows(page).filter({ hasText: 'Krenko' })
   await expect(krenko.locator('.commander-art img')).toHaveCount(0)
-  expect(await backgroundOf(krenko)).toContain('linear-gradient')
+  expect(await backgroundOf(krenko)).toBe(GREY)
 
   await showPictures(page, true)
   await backOnline(page)
