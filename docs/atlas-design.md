@@ -126,7 +126,9 @@ the database (`src/db/deck-form.test.ts`).
 - **Delete** is at the end of "Change the deck" and asks first ("Its games still count."). It sets `deletedAt`; the list and the duplicate
   check leave the deck out, its page and games stay (see "Built in step 6b"). Afterwards the list is shown with "Deleted".
 - The second commander's link keeps Battlefield's wording, "Has two commanders (partner, background …)", and Scryfall's suggestions are the
-  list under the field as at the table, not the mockup's chips.
+  list under the field as at the table, not the mockup's chips. They follow the game's rule for the first commander (a-4, 2026-12-16): a
+  background for "Choose a Background", the Doctor and his companion for each other, Partner of a kind ("Partner—Survivors", "Partner—Friends
+  forever") only that kind, plain Partner only plain Partner, and "Partner with" any commander, since the named card is typed (`src/ui/scryfall.ts`).
 - The style came in 6d. A deck just added is the chosen one since 6e: outlined in the list, its card under the map.
 
 ### Built in step 6d

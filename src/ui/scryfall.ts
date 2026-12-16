@@ -1,4 +1,4 @@
-import type { CommanderCard, PartnerMode } from '../core/types'
+import type { CommanderCard, PartnerKind, PartnerMode } from '../core/types'
 import { normalizeScryfallImageUrl } from '../core/security'
 
 const API_BASE = 'https://api.scryfall.com'
@@ -35,7 +35,8 @@ function detectPartnering(card: ScryfallCard): PartnerMode {
   if (/choose a background/i.test(text)) return 'background'
   if (/doctor's companion/i.test(text)) return 'doctors-companion'
   if (typeLine.includes('Time Lord Doctor')) return 'time-lord-doctor'
-  if (/friends forever/i.test(text)) return 'friends-forever'
+  const kind = text.match(/Partner—([^("\n]+?)\s*\(/)
+  if (kind) return `Partner—${kind[1]}`
   if (card.keywords?.includes('Partner') || /^partner\b/i.test(text)) return 'partner'
   return null
 }
@@ -104,30 +105,35 @@ export async function searchCommanders(query: string, signal?: AbortSignal): Pro
 }
 
 /** What kind of card a player's second commander slot should search for, based on the first commander's ability. */
-export type SecondarySearchKind = 'background' | 'time-lord-doctor' | 'doctors-companion' | 'partner' | 'friends-forever'
+export type SecondarySearchKind = 'background' | 'time-lord-doctor' | 'doctors-companion' | 'partner' | PartnerKind
 
-const SECONDARY_FILTERS: Record<SecondarySearchKind, string> = {
-  background: 'type:background',
-  'time-lord-doctor': 't:"Time Lord Doctor"',
-  'doctors-companion': `o:"Doctor's companion"`,
-  partner: 'is:commander keyword:partner',
-  'friends-forever': 'is:commander o:"friends forever"',
+function filterFor(kind: SecondarySearchKind): string {
+  switch (kind) {
+    case 'background':
+      return 'type:background'
+    case 'time-lord-doctor':
+      return 't:"Time Lord Doctor"'
+    case 'doctors-companion':
+      return `o:"Doctor's companion"`
+    // Plain Partner, without the cards that have Partner of a kind or with one named card: Scryfall gives them the keyword too.
+    case 'partner':
+      return 'is:commander keyword:partner -o:"Partner—" -o:"Partner with"'
+    default:
+      return `is:commander o:"${kind}"`
+  }
 }
 
 export function secondaryKindFor(partnerMode: PartnerMode): SecondarySearchKind | null {
   switch (partnerMode) {
-    case 'background':
-      return 'background'
     case 'time-lord-doctor':
       return 'doctors-companion'
     case 'doctors-companion':
       return 'time-lord-doctor'
-    case 'partner':
-      return 'partner'
-    case 'friends-forever':
-      return 'friends-forever'
-    default:
+    case 'partner-with':
+    case null:
       return null
+    default:
+      return partnerMode
   }
 }
 
@@ -138,7 +144,7 @@ export async function searchSecondaryCommander(
 ): Promise<CommanderCard[]> {
   const trimmed = query.trim()
   if (!trimmed) return []
-  return searchCards(`${SECONDARY_FILTERS[kind]} ${trimmed}`, signal)
+  return searchCards(`${filterFor(kind)} ${trimmed}`, signal)
 }
 
 export function clearScryfallCache(): void {

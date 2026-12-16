@@ -37,7 +37,21 @@ const PARTNERS = [
     type_line: 'Legendary Creature — Human',
     oracle_text: '{T}, Sacrifice an artifact: Bjorna, Nightfall Alchemist deals 1 damage to target creature. Goad that creature. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)\nPartner—Friends forever (You can have two commanders if both have this ability.)',
     keywords: ['Goad', 'Partner'],
-    expected: { partnerMode: 'friends-forever' },
+    expected: { partnerMode: 'Partner—Friends forever' },
+  },
+  {
+    name: 'Abby, Merciless Soldier',
+    type_line: 'Legendary Creature — Human Soldier',
+    oracle_text: 'When you cast this spell, create a number of 1/1 black Fungus Zombie creature tokens named Cordyceps Infected equal to the amount of mana spent to cast it.\nAbby enters under the control of an opponent of your choice.\nPartner—Survivors (You can have two commanders if both have this ability.)',
+    keywords: ['Partner'],
+    expected: { partnerMode: 'Partner—Survivors' },
+  },
+  {
+    name: 'Kratos, Stoic Father',
+    type_line: 'Legendary Creature — God Warrior',
+    oracle_text: 'Partner—Father & son (You can have two commanders if both have this ability.)',
+    keywords: ['Partner'],
+    expected: { partnerMode: 'Partner—Father & son' },
   },
   {
     name: 'Clara Oswald',
@@ -76,8 +90,9 @@ describe('Scryfall client', () => {
     ['background', 'type:background agent'],
     ['time-lord-doctor', 't:"Time Lord Doctor" agent'],
     ['doctors-companion', `o:"Doctor's companion" agent`],
-    ['partner', 'is:commander keyword:partner agent'],
-    ['friends-forever', 'is:commander o:"friends forever" agent'],
+    ['partner', 'is:commander keyword:partner -o:"Partner—" -o:"Partner with" agent'],
+    ['Partner—Friends forever', 'is:commander o:"Partner—Friends forever" agent'],
+    ['Partner—Father & son', 'is:commander o:"Partner—Father & son" agent'],
   ] as const)('searches a second commander for %s', async (kind, query) => {
     const fetchMock = found([card])
     vi.stubGlobal('fetch', fetchMock)
@@ -180,8 +195,9 @@ describe('Scryfall client', () => {
     expect(secondaryKindFor('time-lord-doctor')).toBe('doctors-companion')
     expect(secondaryKindFor('doctors-companion')).toBe('time-lord-doctor')
     expect(secondaryKindFor('partner')).toBe('partner')
-    expect(secondaryKindFor('friends-forever')).toBe('friends-forever')
+    expect(secondaryKindFor('Partner—Survivors')).toBe('Partner—Survivors')
     expect(secondaryKindFor('partner-with')).toBeNull()
+    expect(secondaryKindFor(null)).toBeNull()
   })
 
   it('treats missing searches as empty results', async () => {
