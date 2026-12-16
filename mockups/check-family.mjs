@@ -33,7 +33,7 @@ for (const layout of ['now', 'low', 'small']) for (const portal of ['orb', 'merg
   await page.context().close()
 }
 
-console.log('Table: orbs, and lines that join them, that cover a name, life, − or +, or a small field')
+console.log('Table: orbs, the lines that join them and the turn arc that cover a name, life, − or +, or a small field (the arc also an orb)')
 for (const [orbs, link] of [['strip', 'spokes'], ['cross', 'spokes'], ['lines', 'spokes'], ['lines', 'groove'], ['lines', 'beads']]) {
   const line = []
   for (const players of ['2', '3', '4', 'hg', '5', '6']) {

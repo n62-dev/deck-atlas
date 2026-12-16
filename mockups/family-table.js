@@ -36,11 +36,14 @@ function renderTable() {
   table.style.setProperty('--size', `${d * .56}px`)
   table.style.setProperty('--bar', `${Math.max(44, d * .224)}px`)
   const depth = Math.floor(count / 2) + count % 2
+  // The arc that points at whose turn it is lies on the grey ring round the big button, inside the orbs: further out, with 3 players it
+  // runs into the life of the player at the bottom, whose tile begins right under the button.
+  const mark = d * .56 / 2 + 4
   table.innerHTML = places.map((place, i) => `<div class="seat ${place.side} ${underStrip(places, i) ? `strip-${underStrip(places, i)}` : ''}" data-seat="${i}" style="grid-area:${gridArea(place)}">
       <div class="face"><button class="half minus" data-life="${i}" data-by="-1" aria-label="${WHO[i]} minus one"><span>−</span></button><button class="half plus" data-life="${i}" data-by="1" aria-label="${WHO[i]} plus one"><span>+</span></button>
       <div class="name"><b>${WHO[i]}</b></div><div class="life"><span>${T.life[i]}</span></div>
       <div class="bar"><button class="field" style="--depth:${count === 2 ? 2 : depth}" data-tap="${WHO[i]}'s small field">${'<i></i>'.repeat(count === 2 ? 2 : depth * 2)}</button></div></div></div>`).join('')
-    + `<div id="fcentre"><svg class="joins" aria-hidden="true"></svg><svg class="turnmark" viewBox="-100 -100 200 200"><path d="${arc(91, -28, 28)}"/><circle r="4.6" cy="-91"/></svg>
+    + `<div id="fcentre"><svg class="joins" aria-hidden="true"></svg><svg class="turnmark" aria-hidden="true"><path d="${arc(mark, -28, 28)}"/><circle r="3" cy="${-mark}"/></svg>
       <button class="big" id="end-turn"><span><small>Turn ${T.turn ?? 1}</small><b>End turn</b></span></button>
       ${TORBS.map(([id, label], i) => `<button class="torb ${id === 'dice' || id === 'mana' ? 'later' : ''} ${id === 'plane' && T.plane ? 'on' : ''}" data-torb="${id}" aria-label="${label}">${orbHtml(MORE[id], { ring: 88, groove: 96, stud: 8, ccw: anticlockwise(count)[i] })}</button>`).join('')}</div>`
   requestAnimationFrame(() => placeCentre(places, teams))
@@ -125,17 +128,25 @@ function checkCovers() {
   $$('.hit', table).forEach(el => el.classList.remove('hit'))
   const reach = ({ x, y }, q) => Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom))
   const guards = $$('.name b, .life span, .half span, .field', table)
-  // The joins as points every 2 px, each with how far its stroke reaches.
-  const origin = $('#fcentre').getBoundingClientRect()
-  const joinsCross = $$('.joins > *', table).filter(el => {
-    const length = el.getTotalLength(), half = parseFloat(getComputedStyle(el).strokeWidth) / 2
+  // The joins and the arc for whose turn it is, as points every 2 px, each with how far its stroke reaches; the arc turns round the middle.
+  const origin = $('#fcentre').getBoundingClientRect(), turned = parseFloat($('.turnmark', table)?.style.rotate) * Math.PI / 180 || 0
+  const pointsOf = el => {
+    const spin = el.closest('.turnmark') ? turned : 0, half = el.matches('circle.dot, .turnmark circle') ? +el.getAttribute('r') : parseFloat(getComputedStyle(el).strokeWidth) / 2
+    const length = el.matches('.turnmark circle') ? 0 : el.getTotalLength(), points = []
     for (let at = 0; at <= length; at += 2) {
-      const p = el.getPointAtLength(at), c = { x: origin.x + p.x, y: origin.y + p.y }
-      const hits = guards.filter(g => reach(c, g.getBoundingClientRect()) < half)
-      if (hits.length) { hits.forEach(g => g.classList.add('hit')); return true }
+      const p = el.matches('.turnmark circle') ? { x: 0, y: +el.getAttribute('cy') } : el.getPointAtLength(at)
+      points.push({ x: origin.x + p.x * Math.cos(spin) - p.y * Math.sin(spin), y: origin.y + p.x * Math.sin(spin) + p.y * Math.cos(spin), half })
     }
-    return false
-  })
+    return points
+  }
+  const orbBoxes = $$('.torb', table).map(orb => orb.getBoundingClientRect())
+  const joinsCross = $$('.joins > *, #ftable:not(.slim) .turnmark > *', table).filter(el => pointsOf(el).some(c => {
+    const hits = guards.filter(g => reach(c, g.getBoundingClientRect()) < c.half)
+    hits.forEach(g => g.classList.add('hit'))
+    // The arc must also keep off the orbs (the joins run into them on purpose).
+    const onOrb = el.closest('.turnmark') && orbBoxes.some(b => Math.hypot(c.x - b.x - b.width / 2, c.y - b.y - b.height / 2) < b.width / 2 + c.half)
+    return hits.length > 0 || onOrb
+  }))
   const outside = table.getBoundingClientRect(), big = $('#end-turn').getBoundingClientRect()
   const circles = $$('.torb', table).map(orb => { const b = orb.getBoundingClientRect(); return { orb, x: b.x + b.width / 2, y: b.y + b.height / 2, r: b.width / 2 } })
   let bad = joinsCross.length

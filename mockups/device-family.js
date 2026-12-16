@@ -7,6 +7,8 @@ const $$ = (selector, el = document) => [...el.querySelectorAll(selector)]
 const OPT = { types: '3', layout: 'low', portal: 'orb', backcore: 'icon', orbs: 'lines', link: 'spokes', players: '4', boxes: true, bar: 'halo', edge: 'above', glow: 'soft', pin: false, pick: 'types', frame: 'fair', still: false }
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('device-family'))) } catch { /* first visit */ }
 for (const [key, value] of new URLSearchParams(location.search)) if (key in OPT) OPT[key] = typeof OPT[key] === 'boolean' ? value === '1' : value
+/** Shown in the mockup tab, so Norman can see he has the newest page; raise it with ?v= in device-family.html on every change. */
+const VERSION = 'Version 5, 16 December 2026: table orbs joined to End turn, the turn arc on its ring'
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const still = () => OPT.still || reduce.matches
 
@@ -378,7 +380,7 @@ const GROUPS = [
   ['Phone', 'Reduce motion also follows the phone\'s own setting. The frame is for a computer only.', [['still', [[false, 'Motion'], [true, 'Reduce motion']]], ['frame', [['fair', 'Fairphone 412×915'], ['iphone', 'iPhone 13 390×844'], ['small', 'Small 360×640']]]]],
 ]
 function sheetHtml() {
-  return `<button class="close" aria-label="Close" value="close" formmethod="dialog">×</button><h2>Device family mockup</h2>
+  return `<button class="close" aria-label="Close" value="close" formmethod="dialog">×</button><h2>Device family mockup</h2><p class="version">${VERSION}</p>
     ${GROUPS.map(([title, text, rows]) => `<h3>${title}</h3><p>${text}</p>${rows.map(([key, choices]) => `<div class="opts ${key === 'go' ? 'go-to' : ''}">${choices.map(([value, label]) =>
       `<button data-opt="${key}" data-value='${JSON.stringify(value)}' aria-pressed="${OPT[key] === value}">${label}</button>`).join('')}</div>`).join('')}`).join('')}`
 }

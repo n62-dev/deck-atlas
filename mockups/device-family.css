@@ -198,7 +198,7 @@ html.still { animation:none; }
 #mock { position:fixed; right:0; top:40%; z-index:95; writing-mode:vertical-rl; background:#7c3aed; color:#fff; font-size:11px; font-weight:700; padding:10px 4px; border-radius:8px 0 0 8px; opacity:.75; }
 #sheet { width:min(100vw - 16px, 500px); max-height:90dvh; padding:16px 16px 20px; border:0; border-radius:22px; background:#1b1d21; color:var(--text); overscroll-behavior:contain; }
 #sheet::backdrop { background:#000a; }
-#sheet h2 { margin:0 0 6px; font-size:19px; } #sheet h3 { margin:18px 0 4px; font-size:15px; color:var(--portal); }
+#sheet h2 { margin:0 0 6px; font-size:19px; } #sheet .version { margin-top:-2px; font-size:12px; color:var(--portal); } #sheet h3 { margin:18px 0 4px; font-size:15px; color:var(--portal); }
 #sheet p { margin:4px 0 8px; color:var(--soft); font-size:13.5px; line-height:1.35; }
 #sheet .opts { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
 #sheet .opts button { min-height:40px; padding:6px 12px; border-radius:12px; background:var(--raised); font-size:14px; font-weight:600; }

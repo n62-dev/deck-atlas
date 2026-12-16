@@ -100,7 +100,8 @@ and studs, a hub in the middle), and every round control round it is a smaller o
 built; the app is unchanged. `mockups/device-family.html` (with `device-family.css`, `device-family.js`, `family-table.css`, `family-table.js`)
 is one page you can tap through like the app: home, the areas, the window for a new game, the start screen and the table. The purple
 **mockup** tab goes to every screen and switches each option; the choice is kept on the phone. It follows the phone's Reduce motion, and has
-its own switch for it. Open it as in [How to use the mockups](#how-to-use-the-mockups), at `/device-family.html`.
+its own switch for it. Open it as in [How to use the mockups](#how-to-use-the-mockups), at `/device-family.html`. The mockup tab shows the
+page's version at the top; if a phone shows an older one, reload. The files are linked with `?v=` and the version, so a reload fetches them new.
 
 **Approved by Norman on 2026-12-16: the options the page starts on.** That answers the six questions the mockup asked:
 - **1. Portals lower.** The device stays as big as now; the portals stand 22 px clear of it on every phone, with Settings and Chronicle down at
@@ -108,10 +109,10 @@ its own switch for it. Open it as in [How to use the mockups](#how-to-use-the-mo
 - **2. The portal flies down and becomes the way-back orb.** Tapping a portal moves that orb itself to the bottom middle, where it is the way
    back; tapping it there sends it back to its place. The portals already look like the way back (blue hub, rings), and the way back keeps the
    area's icon in its hub. (Not taken: the merger, plain blue.)
-- **3. The table's four buttons as orbs "along the lines", ok for now.** Menu, Planechase, dice and mana as 44 px orbs with rings, on the lines
+- **3. The table's four buttons as orbs "along the lines".** Menu, Planechase, dice and mana as 44 px orbs with rings, on the lines
    between the tiles: top, left, right, bottom with 4 players and Two-Headed Giant; up (two), left and right with 3; two each side along the
    middle with 2; at both ends of the slim bar with 5 and 6. They cover no name, life, − or + or small field at 360×640, 390×844 and 412×915,
-   on any turn. The device's turning ring behind them is gone; what joins them is still open, see below.
+   on any turn. The device's turning ring behind them is gone; they are joined to End turn, see below.
 - **4. The way back on a clear screen with a soft halo.** No black bar: the list runs under the orb, and a small patch of the background round
    the orb keeps letters from crossing it. Every list keeps room at its end, so its last row scrolls 32 px above the orb. On the start screen,
    which doesn't scroll, the orb stands between "Last table" and "Start game". On the iPhone the orb sits above the home indicator, because a
@@ -165,23 +166,28 @@ Planechase only) are examples marked "Example only", not plans. The placement wo
    has label, counts and life today; the rest is code in `Start.svelte`, `table-layout.ts` (`teamSides`) and `hasBalance`. A new type's rules
    at the table are still code.
 
-**The table without the turning ring** (decided by Norman 2026-12-16, "let's scrap the turning ring thing and just focus on the menu orbs").
-The device behind the End turn button used to turn, and its ring of arcs and three studs ran straight through the four orbs, so every stud
-slid under each orb and out again. At the table that ring and its studs are gone; the blue arc that points at whose turn it is stays, and
-the four orbs keep their own slowly turning rings. What holds the orbs instead is open, two ways in the mockup (point 3, "Joined to End turn"
-first, as the page starts):
-- **(a) Joined to the End turn orb** (start). Each orb is joined to the big blue button by a short dark grey bar, drawn from the button's
-   middle (from its middle line for the slim bar of 5 and 6) to the orb's, so only the 3 to 8 px between them show; an orb further out (2
-   players, and mana above menu with 3) is joined through the one before it. The button gets a dark grey ring of 5 px (Norman's idea).
-   A second look, "Joined, ring with a groove": a thin dark gap between the button and its ring, and a fine groove just inside the button's rim.
-- **(b) On a still ring.** A thin still ring (no studs) through the middles of the orbs next to the button, like beads, going straight on to
-   an orb further out; with the slim bar a straight line along each row line through the two orbs there.
-- Measured with `check-family.mjs` (orbs along the lines, at 360×640, 390×844 and 412×915, every turn): (a) in both looks covers nothing
-   with 2 to 6 players and Two-Headed Giant. (b) crosses something with 2, 3, 4 players and Two-Headed Giant: its ring runs through the
-   name of the player below the button with 2 and 3, and through a + with 4; only with 5 and 6 is it clear. A thin line, but the reason (a) starts.
-
-Still open:
-- (a) or (b) for the table orbs; with (a), the grey ring alone or with the groove.
+**The table: orbs joined to End turn, a grey ring, the turn arc on it** (decided by Norman 2026-12-16). Nothing is open for point 3.
+- **No turning ring.** "Let's scrap the turning ring thing and just focus on the menu orbs": the device behind End turn used to turn, and its
+   ring of arcs and three studs ran straight through the four orbs. At the table it is gone; the four orbs keep their own slowly turning rings.
+- **Joined to End turn, grey ring** (Norman's choice). Each orb is joined to the big blue button by a short dark grey bar (6 px, #3a3e45),
+   drawn from the button's middle (from its middle line for the slim bar of 5 and 6) to the orb's, so only the 3 to 8 px between them show;
+   an orb further out (2 players, and mana above menu with 3) is joined through the one before it. The button has a dark grey ring of 5 px.
+   Not taken: the ring with a groove, and the orbs on a still ring through their middles (its ring crossed the name below the button with 2
+   and 3 players and a + with 4 and Two-Headed Giant). Both stay in the mockup tab to compare.
+- **The arc for whose turn it is lies on the grey ring.** Norman: with 3 players the arc ran into the life of the player at the bottom. It
+   stood at 1.05 × the button (137 px from the middle at 390×844), outside the orbs; but with 3 players the bottom tile begins right under
+   the button, and its life starts only 102 to 132 px below the middle, so no radius outside the orbs (they reach to the button's half +
+   52 px) can clear it, and one between the orbs and the life crosses that player's name. Now the arc is a 3 px blue line at the button's
+   half + 4 px, with a dot of 3 px radius, inside the orbs: the lit part of the grey ring, with a thin grey line between it and the button.
+   Same span (56°), same turning to whoever's turn it is; none with the slim bar.
+- Measured with `check-family.mjs`, which now checks the arc too (against names, life, − and +, small fields and the orbs), at 360×640,
+   390×844 and 412×915 on every turn: the orbs, their bars and the arc cover nothing with 2 to 6 players and Two-Headed Giant. (With the
+   "as built" buttons beside End turn, the arc touches them in Two-Headed Giant; that layout isn't taken.)
+- **The app's arc has the same fault** (checked 2026-12-16 on the built app, `turnmark` in `Table.svelte`, `arc(91, …)` = 1.05 × the
+   button): with 3 players, on the bottom player's turn, it lies 7 px into their life at all three sizes; at 360×640 also 6 px into a life
+   with 2 players and 1 to 2 px with 4. Two-Headed Giant is clear (5 px from a −/+ at 360×640). A smaller radius (arc(82) to arc(86)) clears 2 and 4
+   players but not 3, where the arc then crosses the name. The fix is the one above, when the table orbs are built: the arc on the ring
+   right round the button. The app's menu button stands 4 px beside the button today, so the arc can only move in together with the orbs.
 
 Tried in desktop Chromium only (`node mockups/check-family.mjs [folder for pictures]`), not in Safari or on a real phone.
 
