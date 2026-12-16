@@ -179,9 +179,14 @@ Planechase only) are examples marked "Example only", not plans. The placement wo
    the button, and its life starts only 102 to 132 px below the middle, so no radius outside the orbs (they reach to the button's half +
    52 px) can clear it, and one between the orbs and the life crosses that player's name. Now the arc is a 3 px blue line at the button's
    half + 4 px, with a dot of 3 px radius, inside the orbs: the lit part of the grey ring, with a thin grey line between it and the button.
-   Same span (56°), same turning to whoever's turn it is; none with the slim bar.
+   Same span (56°), same turning to whoever's turn it is.
+- **The slim bar of 5 and 6 players has the mark too** (Norman, after version 5). The grey ring follows the bar's rounded shape, and the
+   lit part lies where a line from the bar's middle towards whoever's turn it is meets the ring. It runs half the bar's width along the ring
+   each way: on the end for the seat at the bottom, round a corner for a seat in a corner, along the side for a seat beside the bar. It is
+   finer than the round button's, a 2 px line 2.5 px off the bar's edge with a dot of 1.5 px radius, because the names of the seats beside
+   the bar begin 4.1 px from its edge. It jumps to the next seat instead of turning.
 - Measured with `check-family.mjs`, which now checks the arc too (against names, life, − and +, small fields and the orbs), at 360×640,
-   390×844 and 412×915 on every turn: the orbs, their bars and the arc cover nothing with 2 to 6 players and Two-Headed Giant. (With the
+   390×844 and 412×915 on every turn: the orbs, their bars and the arc (the slim bar's mark too) cover nothing with 2 to 6 players and Two-Headed Giant. (With the
    "as built" buttons beside End turn, the arc touches them in Two-Headed Giant; that layout isn't taken.)
 - **The app's arc has the same fault** (checked 2026-12-16 on the built app, `turnmark` in `Table.svelte`, `arc(91, …)` = 1.05 × the
    button): with 3 players, on the bottom player's turn, it lies 7 px into their life at all three sizes; at 360×640 also 6 px into a life

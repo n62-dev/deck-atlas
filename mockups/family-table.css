@@ -56,7 +56,7 @@
 #ftable.slim #fcentre .big b { font-size:calc(var(--bar) * .3); }
 #ftable.slim #fcentre .big span { width:min-content; }
 #ftable.slim #fcentre .big.sideways span { width:max-content; } #ftable.slim #fcentre .big.sideways small { display:none; }
-#ftable.slim #fcentre .turnmark { display:none; }
+#ftable.slim #fcentre .turnmark { transition:none; stroke-width:2px; filter:drop-shadow(0 0 2px var(--portal)); }
 
 /* 3. The four buttons round the device as small orbs that stand still: menu, Planechase, dice, mana. 44px, the smallest a finger can hit. */
 #fcentre .torb { left:calc(var(--ox) - 22px); top:calc(var(--oy) - 22px); width:44px; height:44px; border-radius:50%; --icon:20px; }

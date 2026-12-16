@@ -73,12 +73,43 @@ function placeCentre(places, teams) {
     tile.style.setProperty('--ly', `${(my - tiles[i].y) / tiles[i].height * 100}%`)
   })
   const ax = lit.reduce((sum, i) => sum + tiles[i].x + tiles[i].width / 2, 0) / lit.length - mx, ay = lit.reduce((sum, i) => sum + tiles[i].y + tiles[i].height / 2, 0) / lit.length - my
-  $('.turnmark', centre).style.rotate = `${Math.atan2(ax, -ay) * 180 / Math.PI}deg`
+  const towards = Math.atan2(ax, -ay) * 180 / Math.PI
+  if (slim) slimMark($('.turnmark', centre), bar, long, towards)
+  else $('.turnmark', centre).style.rotate = `${towards}deg`
   // The big button stands upright for whoever's turn it is; a team in Two-Headed Giant sits on one long side.
   const face = FACING[places[lit[0]].side]
   $('.big span', centre).style.setProperty('--face', `${face}deg`)
   $('.big', centre).classList.toggle('sideways', Math.abs(face) === 90)
   checkCovers()
+}
+
+/**
+ * The slim bar's turn mark: the blue line and dot on the grey ring round the bar, `SLIM_MARK` px off its edge. It lies where a line
+ * from the bar's middle towards whoever's turn it is meets the ring, and reaches half the bar's width along the ring each way: on the end
+ * for the seat at the bottom, round a corner for a seat in a corner, along the side for a seat beside the bar. It is finer than the round
+ * button's (2 px, a dot of 1.5 px radius, slim-table rule in family-table.css): the names beside the bar begin 4.1 px from its edge.
+ */
+const SLIM_MARK = 2.5
+function slimMark(svg, bar, long, towards) {
+  const points = ringPoints(bar / 2 + SLIM_MARK, long / 2 + SLIM_MARK, bar * .35 + SLIM_MARK)
+  const turn = a => ((a - towards) % 360 + 540) % 360 - 180
+  const at = points.reduce((best, [x, y], i) => Math.abs(turn(Math.atan2(x, -y) * 180 / Math.PI)) < Math.abs(turn(Math.atan2(points[best][0], -points[best][1]) * 180 / Math.PI)) ? i : best, 0)
+  const reach = Math.round(bar / 2), n = points.length
+  const part = Array.from({ length: 2 * reach + 1 }, (_, k) => points[(at - reach + k + n) % n])
+  svg.style.rotate = '0deg'
+  $('path', svg).setAttribute('d', `M${part.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`)
+  $('circle', svg).setAttribute('r', 1.5)
+  $('circle', svg).setAttribute('cx', points[at][0])
+  $('circle', svg).setAttribute('cy', points[at][1])
+}
+/** A rounded rectangle round the middle, half `a` wide and half `b` high with corners of radius `r`: a point every px, clockwise from the top. */
+function ringPoints(a, b, r) {
+  const points = []
+  const line = (x1, y1, x2, y2) => { const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1))); for (let i = 0; i < n; i++) points.push([x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n]) }
+  const corner = (cx, cy, from) => { const n = Math.round(r * Math.PI / 2); for (let i = 0; i < n; i++) { const t = (from + 90 * i / n) * Math.PI / 180; points.push([cx + r * Math.sin(t), cy - r * Math.cos(t)]) } }
+  line(0, -b, a - r, -b); corner(a - r, -b + r, 0); line(a, -b + r, a, b - r); corner(a - r, b - r, 90)
+  line(a - r, b, -a + r, b); corner(-a + r, b - r, 180); line(-a, b - r, -a, -b + r); corner(-a + r, -b + r, 270); line(-a + r, -b, 0, -b)
+  return points
 }
 
 /**
@@ -134,13 +165,13 @@ function checkCovers() {
     const spin = el.closest('.turnmark') ? turned : 0, half = el.matches('circle.dot, .turnmark circle') ? +el.getAttribute('r') : parseFloat(getComputedStyle(el).strokeWidth) / 2
     const length = el.matches('.turnmark circle') ? 0 : el.getTotalLength(), points = []
     for (let at = 0; at <= length; at += 2) {
-      const p = el.matches('.turnmark circle') ? { x: 0, y: +el.getAttribute('cy') } : el.getPointAtLength(at)
+      const p = el.matches('.turnmark circle') ? { x: +el.getAttribute('cx') || 0, y: +el.getAttribute('cy') } : el.getPointAtLength(at)
       points.push({ x: origin.x + p.x * Math.cos(spin) - p.y * Math.sin(spin), y: origin.y + p.x * Math.sin(spin) + p.y * Math.cos(spin), half })
     }
     return points
   }
   const orbBoxes = $$('.torb', table).map(orb => orb.getBoundingClientRect())
-  const joinsCross = $$('.joins > *, #ftable:not(.slim) .turnmark > *', table).filter(el => pointsOf(el).some(c => {
+  const joinsCross = $$('.joins > *, .turnmark > *', table).filter(el => pointsOf(el).some(c => {
     const hits = guards.filter(g => reach(c, g.getBoundingClientRect()) < c.half)
     hits.forEach(g => g.classList.add('hit'))
     // The arc must also keep off the orbs (the joins run into them on purpose).
