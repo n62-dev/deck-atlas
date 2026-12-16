@@ -37,13 +37,13 @@ function renderTable() {
   table.style.setProperty('--bar', `${Math.max(44, d * .224)}px`)
   const depth = Math.floor(count / 2) + count % 2
   // The arc that points at whose turn it is lies on the grey ring round the big button, inside the orbs: further out, with 3 players it
-  // runs into the life of the player at the bottom, whose tile begins right under the button.
-  const mark = d * .56 / 2 + 4
+  // runs into the life of the player at the bottom, whose tile begins right under the button. A MARK px line, snug against the button.
+  const mark = d * .56 / 2 + MARK / 2
   table.innerHTML = places.map((place, i) => `<div class="seat ${place.side} ${underStrip(places, i) ? `strip-${underStrip(places, i)}` : ''}" data-seat="${i}" style="grid-area:${gridArea(place)}">
       <div class="face"><button class="half minus" data-life="${i}" data-by="-1" aria-label="${WHO[i]} minus one"><span>−</span></button><button class="half plus" data-life="${i}" data-by="1" aria-label="${WHO[i]} plus one"><span>+</span></button>
       <div class="name"><b>${WHO[i]}</b></div><div class="life"><span>${T.life[i]}</span></div>
       <div class="bar"><button class="field" style="--depth:${count === 2 ? 2 : depth}" data-tap="${WHO[i]}'s small field">${'<i></i>'.repeat(count === 2 ? 2 : depth * 2)}</button></div></div></div>`).join('')
-    + `<div id="fcentre"><svg class="joins" aria-hidden="true"></svg><svg class="turnmark" aria-hidden="true"><path d="${arc(mark, -28, 28)}"/><circle r="3" cy="${-mark}"/></svg>
+    + `<div id="fcentre"><svg class="joins" aria-hidden="true"></svg><svg class="turnmark" aria-hidden="true" style="stroke-width:${MARK}px"><path d="${arc(mark, -28, 28)}"/></svg>
       <button class="big" id="end-turn"><span><small>Turn ${T.turn ?? 1}</small><b>End turn</b></span></button>
       ${TORBS.map(([id, label], i) => `<button class="torb ${id === 'dice' || id === 'mana' ? 'later' : ''} ${id === 'plane' && T.plane ? 'on' : ''}" data-torb="${id}" aria-label="${label}">${orbHtml(MORE[id], { ring: 88, groove: 96, stud: 8, ccw: anticlockwise(count)[i] })}</button>`).join('')}</div>`
   requestAnimationFrame(() => placeCentre(places, teams))
@@ -73,9 +73,8 @@ function placeCentre(places, teams) {
     tile.style.setProperty('--ly', `${(my - tiles[i].y) / tiles[i].height * 100}%`)
   })
   const ax = lit.reduce((sum, i) => sum + tiles[i].x + tiles[i].width / 2, 0) / lit.length - mx, ay = lit.reduce((sum, i) => sum + tiles[i].y + tiles[i].height / 2, 0) / lit.length - my
-  const towards = Math.atan2(ax, -ay) * 180 / Math.PI
-  if (slim) slimMark($('.turnmark', centre), bar, long, towards)
-  else $('.turnmark', centre).style.rotate = `${towards}deg`
+  if (slim) slimMark($('.turnmark', centre), bar, long, places[lit[0]])
+  else $('.turnmark', centre).style.rotate = `${Math.atan2(ax, -ay) * 180 / Math.PI}deg`
   // The big button stands upright for whoever's turn it is; a team in Two-Headed Giant sits on one long side.
   const face = FACING[places[lit[0]].side]
   $('.big span', centre).style.setProperty('--face', `${face}deg`)
@@ -84,23 +83,23 @@ function placeCentre(places, teams) {
 }
 
 /**
- * The slim bar's turn mark: the blue line and dot on the grey ring round the bar, `SLIM_MARK` px off its edge. It lies where a line
- * from the bar's middle towards whoever's turn it is meets the ring, and reaches half the bar's width along the ring each way: on the end
- * for the seat at the bottom, round a corner for a seat in a corner, along the side for a seat beside the bar. It is finer than the round
- * button's (2 px, a dot of 1.5 px radius, slim-table rule in family-table.css): the names beside the bar begin 4.1 px from its edge.
+ * How wide the turn mark is, the same on the round button and the slim bar: from the button's edge out to 4 px, 1 px past the 3 px grey
+ * ring. No wider, as the names beside the slim bar begin 4.1 px from its edge.
  */
-const SLIM_MARK = 2.5
-function slimMark(svg, bar, long, towards) {
-  const points = ringPoints(bar / 2 + SLIM_MARK, long / 2 + SLIM_MARK, bar * .35 + SLIM_MARK)
-  const turn = a => ((a - towards) % 360 + 540) % 360 - 180
-  const at = points.reduce((best, [x, y], i) => Math.abs(turn(Math.atan2(x, -y) * 180 / Math.PI)) < Math.abs(turn(Math.atan2(points[best][0], -points[best][1]) * 180 / Math.PI)) ? i : best, 0)
+const MARK = 4
+/**
+ * The slim bar's turn mark: the same line on the grey ring round the bar, half the bar's width along the ring each way from its place: on
+ * the bottom end for the seat at the bottom, on the side for a seat beside the bar (the bar's row), on the corner for the seats above and below.
+ */
+function slimMark(svg, bar, long, { side, row }) {
+  const a = bar / 2 + MARK / 2, b = long / 2 + MARK / 2, r = bar * .35 + MARK / 2, points = ringPoints(a, b, r)
+  const x = side === 'left' ? -1 : 1, y = row < 2 ? -1 : 1, bend = r * (1 - Math.SQRT1_2)
+  const [px, py] = side === 'bottom' ? [0, b] : row === 2 ? [x * a, 0] : [x * (a - bend), y * (b - bend)]
+  const at = points.reduce((best, [qx, qy], i) => Math.hypot(qx - px, qy - py) < Math.hypot(points[best][0] - px, points[best][1] - py) ? i : best, 0)
   const reach = Math.round(bar / 2), n = points.length
   const part = Array.from({ length: 2 * reach + 1 }, (_, k) => points[(at - reach + k + n) % n])
   svg.style.rotate = '0deg'
-  $('path', svg).setAttribute('d', `M${part.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`)
-  $('circle', svg).setAttribute('r', 1.5)
-  $('circle', svg).setAttribute('cx', points[at][0])
-  $('circle', svg).setAttribute('cy', points[at][1])
+  $('path', svg).setAttribute('d', `M${part.map(([qx, qy]) => `${qx.toFixed(1)} ${qy.toFixed(1)}`).join('L')}`)
 }
 /** A rounded rectangle round the middle, half `a` wide and half `b` high with corners of radius `r`: a point every px, clockwise from the top. */
 function ringPoints(a, b, r) {
@@ -162,10 +161,10 @@ function checkCovers() {
   // The joins and the arc for whose turn it is, as points every 2 px, each with how far its stroke reaches; the arc turns round the middle.
   const origin = $('#fcentre').getBoundingClientRect(), turned = parseFloat($('.turnmark', table)?.style.rotate) * Math.PI / 180 || 0
   const pointsOf = el => {
-    const spin = el.closest('.turnmark') ? turned : 0, half = el.matches('circle.dot, .turnmark circle') ? +el.getAttribute('r') : parseFloat(getComputedStyle(el).strokeWidth) / 2
-    const length = el.matches('.turnmark circle') ? 0 : el.getTotalLength(), points = []
+    const spin = el.closest('.turnmark') ? turned : 0, half = parseFloat(getComputedStyle(el).strokeWidth) / 2
+    const length = el.getTotalLength(), points = []
     for (let at = 0; at <= length; at += 2) {
-      const p = el.matches('.turnmark circle') ? { x: +el.getAttribute('cx') || 0, y: +el.getAttribute('cy') } : el.getPointAtLength(at)
+      const p = el.getPointAtLength(at)
       points.push({ x: origin.x + p.x * Math.cos(spin) - p.y * Math.sin(spin), y: origin.y + p.x * Math.sin(spin) + p.y * Math.cos(spin), half })
     }
     return points

@@ -8,7 +8,7 @@ const OPT = { types: '3', layout: 'low', portal: 'orb', backcore: 'icon', orbs: 
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('device-family'))) } catch { /* first visit */ }
 for (const [key, value] of new URLSearchParams(location.search)) if (key in OPT) OPT[key] = typeof OPT[key] === 'boolean' ? value === '1' : value
 /** Shown in the mockup tab, so Norman can see he has the newest page; raise it with ?v= in device-family.html on every change. */
-const VERSION = 'Version 6, 16 December 2026: the turn mark on the slim bar too (5 and 6 players)'
+const VERSION = 'Version 7, 16 December 2026: a fatter turn mark, snug on the button; corner seats on the corner'
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const still = () => OPT.still || reduce.matches
 

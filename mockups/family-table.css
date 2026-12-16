@@ -43,11 +43,10 @@
    (b) "beads": a still ring through the orbs' middles. */
 #fcentre .joins { left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none; fill:none; stroke:#3a3e45; stroke-width:6px; stroke-linecap:round; }
 .link-beads #fcentre .joins { stroke:#5b6069; stroke-width:1.5px; }
-.link-spokes #fcentre .big { box-shadow:0 0 0 5px #3a3e45; }
+.link-spokes #fcentre .big { box-shadow:0 0 0 3px #3a3e45; }
 .link-groove #fcentre .big { box-shadow:inset 0 0 0 4px var(--strong), inset 0 0 0 5.5px rgb(11 27 34 / .28), 0 0 0 2px #08090c, 0 0 0 7px #3a3e45; }
 #fcentre .turnmark { left:0; top:0; width:1px; height:1px; overflow:visible; transform-origin:0 0; z-index:1; pointer-events:none;
-  fill:none; stroke:var(--portal); stroke-width:3px; filter:drop-shadow(0 0 3px var(--portal)); transition:rotate .6s cubic-bezier(.3, 1.2, .5, 1); }
-#fcentre .turnmark circle { fill:var(--portal); stroke:none; }
+  fill:none; stroke:var(--portal); filter:drop-shadow(0 0 3px var(--portal)); transition:rotate .6s cubic-bezier(.3, 1.2, .5, 1); }
 #fcentre .big { width:var(--size); height:var(--size); left:calc(var(--size) / -2); top:calc(var(--size) / -2); border-radius:50%; background:var(--strong); color:var(--on-strong);
   display:grid; place-content:center; text-align:center; line-height:1.1; }
 #fcentre .big b { display:block; font-size:calc(var(--size) * .155); font-weight:750; } #fcentre .big small { color:inherit; opacity:.75; font-weight:600; font-size:13px; }
@@ -56,7 +55,7 @@
 #ftable.slim #fcentre .big b { font-size:calc(var(--bar) * .3); }
 #ftable.slim #fcentre .big span { width:min-content; }
 #ftable.slim #fcentre .big.sideways span { width:max-content; } #ftable.slim #fcentre .big.sideways small { display:none; }
-#ftable.slim #fcentre .turnmark { transition:none; stroke-width:2px; filter:drop-shadow(0 0 2px var(--portal)); }
+#ftable.slim #fcentre .turnmark { transition:none; }
 
 /* 3. The four buttons round the device as small orbs that stand still: menu, Planechase, dice, mana. 44px, the smallest a finger can hit. */
 #fcentre .torb { left:calc(var(--ox) - 22px); top:calc(var(--oy) - 22px); width:44px; height:44px; border-radius:50%; --icon:20px; }

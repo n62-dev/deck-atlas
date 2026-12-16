@@ -171,20 +171,23 @@ Planechase only) are examples marked "Example only", not plans. The placement wo
    ring of arcs and three studs ran straight through the four orbs. At the table it is gone; the four orbs keep their own slowly turning rings.
 - **Joined to End turn, grey ring** (Norman's choice). Each orb is joined to the big blue button by a short dark grey bar (6 px, #3a3e45),
    drawn from the button's middle (from its middle line for the slim bar of 5 and 6) to the orb's, so only the 3 to 8 px between them show;
-   an orb further out (2 players, and mana above menu with 3) is joined through the one before it. The button has a dark grey ring of 5 px.
+   an orb further out (2 players, and mana above menu with 3) is joined through the one before it. The button has a dark grey ring of 3 px (5 px until version 7).
    Not taken: the ring with a groove, and the orbs on a still ring through their middles (its ring crossed the name below the button with 2
    and 3 players and a + with 4 and Two-Headed Giant). Both stay in the mockup tab to compare.
 - **The arc for whose turn it is lies on the grey ring.** Norman: with 3 players the arc ran into the life of the player at the bottom. It
    stood at 1.05 × the button (137 px from the middle at 390×844), outside the orbs; but with 3 players the bottom tile begins right under
    the button, and its life starts only 102 to 132 px below the middle, so no radius outside the orbs (they reach to the button's half +
-   52 px) can clear it, and one between the orbs and the life crosses that player's name. Now the arc is a 3 px blue line at the button's
-   half + 4 px, with a dot of 3 px radius, inside the orbs: the lit part of the grey ring, with a thin grey line between it and the button.
-   Same span (56°), same turning to whoever's turn it is.
-- **The slim bar of 5 and 6 players has the mark too** (Norman, after version 5). The grey ring follows the bar's rounded shape, and the
-   lit part lies where a line from the bar's middle towards whoever's turn it is meets the ring. It runs half the bar's width along the ring
-   each way: on the end for the seat at the bottom, round a corner for a seat in a corner, along the side for a seat beside the bar. It is
-   finer than the round button's, a 2 px line 2.5 px off the bar's edge with a dot of 1.5 px radius, because the names of the seats beside
-   the bar begin 4.1 px from its edge. It jumps to the next seat instead of turning.
+   52 px) can clear it, and one between the orbs and the life crosses that player's name. Now the arc lies on the grey ring, inside the
+   orbs. Same span (56°), same turning to whoever's turn it is.
+- **The mark is a 4 px blue line, snug against the button** (Norman, after version 6: fatter, no gap on the inside, a little past the ring
+   on the outside, the same on the round button and the slim bar). It reaches from the button's edge to 4 px out, 1 px past the grey ring,
+   which is 3 px for that. It can't be wider, because the names beside the slim bar begin 4.1 px from its edge and stay there (Norman). So
+   it has no dot either: a dot wider than the line would reach the names. (Version 6 had a 3 px line with a 3 px dot at the round button,
+   2.5 px out, and a 2 px line with a 1.5 px dot on the slim bar.)
+- **The slim bar of 5 and 6 players has the mark too** (Norman, after versions 5 and 6). The grey ring follows the bar's rounded shape,
+   and the mark runs half the bar's width along it each way from its place: on the bottom end for the seat at the bottom (5 players), in
+   the middle of the side for a seat beside the bar, and on the bar's corner for the seats above and below it (the top two with 5, the top
+   two and the bottom two with 6). It jumps to the next seat instead of turning.
 - Measured with `check-family.mjs`, which now checks the arc too (against names, life, − and +, small fields and the orbs), at 360×640,
    390×844 and 412×915 on every turn: the orbs, their bars and the arc (the slim bar's mark too) cover nothing with 2 to 6 players and Two-Headed Giant. (With the
    "as built" buttons beside End turn, the arc touches them in Two-Headed Giant; that layout isn't taken.)
