@@ -2,7 +2,7 @@
   import { Droplet } from '@lucide/svelte'
   import type { CardArt } from '../../ui/card-art'
   import { isAsking, shownLife, type SeatState } from '../../core/table'
-  import type { Bonus } from '../../core/turn-order'
+  import { BONUSES, type Bonus } from '../../core/turn-order'
   import type { Marker } from '../../core/timeline'
   import { warningsOf } from '../../core/warnings'
   import Art, { shownArt } from './Art.svelte'
@@ -124,11 +124,11 @@
         data-life-total
       ><span>{shownLife(seat)}</span></div>
       {#each bonuses as bonus (bonus)}
-        {@const Icon = ICONS[bonus]}
-        {#if bonus === 'scry'}
-          <TapButton class="bonus scry {active ? 'now' : ''}" aria-label="{name}: scry 1, tap when done" onTap={() => onBonus(bonus)}><Icon /><span>Scry 1</span></TapButton>
-        {:else}
-          <TapButton class="bonus mana" aria-label="{name}: use one mana of any colour" onTap={() => onBonus(bonus)}><Icon /></TapButton>
+        {@const { entry, words } = BONUSES[bonus]}
+        {#if entry === 'scry'}
+          <TapButton class="bonus scry {active ? 'now' : ''}" aria-label="{name}: {words}, tap when done" onTap={() => onBonus(bonus)}><ICONS.scry /><span>{words[0].toUpperCase()}{words.slice(1)}</span></TapButton>
+        {:else if entry === 'bonus-mana'}
+          <TapButton class="bonus mana" aria-label="{name}: use one mana of any colour" onTap={() => onBonus(bonus)}><ICONS.mana /></TapButton>
         {/if}
       {/each}
       {#if choice}

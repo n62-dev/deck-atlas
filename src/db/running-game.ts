@@ -1,34 +1,53 @@
 import { isEnding, type Ending } from '../core/ending'
 import { kindOf } from '../core/fields'
-import { isStartType, type StartType } from '../core/game-types'
+import { guessType, isGameType, MODES, PLAYER_COUNTS, type GameType } from '../core/game-types'
+import { MAX_SEATS } from '../core/records'
 import { resume, type Running } from '../core/running'
-import type { TableSetup } from '../core/table'
+import { COMMANDER_DAMAGE, type TableSetup } from '../core/table'
 import { isEntry } from '../core/timeline'
+import { isBalance, OLD_BALANCE } from '../core/turn-order'
 import type { SeatIds } from './seating'
 
 /**
  * The game on the table, kept on this phone only so that closing the app loses nothing. It is the setup, who sits where with which deck,
  * and the timeline; the table is worked out from them again (core/table.ts). Names aren't kept: every player and deck is a record
  * (`readNames`). Once the game is over, what the table decided at the end is kept too, so a reload on the end screen loses nothing. The
- * group's database only gets the game on Done.
+ * group's database only gets the game on Done. The setup holds the rules the game started with (`setupFor`), so an update of the app
+ * doesn't change a game that runs; a game kept by an older version is upgraded (`upgrade`).
  */
 
 export const RUNNING_GAME_KEY = 'deck-atlas-running-game'
 export const LAST_TABLE_KEY = 'deck-atlas-last-table'
-const VERSION = 3
+const VERSION = 4
 
 type StorageReader = Pick<Storage, 'getItem'>
 type StorageWriter = Pick<Storage, 'setItem'>
 type StorageRemover = Pick<Storage, 'removeItem'>
 
-function isSetup(value: unknown): value is TableSetup {
+/** A setup as version 4 keeps it, for a mode that takes this many players. */
+function isSetup(value: unknown, type: GameType): value is TableSetup {
   if (typeof value !== 'object' || value === null) return false
-  const { startingLife, commanders, turnOrderBalance, sides } = value as Partial<TableSetup>
+  const { startingLife, commanders, sides, bonuses, poisonLimit, commanderDamage } = value as Partial<TableSetup>
+  if (!Array.isArray(commanders) || !MODES[type].counts.includes(commanders.length) || !commanders.every(count => count === 1 || count === 2)) return false
   return Number.isInteger(startingLife) && startingLife! >= 1 && startingLife! <= 9999
-    && (turnOrderBalance === undefined || typeof turnOrderBalance === 'boolean')
-    && (sides === undefined || (Array.isArray(sides) && sides.length === commanders?.length && sides.every(side => Number.isInteger(side) && side >= 0 && side <= 7)))
-    && Array.isArray(commanders) && commanders.length >= 2 && commanders.length <= 6
-    && commanders.every(count => count === 1 || count === 2)
+    && (sides === undefined || (Array.isArray(sides) && sides.length === commanders.length && sides.every(side => Number.isInteger(side) && side >= 0 && side < MAX_SEATS)))
+    && (bonuses === undefined || (isBalance(bonuses, MAX_SEATS) && bonuses.length === commanders.length))
+    && (poisonLimit === undefined || (Number.isInteger(poisonLimit) && poisonLimit >= 1 && poisonLimit <= 99))
+    && (commanderDamage === undefined || COMMANDER_DAMAGE.includes(commanderDamage))
+}
+
+/**
+ * A game kept by version 3, before games kept their mode and their rules: the mode from the seats, its poison limit, commander damage
+ * per player, and if turn order balance was on, the rule it started with (`OLD_BALANCE`). Anything else stays as it is.
+ */
+function upgrade(saved: Record<string, unknown>): Record<string, unknown> {
+  if (saved.version !== 3 || typeof saved.setup !== 'object' || saved.setup === null) return saved
+  const { turnOrderBalance, ...setup } = saved.setup as { commanders?: unknown[]; sides?: unknown[]; turnOrderBalance?: unknown }
+  if (turnOrderBalance !== undefined && typeof turnOrderBalance !== 'boolean') return saved
+  const count = Array.isArray(setup.commanders) ? setup.commanders.length : 0
+  const type = guessType(count, Array.isArray(setup.sides) && new Set(setup.sides).size < setup.sides.length)
+  const bonuses = turnOrderBalance === true ? { bonuses: OLD_BALANCE(count) } : {}
+  return { ...saved, version: VERSION, type, setup: { ...setup, poisonLimit: MODES[type].poison, commanderDamage: 'player', ...bonuses } }
 }
 
 function isSeats(value: unknown, count: number): value is SeatIds[] {
@@ -38,6 +57,7 @@ function isSeats(value: unknown, count: number): value is SeatIds[] {
 }
 
 export interface SavedGame {
+  type: GameType
   running: Running
   /** One per seat, clockwise. */
   seats: SeatIds[]
@@ -52,19 +72,19 @@ export function loadRunningGame(storage: StorageReader = localStorage): SavedGam
   try {
     const saved: unknown = JSON.parse(storage.getItem(RUNNING_GAME_KEY) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
-    const { version, setup, seats, planechase, timeline, startedAt, ending } = saved as Record<string, unknown>
-    if (version !== VERSION || !isSetup(setup) || !isSeats(seats, setup.commanders.length)) return null
+    const { version, type, setup, seats, planechase, timeline, startedAt, ending } = upgrade(saved as Record<string, unknown>)
+    if (version !== VERSION || !isGameType(type) || !isSetup(setup, type) || !isSeats(seats, setup.commanders.length)) return null
     if (typeof planechase !== 'boolean' || !Array.isArray(timeline) || !timeline.every(isEntry)) return null
     if (!Number.isInteger(startedAt) || !(ending === null || isEnding(ending, seats.length))) return null
-    return { running: resume(setup, timeline), seats, planechase, startedAt: startedAt as number, ending }
+    return { type, running: resume(setup, timeline), seats, planechase, startedAt: startedAt as number, ending }
   } catch {
     return null
   }
 }
 
-export function saveRunningGame({ running: { setup, timeline }, seats, planechase, startedAt, ending }: SavedGame, storage: StorageWriter = localStorage): boolean {
+export function saveRunningGame({ type, running: { setup, timeline }, seats, planechase, startedAt, ending }: SavedGame, storage: StorageWriter = localStorage): boolean {
   try {
-    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, setup, seats, planechase, timeline, startedAt, ending }))
+    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, type, setup, seats, planechase, timeline, startedAt, ending }))
     return true
   } catch {
     return false
@@ -82,7 +102,7 @@ export function clearRunningGame(storage: StorageRemover = localStorage): void {
 /** The table of the latest game that started: what "Last table" brings back. Who goes first is open again. */
 export interface LastTable {
   seats: SeatIds[]
-  type: StartType
+  type: GameType
   startingLife: number
   planechase: boolean
 }
@@ -93,10 +113,11 @@ export function loadLastTable(storage: StorageReader = localStorage): LastTable 
     if (typeof saved !== 'object' || saved === null) return null
     const { version, seats, type, startingLife, planechase } = saved as Record<string, unknown>
     const count = Array.isArray(seats) ? seats.length : 0
-    if (version !== 1 || count < 2 || count > 6 || !isSeats(seats, count) || typeof planechase !== 'boolean') return null
+    if (version !== 1 || !PLAYER_COUNTS.includes(count) || !isSeats(seats, count) || typeof planechase !== 'boolean') return null
     if (!Number.isInteger(startingLife) || (startingLife as number) < 1 || (startingLife as number) > 9999) return null
-    // Tables kept before there were types: two seats are a duel.
-    return { seats, type: isStartType(type) ? type : count === 2 ? 'duel' : 'free-for-all', startingLife: startingLife as number, planechase }
+    // Tables kept before there were modes, or of a mode that doesn't take this many any more: a mode without teams that does.
+    const known = isGameType(type) && MODES[type].counts.includes(count)
+    return { seats, type: known ? type : guessType(count, false), startingLife: startingLife as number, planechase }
   } catch {
     return null
   }

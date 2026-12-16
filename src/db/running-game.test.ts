@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { setupFor } from '../core/game-types'
 import { begin, change, undo } from '../core/running'
 import {
   clearRunningGame, LAST_TABLE_KEY, loadLastTable, loadRunningGame, RUNNING_GAME_KEY, saveLastTable, saveRunningGame,
@@ -37,38 +38,43 @@ describe('the running game on this phone', () => {
   it('comes back after a reload with everything it had, and can be undone', () => {
     const storage = fakeStorage()
     const before = played()
-    expect(saveRunningGame({ running: before, seats: SEATS, planechase: true, startedAt: 5, ending: null }, storage)).toBe(true)
+    expect(saveRunningGame({ type: 'free-for-all', running: before, seats: SEATS, planechase: true, startedAt: 5, ending: null }, storage)).toBe(true)
 
     const reloaded = loadRunningGame(storage)
-    expect(reloaded).toEqual({ running: before, seats: SEATS, planechase: true, startedAt: 5, ending: null })
+    expect(reloaded).toEqual({ type: 'free-for-all', running: before, seats: SEATS, planechase: true, startedAt: 5, ending: null })
     expect(reloaded!.running.table).toMatchObject({ markers: { monarch: 1 }, sky: 'night' })
     expect(reloaded!.running.table.seats[2]).toMatchObject({ counters: { treasure: 3 }, ascend: true })
     expect(undo(undo(undo(undo(undo(undo(reloaded!.running)))))).table.seats[0].poison).toBe(0)
     expect(undo(reloaded!.running).timeline).toHaveLength(before.timeline.length - 1)
   })
 
-  it('keeps whether turn order balance was on, and takes a game kept before it as one without', () => {
+  it('keeps its mode and the rules it started with, whatever the list of modes says later', () => {
     const storage = fakeStorage()
-    let running = begin({ startingLife: 40, commanders: [1, 1, 1, 1], turnOrderBalance: true })
+    let running = begin(setupFor('free-for-all', { startingLife: 40, commanders: [1, 1, 1, 1], balance: true, commanderDamage: 'player' }))
     running = change(running, { kind: 'first', seat: 0, direction: 'clockwise', at: 1 })
     running = change(running, { kind: 'scry', seat: 2, at: 2 })
-    saveRunningGame({ running, seats: [...SEATS, SEATS[0]], planechase: false, startedAt: 5, ending: null }, storage)
+    saveRunningGame({ type: 'free-for-all', running, seats: [...SEATS, SEATS[0]], planechase: false, startedAt: 5, ending: null }, storage)
     const reloaded = loadRunningGame(storage)!
-    expect(reloaded.running.setup.turnOrderBalance).toBe(true)
-    expect(reloaded.running.table.used.scry).toBe(true)
+    expect(reloaded.type).toBe('free-for-all')
+    expect(reloaded.running.setup).toEqual({ startingLife: 40, commanders: [1, 1, 1, 1], poisonLimit: 10, commanderDamage: 'player', bonuses: ['malus', null, 'scry-2', 'mana'] })
+    expect(reloaded.running.table.seats[2].used).toEqual(['scry'])
+  })
 
+  it('upgrades a game kept by version 3: its mode from its seats, turn order balance as the rule it started with', () => {
     const old = { version: 3, setup: { startingLife: 40, commanders: [1, 1] }, seats: SEATS.slice(0, 2), planechase: false, timeline: [], startedAt: 1, ending: null }
-    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(old) }))!.running.table.balance).toBe(false)
+    const duel = loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(old) }))!
+    expect(duel.type).toBe('duel')
+    expect(duel.running.setup).toEqual({ startingLife: 40, commanders: [1, 1], poisonLimit: 10, commanderDamage: 'player' })
     const odd = { ...old, setup: { ...old.setup, turnOrderBalance: 'yes' } }
     expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(odd) }))).toBeNull()
   })
 
   it('keeps the teams of Two-Headed Giant, and refuses sides that do not fit the table', () => {
     const storage = fakeStorage()
-    let running = begin({ startingLife: 60, commanders: [1, 1, 1, 1], turnOrderBalance: false, sides: [0, 1, 1, 0] })
+    let running = begin(setupFor('two-headed-giant', { startingLife: 60, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0], balance: false, commanderDamage: 'team' }))
     running = change(running, { kind: 'first', seat: 1, direction: 'clockwise', at: 1 })
     running = change(running, { kind: 'life', seat: 0, delta: -5, at: 2 })
-    saveRunningGame({ running, seats: [...SEATS, SEATS[0]], planechase: false, startedAt: 5, ending: null }, storage)
+    saveRunningGame({ type: 'two-headed-giant', running, seats: [...SEATS, SEATS[0]], planechase: false, startedAt: 5, ending: null }, storage)
     const reloaded = loadRunningGame(storage)!
     expect(reloaded.running.setup.sides).toEqual([0, 1, 1, 0])
     expect(reloaded.running.table.seats.map(seat => seat.life)).toEqual([55, 60, 60, 55])
@@ -81,16 +87,24 @@ describe('the running game on this phone', () => {
   it('is gone once cleared, and when there never was one', () => {
     const storage = fakeStorage()
     expect(loadRunningGame(storage)).toBeNull()
-    saveRunningGame({ running: played(), seats: SEATS, planechase: true, startedAt: 5, ending: null }, storage)
+    saveRunningGame({ type: 'free-for-all', running: played(), seats: SEATS, planechase: true, startedAt: 5, ending: null }, storage)
     clearRunningGame(storage)
     expect(loadRunningGame(storage)).toBeNull()
   })
 
   const ending = { winners: [1], byTable: true, endedAt: 9, turns: 4, move: 'Ten Shocks', moveType: 'combo', note: 'Close one' }
-  const ok = { version: 3, setup: { startingLife: 40, commanders: [1, 1] }, seats: SEATS.slice(0, 2), planechase: false, timeline: [], startedAt: 1, ending: null }
+  const ok = { version: 4, type: 'duel', setup: { startingLife: 40, commanders: [1, 1] }, seats: SEATS.slice(0, 2), planechase: false, timeline: [], startedAt: 1, ending: null }
   it.each([
     ['text that is not JSON', 'oops'],
     ['another version', { ...ok, version: 1 }],
+    ['a newer version', { ...ok, version: 5 }],
+    ['a mode that is not built', { ...ok, type: 'star' }],
+    ['no mode', { ...ok, type: undefined }],
+    ['a number of players the mode does not take', { ...ok, type: 'two-headed-giant' }],
+    ['a bonus this version does not know', { ...ok, setup: { ...ok.setup, bonuses: ['malus', 'scry-9'] } }],
+    ['bonuses for another number of seats', { ...ok, setup: { ...ok.setup, bonuses: ['malus', null, 'mana'] } }],
+    ['a poison limit that is not one', { ...ok, setup: { ...ok.setup, poisonLimit: 0 } }],
+    ['commander damage that is not a way to count it', { ...ok, setup: { ...ok.setup, commanderDamage: 'all' } }],
     ['one player', { ...ok, setup: { startingLife: 40, commanders: [1] }, seats: SEATS.slice(0, 1) }],
     ['three commanders', { ...ok, setup: { startingLife: 40, commanders: [1, 3] } }],
     ['no starting life', { ...ok, setup: { commanders: [1, 1] } }],
@@ -108,19 +122,19 @@ describe('the running game on this phone', () => {
   })
 
   it('takes a game that is right', () => {
-    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(ok) }))).toMatchObject({ seats: SEATS.slice(0, 2), planechase: false, startedAt: 1, ending: null })
+    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(ok) }))).toMatchObject({ type: 'duel', seats: SEATS.slice(0, 2), planechase: false, startedAt: 1, ending: null })
   })
 
   it('keeps what the table decided at the end, typed text included', () => {
     const storage = fakeStorage()
-    const over = { running: played(), seats: SEATS, planechase: false, startedAt: 5, ending: { ...ending, winners: [0, 2], moveType: null, note: 'Ünïcode, “quotes” and\nlines' } as never }
+    const over = { type: 'free-for-all' as const, running: played(), seats: SEATS, planechase: false, startedAt: 5, ending: { ...ending, winners: [0, 2], moveType: null, note: 'Ünïcode, “quotes” and\nlines' } as never }
     saveRunningGame(over, storage)
     expect(loadRunningGame(storage)).toEqual(over)
   })
 
   it('does not fail when the phone refuses to store', () => {
     const refusing = { setItem: () => { throw new Error('full') } }
-    expect(saveRunningGame({ running: played(), seats: SEATS, planechase: true, startedAt: 5, ending: null }, refusing)).toBe(false)
+    expect(saveRunningGame({ type: 'free-for-all', running: played(), seats: SEATS, planechase: true, startedAt: 5, ending: null }, refusing)).toBe(false)
   })
 })
 

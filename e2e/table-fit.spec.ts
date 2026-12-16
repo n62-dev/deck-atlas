@@ -53,18 +53,28 @@ test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a sma
   }
 })
 
+/** Turn order balance as Norman's table has it (src/core/game-types.ts), by place in the turn order. */
+const BALANCE: Record<number, (string | null)[]> = {
+  3: ['malus', 'scry-1', 'mana'],
+  4: ['malus', null, 'scry-2', 'mana'],
+  5: ['malus', null, 'scry-1', 'scry-2', 'mana'],
+  6: ['malus', null, null, 'scry-1', 'scry-2', 'mana'],
+}
+
 /** The game on the table with `first` going first and the turns going `direction`, as after a reload. */
 async function gameOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise', balance: boolean) {
-  await page.evaluate(([first, direction, balance]) => {
+  const count = await page.locator('.table .seat').count()
+  await page.evaluate(([first, direction, bonuses]) => {
     const key = 'deck-atlas-running-game'
     const game = JSON.parse(localStorage.getItem(key)!)
-    game.setup.turnOrderBalance = balance
+    game.setup.bonuses = bonuses ?? undefined
     game.timeline = [{ at: 1, kind: 'first', seat: first, direction: 'clockwise' }, { at: 2, kind: 'first', seat: first, direction }]
     localStorage.setItem(key, JSON.stringify(game))
-  }, [first, direction, balance] as const)
+  }, [first, direction, balance ? BALANCE[count] : null] as const)
   await page.reload()
   await expect(page.locator(`[data-player-id="${first}"]`)).toHaveClass(/turn/)
-  await expect(page.locator('.table .bonus')).toHaveCount(balance ? (await page.locator('.table .seat').count() === 3 ? 1 : 2) : 0)
+  // Every bonus but the malus is a button; scry 2 is wider than scry 1.
+  await expect(page.locator('.table .bonus')).toHaveCount(balance ? BALANCE[count].filter(bonus => bonus && bonus !== 'malus').length : 0)
 }
 
 // Without turn order balance only 5 and 6 players go through every first player: there the arc stands somewhere else for each.

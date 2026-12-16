@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { canHave, hasBalance, PLAYER_COUNTS, START_TYPES, TYPES } from '../../core/game-types'
+  import { balanceFor, canHave, GAME_TYPES, hasBalance, MODES, PLAYER_COUNTS } from '../../core/game-types'
   import type { Preferences } from '../../core/preferences'
+  import { balanceWords } from '../../core/turn-order'
   import { resize, retype, type Setup } from './start'
 
   /**
@@ -19,19 +20,21 @@
   const { setup, prefs, onSetup, onPrefs, onBack, onTable }: Props = $props()
 
   const count = $derived(setup.seats.length)
+  const row = $derived(balanceFor(setup.type, count, true))
+  const withBalance = GAME_TYPES.filter(hasBalance).map(type => MODES[type].label).join(', ')
 </script>
 
 <div class="new-game" role="dialog" aria-label="New game">
   <h2>New game</h2>
   <div class="modes" role="group" aria-label="Type of game">
-    {#each START_TYPES as type (type)}
-      <button type="button" aria-pressed={setup.type === type} onclick={() => onSetup(retype(setup, type))}>{TYPES[type].label}</button>
+    {#each GAME_TYPES as type (type)}
+      <button type="button" aria-pressed={setup.type === type} onclick={() => onSetup(retype(setup, type, prefs))}>{MODES[type].label}</button>
     {/each}
   </div>
   <h3>Players</h3>
   <div class="counts" role="group" aria-label="Number of players">
     {#each PLAYER_COUNTS as n (n)}
-      <button type="button" aria-pressed={n === count} disabled={!canHave(setup.type, n)} onclick={() => onSetup(resize(setup, n))}>{n}</button>
+      <button type="button" aria-pressed={n === count} disabled={!canHave(setup.type, n)} onclick={() => onSetup(resize(setup, n, prefs))}>{n}</button>
     {/each}
   </div>
   <button
@@ -39,10 +42,10 @@
     class="check"
     role="switch"
     aria-checked={prefs.turnOrderBalance}
-    disabled={!hasBalance(setup.type, true)}
+    disabled={!hasBalance(setup.type)}
     onclick={() => onPrefs({ turnOrderBalance: !prefs.turnOrderBalance })}
   >
-    <i aria-hidden="true"></i><span>Turn order balance<small>House rule for Free-for-all: the 3rd player scries 1, the last one gets one mana</small></span>
+    <i aria-hidden="true"></i><span>Turn order balance<small>{row ? `House rule: ${balanceWords(row)}` : `House rule for ${withBalance}`}</small></span>
   </button>
   <div class="row">
     <button type="button" class="back" onclick={onBack}>Back</button>

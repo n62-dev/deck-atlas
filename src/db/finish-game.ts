@@ -1,6 +1,6 @@
 import type { Ending } from '../core/ending'
+import type { GameType } from '../core/game-types'
 import type { Running } from '../core/running'
-import { hasTeams } from '../core/table'
 import { recorded } from '../core/timeline'
 import type { Database } from './database'
 import { create } from './edit'
@@ -8,6 +8,7 @@ import type { SeatIds } from './seating'
 
 /** Everything the running game holds when it is over. */
 export interface FinishedGame {
+  type: GameType
   running: Running
   /** One per seat, clockwise. */
   seats: SeatIds[]
@@ -18,15 +19,16 @@ export interface FinishedGame {
 
 /**
  * Saves the game, and it is shared from then on. A game is final once it is saved, apart from its winning move and description, so this
- * is the only time its other fields are written. Free-for-all and Duel: every seat is a side; Two-Headed Giant: teammates share one, and
- * the winners are sides. A game has one winning side or a draw, so it isn't saved without a winner. Returns the game's id.
+ * is the only time its other fields are written. Every seat is a side, or teammates share one, and the winners are sides. A game has one
+ * winning side or a draw, so it isn't saved without a winner. It keeps the rules it was played with: what turn order balance gave, and
+ * how commander damage counted. Returns the game's id.
  */
-export function saveGame(db: Database, { running, seats, planechase, startedAt, ending }: FinishedGame): Promise<string> {
+export function saveGame(db: Database, { type, running, seats, planechase, startedAt, ending }: FinishedGame): Promise<string> {
   if (ending.winners.length === 0) return Promise.reject(new Error('A game without a winner or a draw is not saved.'))
   const { table, setup, timeline } = running
   return create(db, 'games', {
     result: {
-      type: hasTeams(table) ? 'two-headed-giant' : seats.length === 2 ? 'duel' : 'free-for-all',
+      type,
       seats: seats.map(({ player, deck }, seat) => ({ player, deck, side: table.sides[seat] })),
       winners: [...new Set(ending.winners.map(seat => table.sides[seat]))].sort((a, b) => a - b),
       firstSeat: table.first,
@@ -40,7 +42,9 @@ export function saveGame(db: Database, { running, seats, planechase, startedAt, 
     turns: ending.turns,
     startingLife: setup.startingLife,
     planechase,
-    turnOrderBalance: setup.turnOrderBalance ?? false,
+    turnOrderBalance: setup.bonuses !== undefined,
+    bonuses: setup.bonuses ?? null,
+    commanderDamage: setup.commanderDamage ?? 'player',
     timeline: recorded(timeline),
   })
 }

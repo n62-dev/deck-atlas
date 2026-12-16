@@ -38,8 +38,9 @@ as the worked example. Ask Norman what is missing before changing it. Step 7 can
 
 ## Turn order balance, changed by the players
 
-Norman, 2026-12-16: later the group may edit the turn order balance table themselves. The table built in
-`work-packages/fb-2-turn-order-balance.md` is made so it can become the input for that.
+Norman, 2026-12-16: later the group may edit the turn order balance table themselves. The table built with fb-2 (`balance` of a mode in
+`src/core/game-types.ts`: per player count, one cell per seat) is made so it can become the input for that. The code's table stays the default; only
+the group's changes would be stored, as one shared record, and a game already keeps the row it was played with.
 
 ## Planechase deck
 

@@ -1,4 +1,4 @@
-import { DIRECTIONS } from './records'
+import { DIRECTIONS, MAX_SEATS } from './records'
 import { isFields, oneOf, wholeWithin } from './values'
 
 /**
@@ -50,7 +50,7 @@ export type Kind = Entry['kind']
 /** What a screen asks for: an entry without its time. */
 export type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
 
-const SEAT = wholeWithin(0, 7)
+const SEAT = wholeWithin(0, MAX_SEATS - 1)
 const COMMANDER = wholeWithin(0, 1)
 const DELTA = wholeWithin(-9999, 9999)
 const NOBODY_OR_SEAT = (value: unknown) => value === null || SEAT(value)

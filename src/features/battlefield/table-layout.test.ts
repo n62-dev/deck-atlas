@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, seatLights, slimDevice, teamSides, underStrip } from './table-layout'
+import { PLAYER_COUNTS } from '../../core/game-types'
+import { AROUND, columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, seatLights, slimDevice, teamSides, underStrip } from './table-layout'
 
 const text = (count: number) => placesFor(count).map(({ side, row }) => `${side}${row}`)
 
@@ -12,8 +13,16 @@ describe('table layout', () => {
     expect(text(6)).toEqual(['left1', 'right1', 'right2', 'right3', 'left3', 'left2'])
   })
 
+  it('has a layout and lights round the device for every number of players the modes take', () => {
+    for (const count of PLAYER_COUNTS) {
+      expect(placesFor(count), `${count} players`).toHaveLength(count)
+      expect(rowsFor(count)).not.toBe('')
+      expect(AROUND[count], `${count} players`).toHaveLength(count)
+    }
+  })
+
   it('gives every seat its own place in the grid', () => {
-    for (const count of [2, 3, 4, 5, 6]) {
+    for (const count of PLAYER_COUNTS) {
       const areas = placesFor(count).map(gridArea)
       expect(new Set(areas).size).toBe(count)
     }
@@ -33,7 +42,7 @@ describe('table layout', () => {
   })
 
   it('puts every seat in the small field of every seat, each place once', () => {
-    for (const count of [2, 3, 4, 5, 6]) {
+    for (const count of PLAYER_COUNTS) {
       const places = placesFor(count)
       for (let seat = 0; seat < count; seat++) {
         const areas = places.map((_, other) => miniArea(places, seat, other))
@@ -89,7 +98,7 @@ describe('the slim device', () => {
 
   it('puts the light of every seat round the device on its side of the table, top and bottom included', () => {
     const sideOf = (angle: number) => (angle === 0 ? 'top' : angle === 180 ? 'bottom' : angle < 180 ? 'right' : 'left')
-    for (const count of [2, 3, 4, 5, 6]) {
+    for (const count of PLAYER_COUNTS) {
       const lights = seatLights(count, false)
       expect(lights.map(light => sideOf(light.angle))).toEqual(placesFor(count).map(place => place.side))
       expect(new Set(lights.map(light => light.angle)).size).toBe(count)

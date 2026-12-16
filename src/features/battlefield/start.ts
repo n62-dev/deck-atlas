@@ -1,5 +1,5 @@
-import { canHave, countFor, lifeFor, TYPES, typeFor, type StartType } from '../../core/game-types'
-import { DEFAULT_PREFERENCES, type Preferences } from '../../core/preferences'
+import { canHave, countFor, typeFor, type GameType } from '../../core/game-types'
+import { DEFAULT_PREFERENCES, lifeOf, type Preferences } from '../../core/preferences'
 import type { Direction } from '../../core/timeline'
 import type { LastTable } from '../../db/running-game'
 import { placesFor } from './table-layout'
@@ -18,7 +18,7 @@ export interface Seat {
 }
 
 export interface Setup {
-  type: StartType
+  type: GameType
   startingLife: number
   planechase: boolean
   /** A seat, or null while nobody was chosen. */
@@ -31,15 +31,15 @@ const emptySeat = (): Seat => ({ player: null, deck: null, again: false })
 
 export const fresh = (
   count = DEFAULT_PREFERENCES.players,
-  startingLife = DEFAULT_PREFERENCES.startingLife,
-  type: StartType = typeFor(DEFAULT_PREFERENCES.gameType, count),
+  type: GameType = typeFor(DEFAULT_PREFERENCES.gameType, count),
+  startingLife = lifeOf(DEFAULT_PREFERENCES, type),
 ): Setup => ({
   type, startingLife, planechase: false, first: null, direction: 'clockwise', seats: Array.from({ length: count }, emptySeat),
 })
 
-/** An empty table as Settings asks for it: its type, its number of players and its life. */
-export function freshFrom({ gameType, players, startingLife }: Preferences): Setup {
-  return fresh(countFor(gameType, players), lifeFor(gameType, startingLife), gameType)
+/** An empty table as Settings asks for it: its mode, its number of players and its life. */
+export function freshFrom(prefs: Preferences): Setup {
+  return fresh(countFor(prefs.gameType, prefs.players), prefs.gameType, lifeOf(prefs, prefs.gameType))
 }
 
 /** The table of the last game, with whoever or whatever is gone left out. */
@@ -48,7 +48,7 @@ export function fromLast(last: LastTable, players: string[], decks: string[]): S
     if (!players.includes(player)) return emptySeat()
     return { player, deck: decks.includes(deck) ? deck : null, again: decks.includes(deck) }
   })
-  return { ...fresh(seats.length, last.startingLife, last.type), planechase: last.planechase, seats }
+  return { ...fresh(seats.length, last.type, last.startingLife), planechase: last.planechase, seats }
 }
 
 export const isEmpty = (setup: Setup): boolean => setup.seats.every(seat => seat.player === null)
@@ -69,22 +69,22 @@ export function lastOf(setup: Setup): LastTable | null {
 
 /**
  * Another number of players. Everyone keeps their place at the table; only those whose place disappears move to a free seat,
- * and whoever doesn't fit is left out. Two players are a duel, and a duel with more is a free-for-all.
+ * and whoever doesn't fit is left out. A mode that doesn't take that many may switch to one that does (`typeFor`): two players are a Duel.
  */
-export function resize(setup: Setup, count: number): Setup {
+export function resize(setup: Setup, count: number, prefs = DEFAULT_PREFERENCES): Setup {
   if (!canHave(setup.type, count)) return setup
-  return withLife(resized(setup, count), typeFor(setup.type, count))
+  return withLife(resized(setup, count), typeFor(setup.type, count), prefs)
 }
 
-/** Another type of game, with the number of players it takes: this one's, or the nearest that fits. */
-export function retype(setup: Setup, type: StartType): Setup {
-  return withLife(resized(setup, countFor(type, setup.seats.length)), type)
+/** Another mode, with the number of players it takes: this one's, or the nearest that fits. */
+export function retype(setup: Setup, type: GameType, prefs = DEFAULT_PREFERENCES): Setup {
+  return withLife(resized(setup, countFor(type, setup.seats.length)), type, prefs)
 }
 
-/** The same table with this type; its life changes with it unless somebody chose their own. */
-function withLife(setup: Setup, type: StartType): Setup {
-  const own = setup.startingLife !== TYPES[setup.type].life
-  return { ...setup, type, startingLife: own ? setup.startingLife : TYPES[type].life }
+/** The same table with this mode; its life changes with it (`lifeOf`) unless somebody chose their own. */
+function withLife(setup: Setup, type: GameType, prefs: Preferences): Setup {
+  const own = setup.startingLife !== lifeOf(prefs, setup.type)
+  return { ...setup, type, startingLife: own ? setup.startingLife : lifeOf(prefs, type) }
 }
 
 function resized(setup: Setup, count: number): Setup {
@@ -140,8 +140,6 @@ export const playedAt = (setup: Setup, index: number, deck: string): number | nu
 function replace(setup: Setup, index: number, seat: Seat): Setup {
   return { ...setup, seats: setup.seats.map((other, i) => (i === index ? seat : other)) }
 }
-
-export const ordinal = (n: number): string => `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n] ?? 'th'}`
 
 /** What is open on top of the start screen. The three that need a seat are about that seat. */
 export type Sheet =

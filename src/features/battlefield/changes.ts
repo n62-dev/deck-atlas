@@ -1,5 +1,6 @@
 import { limitsReached, shownLife, worstDamage, type SeatState } from '../../core/table'
 import type { Entry, KnockOutHow } from '../../core/timeline'
+import { BONUSES, type Bonus } from '../../core/turn-order'
 
 const SIGNED = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
 
@@ -13,8 +14,8 @@ export const HOW: Record<KnockOutHow, string> = {
   other: 'other',
 }
 
-/** A change in words, for the list in the menu. */
-export function describe(entry: Entry, names: string[]): string {
+/** A change in words, for the list in the menu. `bonusOf` says what turn order balance gives a seat, for the words of its scry. */
+export function describe(entry: Entry, names: string[], bonusOf: (seat: number) => Bonus | null = () => null): string {
   const who = (seat: number) => names[seat] ?? `Player ${seat + 1}`
   switch (entry.kind) {
     case 'life':
@@ -31,8 +32,10 @@ export function describe(entry: Entry, names: string[]): string {
       return 'Turn ended'
     case 'knock-out':
       return `${who(entry.seat)} is out, ${HOW[entry.how]}`
-    case 'scry':
-      return `${who(entry.seat)}: scry 1 done`
+    case 'scry': {
+      const bonus = bonusOf(entry.seat)
+      return `${who(entry.seat)}: ${bonus ? BONUSES[bonus].words : 'scry'} done`
+    }
     case 'bonus-mana':
       return `${who(entry.seat)}: bonus mana used`
     case 'back-in':

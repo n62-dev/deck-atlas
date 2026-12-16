@@ -81,7 +81,7 @@ export function miniArea(places: Place[], seat: number, other: number): string {
  * Where each seat lies round the atlas device in the window for a new game, in degrees clockwise from the top: as on the table, but spread
  * evenly (mockups/choose-game.js). Seats run clockwise from the top left.
  */
-const AROUND: Record<number, number[]> = {
+export const AROUND: Record<number, number[]> = {
   2: [0, 180],
   3: [300, 60, 180],
   4: [315, 45, 135, 225],

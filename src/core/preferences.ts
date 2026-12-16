@@ -1,15 +1,18 @@
-import { isStartType, TYPES, type StartType } from './game-types'
+import { commanderDamageOf, GAME_TYPES, isGameType, MODES, PLAYER_COUNTS, type GameType } from './game-types'
+import type { CommanderDamage } from './table'
 
 /** What each phone's owner chose in Settings. Kept on that phone only; it is never shared. */
 
 export interface Preferences {
-  /** The life a new table starts with. */
-  startingLife: number
-  /** The type of game a new table starts with. */
-  gameType: StartType
-  /** The number of seats a new Free-for-all starts with; the other types have their own. */
+  /** Per mode, the life a new table starts with, where it isn't the mode's own (`lifeOf`). */
+  lives: Partial<Record<GameType, number>>
+  /** Per mode that has a choice, how commander damage counts, where it isn't the mode's default (`damageOf`). */
+  commanderDamage: Partial<Record<GameType, CommanderDamage>>
+  /** The mode a new table starts with. */
+  gameType: GameType
+  /** The number of seats a new table starts with, if its mode takes it; the others have their own. */
   players: number
-  /** Turn order balance, a house rule for Free-for-all: the 3rd player scries and the last one has a mana. */
+  /** Turn order balance, a house rule for the modes that have a table for it (Free-for-all). */
   turnOrderBalance: boolean
   /** The start screen opens on the table of the last game. */
   openLastTable: boolean
@@ -35,8 +38,9 @@ export type Home = 'atlas' | 'tabs'
 export const MAX_STARTING_LIFE = 999
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  startingLife: 40,
-  gameType: 'free-for-all',
+  lives: {},
+  commanderDamage: {},
+  gameType: GAME_TYPES[0],
   players: 4,
   turnOrderBalance: false,
   openLastTable: true,
@@ -51,15 +55,30 @@ export const DEFAULT_PREFERENCES: Preferences = {
 export const isStartingLife = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_STARTING_LIFE
 
+/** The life a new table of this mode starts with. */
+export const lifeOf = (preferences: Preferences, type: GameType): number => preferences.lives[type] ?? MODES[type].life
+
+/** How commander damage counts in a new game of this mode. */
+export const damageOf = (preferences: Preferences, type: GameType): CommanderDamage => commanderDamageOf(type, preferences.commanderDamage[type])
+
+/** Per built mode, what is stored and allowed. */
+function perMode<Value>(stored: unknown, allows: (value: unknown, type: GameType) => boolean): Partial<Record<GameType, Value>> {
+  const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
+  return Object.fromEntries(GAME_TYPES.filter(type => allows(saved[type], type)).map(type => [type, saved[type]]))
+}
+
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt } = saved
+  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
+  // Until 2026-12-16 one starting life was kept for all modes, 40 meaning each mode's own: it stays for the modes that have 40.
+  const before = isStartingLife(startingLife) ? Object.fromEntries(GAME_TYPES.filter(type => MODES[type].life === 40).map(type => [type, startingLife])) : {}
   return {
-    startingLife: isStartingLife(startingLife) ? startingLife : DEFAULT_PREFERENCES.startingLife,
-    gameType: isStartType(gameType) ? gameType : DEFAULT_PREFERENCES.gameType,
-    players: TYPES['free-for-all'].counts.includes(players as number) ? (players as number) : DEFAULT_PREFERENCES.players,
+    lives: lives === undefined ? before : perMode(lives, isStartingLife),
+    commanderDamage: perMode(commanderDamage, (value, type) => commanderDamageOf(type, value as CommanderDamage) === value),
+    gameType: isGameType(gameType) ? gameType : DEFAULT_PREFERENCES.gameType,
+    players: PLAYER_COUNTS.includes(players as number) ? (players as number) : DEFAULT_PREFERENCES.players,
     turnOrderBalance: flag(turnOrderBalance, DEFAULT_PREFERENCES.turnOrderBalance),
     openLastTable: flag(openLastTable, DEFAULT_PREFERENCES.openLastTable),
     warnings: flag(warnings, DEFAULT_PREFERENCES.warnings),

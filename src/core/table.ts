@@ -1,40 +1,37 @@
-import { bonusesAt, turnPosition, type Bonus } from './turn-order'
+import { BONUSES, turnPosition, type Balance, type Bonus } from './turn-order'
 import { COUNTERS, type Counter, type Direction, type Entry, type KnockOutHow, type Marker, type Sky } from './timeline'
 
 /**
  * The game on the table, worked out from its timeline: life, damage, turns and knock-outs. Nothing is kept besides the setup and the
  * entries, so undo takes the last entry away and works the table out again, after a reload as well.
- * Free-for-all and Duel, where every seat is a side of its own, and Two-Headed Giant, where two seats share a side: they share life and
- * poison, take their turn together and go out together. Commander damage is counted per player.
+ * Every seat is a side of its own, or teammates share a side (Two-Headed Giant): they share life and poison, take their turn together and
+ * go out together. This file reads only the setup, never the mode or its rules (game-types.ts): a game keeps what it was played with.
  */
 
 export const POISON_LIMIT = 10
-/** A team in Two-Headed Giant shares its poison, and loses at 15. */
-export const TEAM_POISON_LIMIT = 15
 export const COMMANDER_DAMAGE_LIMIT = 21
 /** No number grows past this. */
 const MOST = 9999
+
+/** How commander damage counts: per player, as a team's total (teammates share what each commander dealt them), or not at all. */
+export const COMMANDER_DAMAGE = ['player', 'team', 'off'] as const
+export type CommanderDamage = (typeof COMMANDER_DAMAGE)[number]
+
+/** The timeline entries that use up what turn order balance gave. */
+type BonusEntry = 'scry' | 'bonus-mana'
 
 export interface TableSetup {
   startingLife: number
   /** Per seat in clockwise order: 1 commander, or 2 with a partner. */
   commanders: number[]
-  /** The house rule is on: a scry and one bonus mana for the players who play later. Off if missing. */
-  turnOrderBalance?: boolean
   /** Per seat, its side: teammates have the same one. Every seat has its own if missing. */
   sides?: number[]
-}
-
-/**
- * The setup of a finished game. The number of commanders comes from its timeline and not from the decks, because those can change
- * later, and the game must not change with them.
- */
-export function setupOf(startingLife: number, seats: number, timeline: Entry[], turnOrderBalance = false, sides?: number[]): TableSetup {
-  const usesSecond = (seat: number) => timeline.some(entry =>
-    (entry.kind === 'commander-damage' && entry.commander === 1 && entry.from === seat)
-    || (entry.kind === 'commander-tax' && entry.commander === 1 && entry.seat === seat))
-  const commanders = Array.from({ length: seats }, (_, seat) => (usesSecond(seat) ? 2 : 1))
-  return { startingLife, commanders, turnOrderBalance, sides }
+  /** Turn order balance: what each place in the turn order gets, the first player at 0. None if missing. */
+  bonuses?: Balance
+  /** Poison that knocks out a seat, or a team that shares it. 10 if missing. */
+  poisonLimit?: number
+  /** Per player if missing. */
+  commanderDamage?: CommanderDamage
 }
 
 /** How bad it was when someone said "Still in". */
@@ -51,7 +48,7 @@ export interface SeatState {
    */
   life: number
   poison: number
-  /** Poison that knocks this player out: 10, or 15 for a team. */
+  /** Poison that knocks this player out: 10, or 15 for a team in Two-Headed Giant. */
   poisonLimit: number
   /** `damage[from][commander]`: taken from that commander of the player in seat `from`. */
   damage: number[][]
@@ -60,6 +57,8 @@ export interface SeatState {
   /** Aids for the table, not saved with the game (`recorded` in timeline.ts). */
   counters: Record<Counter, number>
   ascend: boolean
+  /** The turn order balance entries this player made: the scry done, the mana used. */
+  used: BonusEntry[]
   out: { turn: number; how: KnockOutHow } | null
   /** Set by "Still in": no question until it gets worse, or after a recovery. */
   ignored: Level | null
@@ -79,22 +78,24 @@ export interface Table {
   sky: Sky | null
   /** Per seat, its side; teammates (Two-Headed Giant) have the same one. */
   sides: number[]
-  /** Turn order balance is on, and what of it has been used. */
-  balance: boolean
-  used: Record<Bonus, boolean>
+  /** Turn order balance by place in the turn order; empty if it is off. */
+  balance: Balance
+  commanderDamage: CommanderDamage
 }
 
-export function startTable({ startingLife, commanders, turnOrderBalance = false, sides = commanders.map((_, seat) => seat) }: TableSetup): Table {
-  const teams = new Set(sides).size < sides.length
+export function startTable({
+  startingLife, commanders, sides = commanders.map((_, seat) => seat), bonuses = [], poisonLimit = POISON_LIMIT, commanderDamage = 'player',
+}: TableSetup): Table {
   return {
     seats: commanders.map(count => ({
       life: startingLife,
       poison: 0,
-      poisonLimit: teams ? TEAM_POISON_LIMIT : POISON_LIMIT,
+      poisonLimit,
       damage: commanders.map(partners => Array<number>(partners).fill(0)),
       tax: Array<number>(count).fill(0),
       counters: Object.fromEntries(COUNTERS.map(counter => [counter, 0])) as Record<Counter, number>,
       ascend: false,
+      used: [],
       out: null,
       ignored: null,
     })),
@@ -105,8 +106,8 @@ export function startTable({ startingLife, commanders, turnOrderBalance = false,
     markers: { monarch: null, initiative: null },
     sky: null,
     sides,
-    balance: turnOrderBalance,
-    used: { scry: false, mana: false },
+    balance: bonuses,
+    commanderDamage,
   }
 }
 
@@ -122,17 +123,26 @@ export const hasTeams = (table: Pick<Table, 'sides'>): boolean => new Set(table.
 /** Whose turn it is: the active player and their teammate. */
 export const isActive = (table: Table, seat: number): boolean => table.active !== null && sameSide(table, table.active, seat)
 
+/** What turn order balance gives this player, by their place in the turn order; null until somebody was chosen to go first. */
+export function bonusOf(table: Table, seat: number): Bonus | null {
+  const { first, direction } = table
+  if (first === null || direction === null) return null
+  return table.balance[turnPosition(seat, first, direction, table.seats.length)] ?? null
+}
+
 /**
- * What turn order balance still gives this player right now. The scry shows in the first round, until their first turn ends; the mana
- * until it is used. Nothing for whoever is out, and nothing until somebody was chosen to go first.
+ * What turn order balance still gives this player right now, as a button. The scry shows in the first round, until their first turn
+ * ends; the mana until it is used. Nothing for whoever is out, and nothing until somebody was chosen to go first.
  */
 export function bonusesLeft(table: Table, seat: number): Bonus[] {
+  const bonus = bonusOf(table, seat)
   const { first, active, direction } = table
-  if (!table.balance || first === null || active === null || direction === null || table.seats[seat].out) return []
+  if (bonus === null || first === null || active === null || direction === null || table.seats[seat].out) return []
+  const { entry, firstTurn } = BONUSES[bonus]
+  if (entry === null || table.seats[seat].used.includes(entry)) return []
   const count = table.seats.length
-  const mine = turnPosition(seat, first, direction, count)
-  const now = turnPosition(active, first, direction, count)
-  return bonusesAt(mine, count).filter(bonus => !table.used[bonus] && (bonus === 'mana' || (table.turn === 1 && now <= mine)))
+  const later = turnPosition(active, first, direction, count) <= turnPosition(seat, first, direction, count)
+  return !firstTurn || (table.turn === 1 && later) ? [bonus] : []
 }
 
 /** The life to show: it stops at 0. */
@@ -182,7 +192,8 @@ export function fit(table: Table, entry: Entry): Entry | null {
       return sized(fitted(seat!.poison, entry.delta))
     case 'commander-damage': {
       const current = seat!.damage[entry.from]?.[entry.commander]
-      return sameSide(table, entry.from, entry.seat) || current === undefined ? null : sized(fitted(current, entry.delta))
+      const none = table.commanderDamage === 'off' || sameSide(table, entry.from, entry.seat)
+      return none || current === undefined ? null : sized(fitted(current, entry.delta))
     }
     case 'commander-tax': {
       const current = seat!.tax[entry.commander]
@@ -195,9 +206,8 @@ export function fit(table: Table, entry: Entry): Entry | null {
     case 'knock-out':
       return seat!.out ? null : entry
     case 'scry':
-      return bonusesLeft(table, entry.seat).includes('scry') ? entry : null
     case 'bonus-mana':
-      return bonusesLeft(table, entry.seat).includes('mana') ? entry : null
+      return bonusesLeft(table, entry.seat).some(bonus => BONUSES[bonus].entry === entry.kind) ? entry : null
     case 'back-in':
       return seat!.out ? entry : null
     case 'still-in':
@@ -262,11 +272,11 @@ export function apply(table: Table, entry: Entry): Table {
     case 'poison':
       return changeTeam(table, entry.seat, seat => ({ ...seat, poison: seat.poison + entry.delta }))
     case 'commander-damage':
-      // The damage is the player's own; the life it takes is the team's.
+      // The life it takes is the team's. The damage is the player's own, or with a team total the team's.
       return changeTeam(table, entry.seat, (seat, i) => ({
         ...seat,
         life: seat.life - entry.delta,
-        damage: i !== entry.seat ? seat.damage : seat.damage.map((row, from) => (from === entry.from ? row.map((hit, c) => (c === entry.commander ? hit + entry.delta : hit)) : row)),
+        damage: i !== entry.seat && table.commanderDamage !== 'team' ? seat.damage : seat.damage.map((row, from) => (from === entry.from ? row.map((hit, c) => (c === entry.commander ? hit + entry.delta : hit)) : row)),
       }))
     case 'commander-tax':
       return changeSeat(table, entry.seat, seat => ({ ...seat, tax: seat.tax.map((tax, i) => (i === entry.commander ? tax + entry.delta : tax)) }))
@@ -279,9 +289,8 @@ export function apply(table: Table, entry: Entry): Table {
       return table.active !== null && sameSide(table, table.active, entry.seat) && after.seats.some(seat => !seat.out) ? nextTurn(after) : after
     }
     case 'scry':
-      return { ...table, used: { ...table.used, scry: true } }
     case 'bonus-mana':
-      return { ...table, used: { ...table.used, mana: true } }
+      return changeSeat(table, entry.seat, seat => ({ ...seat, used: [...seat.used, entry.kind as BonusEntry] }))
     case 'back-in':
       // Back in with a limit still reached is not asked about again, until it gets worse.
       return changeTeam(table, entry.seat, seat => ({ ...seat, out: null, ignored: levelOf(seat) }))

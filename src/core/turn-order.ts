@@ -8,15 +8,52 @@ export function turnPosition(index: number, first: number, direction: Direction,
   return ((((index - first) * step) % count) + count) % count
 }
 
-/** What turn order balance gives: a scry on the first turn, and one mana of any colour once per game. */
-export type Bonus = 'scry' | 'mana'
-export const BONUSES: Bonus[] = ['scry', 'mana']
+/** "1st", "2nd", "3rd", "4th". */
+export const ordinal = (n: number): string => `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n] ?? 'th'}`
+
+interface BonusInfo {
+  /** In words, as the start screen, the buttons and the Settings table show it. */
+  words: string
+  /** The timeline entry that uses it up, or null: it has no button at the table (the malus shows only in Settings). */
+  entry: 'scry' | 'bonus-mana' | null
+  /** It is there only until the player's first turn ends; otherwise until it is used. */
+  firstTurn: boolean
+  /** A footnote for the Settings table, or empty. */
+  note: string
+}
+
+/** What turn order balance can give a seat. A new one is one more entry here; the table and Settings show it from these fields. */
+export const BONUSES = {
+  malus: {
+    words: 'malus',
+    entry: null,
+    firstTurn: false,
+    note: 'Draws 7, plays turn 1, draws the extra card after turn 1 ends. A house rule (in multiplayer Commander nobody skips the first draw).',
+  },
+  'scry-1': { words: 'scry 1', entry: 'scry', firstTurn: true, note: '' },
+  'scry-2': { words: 'scry 2', entry: 'scry', firstTurn: true, note: '' },
+  mana: { words: '1 mana', entry: 'bonus-mana', firstTurn: false, note: '' },
+} as const satisfies Record<string, BonusInfo>
+export type Bonus = keyof typeof BONUSES
+export const isBonus = (value: unknown): value is Bonus => typeof value === 'string' && Object.hasOwn(BONUSES, value)
 
 /**
- * What the player who comes `position` turns after the first one gets (0 is first): the 3rd scries 1 on their first turn, and the last one
- * has an emblem for one mana of any colour. With 3 players the 3rd is the last, and there is only the scry.
+ * What each place in the turn order gets, the first player at 0, one cell per seat; null is nothing. By place and not by seat, because
+ * who goes first is often chosen at the table, after the game started.
  */
-export function bonusesAt(position: number, count: number): Bonus[] {
-  if (count < 3) return []
-  return [...(position === 2 ? ['scry' as const] : []), ...(count > 3 && position === count - 1 ? ['mana' as const] : [])]
-}
+export type Balance = readonly (Bonus | null)[]
+
+/** For stored data: a cell for each of 2 to `most` seats, each a bonus this version knows or nothing. */
+export const isBalance = (value: unknown, most: number): value is Balance =>
+  Array.isArray(value) && value.length >= 2 && value.length <= most && value.every(cell => cell === null || isBonus(cell))
+
+/**
+ * The rule until 2026-12-16, for games that saved only that turn order balance was on: the 3rd player scried 1, and the last one had the
+ * mana from 4 players.
+ */
+export const OLD_BALANCE = (count: number): Balance =>
+  Array.from({ length: count }, (_, position) => (position === 2 ? 'scry-1' : count > 3 && position === count - 1 ? 'mana' : null))
+
+/** What a balance gives at the table, in words: "3rd scry 2 · 4th 1 mana". Without the malus, which shows only in Settings. */
+export const balanceWords = (balance: Balance): string =>
+  balance.flatMap((bonus, position) => (bonus && BONUSES[bonus].entry ? [`${ordinal(position + 1)} ${BONUSES[bonus].words}`] : [])).join(' · ')

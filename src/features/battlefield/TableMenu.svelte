@@ -1,7 +1,7 @@
 <script lang="ts">
   import { X, FlipHorizontal2 } from '@lucide/svelte'
   import { turnsOf, type Running } from '../../core/running'
-  import { teamOf } from '../../core/table'
+  import { bonusOf, teamOf } from '../../core/table'
   import Overlay from '../../ui/Overlay.svelte'
   import { describe } from './changes'
   import type { RunningGame } from './running-game.svelte'
@@ -29,7 +29,7 @@
   const last = $derived(running.timeline.at(-1))
   const turns = $derived(turnsOf(running))
   const log = $derived(
-    running.timeline.map((entry, i) => ({ text: describe(entry, game.names), turn: turns[i] })).reverse()
+    running.timeline.map((entry, i) => ({ text: describe(entry, game.names, seat => bonusOf(running.table, seat)), turn: turns[i] })).reverse()
   )
   /** Who could have won: everyone who is still in. */
   const stillIn = $derived(running.table.seats.flatMap((seat, i) => (seat.out ? [] : [i])))
@@ -49,7 +49,7 @@
     {#if page === 'menu'}
       <div class="items">
         <TapButton class="item" disabled={!last} onTap={() => game.undo()}>
-          Undo<small>{last ? describe(last, game.names) : 'Nothing has happened yet'}</small>
+          Undo<small>{last ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing has happened yet'}</small>
         </TapButton>
         <TapButton class="item" onTap={() => (page = 'end')}>End game<small>Say who won, or that it is a draw</small></TapButton>
         <TapButton class="item" onTap={() => (page = 'start-over')}>Start over<small>Same players, nothing is saved</small></TapButton>

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { START_TYPES, TYPES } from '../../core/game-types'
-  import { isStartingLife, MAX_STARTING_LIFE, type Preferences } from '../../core/preferences'
+  import { COMMANDER_DAMAGE_WORDS, GAME_TYPES, hasBalance, MODES } from '../../core/game-types'
+  import { damageOf, isStartingLife, lifeOf, MAX_STARTING_LIFE, type Preferences } from '../../core/preferences'
+  import BalanceTables from './BalanceTables.svelte'
   import Choice from './Choice.svelte'
   import Switch from './Switch.svelte'
 
@@ -11,16 +12,39 @@
 
   const { prefs, onChange }: Props = $props()
 
+  /** The rows below "Type of game" are about that mode. */
+  const type = $derived(prefs.gameType)
+  const withBalance = GAME_TYPES.filter(hasBalance)
+
   // What is typed, until it is a life total that can be kept; null when the saved one is shown.
   let typed = $state<string | null>(null)
   function typeLife(text: string) {
     typed = text
     const life = Number(text)
-    if (text.trim() !== '' && isStartingLife(life)) onChange({ startingLife: life })
+    if (text.trim() !== '' && isStartingLife(life)) onChange({ lives: { ...prefs.lives, [type]: life } })
   }
 </script>
 
 <h2>Battlefield</h2>
+
+<Choice
+  label="Type of game"
+  options={GAME_TYPES.map(type => ({ value: type, label: MODES[type].label }))}
+  value={type}
+  onChange={gameType => {
+    typed = null
+    onChange({ gameType })
+  }}
+/>
+
+{#if MODES[type].counts.length > 1}
+  <Choice
+    label="Players"
+    options={MODES[type].counts.map(count => ({ value: count, label: String(count) }))}
+    value={prefs.players}
+    onChange={players => onChange({ players })}
+  />
+{/if}
 
 <div class="row">
   <label for="starting-life">Starting life</label>
@@ -30,29 +54,27 @@
     inputmode="numeric"
     min="1"
     max={MAX_STARTING_LIFE}
-    value={typed ?? prefs.startingLife}
+    value={typed ?? lifeOf(prefs, type)}
     oninput={event => typeLife(event.currentTarget.value)}
     onblur={() => (typed = null)}
   />
 </div>
 
-<Choice
-  label="Type of game"
-  options={START_TYPES.map(type => ({ value: type, label: TYPES[type].label }))}
-  value={prefs.gameType}
-  onChange={gameType => onChange({ gameType })}
-/>
-
-{#if TYPES[prefs.gameType].counts.length > 1}
+{#if MODES[type].commanderDamage.length > 1}
   <Choice
-    label="Players"
-    options={TYPES[prefs.gameType].counts.map(count => ({ value: count, label: String(count) }))}
-    value={prefs.players}
-    onChange={players => onChange({ players })}
+    label="Commander damage"
+    options={MODES[type].commanderDamage.map(count => ({ value: count, label: COMMANDER_DAMAGE_WORDS[count] }))}
+    value={damageOf(prefs, type)}
+    onChange={count => onChange({ commanderDamage: { ...prefs.commanderDamage, [type]: count } })}
   />
 {/if}
 
-<Switch label="Turn order balance (Free-for-all)" checked={prefs.turnOrderBalance} onChange={turnOrderBalance => onChange({ turnOrderBalance })} />
+<Switch
+  label="Turn order balance ({withBalance.map(type => MODES[type].label).join(', ')})"
+  checked={prefs.turnOrderBalance}
+  onChange={turnOrderBalance => onChange({ turnOrderBalance })}
+/>
+<BalanceTables types={withBalance} />
 <Switch label="Start on the last table" checked={prefs.openLastTable} onChange={openLastTable => onChange({ openLastTable })} />
 <Switch label="Warning colours" checked={prefs.warnings} onChange={warnings => onChange({ warnings })} />
 <Switch label="Game timer" checked={prefs.timer} onChange={timer => onChange({ timer })} />

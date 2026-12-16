@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { chooseGame, knockOut, openStart, savedGames, seatEveryone } from './helpers.js'
+import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -60,7 +61,7 @@ test('teams share life and poison, take their turn together, go out together and
   for (const seat of [0, 3]) await expect(life(page, seat)).toHaveText('58')
   for (const seat of [1, 2]) await expect(life(page, seat)).toHaveText('60')
 
-  // Poison is shared too, and the limit is 15. Commander damage is the player's own, and the life it takes is the team's.
+  // Poison is shared too, and the limit is 15. Commander damage counts as the team's total (Settings' default), and the life it takes is the team's.
   await field(page, 1).click()
   await page.getByRole('button', { name: /^Poison/ }).click()
   await page.getByRole('button', { name: /Commander damage from Player 1/ }).click()
@@ -74,6 +75,7 @@ test('teams share life and poison, take their turn together, go out together and
   // A teammate isn't an opponent: no commander damage to hand out to them.
   await field(page, 2).click()
   await expect(page.getByRole('dialog').getByText(/same team/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Commander damage from Player 1 to the team, 1' })).toBeVisible()
   await page.getByRole('button', { name: 'Close' }).click()
 
   // Both players of the team have the turn, and the turn counts up when the other team has had theirs.
@@ -98,7 +100,7 @@ test('teams share life and poison, take their turn together, go out together and
   await end(page).getByRole('button', { name: 'Done', exact: true }).click()
 
   const [game] = await savedGames(page)
-  expect(game).toMatchObject({ startingLife: 60, turnOrderBalance: false })
+  expect(game).toMatchObject({ startingLife: 60, turnOrderBalance: false, bonuses: null, commanderDamage: 'team' })
   expect(game.result).toMatchObject({ type: 'two-headed-giant', winners: [0], firstSeat: 1, direction: 'clockwise' })
   expect(game.result.seats.map((seat: { side: number }) => seat.side)).toEqual([0, 1, 1, 0])
   expect(game.timeline.filter((entry: { kind: string }) => entry.kind === 'knock-out')).toHaveLength(1)
@@ -132,4 +134,35 @@ test('15 poison asks "Out?" on both tiles of the team, and a team can win by say
   await end(page).getByRole('button', { name: 'Change result' }).click()
   await end(page).getByRole('button', { name: 'Player 2 + Player 3' }).click()
   await expect(end(page).getByRole('heading', { name: 'Draw' })).toBeVisible()
+})
+
+test('Settings keeps its own starting life and commander damage for Two-Headed Giant', async ({ page }) => {
+  await openStart(page, 4)
+  await openTab(page, 'Settings')
+  await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Two-Headed Giant' }).click()
+  const lifeField = page.getByRole('spinbutton', { name: 'Starting life' })
+  await expect(lifeField).toHaveValue('60')
+  await lifeField.fill('30')
+  const damage = page.getByRole('group', { name: 'Commander damage' })
+  await expect(damage.getByRole('button', { name: 'Team total' })).toHaveAttribute('aria-pressed', 'true')
+  await damage.getByRole('button', { name: 'Per player' }).click()
+  // Free-for-all keeps its own life, and has no choice for commander damage.
+  await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Free-for-all' }).click()
+  await expect(lifeField).toHaveValue('40')
+  await expect(page.getByRole('group', { name: 'Commander damage' })).toHaveCount(0)
+  await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Two-Headed Giant' }).click()
+  await expect(lifeField).toHaveValue('30')
+
+  await openTab(page, 'Battlefield')
+  await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
+  await seatEveryone(page, 4)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await tile(page, 0).getByRole('button', { name: /starts/ }).click()
+  // Per player: what Player 2 took stays theirs, the teammate's window shows none of it.
+  await field(page, 1).click()
+  await page.getByRole('button', { name: /^Commander damage from Player 1/ }).click()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await field(page, 2).click()
+  await expect(page.getByRole('button', { name: 'Commander damage from Player 1, 0' })).toBeVisible()
 })

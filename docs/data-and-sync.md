@@ -74,7 +74,7 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
 
 | Field | Live game | From the old page |
 |---|---|---|
-| Result, one unit: `type` | Free-for-all, Duel, Two-Headed Giant (4 seats, teammates share a `side`) | Free-for-all, or Duel with 2 players |
+| Result, one unit: `type` | the mode it was started as, a name from `MODES` in `src/core/game-types.ts`: Free-for-all, Duel, Two-Headed Giant (4 seats, teammates share a `side`) | Free-for-all, or Duel with 2 players |
 | – seats: `player`, `deck`, `side` | in clockwise order | in the old page's order |
 | – `winners`, as sides | one; several for a draw. Never none: saving refuses a game without a winner, and so does every phone it arrives on | the same; an old game without either stops the moving script |
 | – `firstSeat`, `direction` | yes | empty |
@@ -83,6 +83,8 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
 | `winningMove`, `winningMoveType` | optional; the types are in `src/core/records.ts` | the winning move if it had one; no type |
 | `endedAt`, `turns` | yes | turns if it had them; no `endedAt` |
 | `startingLife`, `planechase`, `turnOrderBalance` | yes | empty |
+| `bonuses` | what turn order balance gave each place in the turn order, the first player at 0 (`malus`, `scry-1`, `scry-2`, `mana` or nothing); empty if it was off | empty |
+| `commanderDamage` | `player` or `team` (Two-Headed Giant's setting): how it counted | empty |
 | `timeline` | yes | empty |
 | `deletedAt` | | |
 
@@ -104,8 +106,8 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
   | `first` | `seat`, `direction` | who goes first and which way the turn goes; turn 1 |
   | `next-turn` | | to the next seat in the direction that is still in; one turn more when it passes the first seat |
   | `knock-out` | `seat`, `how` | `how`: `life`, `commander-damage`, `poison`, `empty-library`, `gave-up`, `card-effect`, `other`; the turn comes from the replay. If it was their turn, it passes as with `next-turn` |
-  | `scry` | `seat` | turn order balance: the scry of the 3rd player is done |
-  | `bonus-mana` | `seat` | turn order balance: the last player used their one mana |
+  | `scry` | `seat` | turn order balance: that player's scry is done; how much comes from the game's `bonuses` |
+  | `bonus-mana` | `seat` | turn order balance: that player used their one mana |
   | `back-in` | `seat` | an out player is in again |
   | `still-in` | `seat` | the answer to "Out?"; running game only, left out when the game is saved (`recorded` in `src/core/timeline.ts`) |
   | `counter` | `seat`, `counter` (`energy`, `experience`, `treasure`, `rad`), `delta` | running game only, as `still-in` |
@@ -119,14 +121,26 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
 
   Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount;
   gaining life by hand counts up from 0. Scry and bonus mana
-  (turn order balance) came with 5f and are kept with a finished game. The running game's setup also keeps `turnOrderBalance` and, for Two-Headed Giant, `sides` (a side for each seat; both optional, so a game kept before 5f still loads); more kinds can still come with their step. (The end of the game is no entry: it is an `Ending` kept beside the timeline until Done.) A received game's timeline must be made of
+  (turn order balance) came with 5f and are kept with a finished game. The running game's setup also keeps, for Two-Headed Giant, `sides` (a side for each seat), and since 2026-12-16 the rules it started with (`bonuses`, `poisonLimit`, `commanderDamage`; see "A game keeps its rules"). (The end of the game is no entry: it is an `Ending` kept beside the timeline until Done.) A received game's timeline must be made of
   valid entries (`isEntry`).
 
-  To replay a finished game, use `setupOf` in `src/core/table.ts`: it takes the number of commanders from the timeline, because the deck may have changed since.
-- **While the game runs** it is only on that phone: the setup, who sits where with which deck (the ids of a player and a deck per seat, no names) and the timeline in
-  `localStorage` (`src/db/running-game.ts`), so a reload loses nothing. The names on the table are looked up in the database (`readNames` in `src/db/seating.ts`). The same
+  To replay a finished game, use `setupOf` in `src/core/game-types.ts`: it takes the number of commanders from the timeline, because the deck may have changed since,
+  and the rules from what the game saved, never from today's list of modes.
+- **A game keeps its rules** (2026-12-16). The rules are code, the same on every phone of one version, so there is nothing to share or merge about them; but a
+  game stores what it was played with, so a later change of the rules never rewrites it: `type`, `bonuses`, `commanderDamage`, `startingLife`. Games saved
+  before then have neither `bonuses` nor `commanderDamage`: they counted commander damage per player, and if `turnOrderBalance` is true they played the old
+  rule, the 3rd player scrying 1 and the last one, from 4 players, having the mana (`OLD_BALANCE` in `src/core/turn-order.ts`). The poison limit comes from
+  the mode (15 for Two-Headed Giant).
+- **New things go in new top-level fields** (`docs/scaling-review.md`, finding 5). Never add a field to `result`, to a seat or to an existing kind of timeline
+  entry: those are checked field by field, and an older phone would leave out the whole game. Add a top-level field, or a new kind of entry, and write down
+  what an older phone sees. A game an older phone can't read is left out with "update", as for any record.
+- **While the game runs** it is only on that phone: its mode, the setup with the rules it started with, who sits where with which deck (the ids of a player and a
+  deck per seat, no names) and the timeline in `localStorage` (`src/db/running-game.ts`, version 4), so a reload loses nothing. A game kept by version 3, before
+  games kept their mode and rules, is upgraded when it is read, not thrown away: its mode from its seats (teams are Two-Headed Giant, 2 seats a Duel), its
+  mode's poison limit, commander damage per player, and if turn order balance was on, the old rule it started with. So an update that lands mid-game keeps the
+  game and its rule. The names on the table are looked up in the database (`readNames` in `src/db/seating.ts`). The same
   file keeps the table of the latest game that started, for "Last table" on the start screen.
-- **Preferences** are the choices in Settings (starting life, number of players, warnings, timer and so on). They are kept on this phone only, in `localStorage` (`src/db/preferences.ts`), and are neither shared nor in the file.
+- **Preferences** are the choices in Settings (starting life and commander damage per mode, number of players, warnings, timer and so on). They are kept on this phone only, in `localStorage` (`src/db/preferences.ts`), and are neither shared nor in the file.
   Once the game is over, the same place keeps its `Ending` (`src/core/ending.ts`: winners, winning move and its type, description, number of turns) and `startedAt`, which becomes `playedAt`, so a reload on the end screen loses nothing. **Done** saves the game with `saveGame` (`src/db/finish-game.ts`, which uses `create`) and then clears the running game. If saving fails the game stays and the screen says so.
 - Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
   per commander.
@@ -145,6 +159,11 @@ small enough: 600 made-up games with long timelines are 1.5 MB compressed.
   another phone or from a file. Only that game is left out; the rest of the exchange is taken in, and sharing goes on as before. The app then says
   that something couldn't be read and suggests updating, although an update won't bring that game: it can only be repaired in a saved file.
 - `FORMAT` is raised only when an older app would misunderstand the data. It then refuses the file and asks for the update.
+- **Rules kept with a game, and older phones** (2026-12-16). A phone from before then ignores `bonuses` and `commanderDamage` and reads the rest; the
+  `scry` and `bonus-mana` entries kept their shape, so it reads those games whole, and nothing it shows replays a finished game yet. If a newer phone gets
+  such a game only through an older one, it arrives without those two fields and reads as an old game (the old rule, damage per player) until a phone that
+  has them shares again; they win then, being newer than nothing. A game of a mode this version doesn't have (Archenemy, Emperor or Star once they are built),
+  or with a bonus it doesn't know, is left out with "update", as before.
 - **Scryfall data isn't shared.** Every phone looks up the picture and the artist by the commander's name. Otherwise a phone that still has the
   old commander could fill in the wrong picture for everyone.
 

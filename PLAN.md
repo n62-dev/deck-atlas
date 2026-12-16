@@ -214,6 +214,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     `src/ui/press.ts`), home's last-game query only while home is shown, and Reduce motion without any transition. Built and tried in Chromium,
     also with several fingers at once (`e2e/table-fit.spec.ts`, `e2e/player-window.spec.ts`, `e2e/touch.spec.ts`); left: Norman tries it on a
     phone and judges the pace of holding. Details in [docs/battlefield-design.md](docs/battlefield-design.md#table-fixes-from-normans-feedback-2026-12-16).
+  - [x] **Turn order balance from one table, game modes as data** (fb-2, 2026-12-16): Norman's table (malus, scry 1, scry 2, mana by turn position for 3 to 6
+    players) in one list of modes (`MODES` in `src/core/game-types.ts`), which the start screen, the tiles, the window for a new game and Settings read; Archenemy,
+    Emperor and Star are listed but can't be started. A game keeps the rules it started with (`bonuses`, `commanderDamage`), a running game survives an update
+    (version 3 is upgraded), Two-Headed Giant's starting life and commander damage (team total by default) are settings, and Settings has a fold with the table.
+    Built and tried in Chromium, also every first player and both directions at 3 to 6 players (`e2e/table-fit.spec.ts`); left: Norman tries it on a phone.
+    Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-turn-order-balance-from-one-table-game-modes-as-data-2026-12-16).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

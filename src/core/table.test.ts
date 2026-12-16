@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { begin, change, isChoosingSecond, resume, turnsOf, undo, type Running } from './running'
-import { bonusesLeft, COMMANDER_DAMAGE_LIMIT, isActive, isAsking, limitsReached, setupOf, shownLife, startTable, worstDamage } from './table'
+import { COMMANDER_DAMAGE_LIMIT, isActive, isAsking, limitsReached, shownLife, startTable, worstDamage, type CommanderDamage } from './table'
 import type { Entry } from './timeline'
 
 type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
@@ -310,19 +310,6 @@ describe('resume', () => {
   })
 })
 
-describe('setupOf', () => {
-  it('replays a finished game without asking how many commanders the decks have now', () => {
-    const g = game()
-    g.do(
-      { kind: 'commander-damage', seat: 0, from: 2, commander: 1, delta: 21 }, { kind: 'commander-tax', seat: 2, commander: 1, delta: 2 },
-      { kind: 'life', seat: 3, delta: -4 },
-    )
-    const { timeline, table } = g.running
-    expect(resume(setupOf(40, 4, timeline), timeline).table).toEqual(table)
-    expect(setupOf(40, 4, []).commanders).toEqual([1, 1, 1, 1])
-  })
-})
-
 describe('aids for the table', () => {
   it('count counters up from 0 and never below, each on its own', () => {
     const g = game()
@@ -446,78 +433,10 @@ describe('isChoosingSecond', () => {
   })
 })
 
-describe('turn order balance', () => {
-  /** Four players, Anna, Ben, Cleo and Dov in seats 0 to 3. Ben (seat 1) goes first, clockwise: Ben, Cleo, Dov (scry), Anna (mana). */
-  function balanced(commanders = [1, 1, 1, 1]) {
-    const holder = { running: begin({ startingLife: 40, commanders, turnOrderBalance: true }), do: (..._: Change[]) => holder.running }
-    holder.do = (...changes) => {
-      for (const next of changes) holder.running = change(holder.running, { ...next, at: holder.running.timeline.length } as Entry)
-      return holder.running
-    }
-    return holder
-  }
-  const left = (g: ReturnType<typeof balanced>) => [0, 1, 2, 3].map(seat => bonusesLeft(g.running.table, seat))
-
-  it('gives nothing until somebody was chosen to go first, and nothing when the rule is off', () => {
-    expect(left(balanced())).toEqual([[], [], [], []])
-    const off = game()
-    off.do({ kind: 'first', seat: 1, direction: 'clockwise' })
-    expect([0, 1, 2, 3].map(seat => bonusesLeft(off.running.table, seat))).toEqual([[], [], [], []])
-    expect(off.do({ kind: 'scry', seat: 3 }).timeline).toHaveLength(1)
-  })
-
-  it('gives the 3rd player a scry for the first round and the last one a mana, whichever way the turns go', () => {
-    const g = balanced()
-    g.do({ kind: 'first', seat: 1, direction: 'clockwise' })
-    expect(left(g)).toEqual([['mana'], [], [], ['scry']])
-    g.do({ kind: 'first', seat: 1, direction: 'counterclockwise' })
-    // Ben, Anna, Dov (scry), Cleo (mana).
-    expect(left(g)).toEqual([[], [], ['mana'], ['scry']])
-  })
-
-  it('takes the scry away when it is used or when the player\'s first turn has ended, and the mana only when it is used', () => {
-    const g = balanced()
-    g.do({ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'next-turn' }, { kind: 'next-turn' })
-    expect(left(g)).toEqual([['mana'], [], [], ['scry']]) // Dov's turn: the scry is still there
-    g.do({ kind: 'next-turn' }, { kind: 'next-turn' }) // Dov, then Anna, then round 2
-    expect(left(g)).toEqual([['mana'], [], [], []])
-    expect(g.running.table.turn).toBe(2)
-
-    const used = balanced()
-    used.do({ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'scry', seat: 3 }, { kind: 'bonus-mana', seat: 0 })
-    expect(left(used)).toEqual([[], [], [], []])
-    expect(used.running.timeline.map(entry => entry.kind)).toEqual(['first', 'scry', 'bonus-mana'])
-  })
-
-  it('records an entry only for whoever has it, and only once', () => {
-    const g = balanced()
-    g.do({ kind: 'first', seat: 1, direction: 'clockwise' })
-    g.do({ kind: 'scry', seat: 0 }, { kind: 'bonus-mana', seat: 2 }, { kind: 'scry', seat: 3 }, { kind: 'scry', seat: 3 }, { kind: 'bonus-mana', seat: 0 }, { kind: 'bonus-mana', seat: 0 })
-    expect(g.running.timeline.map(entry => entry.kind)).toEqual(['first', 'scry', 'bonus-mana'])
-    expect(undo(g.running).table.used).toEqual({ scry: true, mana: false })
-    expect(undo(undo(g.running)).table.used).toEqual({ scry: false, mana: false })
-  })
-
-  it('has only the scry with 3 players, and nothing for someone who is out', () => {
-    const three = balanced([1, 1, 1])
-    three.do({ kind: 'first', seat: 0, direction: 'clockwise' })
-    expect([0, 1, 2].map(seat => bonusesLeft(three.running.table, seat))).toEqual([[], [], ['scry']])
-
-    const g = balanced()
-    g.do({ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'knock-out', seat: 3, how: 'gave-up' })
-    expect(left(g)).toEqual([['mana'], [], [], []])
-  })
-
-  it('is kept in a finished game, whose setup says whether the rule was on', () => {
-    expect(setupOf(40, 4, [], true).turnOrderBalance).toBe(true)
-    expect(setupOf(40, 4, []).turnOrderBalance).toBe(false)
-  })
-})
-
 describe('Two-Headed Giant', () => {
-  /** Anna and Dov (seats 0 and 3) against Ben and Cleo (seats 1 and 2), 60 life each team. */
-  function giants() {
-    const holder = { running: begin({ startingLife: 60, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0] }), do: (..._: Change[]) => holder.running }
+  /** Anna and Dov (seats 0 and 3) against Ben and Cleo (seats 1 and 2), 60 life each team. Commander damage per player unless asked. */
+  function giants(commanderDamage: CommanderDamage = 'player') {
+    const holder = { running: begin({ startingLife: 60, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0], poisonLimit: 15, commanderDamage }), do: (..._: Change[]) => holder.running }
     holder.do = (...changes) => {
       for (const next of changes) holder.running = change(holder.running, { ...next, at: holder.running.timeline.length } as Entry)
       return holder.running
@@ -601,9 +520,26 @@ describe('Two-Headed Giant', () => {
     expect(g.do({ kind: 'scry', seat: 2 }).timeline).toEqual([])
   })
 
-  it('is replayed from a finished game with its sides', () => {
-    expect(setupOf(60, 4, [], false, [0, 1, 1, 0]).sides).toEqual([0, 1, 1, 0])
-    expect(startTable(setupOf(60, 4, [], false, [0, 1, 1, 0])).seats[0].poisonLimit).toBe(15)
-    expect(startTable(setupOf(40, 4, [])).seats[0].poisonLimit).toBe(10)
+  it('counts commander damage as a team total: what one commander dealt either player counts together', () => {
+    const g = giants('team')
+    g.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 12 }, { kind: 'commander-damage', seat: 3, from: 1, commander: 0, delta: 9 })
+    expect(g.running.table.seats.map(seat => seat.damage[1][0])).toEqual([21, 0, 0, 21])
+    expect(g.running.table.seats.map(isAsking)).toEqual([true, false, false, true])
+    expect(lives(g)).toEqual([39, 60, 60, 39])
+    // A correction on either tile takes it from the total, and gives the life back.
+    g.do({ kind: 'commander-damage', seat: 3, from: 1, commander: 0, delta: -15 })
+    expect(g.running.table.seats.map(seat => seat.damage[1][0])).toEqual([6, 0, 0, 6])
+    expect(lives(g)).toEqual([54, 60, 60, 54])
+    expect(resume(g.running.setup, g.running.timeline)).toEqual(g.running)
+  })
+
+  it('counts no commander damage when the mode has none', () => {
+    const off = resume({ startingLife: 40, commanders: [1, 1], commanderDamage: 'off' }, [{ at: 0, kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 5 }])
+    expect(off.timeline).toEqual([])
+  })
+
+  it('knocks out at the poison its setup says, 10 if it says nothing', () => {
+    expect(startTable({ startingLife: 60, commanders: [1, 1, 1, 1], poisonLimit: 15 }).seats[0].poisonLimit).toBe(15)
+    expect(startTable({ startingLife: 40, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0] }).seats[0].poisonLimit).toBe(10)
   })
 })

@@ -1,14 +1,14 @@
 <script lang="ts">
   import { ArrowRight, Dices } from '@lucide/svelte'
   import { onMount } from 'svelte'
-  import { bonusesAt, turnPosition } from '../../core/turn-order'
-  import { ordinal, type Seat, type Setup } from './start'
+  import { BONUSES, ordinal, turnPosition, type Balance } from '../../core/turn-order'
+  import type { Seat, Setup } from './start'
   import { gridArea, placesFor, rowsFor } from './table-layout'
 
   interface Props {
     setup: Setup
-    /** Turn order balance is on for this table. */
-    balance: boolean
+    /** What turn order balance gives each place in the turn order, or null if it is off for this table. */
+    balance: Balance | null
     /** Two-Headed Giant: seats on the same long side are a team, which goes first together and has no direction. */
     teams: boolean
     nameOf: (player: string | null) => string
@@ -129,7 +129,7 @@
         {:else}
           <span class="add">+ Player</span>
         {/if}
-        {#if at === 0}<span class="pill">goes first</span>{:else if at !== null}<span class="pill later">{ordinal(at + 1)}{#if balance}{#each bonusesAt(at, count) as bonus (bonus)}{` · ${bonus === 'scry' ? 'scry 1' : '1 mana'}`}{/each}{/if}</span>{/if}
+        {#if at === 0}<span class="pill">goes first</span>{:else if at !== null}<span class="pill later">{ordinal(at + 1)}{#if balance?.[at]}{` · ${BONUSES[balance[at]!].words}`}{/if}</span>{/if}
       </span>
     </button>
   {/each}

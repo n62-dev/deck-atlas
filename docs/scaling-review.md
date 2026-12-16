@@ -67,6 +67,8 @@ in a table of their own on the phone, so lists read only results. The shared rec
 **Fix, with fb-2:** read version 3 and turn it into version 4 (an upgrade step, like Dexie's), instead of refusing it. A test loads a version-3
 game and finds it running. This is folder rule 4 ("an upgrade step and a test that opens old data"), applied to `localStorage` too. The same
 for "Last table" (`:96`).
+Done on 2026-12-16 with fb-2: `upgrade` in `src/db/running-game.ts`, tested with frozen version-3 games (`src/db/frozen-games.test.ts`). "Last table" kept
+version 1, which already had the mode; its fallback asks the list of modes.
 
 ### 3. Replays use today's rules
 
@@ -84,6 +86,9 @@ for "Last table" (`:96`).
 - A test with **frozen games**: a few finished and running games as saved by today's version, kept as data in the tests, that must replay to the
   same table after every change. That catches the next rule change too.
 
+Done on 2026-12-16 with fb-2: the setup holds the balance row (by place in the turn order), the poison limit and how commander damage counts; `used` is per
+seat; the frozen games are `src/db/frozen-games.test.ts`. The poison limit of a finished game still comes from its mode.
+
 ### 4. The type is guessed; teams mean Two-Headed Giant
 
 - The running game doesn't keep its type: `start` gets `type` (`running-game.svelte.ts:23`) but `TableSetup` has no place for it. `saveGame` then
@@ -98,6 +103,8 @@ for "Last table" (`:96`).
 (today `life` is there, the poison limit isn't). fb-2's list already names `finish-game.ts`, `running-game.ts:99`, `Start.svelte` and `App.svelte`.
 **Only when** a mode with teams that don't share life, or 2HG with 6, is wanted: the registry says what a team shares and which seats form one, per
 player count. Not before.
+Done on 2026-12-16 with fb-2: the running game keeps `type` (beside the setup), and the game saves it. The list holds teams and what they share as data;
+table code still treats "shares a side" as Two-Headed Giant's sharing until a mode with other teams is built.
 
 ### 5. Exact field counts decide what older phones can read
 
@@ -111,6 +118,7 @@ player count. Not before.
 existing entry. The `scry` entry keeps its shape; how much to scry comes from the stored bonuses. Write the rule into `docs/data-and-sync.md`:
 "Never add a field to `result`, a seat or an existing kind of entry. Add a top-level field, or a new kind of entry, and say what an older phone
 sees." See decision 2 for the alternative.
+Done on 2026-12-16 with fb-2: `bonuses` and `commanderDamage` are top-level fields; the rule is in `docs/data-and-sync.md`.
 
 ### 6. A new kind of record touches 7 places
 
@@ -142,6 +150,8 @@ That is g-1's rule, but by accident.
 `timeline.ts`; the running game checks against the registry. A unit test that every count the registry offers has `placesFor`, `rowsFor` and
 `AROUND`; tests loop over the registry's counts instead of a written-out list. **With fb-3:** the type orbs' places worked out from the number of
 types, as the mockup already does, and a test with the most types that fit.
+Done on 2026-12-16 with fb-2 (the fb-3 part is fb-3's): `PLAYER_COUNTS` and `MAX_PLAYERS` in `game-types.ts`, `MAX_SEATS` in `records.ts`; the unit tests
+loop over `PLAYER_COUNTS`. The e2e tests still list counts by hand.
 
 ### 8. Sharing sends everything, every time
 
@@ -174,8 +184,8 @@ that decides; keep it that way.
 
 | Where | What | Mark |
 |---|---|---|
-| `Tile.svelte:128`, `StartTable.svelte:132`, `changes.ts:35`, `NewGame.svelte:45`, `BattlefieldSettings.svelte:55`, `core/preferences.ts:12` | "Scry 1", "1 mana", "the 3rd player scries 1", "(Free-for-all)" written by hand; anything but `scry` is drawn as mana | **with fb-2**: words from the bonus (scry 2) and the registry |
-| `core/preferences.ts:62` | the saved number of players is checked against Free-for-all's counts | **with fb-2** (already in its list) |
+| `Tile.svelte:128`, `StartTable.svelte:132`, `changes.ts:35`, `NewGame.svelte:45`, `BattlefieldSettings.svelte:55`, `core/preferences.ts:12` | "Scry 1", "1 mana", "the 3rd player scries 1", "(Free-for-all)" written by hand; anything but `scry` is drawn as mana | done with fb-2: words from `BONUSES` and the list of modes |
+| `core/preferences.ts:62` | the saved number of players is checked against Free-for-all's counts | done with fb-2: against `PLAYER_COUNTS` |
 | `core/timeline.ts:88` `AIDS` | a list beside `SHAPES`; a new kind of entry that is an aid but is forgotten here is saved with every game | **only when** a new kind of entry comes: put `aid: true` next to its shape, so each kind says it |
 | `PlayerWindow.svelte:71` | the ways to go out are listed by hand; a new `KNOCK_OUT_HOWS` entry gets a gravestone (`GRAVES` is checked) but no button | **only when** a new way to go out comes: build the list from `KNOCK_OUT_HOWS` |
 | `Sheets.svelte:98`, the deck picker | every player and deck ever, by name; guests pile up | **only when** the lists feel long: who played lately first |

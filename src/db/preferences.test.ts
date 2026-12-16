@@ -14,7 +14,7 @@ describe('preferences on this phone', () => {
 
   it('brings back what was saved', () => {
     const phone = storage()
-    const chosen = { ...DEFAULT_PREFERENCES, startingLife: 20, timer: true }
+    const chosen = { ...DEFAULT_PREFERENCES, lives: { duel: 20 }, timer: true }
     expect(savePreferences(chosen, phone)).toBe(true)
     expect(loadPreferences(phone)).toEqual(chosen)
   })

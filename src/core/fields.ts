@@ -1,7 +1,10 @@
 import { isFields, oneOf, wholeWithin } from './values'
+import { isGameType } from './game-types'
+import { COMMANDER_DAMAGE } from './table'
 import { isEntry } from './timeline'
+import { isBalance } from './turn-order'
 import {
-  DIRECTIONS, GAME_TYPES, WINNING_MOVE_TYPES, type DeckRecord, type GameRecord, type PlayerRecord,
+  DIRECTIONS, MAX_SEATS, WINNING_MOVE_TYPES, type DeckRecord, type GameRecord, type PlayerRecord,
 } from './records'
 
 /** The fields of each kind of record: which values are allowed, and the default. */
@@ -57,6 +60,8 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     startingLife: { allows: nothingOr(wholeWithin(1, 9999)), empty: null },
     planechase: { allows: nothingOr(isYesOrNo), empty: null },
     turnOrderBalance: { allows: nothingOr(isYesOrNo), empty: null },
+    bonuses: { allows: nothingOr(value => isBalance(value, MAX_SEATS)), empty: null },
+    commanderDamage: { allows: nothingOr(oneOf(COMMANDER_DAMAGE)), empty: null },
     timeline: { allows: nothingOr(value => Array.isArray(value) && value.every(isEntry)), empty: null },
     deletedAt: { allows: nothingOr(isTime), empty: null },
   },
@@ -87,16 +92,16 @@ function isMix(value: unknown): boolean {
 function isResult(value: unknown): boolean {
   if (!isFields(value) || Object.keys(value).length !== 5) return false
   const { type, seats, winners, firstSeat, direction } = value
-  if (!Array.isArray(seats) || seats.length < 2 || seats.length > 8 || !seats.every(isSeat)) return false
+  if (!Array.isArray(seats) || seats.length < 2 || seats.length > MAX_SEATS || !seats.every(isSeat)) return false
   const sides = new Set(seats.map(seat => seat.side))
-  return oneOf(GAME_TYPES)(type) && sides.size > 1
+  return isGameType(type) && sides.size > 1
     && Array.isArray(winners) && winners.length > 0 && winners.every((side, index) => sides.has(side) && (index === 0 || winners[index - 1] < side))
     && nothingOr(wholeWithin(0, seats.length - 1))(firstSeat) && nothingOr(oneOf(DIRECTIONS))(direction)
 }
 
 function isSeat(value: unknown): boolean {
   return isFields(value) && Object.keys(value).length === 3
-    && idOf('players')(value.player) && idOf('decks')(value.deck) && wholeWithin(0, 7)(value.side)
+    && idOf('players')(value.player) && idOf('decks')(value.deck) && wholeWithin(0, MAX_SEATS - 1)(value.side)
 }
 
 /** The app shows it as a link, so nothing but a web address. */

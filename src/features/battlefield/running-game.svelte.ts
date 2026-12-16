@@ -1,7 +1,7 @@
 import { firstNameOf } from '../../core/deck-names'
 import { isDraw, moveTypeOf, wonBy, type Ending } from '../../core/ending'
-import type { StartType } from '../../core/game-types'
-import type { Bonus } from '../../core/turn-order'
+import { GAME_TYPES, setupFor, type Choices, type GameType } from '../../core/game-types'
+import { BONUSES, type Bonus } from '../../core/turn-order'
 import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
@@ -10,22 +10,15 @@ import { saveGame } from '../../db/finish-game'
 import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, type LastTable } from '../../db/running-game'
 import { readCommanders, readNames, type SeatIds } from '../../db/seating'
 
-/** What the start screen hands over when the game starts. */
-export interface Start {
+/** What the start screen hands over when the game starts: the mode and the choices for its rules (`setupFor`), and who sits where. */
+export interface Start extends Choices {
   /** One per seat, clockwise. */
   seats: SeatIds[]
   /** Of the players in the seats. */
   names: string[]
-  /** Per seat: 1 commander, or 2. */
-  commanders: number[]
   /** Per seat: the full names of those commanders. */
   commanderNames: string[][]
-  type: StartType
-  startingLife: number
-  /** Turn order balance is on; only for a Free-for-all. */
-  turnOrderBalance: boolean
-  /** Per seat, its side, for Two-Headed Giant; otherwise left out. */
-  sides?: number[]
+  type: GameType
   planechase: boolean
   /** Chosen on the start screen, or null: then the table asks. */
   first: { seat: number; direction: Direction } | null
@@ -34,6 +27,8 @@ export interface Start {
 /** The game on the table: what the screens show and everything a player can do to it. The rules are in core/table.ts and core/running.ts. */
 export class RunningGame {
   current = $state.raw<Running | null>(null)
+  /** The mode of the game. */
+  type: GameType = GAME_TYPES[0]
   /** Who sits where with which deck. */
   seats = $state.raw<SeatIds[]>([])
   planechase = $state(false)
@@ -66,6 +61,7 @@ export class RunningGame {
       return
     }
     this.current = saved.running
+    this.type = saved.type
     this.seats = saved.seats
     this.planechase = saved.planechase
     this.startedAt = saved.startedAt
@@ -112,19 +108,20 @@ export class RunningGame {
   }
 
   save(): void {
-    if (this.current) saveRunningGame({ running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
+    if (this.current) saveRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
   }
 
-  start({ seats, names, commanders, commanderNames, type, startingLife, turnOrderBalance, sides, planechase, first }: Start): void {
-    this.lastTable = { seats, type, startingLife, planechase }
+  start({ seats, names, commanderNames, type, planechase, first, ...choices }: Start): void {
+    this.lastTable = { seats, type, startingLife: choices.startingLife, planechase }
     saveLastTable(this.lastTable)
+    this.type = type
     this.seats = seats
     this.names = names
     this.commanderNames = commanderNames
     this.planechase = planechase
     this.startedAt = Date.now()
     this.ending = null
-    let running = begin({ startingLife, commanders, turnOrderBalance, sides })
+    let running = begin(setupFor(type, choices))
     // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again.
     if (first) {
       for (const direction of ['clockwise', first.direction] as const) {
@@ -204,7 +201,7 @@ export class RunningGame {
     this.saving = true
     this.saveFailed = false
     try {
-      await saveGame(db, { running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
+      await saveGame(db, { type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
       this.discard()
     } catch (error) {
       console.error('The game could not be saved', error)
@@ -237,8 +234,9 @@ export class RunningGame {
 
   /** The scry is done, or the bonus mana used. */
   useBonus(seat: number, bonus: Bonus): void {
-    if (this.enter({ kind: bonus === 'scry' ? 'scry' : 'bonus-mana', seat })) {
-      this.announcement = `${this.names[seat]}: ${bonus === 'scry' ? 'scry 1 done' : 'bonus mana used'}.`
+    const { entry, words } = BONUSES[bonus]
+    if (entry && this.enter({ kind: entry, seat })) {
+      this.announcement = `${this.names[seat]}: ${entry === 'scry' ? `${words} done` : 'bonus mana used'}.`
     }
   }
 

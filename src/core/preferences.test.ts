@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { amoledMode, DEFAULT_PREFERENCES, readPreferences, showsArt } from './preferences'
+import { GAME_TYPES } from './game-types'
+import { amoledMode, damageOf, DEFAULT_PREFERENCES, lifeOf, readPreferences, showsArt } from './preferences'
 
 describe('readPreferences', () => {
   it('gives the defaults when nothing was stored or it is not an object', () => {
@@ -7,16 +8,29 @@ describe('readPreferences', () => {
   })
 
   it('keeps what makes sense', () => {
-    const chosen = { startingLife: 30, gameType: 'two-headed-giant', players: 6, turnOrderBalance: true, openLastTable: false, warnings: false, timer: true, reduceMotion: true, home: 'tabs', oled: false, commanderArt: true }
+    const chosen = { lives: { duel: 30, 'two-headed-giant': 30 }, commanderDamage: { 'two-headed-giant': 'player' }, gameType: 'two-headed-giant', players: 6, turnOrderBalance: true, openLastTable: false, warnings: false, timer: true, reduceMotion: true, home: 'tabs', oled: false, commanderArt: true }
     expect(readPreferences(chosen)).toEqual(chosen)
   })
 
   it('replaces only the fields that do not make sense', () => {
     expect(readPreferences({ startingLife: 0, players: 9, gameType: 'archenemy', warnings: 'no', timer: true, home: 'bar', oled: 'yes', commanderArt: 'on' })).toEqual({ ...DEFAULT_PREFERENCES, timer: true })
-    expect(readPreferences({ players: 2 }).players).toBe(4) // two players are the duel, not a free-for-all
+    expect(readPreferences({ players: 7 }).players).toBe(4)
     expect(readPreferences({ players: 5 }).players).toBe(5)
-    expect(readPreferences({ startingLife: 2.5 }).startingLife).toBe(40)
-    expect(readPreferences({ startingLife: 1000 }).startingLife).toBe(40)
+    expect(readPreferences({ lives: { duel: 2.5, 'free-for-all': 1000, archenemy: 30, 'two-headed-giant': 30 } }).lives).toEqual({ 'two-headed-giant': 30 })
+    // Free-for-all has no choice, and "off" isn't one for Two-Headed Giant.
+    expect(readPreferences({ commanderDamage: { 'free-for-all': 'team', 'two-headed-giant': 'off' } }).commanderDamage).toEqual({})
+  })
+
+  it('keeps one starting life kept for all modes before 2026-12-16 for the modes whose own life is 40', () => {
+    expect(readPreferences({ startingLife: 30 }).lives).toEqual({ 'free-for-all': 30, duel: 30 })
+    expect(readPreferences({ startingLife: 30, lives: {} }).lives).toEqual({})
+  })
+
+  it('gives each mode its own life and commander damage unless Settings changed them', () => {
+    expect(GAME_TYPES.map(type => lifeOf(DEFAULT_PREFERENCES, type))).toEqual([40, 40, 60])
+    expect(lifeOf({ ...DEFAULT_PREFERENCES, lives: { 'two-headed-giant': 30 } }, 'two-headed-giant')).toBe(30)
+    expect(GAME_TYPES.map(type => damageOf(DEFAULT_PREFERENCES, type))).toEqual(['player', 'player', 'team'])
+    expect(damageOf({ ...DEFAULT_PREFERENCES, commanderDamage: { 'two-headed-giant': 'player' } }, 'two-headed-giant')).toBe('player')
   })
 
   it('has AMOLED mode on until the owner says the phone has no OLED screen', () => {

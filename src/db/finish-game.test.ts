@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Ending } from '../core/ending'
+import { setupFor } from '../core/game-types'
 import { resultsOf } from '../core/ranking'
 import { begin, change } from '../core/running'
 import type { Change } from '../core/timeline'
@@ -31,35 +32,35 @@ async function aTable() {
 describe('saving a finished game', () => {
   it('stores what the table knows, without the aids and with the text trimmed', async () => {
     const { phone, seats, running, ending } = await aTable()
-    const id = await saveGame(phone, { running, seats, planechase: true, startedAt: 500, ending })
+    const id = await saveGame(phone, { type: 'free-for-all', running, seats, planechase: true, startedAt: 500, ending })
 
     const game = (await phone.games.get(id))!
     expect(game).toMatchObject({
       result: { type: 'free-for-all', seats: seats.map((seat, side) => ({ ...seat, side })), winners: [2], firstSeat: 1, direction: 'counterclockwise' },
-      playedAt: 500, endedAt: 9000, turns: 6, startingLife: 40, planechase: true, turnOrderBalance: false,
+      playedAt: 500, endedAt: 9000, turns: 6, startingLife: 40, planechase: true, turnOrderBalance: false, bonuses: null, commanderDamage: 'player',
       winningMove: 'Ten Shocks', winningMoveType: 'combo', note: '', deletedAt: null,
     })
     // "Still in", the treasure and the monarch only helped at the table.
     expect(game.timeline!.map(entry => entry.kind)).toEqual(['first', 'first', 'life', 'knock-out'])
   })
 
-  it('keeps the scry and the bonus mana of turn order balance, and says the rule was on', async () => {
+  it('keeps what turn order balance gave, the scry and the bonus mana, and says the rule was on', async () => {
     const { phone, seats } = await aTable()
-    let running = begin({ startingLife: 40, commanders: [1, 1, 1, 1], turnOrderBalance: true })
+    let running = begin(setupFor('free-for-all', { startingLife: 40, commanders: [1, 1, 1, 1], balance: true, commanderDamage: 'player' }))
     const entries: Change[] = [{ kind: 'first', seat: 0, direction: 'clockwise' }, { kind: 'scry', seat: 2 }, { kind: 'bonus-mana', seat: 3 }, { kind: 'life', seat: 1, delta: -1 }]
     entries.forEach((entry, at) => { running = change(running, { ...entry, at: 1000 + at } as never) })
     expect(running.timeline).toHaveLength(4)
     const four = [...seats, seats[0]]
-    const id = await saveGame(phone, { running, seats: four, planechase: false, startedAt: 1, ending: { winners: [0], byTable: false, endedAt: 2, turns: 1, move: '', moveType: null, note: '' } })
+    const id = await saveGame(phone, { type: 'free-for-all', running, seats: four, planechase: false, startedAt: 1, ending: { winners: [0], byTable: false, endedAt: 2, turns: 1, move: '', moveType: null, note: '' } })
     const game = (await phone.games.get(id))!
-    expect(game.turnOrderBalance).toBe(true)
+    expect(game).toMatchObject({ turnOrderBalance: true, bonuses: ['malus', null, 'scry-2', 'mana'] })
     expect(game.timeline!.map(entry => entry.kind)).toEqual(['first', 'scry', 'bonus-mana', 'life'])
   })
 
   it('counts for the winner in the ranking, and a draw for nobody', async () => {
     const { phone, seats, running, ending, ids } = await aTable()
-    const won = await saveGame(phone, { running, seats, planechase: false, startedAt: 500, ending })
-    await saveGame(phone, { running, seats, planechase: false, startedAt: 600, ending: { ...ending, winners: [1, 2] } })
+    const won = await saveGame(phone, { type: 'free-for-all', running, seats, planechase: false, startedAt: 500, ending })
+    await saveGame(phone, { type: 'free-for-all', running, seats, planechase: false, startedAt: 600, ending: { ...ending, winners: [1, 2] } })
 
     const results = resultsOf(await phone.games.toArray(), await phone.players.toArray(), await phone.decks.toArray())
     expect(results.filter(result => result.won).map(result => [result.game, result.player])).toEqual([[won, ids.gorge]])
@@ -67,14 +68,14 @@ describe('saving a finished game', () => {
 
   it('refuses a game without a winner', async () => {
     const { phone, seats, running, ending } = await aTable()
-    await expect(saveGame(phone, { running, seats, planechase: false, startedAt: 500, ending: { ...ending, winners: [] } })).rejects.toThrow('without a winner')
+    await expect(saveGame(phone, { type: 'free-for-all', running, seats, planechase: false, startedAt: 500, ending: { ...ending, winners: [] } })).rejects.toThrow('without a winner')
     expect(await phone.games.count()).toBe(0)
   })
 
   it('is shared with the group, and afterwards only the winning move and the description can change', async () => {
     const { phone, seats, running, ending } = await aTable()
     const other = aPhone()
-    const id = await saveGame(phone, { running, seats, planechase: false, startedAt: 500, ending })
+    const id = await saveGame(phone, { type: 'free-for-all', running, seats, planechase: false, startedAt: 500, ending })
     await send(phone, other)
     expect(await other.games.get(id)).toMatchObject({ winningMove: 'Ten Shocks', result: { winners: [2] } })
 
@@ -86,26 +87,26 @@ describe('saving a finished game', () => {
   it('is a Duel with two players', async () => {
     const { phone, seats } = await aTable()
     const running = begin({ startingLife: 20, commanders: [1, 1] })
-    const id = await saveGame(phone, { running, seats: seats.slice(0, 2), planechase: false, startedAt: 1, ending: { winners: [0], byTable: true, endedAt: 2, turns: 1, move: '', moveType: null, note: '' } })
+    const id = await saveGame(phone, { type: 'duel', running, seats: seats.slice(0, 2), planechase: false, startedAt: 1, ending: { winners: [0], byTable: true, endedAt: 2, turns: 1, move: '', moveType: null, note: '' } })
     expect((await phone.games.get(id))!.result.type).toBe('duel')
   })
 
-  it('saves Two-Headed Giant with the teammates on the same side, and the winning side', async () => {
+  it('saves Two-Headed Giant with the teammates on the same side, the winning side, and how commander damage counted', async () => {
     const { phone, seats } = await aTable()
     const four = [...seats, seats[0]]
-    let running = begin({ startingLife: 60, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0] })
+    let running = begin(setupFor('two-headed-giant', { startingLife: 60, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0], balance: true, commanderDamage: 'team' }))
     const entries: Change[] = [{ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'life', seat: 2, delta: -60 }]
     entries.forEach((entry, at) => { running = change(running, { ...entry, at: 1000 + at } as never) })
-    const id = await saveGame(phone, { running, seats: four, planechase: false, startedAt: 1, ending: { winners: [0, 3], byTable: false, endedAt: 2, turns: 2, move: '', moveType: null, note: '' } })
+    const id = await saveGame(phone, { type: 'two-headed-giant', running, seats: four, planechase: false, startedAt: 1, ending: { winners: [0, 3], byTable: false, endedAt: 2, turns: 2, move: '', moveType: null, note: '' } })
     const game = (await phone.games.get(id))!
     expect(game.result).toMatchObject({ type: 'two-headed-giant', winners: [0], firstSeat: 1 })
     expect(game.result.seats.map(seat => seat.side)).toEqual([0, 1, 1, 0])
-    expect(game.startingLife).toBe(60)
+    expect(game).toMatchObject({ startingLife: 60, commanderDamage: 'team', turnOrderBalance: false, bonuses: null })
   })
 
   it('refuses a game that is not right, and then stores nothing', async () => {
     const { phone, seats, running, ending } = await aTable()
-    await expect(saveGame(phone, { running, seats: [seats[0], { ...seats[1], deck: 'players/oops' }, seats[2]], planechase: false, startedAt: 1, ending })).rejects.toThrow()
+    await expect(saveGame(phone, { type: 'free-for-all', running, seats: [seats[0], { ...seats[1], deck: 'players/oops' }, seats[2]], planechase: false, startedAt: 1, ending })).rejects.toThrow()
     expect(await phone.games.count()).toBe(0)
   })
 })

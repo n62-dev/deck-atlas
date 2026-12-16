@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../core/preferences'
-import { clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, ordinal, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
+import { clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -113,9 +113,17 @@ describe('the table before the game', () => {
     expect(freshFrom(DEFAULT_PREFERENCES)).toMatchObject({ type: 'free-for-all', startingLife: 40, seats: expect.arrayContaining([]) })
     expect(freshFrom(DEFAULT_PREFERENCES).seats).toHaveLength(4)
     expect(freshFrom({ ...DEFAULT_PREFERENCES, players: 6 }).seats).toHaveLength(6)
-    const duel = freshFrom({ ...DEFAULT_PREFERENCES, gameType: 'duel', players: 6, startingLife: 25 })
+    const duel = freshFrom({ ...DEFAULT_PREFERENCES, gameType: 'duel', players: 6, lives: { duel: 25 } })
     expect(duel).toMatchObject({ type: 'duel', startingLife: 25 })
     expect(duel.seats).toHaveLength(2)
+  })
+
+  it('gives a mode the life Settings keeps for it, also when the type of game changes', () => {
+    const prefs = { ...DEFAULT_PREFERENCES, lives: { 'two-headed-giant': 30 } }
+    const giants = retype(seated(4), 'two-headed-giant', prefs)
+    expect(giants.startingLife).toBe(30)
+    expect(retype(giants, 'free-for-all', prefs).startingLife).toBe(40)
+    expect(freshFrom({ ...prefs, gameType: 'two-headed-giant' }).startingLife).toBe(30)
   })
 
   it('brings the last table back with its decks, leaving out whoever or whatever is gone', () => {
@@ -132,9 +140,5 @@ describe('the table before the game', () => {
       { player: 'c', deck: 'deck-c', again: true },
       { player: 'd', deck: null, again: false },
     ])
-  })
-
-  it('says the places in words', () => {
-    expect([1, 2, 3, 4].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th'])
   })
 })

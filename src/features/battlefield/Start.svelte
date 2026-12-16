@@ -2,8 +2,8 @@
   import { ChevronDown, Pencil } from '@lucide/svelte'
   import { onDestroy, onMount, untrack } from 'svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
-  import { hasBalance, TYPES } from '../../core/game-types'
-  import type { Preferences } from '../../core/preferences'
+  import { balanceFor, MODES, teamsInColumns } from '../../core/game-types'
+  import { damageOf, type Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
@@ -53,8 +53,8 @@
   const count = $derived(setup.seats.length)
   const ready = $derived(isReady(setup))
   const nobody = $derived(isEmpty(setup))
-  const teams = $derived(setup.type === 'two-headed-giant')
-  const balance = $derived(hasBalance(setup.type, prefs.turnOrderBalance))
+  const teams = $derived(teamsInColumns(setup.type))
+  const balance = $derived(balanceFor(setup.type, count, prefs.turnOrderBalance))
 
   /** "Atraxa", or "Atraxa (Wren's)" for a borrowed deck. */
   function deckLine(seat: Seat): string {
@@ -109,7 +109,8 @@
       commanderNames: seats.map(seat => { const deck = deckOf(seat.deck); return deck ? commanderNamesOf(deck) : [] }),
       type: setup.type,
       startingLife: setup.startingLife,
-      turnOrderBalance: balance,
+      balance: prefs.turnOrderBalance,
+      commanderDamage: damageOf(prefs, setup.type),
       sides: teams ? teamSides(count) : undefined,
       planechase: setup.planechase,
       first: setup.first === null ? null : { seat: setup.first, direction: teams ? 'clockwise' : setup.direction },
@@ -120,8 +121,8 @@
 <div class="start">
   <h1 class="sr-only">Set up your game</h1>
   <div class="row">
-    <button type="button" class="box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {TYPES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
-      <span class="what">{TYPES[setup.type].label}<small>{count} players</small></span><span class="chevron"><ChevronDown /></span>
+    <button type="button" class="box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {MODES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
+      <span class="what">{MODES[setup.type].label}<small>{count} players</small></span><span class="chevron"><ChevronDown /></span>
     </button>
     <button type="button" class="box" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}>Planechase</button>
     <button type="button" class="box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>

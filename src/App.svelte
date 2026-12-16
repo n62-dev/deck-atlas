@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appUpdate } from './app-update.svelte'
+  import { teamsInColumns } from './core/game-types'
   import { whenPlayed, type LastGame } from './core/last-game'
   import { amoledMode } from './core/preferences'
   import { db, live } from './db/database'
@@ -127,7 +128,7 @@
     {#if area === null}
       <Home
         choosing={choosing !== null}
-        lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length, startSetup.current.type === 'two-headed-giant') : []}
+        lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length, teamsInColumns(startSetup.current.type)) : []}
         lastGame={latest ? { when: whenPlayed(latest.playedAt, new Date()), text: latest.text } : null}
         onGo={go}
         onCore={openBattlefield}

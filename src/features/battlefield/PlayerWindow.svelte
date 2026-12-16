@@ -49,7 +49,8 @@
   const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
   const commanderLabel = (from: number, commander: number) => game.commanderLabel(from, commander)
   function titleOf(what: Target): string {
-    if (what.kind === 'damage') return `Commander damage from ${commanderLabel(what.from, what.commander)}`
+    // With a team total, what a commander dealt either teammate counts together.
+    if (what.kind === 'damage') return `Commander damage from ${commanderLabel(what.from, what.commander)}${teams && table.commanderDamage === 'team' ? ' to the team' : ''}`
     if (what.kind === 'tax') return partners ? `Commander tax for ${commanderLabel(index, what.commander)}` : 'Commander tax'
     return capital(what.kind === 'counter' ? what.counter : what.kind)
   }

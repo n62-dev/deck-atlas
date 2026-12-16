@@ -5,12 +5,12 @@ import { openTab } from './phones.js'
 test.use({ serviceWorkers: 'block' })
 
 const tile = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"]`)
-const scry = (page: Page, seat: number) => tile(page, seat).getByRole('button', { name: /scry 1/ })
+const scry = (page: Page, seat: number) => tile(page, seat).getByRole('button', { name: /scry \d/ })
 const mana = (page: Page, seat: number) => tile(page, seat).getByRole('button', { name: /one mana of any colour/ })
 const balanceSwitch = (page: Page) => page.getByRole('switch', { name: /^Turn order balance/ })
 const endTurn = (page: Page) => page.getByRole('button', { name: /^End turn/ })
 
-/** Player 2 goes first, clockwise: Player 2, Player 3, Player 4 (scry), Player 1 (mana). */
+/** Player 2 goes first, clockwise: Player 2, Player 3, Player 4 (scry 2), Player 1 (mana). */
 async function chooseFirst(page: Page) {
   await page.getByRole('button', { name: 'Who starts?' }).click()
   await tile(page, 1).getByRole('button', { name: /starts/ }).click()
@@ -43,13 +43,16 @@ test('the switch is in Settings and in the window for a new game, off at first, 
   await page.locator('[data-seat="0"]').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Goes first' }).click()
   await expect(page.locator('[data-seat="0"] .pill')).toHaveText('goes first')
-  await expect(page.locator('[data-seat="2"] .pill')).toHaveText('3rd · scry 1')
+  await expect(page.locator('[data-seat="2"] .pill')).toHaveText('3rd · scry 2')
   await expect(page.locator('[data-seat="3"] .pill')).toHaveText('4th · 1 mana')
   await expect(page.locator('[data-seat="1"] .pill')).toHaveText('2nd')
 
-  // Three players: only the scry. A duel: nothing.
+  // Three players: the 2nd scries 1, the 3rd has the mana. Six: scry 1, scry 2 and the mana for the last three. A duel: nothing.
   await chooseGame(page, { players: 3 })
-  await expect(page.locator('[data-seat="2"] .pill')).toHaveText('3rd · scry 1')
+  await expect(page.locator('[data-seat="1"] .pill')).toHaveText('2nd · scry 1')
+  await expect(page.locator('[data-seat="2"] .pill')).toHaveText('3rd · 1 mana')
+  await chooseGame(page, { players: 6 })
+  await expect(page.locator('.pill.later')).toHaveText(['2nd', '3rd', '4th · scry 1', '5th · scry 2', '6th · 1 mana'])
   await chooseGame(page, { players: 2 })
   await expect(page.locator('.pill', { hasText: /scry|mana/ })).toHaveCount(0)
 })
@@ -64,7 +67,7 @@ test('scry and mana are used once, can be undone, and the scry goes when that tu
   await expect(page.locator('.bonus')).toHaveCount(0)
   await chooseFirst(page)
   await expect(page.locator('.bonus')).toHaveCount(2)
-  await expect(scry(page, 3)).toBeVisible()
+  await expect(scry(page, 3)).toHaveText('Scry 2')
   await expect(mana(page, 0)).toBeVisible()
   await expect(page.locator('.bonus')).toHaveCount(2)
 
@@ -104,8 +107,21 @@ test('a game with turn order balance records it, and the scry and the mana', asy
   for (const seat of [1, 2, 3]) await knockOut(page, seat, 'Gave up')
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   const [game] = await savedGames(page)
-  expect(game.turnOrderBalance).toBe(true)
+  expect(game).toMatchObject({ turnOrderBalance: true, bonuses: ['malus', null, 'scry-2', 'mana'] })
   expect(game.timeline.map((entry: { kind: string }) => entry.kind)).toEqual(['first', 'first', 'scry', 'bonus-mana', 'knock-out', 'knock-out', 'knock-out'])
   expect(game.timeline[2]).toMatchObject({ kind: 'scry', seat: 3 })
   expect(game.timeline[3]).toMatchObject({ kind: 'bonus-mana', seat: 0 })
+})
+
+test('Settings shows how it works in a fold: Norman\'s table, and the malus only there', async ({ page }) => {
+  await openStart(page, 4)
+  await openTab(page, 'Settings')
+  const fold = page.locator('details', { hasText: 'How turn order balance works' })
+  await expect(fold.getByRole('table')).toBeHidden()
+  await fold.getByText('How turn order balance works').click()
+  const table = fold.getByRole('table', { name: 'Free-for-all' })
+  await expect(table.getByRole('columnheader')).toHaveText(['Turn', '3 players', '4 players', '5 players', '6 players'])
+  await expect(table.getByRole('row', { name: /^1st/ }).getByRole('cell')).toHaveText(['malus*', 'malus*', 'malus*', 'malus*'])
+  await expect(table.getByRole('row', { name: /^4th/ }).getByRole('cell')).toHaveText(['', '1 mana', 'scry 2', 'scry 1'])
+  await expect(fold).toContainText('* Draws 7, plays turn 1, draws the extra card after turn 1 ends.')
 })

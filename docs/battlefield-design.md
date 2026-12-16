@@ -288,7 +288,7 @@ Decided while building 2, 5 and 6 players, Duel, turn order balance and Two-Head
   names and everything else on the tiles (Norman, 2026-12-16): they keep the mockup's size and pass under the names instead of moving in. Scry and mana take the corner away from
   the column where it only touches one end of a tile. 2, 3 and 4 players and Two-Headed Giant keep the round button.
 - **Settings** has "Type of game"; "Players" shows for a Free-for-all only (3 to 6). A Duel has 2.
-- **Turn order balance** (the rule is in the next section) is a setting, off at first, in Settings and at the bottom of the type list ("House rule, kept for the next games"). It is chosen when a game starts and saved with it (`turnOrderBalance`); switching it later doesn't change a game that runs. Only a Free-for-all has it (`hasBalance`). The start screen says what each seat gets in its place pill ("3rd · scry 1", "4th · 1 mana").
+- **Turn order balance** (the rule is in the next section) is a setting, off at first, in Settings and at the bottom of the type list ("House rule, kept for the next games"). It is chosen when a game starts and saved with it (`turnOrderBalance`); switching it later doesn't change a game that runs. Only a Free-for-all has it (`hasBalance`). The start screen says what each seat gets in its place pill ("3rd · scry 1", "4th · 1 mana"). Changed on 2026-12-16: Norman's table, and the game keeps the rule it started with; see "Turn order balance".
 - **At the table** (`bonusesLeft` in `src/core/table.ts`): once somebody was chosen to go first, the 3rd player has a "Scry 1" button in a top corner of their tile, and the last player (from 4 players) a mana button. The scry is there for the first round and goes when it is tapped or when that player's first turn has ended; it lights up on their own turn. The mana stays until it is tapped. Both are entries in the timeline (`scry`, `bonus-mana`), so Undo and a reload treat them like everything else, and a finished game keeps them. Someone who is out has neither.
 - The corner is the one away from the big button (`strip-left` and `strip-right` in `table.css`); on short tiles the scry loses its word and the − and + step down. On the left and right tiles of 5 and 6 players the scry is its eye only, at every size,
   since the life total grows with the tile and the word reached into it (2026-12-16; its label still says "scry 1"). `e2e/table-fit.spec.ts` tries every first player and both directions at 3 to 6 players.
@@ -439,13 +439,52 @@ Found on the phone and decided with Norman; built the same day.
 
 ## Turn order balance
 
-Agreed
-- A house rule, as a setting called "Turn order balance": the 3rd player scries 1 on their first turn; the last player gets an emblem for one mana of any
-  colour, once per game. The scry shows in the first round, the mana in a corner of the tile, where a tap uses it up.
-- With 3 players there is only the scry.
-- The switch is under the type of game and is kept for the next games.
-- Only in Free-for-all. "Scry 1" goes when tapped or when that turn ends. Both can be undone.
+Agreed (the rule changed with Norman on 2026-12-16; until then the 3rd player scried 1 and the last one, from 4 players, had the mana)
+- A house rule, as a setting called "Turn order balance", from Norman's table (by place in the turn order):
+
+  | Seat (turn position) | 3 players | 4 players | 5 players | 6 players |
+  |---|---|---|---|---|
+  | 1st | malus* | malus* | malus* | malus* |
+  | 2nd | scry 1 | – | – | – |
+  | 3rd | mana | scry 2 | scry 1 | – |
+  | 4th | | mana | scry 2 | scry 1 |
+  | 5th | | | mana | scry 2 |
+  | 6th | | | | mana |
+
+  \* Draws 7, plays turn 1, draws the extra card after turn 1 ends. A house rule (in multiplayer Commander nobody skips the first draw).
+- **mana** is the emblem: one mana of any colour, once per game, a button in a corner of the tile that a tap uses up. Not a Treasure token.
+- **Scry 1 / scry 2:** on that player's first turn a button that lights up on their turn and goes when tapped or when that turn ends. It shows the number.
+- **The malus** shows only in the Settings table, not at the table and not on the start screen.
+- The switch is under the type of game and is kept for the next games. Only for a mode with rows in the table (Free-for-all, 3 to 6). Both can be undone.
 - If nobody was chosen to go first, the table asks: "starts" on every tile, then "second" on both neighbours.
+- **Settings:** under the switch, a fold "How turn order balance works" opens the table and the footnote, one table per mode that has balance.
+
+### Built: turn order balance from one table, game modes as data (2026-12-16)
+
+Decided while building (work package fb-2, with `docs/scaling-review.md` findings 2, 3, 4, 5 and 7):
+- **One list of modes**, `MODES` in `src/core/game-types.ts`: label, whether it is built (can be started, its games are read), player counts, whether another
+  number of players switches mode (`countPicksMode`: 2 players are a Duel, more a Free-for-all; Two-Headed Giant greys the others out), starting life,
+  teams (none, the two long sides, one against the rest) and what they share, poison limit, commander damage (per player, team total, off; the first is the
+  default, more make it a setting), first-draw skip, who goes first, and the turn order balance rows per player count. Every field is required, so a mode with
+  one missing doesn't build. Free-for-all, Duel and Two-Headed Giant are built; Archenemy, Emperor and Star are listed with their rules from
+  `docs/game-modes-research.md` and can't be started. Nothing outside the list compares mode names; the start screen, the window for a new game, the lights
+  round the device, Settings, saving and the upgrade of an old running game all ask it. The first-draw skip, who goes first and what a team shares are data only
+  until a mode needs them; a mode with teams that don't share life (Archenemy, Emperor) brings its table code.
+- **The table is data**: per player count, one cell per seat (a bonus or nothing), by place in the turn order. The kinds of bonus are `BONUSES` in
+  `src/core/turn-order.ts` with their words ("scry 2", "1 mana"), the timeline entry that uses them up (`scry`, `bonus-mana`, none for the malus), whether
+  they last only for the first turn, and a footnote. The start screen's pills, the buttons on the tiles, the menu's list of changes and the Settings table all
+  read these; the same shape can take the group's own table later (BACKLOG).
+- **A game keeps its rules.** When it starts, `setupFor` copies what it needs from the list into the running game's setup: the row of the table (by place in
+  the turn order, since who goes first is often chosen at the table, after the start), the poison limit and how commander damage counts. `src/core/table.ts`
+  reads only the setup, never the list. The finished game stores the row as `bonuses` and `commanderDamage`, besides `turnOrderBalance`. What a seat used is
+  kept per seat, so at 5 and 6 players the first scry no longer hides the second.
+- **Two-Headed Giant's variants are Settings:** starting life (60) and commander damage (**team total**, per player as the other choice). With the team
+  total both teammates hold what each commander dealt either of them, and 21 from one commander is lethal for the team; the player window says "Commander
+  damage from … to the team". A game keeps the variant it started with.
+- **Settings follows the type of game:** the rows under "Type of game" (players, starting life, commander damage) are about that mode. Starting life is kept
+  per mode (it was one number for all, 40 meaning each mode's own; a phone's old number stays for the modes with 40).
+- The window for a new game says what the switch gives at this table ("House rule: 3rd scry 2 · 4th 1 mana").
+- `e2e/table-fit.spec.ts` tries every first player and both directions at 3 to 6 players with the new table (scry 2 is wider than scry 1).
 
 ## Game table
 

@@ -124,7 +124,9 @@ export function factsOf({ setup, timeline, table }: Running, endedAt: number): F
   }
   close(endedAt, replay.active)
 
-  const dealt = table.seats.flatMap((owner, from) => owner.tax.map((_, commander) => ({ from, commander, total: table.seats.reduce((sum, seat) => sum + (seat.damage[from]?.[commander] ?? 0), 0) })))
+  // With a team total every teammate holds the team's damage, so it counts once per team.
+  const takers = table.seats.filter((_, seat) => table.commanderDamage !== 'team' || teamOf(table, seat)[0] === seat)
+  const dealt = table.seats.flatMap((owner, from) => owner.tax.map((_, commander) => ({ from, commander, total: takers.reduce((sum, seat) => sum + (seat.damage[from]?.[commander] ?? 0), 0) })))
   const mostDamage = dealt.reduce<Facts['mostDamage']>((best, next) => (next.total > (best?.total ?? 0) ? next : best), null)
   return { longestTurn, biggestHit, mostDamage }
 }

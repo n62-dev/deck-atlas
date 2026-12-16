@@ -1,4 +1,7 @@
+import type { GameType } from './game-types'
+import type { CommanderDamage } from './table'
 import type { Entry } from './timeline'
+import type { Balance } from './turn-order'
 
 /** Players, decks and games as the app keeps them. The tables are in docs/data-and-sync.md. */
 
@@ -43,8 +46,8 @@ export interface DeckRecord {
   mergedInto: string | null
 }
 
-export const GAME_TYPES = ['free-for-all', 'duel', 'two-headed-giant'] as const
-export type GameType = (typeof GAME_TYPES)[number]
+/** The most seats a stored game may have: the old page allowed 8. A table has at most 6 (`MAX_PLAYERS` in game-types.ts). */
+export const MAX_SEATS = 8
 export const DIRECTIONS = ['clockwise', 'counterclockwise'] as const
 export const WINNING_MOVE_TYPES = [
   'combat-damage', 'commander-damage', 'other-damage', 'poison', 'combo', 'empty-library', 'card-says-win', 'gave-up', 'other',
@@ -59,8 +62,9 @@ export interface Seat {
 
 /** Changes as one unit, because its parts refer to each other. */
 export interface GameResult {
+  /** The mode, from the list in game-types.ts. */
   type: GameType
-  /** 2 to 8; clockwise in a live game. */
+  /** 2 to MAX_SEATS; clockwise in a live game. */
   seats: Seat[]
   /** Sides, lowest first. One won, several drew. Never empty: a game without a winner or a draw isn't saved. */
   winners: number[]
@@ -83,6 +87,13 @@ export interface GameRecord {
   startingLife: number | null
   planechase: boolean | null
   turnOrderBalance: boolean | null
+  /**
+   * What turn order balance gave each place in the turn order, the first player at 0, as the game was played. Null if it was off, and in
+   * games saved before 2026-12-16: those with `turnOrderBalance` played the old rule (`OLD_BALANCE`).
+   */
+  bonuses: Balance | null
+  /** How commander damage counted. Null in games saved before 2026-12-16, which counted it per player. */
+  commanderDamage: CommanderDamage | null
   /** What happened, in order; the kinds of entry are in timeline.ts and docs/data-and-sync.md. */
   timeline: Entry[] | null
   deletedAt: number | null
