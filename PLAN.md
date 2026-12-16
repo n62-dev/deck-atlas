@@ -14,7 +14,7 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
    Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
-2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. The back button is built. Step 5g is built in three parts (the atlas device as home, the OLED question and AMOLED mode, commander art); Norman tries it on a phone. Steps 6a (the deck list), 6b (the deck page), 6c (adding and changing a deck) and 6d (entering the style) are built; next is 6e.
+2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. The back button is built. Step 5g is built in three parts (the atlas device as home, the OLED question and AMOLED mode, commander art); Norman tries it on a phone. Steps 6a (the deck list), 6b (the deck page), 6c (adding and changing a deck), 6d (entering the style) and 6e (the triangle map) are built; next is 6f.
    The work from here is in packages for one agent at a time, in [work-packages/](work-packages/README.md).
 3. Still open from step 1: Norman installs the app on both phones.
 4. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
@@ -234,8 +234,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     Built on 2026-12-16, tried in Chromium with a made-up group, also held and pressed with several fingers at once (`e2e/deck-style.spec.ts`); a test
     checks the dot against the old page's formula. `HoldButton.svelte` and `press.ts` moved to `src/ui`. Left: Norman tries it on a phone. Details in
     [docs/atlas-design.md](docs/atlas-design.md#built-in-step-6d).
-  - [ ] **6e. Triangle map:** the Map view with the 24-pixel tap, "Which one?", the card that keeps its place, names only when filtered, the line for decks
+  - [x] **6e. Triangle map:** the Map view with the 24-pixel tap, "Which one?", the card that keeps its place, names only when filtered, the line for decks
     without a style; on a computer map and list side by side, pointing links them. Done: a tap never moves the page.
+    Built on 2026-12-16, tried in Chromium with a made-up group on a phone, a small phone and a computer, also with several fingers at once on the map
+    and the card; a test checks that taps leave the scroll place as it was (`e2e/deck-map.spec.ts`). Where names go is `placeNames` in
+    `src/core/deck-map.ts`, with tests. Left: Norman tries it on a phone. Details in [docs/atlas-design.md](docs/atlas-design.md#built-in-step-6e).
   - [ ] **6f. Commander art:** picture and colours from Scryfall, looked up on each phone and kept there, filled in later when offline. If 5g has built
     that lookup for the tiles already, 6f only uses it. Done: art in the list, card and deck page; grey squares in airplane mode, art once online.
 

@@ -5,7 +5,7 @@ import { openTab, phone, startGroup } from './phones.js'
 
 /* Atlas's list of decks, with a made-up group put straight into the phone's database. */
 
-const rows = (page: Page) => page.locator('.page > .decks > .deck')
+const rows = (page: Page) => page.locator('.found-decks > .decks > .deck')
 const names = (page: Page) => page.locator('.deck:visible b')
 const unstyled = (page: Page) => page.locator('details.unstyled')
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search decks, players and styles' })

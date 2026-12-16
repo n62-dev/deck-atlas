@@ -1,17 +1,21 @@
 <script lang="ts">
-  import { deckOwners, findDecks, isFiltered, NO_FILTER, type DeckFilter } from '../../core/deck-list'
-  import { ARCHETYPES, archetypeName } from '../../core/styles'
+  import { MediaQuery } from 'svelte/reactivity'
+  import { findDecks, isFiltered, NO_FILTER, type DeckFilter } from '../../core/deck-list'
   import { db, live } from '../../db/database'
   import { readDeckForm } from '../../db/deck-form'
   import { readDeckList } from '../../db/deck-list'
   import DeckForm from './DeckForm.svelte'
+  import DeckList from './DeckList.svelte'
+  import DeckMap from './DeckMap.svelte'
   import DeckPage from './DeckPage.svelte'
-  import DeckRow from './DeckRow.svelte'
+  import DeckSearch from './DeckSearch.svelte'
+  import MapCard from './MapCard.svelte'
 
   /**
-   * Atlas's first screen: the group's decks, with search and chips. See "Search and filters" in docs/atlas-design.md. `openDeck` is the
-   * deck whose page is open over the list, which keeps its search, chips and scroll place underneath. `editing` opens the form above
-   * them: for the open deck, or for a new one. `styling` opens the style above the form.
+   * Atlas's first screen: the group's decks as a list and as the triangle map, with search and chips. See "Search and filters" and
+   * "Triangle map" in docs/atlas-design.md. On a phone List and Map are two views of the same search; on a computer both are side by side.
+   * `openDeck` is the deck whose page is open over them, which keep their search, chips and scroll place underneath. `editing` opens the
+   * form above them: for the open deck, or for a new one. `styling` opens the style above the form.
    */
   let {
     openDeck = $bindable(null),
@@ -22,18 +26,32 @@
   // undefined until it has been read.
   const decks = live(() => readDeckList(db))
   let filter = $state<DeckFilter>({ ...NO_FILTER })
+  let view = $state<'list' | 'map'>('list')
+  const wide = new MediaQuery('(min-width: 900px)')
 
   const all = $derived($decks ?? [])
   const found = $derived(findDecks(all, filter))
-  const styled = $derived(found.filter(({ deck }) => deck.mix))
-  const unstyled = $derived(found.filter(({ deck }) => !deck.mix))
-  const clear = () => (filter = { ...NO_FILTER })
+  const foundIds = $derived(isFiltered(filter) ? new Set(found.map(({ deck }) => deck.id)) : null)
+  const offMap = $derived(found.filter(({ deck }) => !deck.mix).length)
 
-  /** A short message after saving, low on the screen. */
+  /** The deck of the card under the map; the decks of "Which one?"; the deck a mouse points at, in the list or on the map. */
+  let chosen = $state<string | null>(null)
+  let which = $state<string[] | null>(null)
+  let pointed = $state<string | null>(null)
+  const chosenDeck = $derived(all.find(({ deck }) => deck.id === chosen) ?? null)
+  const whichDecks = $derived(which && all.filter(({ deck }) => which!.includes(deck.id)))
+
+  function choose(id: string | null) {
+    chosen = id
+    which = null
+  }
+
+  /** A message low on the screen for a moment, after saving. A deck just added is the chosen one. */
   let message = $state('')
   let hide: ReturnType<typeof setTimeout>
-  function done(text: string) {
+  function done(text: string, id: string | null = null) {
     editing = false
+    if (id) choose(id)
     message = text
     clearTimeout(hide)
     hide = setTimeout(() => (message = ''), 2600)
@@ -42,7 +60,7 @@
 
 <div class="atlas">
   <div class="list" inert={openDeck !== null || editing}>
-    <div class="page">
+    <div class="page" class:map-view={view === 'map' && !wide.current}>
       <div class="head">
         <div>
           <h1>Atlas</h1>
@@ -58,61 +76,44 @@
           <button type="button" class="add" onclick={() => (editing = true)}>Add the first deck</button>
         </div>
       {:else if $decks}
-        <div class="controls">
-          <input
-            class="search"
-            type="search"
-            enterkeyhint="search"
-            autocomplete="off"
-            placeholder="Deck, player or style"
-            aria-label="Search decks, players and styles"
-            bind:value={filter.text}
-          />
-          <div class="chips" role="group" aria-label="Player">
-            {#each deckOwners(all) as { id, name } (id)}
-              <button
-                type="button"
-                class="chip"
-                aria-pressed={filter.player === id}
-                onclick={() => (filter.player = filter.player === id ? null : id)}>{name}</button
-              >
-            {/each}
+        <div class="views">
+          <div class="search-place">
+            <DeckSearch bind:filter bind:view {all} found={found.length} showViews={!wide.current} />
           </div>
-          <div class="chips" role="group" aria-label="Style">
-            {#each ARCHETYPES as archetype (archetype)}
-              <button
-                type="button"
-                class="chip"
-                aria-pressed={filter.style === archetype}
-                onclick={() => (filter.style = filter.style === archetype ? null : archetype)}>{archetypeName(archetype)}</button
-              >
-            {/each}
-          </div>
-          <p class="found" aria-live="polite">
-            {#if isFiltered(filter)}{found.length} of {all.length} decks <button type="button" class="link" onclick={clear}>Clear</button>{/if}
-          </p>
-        </div>
-
-        {#if !found.length}
-          <p class="none">No deck matches. <button type="button" class="link" onclick={clear}>Clear the search</button></p>
-        {:else}
-          <ul class="decks">
-            {#each styled as listed (listed.deck.id)}
-              <DeckRow {listed} onOpen={() => (openDeck = listed.deck.id)} />
-            {/each}
-          </ul>
-          {#if unstyled.length}
-            <!-- Folded, unless these are all there is to show. -->
-            <details class="unstyled" open={!styled.length}>
-              <summary>No style yet <span>{unstyled.length}</span></summary>
-              <ul class="decks">
-                {#each unstyled as listed (listed.deck.id)}
-                  <DeckRow {listed} onOpen={() => (openDeck = listed.deck.id)} />
-                {/each}
-              </ul>
-            </details>
+          {#if wide.current || view === 'map'}
+            <div class="side">
+              <div class="map">
+                <DeckMap
+                  decks={all}
+                  found={foundIds}
+                  {chosen}
+                  {pointed}
+                  every={wide.current}
+                  onTap={near => (near.length > 1 ? (which = near.map(({ deck }) => deck.id)) : choose(near[0]?.deck.id ?? null))}
+                  onPoint={id => (pointed = id)}
+                />
+              </div>
+              <p class="off-map">
+                {#if offMap}{offMap} {offMap === 1 ? 'deck has' : 'decks have'} no style yet and {offMap === 1 ? 'isn’t' : 'aren’t'} on the map.{/if}
+              </p>
+              <div class="card-place">
+                <MapCard chosen={chosenDeck} which={whichDecks} onOpen={id => (openDeck = id)} onPick={choose} />
+              </div>
+            </div>
           {/if}
-        {/if}
+          {#if wide.current || view === 'list'}
+            <div class="found-decks">
+              <DeckList
+                {found}
+                {chosen}
+                {pointed}
+                onRow={id => (wide.current ? choose(id) : (openDeck = id))}
+                onPoint={wide.current ? id => (pointed = id) : undefined}
+                onClear={() => (filter = { ...NO_FILTER })}
+              />
+            </div>
+          {/if}
+        </div>
       {/if}
     </div>
   </div>
@@ -201,109 +202,6 @@
     color: var(--soft);
     font-size: 14px;
   }
-  .controls {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-    margin-bottom: 12px;
-  }
-  .search {
-    display: block;
-    width: 100%;
-    min-height: 48px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--tile);
-    color: var(--text);
-    font-size: 16px;
-  }
-  .search::placeholder {
-    color: var(--soft);
-  }
-  .search:focus-visible {
-    outline: 2px solid var(--portal);
-  }
-  /* The rows run off the screen edge, so it is clear that they scroll. */
-  .chips {
-    display: flex;
-    gap: 6px;
-    margin: 0 -18px;
-    padding: 2px 18px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .chips::-webkit-scrollbar {
-    display: none;
-  }
-  .chip {
-    flex: none;
-    max-width: 70vw;
-    min-height: 38px;
-    padding: 0 14px;
-    overflow: hidden;
-    border: 0;
-    border-radius: 99px;
-    background: var(--tile);
-    color: var(--soft);
-    font-size: 14px;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .chip[aria-pressed='true'] {
-    background: var(--strong);
-    color: var(--on-strong);
-  }
-  .found:empty {
-    display: none;
-  }
-  .found {
-    margin: 0;
-    color: var(--soft);
-    font-size: 14px;
-  }
-  .link {
-    min-height: 36px;
-    padding: 0 6px;
-    border: 0;
-    background: none;
-    color: var(--portal);
-    font-weight: 600;
-  }
-  .decks {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .unstyled {
-    margin-top: 6px;
-  }
-  summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 8px;
-    color: var(--soft);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  summary span {
-    padding: 1px 9px;
-    border-radius: 99px;
-    background: var(--tile);
-    font-size: 13px;
-  }
-  .unstyled[open] summary {
-    margin-bottom: 6px;
-  }
-  .none {
-    padding: 18px 8px;
-    color: var(--soft);
-  }
   .empty {
     margin-top: 26px;
     padding: 28px 20px;
@@ -319,5 +217,76 @@
   .empty p {
     margin: 0;
     color: var(--soft);
+  }
+
+  /* A phone: the list, or the map, which takes the height that is left, with the card's place under it. */
+  .views {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .map-view {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding-bottom: 12px;
+  }
+  .map-view .views {
+    flex: 1;
+    grid-template-rows: auto 1fr;
+  }
+  .map-view .side {
+    display: flex;
+    flex-direction: column;
+  }
+  .map {
+    flex: 1 1 0;
+    min-height: 250px;
+  }
+  /* One line kept even when empty, so that a chip doesn't change the map's size. */
+  .off-map {
+    min-height: 1.4em;
+    margin: 4px 0 6px;
+    color: var(--soft);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+  }
+  /* The card stays just above the bottom edge when the map pushes it off the screen, so a tap never scrolls the page. */
+  .card-place {
+    position: sticky;
+    z-index: 1;
+    bottom: 12px;
+  }
+
+  /* A computer: the map beside the list, staying in place while the list scrolls. */
+  @media (min-width: 900px) {
+    .page {
+      max-width: 1120px;
+    }
+    .views {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: 'side search' 'side list';
+      align-items: start;
+      column-gap: 28px;
+    }
+    .search-place {
+      grid-area: search;
+    }
+    .found-decks {
+      grid-area: list;
+    }
+    .side {
+      position: sticky;
+      top: 16px;
+      grid-area: side;
+    }
+    .map {
+      height: clamp(340px, calc(100dvh - 300px), 640px);
+    }
+    .card-place {
+      position: static;
+    }
   }
 </style>

@@ -21,7 +21,7 @@
     styling?: boolean
     onClose: () => void
     onOpen: (id: string) => void
-    onSaved: (message: string) => void
+    onSaved: (message: string, id: string) => void
     onDeleted: () => void
   }
   let { data, styling = $bindable(false), onClose, onOpen, onSaved, onDeleted }: Props = $props()
@@ -71,8 +71,8 @@
     try {
       const player = newPlayer ? (added ??= await addPlayer(db, newName.trim())) : owner!
       const values = deckValues({ player, commander, secondCommander: secondName, label: shownLabel, bracket, mix, link })
-      await saveDeck(db, values, deck)
-      onSaved(deck ? 'Saved' : `Added ${deckName(values)}`)
+      const id = await saveDeck(db, values, deck)
+      onSaved(deck ? 'Saved' : `Added ${deckName(values)}`, id)
     } catch (error) {
       console.error(error)
       problem = true

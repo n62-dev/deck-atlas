@@ -6,7 +6,7 @@ Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 | Screen | Mockup | State |
 |---|---|---|
 | Deck list with search and filters | `mockups/3-atlas.html`, Atlas portal; `decks.js`, `decks.css` | approved 2026-12-16, built in 6a |
-| Triangle map and the card of the chosen deck | `mockups/deck-map.js`, the Map view of `decks.js` | approved 2026-12-16 |
+| Triangle map and the card of the chosen deck | `mockups/deck-map.js`, the Map view of `decks.js` | approved 2026-12-16, built in 6e |
 | Deck page | `mockups/deck-page.js`, opens from a deck | approved 2026-12-16, built in 6b |
 | Adding and changing a deck | `mockups/deck-edit.js`, "+ Deck" | approved 2026-12-16, built in 6c |
 | Entering the style | `mockups/deck-style.js`, from the form | approved 2026-12-16, built in 6d |
@@ -125,7 +125,7 @@ the database (`src/db/deck-form.test.ts`).
   check leave the deck out, its page and games stay (see "Built in step 6b"). Afterwards the list is shown with "Deleted".
 - The second commander's link keeps Battlefield's wording, "Has two commanders (partner, background …)", and Scryfall's suggestions are the
   list under the field as at the table, not the mockup's chips.
-- Not yet: the new deck isn't marked in the list (the mockup marks it for the map, 6e). The style came in 6d.
+- The style came in 6d. A deck just added is the chosen one since 6e: outlined in the list, its card under the map.
 
 ### Built in step 6d
 
@@ -168,6 +168,32 @@ Agreed with the mockup (2026-12-16)
   fall off the screen it stays just above the tab bar. "Which one?" has small rows.
 - **Names on a phone:** none until a search or a chip filters the map, then only for the decks found, and for the chosen deck. On a computer every dot
   gets its name where it fits. Either way a name goes only where it covers no other name or dot; the chosen deck goes first, then found ones.
+
+### Built in step 6e
+
+The triangle map, on 2026-12-16. Tried in Chromium with a made-up group at phone size, on a small phone (360 × 560) and on a computer, also
+with several fingers at once on the map and the card (`e2e/deck-map.spec.ts`).
+- **Where:** `src/core/deck-map.ts` has where the triangle lies in the map's box (`mapPlace`), the dots (`deckDots`, decks on the same spot
+  as one), what a tap reaches (`decksNear`, 24 pixels) and what a mouse points at (`dotNear`), which dots get a name (`namedDots`) and where
+  names go (`placeNames`), with tests. The screens are `src/features/atlas/DeckMap.svelte` (the map) and `MapCard.svelte` (the card and
+  "Which one?"). What both maps draw under their dots, zones, arrows and corner names, is `MapGround.svelte`, which `StyleMap.svelte` uses
+  too. `Atlas.svelte` holds the search, the view, the chosen deck and the one pointed at; the search and chips are `DeckSearch.svelte`, the
+  list `DeckList.svelte`.
+- **List | Map** beside the search on a phone; the view starts as List and, like the search, is forgotten when leaving Atlas. On a computer
+  (900 pixels and wider) the map is on the left, staying in place while the list scrolls, and the switch is gone.
+- **A tap** reaches every dot within 24 pixels: one deck is chosen; several decks, close together or on one spot, give "Which one?", by
+  name; a tap on nothing clears the card. Faded dots can be tapped too. Same spot means the same place on the map, so 40/10/0/50 and
+  50/20/10/20 are one dot. The chosen deck stays chosen when the search changes; a deck no longer in the group leaves the hint.
+- **A tap never moves the page:** the card's place has a fixed height whatever it shows, and "Which one?" grows upwards over the map
+  (scrolling in itself when long). The line for decks without a style keeps its height when empty. In the Map view the map takes the height
+  that is left, at least 250 pixels; on a smaller screen the page scrolls and the card's place stays just above the bottom edge.
+- **Names:** the chosen deck first, then the one pointed at, then those found; on a computer then all others. A name goes right of its dot,
+  else left, above or below, where it stays inside the map and covers no name and no dot, also no faded dot; names are measured in the
+  font they are drawn in and cut after 18 letters. "Midrange" and "Tempo" are left out where a dot or a name would be under them. Faded dots
+  lie under the others and the chosen one on top. On a crowded map few names find room, on a phone with a filter as well.
+- **On a computer** pointing at a row lights its dot, and pointing near a dot (24 pixels) lights its row. A click on a row shows the card
+  instead of opening the page; the card opens it, as on a phone.
+- The art on the card and in "Which one?" is a grey square until 6f.
 
 ### Geometry, taken over from the old page
 - Aggro is the top corner, combo bottom left, control bottom right. They form a cycle: aggro beats control, control beats combo,

@@ -1,15 +1,33 @@
 <script lang="ts">
   import { deckName } from '../../core/deck-names'
   import type { ListedDeck } from '../../core/deck-list'
-  import { ARCHETYPES, styleName } from '../../core/styles'
+  import { styleName } from '../../core/styles'
+  import StyleBar from './StyleBar.svelte'
 
-  /** One deck in the list: picture, short name, "Owner · main style · B4", the record, and the style as a thin bar. A tap opens its page. */
-  const { listed, onOpen }: { listed: ListedDeck; onOpen: () => void } = $props()
+  /**
+   * One deck in the list: picture, short name, "Owner · main style · B4", the record, and the style as a thin bar. A tap opens its
+   * page, or on a computer shows its card under the map. `chosen` is the deck of that card; `pointed` is lit because the mouse points
+   * at it here or at its dot, and `onPoint` tells when the mouse comes or goes.
+   */
+  const {
+    listed,
+    chosen = false,
+    pointed = false,
+    onOpen,
+    onPoint,
+  }: { listed: ListedDeck; chosen?: boolean; pointed?: boolean; onOpen: () => void; onPoint?: (on: boolean) => void } = $props()
   const { deck, ownerName, games, wins } = $derived(listed)
 </script>
 
 <li class="deck" data-deck={deck.id}>
-  <button type="button" onclick={onOpen}>
+  <button
+    type="button"
+    class:chosen
+    class:pointed
+    onclick={onOpen}
+    onpointerenter={event => event.pointerType === 'mouse' && onPoint?.(true)}
+    onpointerleave={event => event.pointerType === 'mouse' && onPoint?.(false)}
+  >
     <!-- The commander's picture comes in step 6f. -->
     <span class="art" aria-hidden="true"></span>
     <span class="what">
@@ -17,14 +35,7 @@
       <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>
     </span>
     <span class="record">{games ? `${wins} of ${games}` : 'No games'}</span>
-    {#if deck.mix}
-      {@const mix = deck.mix}
-      <span class="bar" aria-hidden="true">
-        {#each ARCHETYPES.filter(archetype => mix[archetype] > 0) as archetype (archetype)}
-          <i style:flex={mix[archetype]} style:background="var(--{archetype})"></i>
-        {/each}
-      </span>
-    {/if}
+    {#if deck.mix}<span class="bar"><StyleBar mix={deck.mix} /></span>{/if}
   </button>
 </li>
 
@@ -44,8 +55,13 @@
     color: inherit;
     text-align: left;
   }
-  button:active {
+  button:active,
+  button.pointed {
     background: var(--raised);
+  }
+  button.chosen {
+    outline: 2px solid var(--portal);
+    outline-offset: -2px;
   }
   .art {
     width: 52px;
@@ -84,13 +100,5 @@
     left: 72px;
     right: 14px;
     bottom: 6px;
-    display: flex;
-    gap: 2px;
-    height: 4px;
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  .bar i {
-    min-width: 0;
   }
 </style>

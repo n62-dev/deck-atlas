@@ -1,0 +1,171 @@
+<script lang="ts">
+  import { commanderNamesOf, deckName } from '../../core/deck-names'
+  import type { ListedDeck } from '../../core/deck-list'
+  import { styleName } from '../../core/styles'
+  import StyleBar from './StyleBar.svelte'
+
+  /**
+   * Under the map: the card of the chosen deck in one row (a tap opens its page), "Which one?" when a tap was close to several, or the
+   * hint. Its place keeps its height whatever it shows, and "Which one?" grows upwards over the map, so that a tap never moves the page.
+   */
+  const {
+    chosen,
+    which,
+    onOpen,
+    onPick,
+  }: { chosen: ListedDeck | null; which: ListedDeck[] | null; onOpen: (id: string) => void; onPick: (id: string) => void } = $props()
+</script>
+
+<div class="place">
+  {#if which}
+    <div class="card which" role="group" aria-label="Which one?">
+      <p>Which one?</p>
+      {#each which as { deck, ownerName } (deck.id)}
+        <button type="button" class="row" onclick={() => onPick(deck.id)}>
+          <span class="art" aria-hidden="true"></span>
+          <span class="what"><b>{deckName(deck)}</b><small>{ownerName} · {styleName(deck.mix)}</small></span>
+        </button>
+      {/each}
+    </div>
+  {:else if chosen}
+    {@const { deck, ownerName } = chosen}
+    <div class="card chosen" role="group" aria-label="Chosen deck">
+      <button type="button" class="open" onclick={() => onOpen(deck.id)}>
+        <!-- The commander's picture comes in step 6f. -->
+        <span class="art" aria-hidden="true"></span>
+        <span class="what">
+          <b>{deckName(deck)}</b>
+          <small>{commanderNamesOf(deck).join(' + ')}</small>
+          <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>
+        </span>
+      </button>
+      {#if deck.deckUrl}<a class="list-link" href={deck.deckUrl} target="_blank" rel="noreferrer" aria-label="Deck list">List ↗</a>{/if}
+      {#if deck.mix}<span class="bar"><StyleBar mix={deck.mix} /></span>{/if}
+    </div>
+  {:else}
+    <p class="card hint">Tap a dot to see its deck.</p>
+  {/if}
+</div>
+
+<style>
+  .place {
+    position: relative;
+    height: 84px;
+  }
+  .card {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    min-height: 100%;
+    margin: 0;
+    border-radius: 16px;
+    background: var(--tile);
+    box-shadow: 0 -6px 18px #0009;
+  }
+  .hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--soft);
+    font-size: 14px;
+    box-shadow: none;
+  }
+  .chosen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 14px 10px;
+  }
+  .open {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+  }
+  .art {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: #4a4f57;
+  }
+  .what {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  b,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .open b {
+    font-size: 17px;
+  }
+  small {
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .list-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--raised);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .bar {
+    position: absolute;
+    right: 12px;
+    bottom: 7px;
+    left: 72px;
+  }
+  /* A long list scrolls in itself, never the page. */
+  .which {
+    max-height: min(60dvh, 420px);
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .which p {
+    margin: 2px 4px 4px;
+    font-weight: 700;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 6px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--raised);
+    color: inherit;
+    text-align: left;
+  }
+  .row .art {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #5a5f67;
+  }
+</style>

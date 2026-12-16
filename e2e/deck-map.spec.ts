@@ -1,0 +1,252 @@
+import { expect, test, type Page } from '@playwright/test'
+import { FRIDAY, groupWith, records, type Mix } from './atlas-group.js'
+import { expectNoPageOverflow } from './helpers.js'
+import { phone } from './phones.js'
+
+/* The triangle map in Atlas, with a made-up group put straight into the phone's database. */
+
+const chip = (page: Page, row: 'Player' | 'Style', name: string) => page.getByRole('group', { name: row }).getByRole('button', { name, exact: true })
+const showMap = (page: Page) => page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click()
+const dots = (page: Page) => page.locator('.deck-map .dot')
+const names = (page: Page) => page.locator('.deck-map .name')
+const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
+const which = (page: Page) => page.getByRole('group', { name: 'Which one?' })
+const hint = (page: Page) => page.getByText('Tap a dot to see its deck.')
+const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck' })
+
+/** The middle of the dot of these decks ("decks/3"), on the screen. */
+async function dotOf(page: Page, decks: string) {
+  const box = (await page.locator(`.deck-map .dot[data-decks="${decks}"] circle:not(.halo)`).boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+const tapAt = (page: Page, { x, y }: { x: number; y: number }) => page.touchscreen.tap(x, y)
+
+/** Where the page is scrolled to: the window, and Atlas's own scrolling. */
+const scrolled = (page: Page) => page.evaluate(() => [scrollX, scrollY, document.querySelector('.atlas .list')!.scrollTop])
+
+const withLink = FRIDAY.map(record => (record.id === 'decks/0' ? { ...record, deckUrl: 'https://moxfield.com/decks/example' } : record))
+
+test('the map shows what the search and chips found, with names only then, and a line for decks without a style', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  await showMap(page)
+  await expect(dots(page)).toHaveCount(7)
+  await expect(page.locator('.found-decks')).toHaveCount(0)
+  await expect(page.locator('.off-map')).toHaveText('2 decks have no style yet and aren’t on the map.')
+  await expect(names(page)).toHaveCount(0)
+  await expect(hint(page)).toBeVisible()
+  await expectNoPageOverflow(page)
+
+  await chip(page, 'Player', 'Wren').click()
+  await expect(page.locator('.deck-map .dot.faded')).toHaveCount(5)
+  await expect(names(page)).toHaveText(['Atraxa', 'Krenko'])
+  await expect(page.locator('.off-map')).toHaveText('1 deck has no style yet and isn’t on the map.')
+
+  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect(names(page)).toHaveCount(0)
+  await expect(page.locator('.deck-map .dot.faded')).toHaveCount(0)
+  // The list shows the same search.
+  await chip(page, 'Style', 'Control').click()
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'List' }).click()
+  await expect(page.locator('.deck:visible b')).toHaveText(['Kess'])
+})
+
+test('a tap picks the dot within 24 pixels, close ones ask "Which one?", and the card opens the deck page', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, withLink)
+  await showMap(page)
+
+  // Not quite on it: 24 pixels around count.
+  const kess = await dotOf(page, 'decks/3')
+  await tapAt(page, { x: kess.x + 10, y: kess.y + 10 })
+  await expect(card(page)).toContainText('Kess')
+  await expect(card(page)).toContainText('Kess, Dissident Mage')
+  await expect(card(page)).toContainText('Tobin · Control · B4')
+  await expect(names(page)).toHaveText(['Kess'])
+  await expect(card(page).getByRole('link')).toHaveCount(0)
+
+  // Nothing near: no deck.
+  const map = (await page.locator('.deck-map').boundingBox())!
+  await tapAt(page, { x: map.x + 6, y: map.y + 6 })
+  await expect(hint(page)).toBeVisible()
+  await expect(names(page)).toHaveCount(0)
+
+  // Krenko and Edgar lie close together.
+  await tapAt(page, await dotOf(page, 'decks/0'))
+  await expect(which(page).getByRole('button')).toHaveText([/Edgar\s*Isolde · Aggro/, /Krenko\s*Wren · Aggro/])
+  await which(page).getByRole('button', { name: /Krenko/ }).click()
+  await expect(card(page)).toContainText('Wren · Aggro · B3')
+  await expect(card(page).getByRole('link', { name: 'Deck list' })).toHaveAttribute('href', 'https://moxfield.com/decks/example')
+
+  await card(page).getByRole('button', { name: /Krenko/ }).click()
+  await expect(deckPage(page).getByRole('heading', { name: 'Krenko' })).toBeVisible()
+  await deckPage(page).getByRole('button', { name: 'Back' }).click()
+  await expect(card(page)).toContainText('Krenko')
+  await expect(dots(page)).toHaveCount(7)
+})
+
+test('decks on exactly the same spot are one bigger dot with their number', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, records(['Wren', 'Tobin'], [
+    ['Wren', 'Krenko, Mob Boss', '', [50, 20, 10, 20], 3],
+    ['Tobin', 'Edgar Markov', '', [50, 20, 10, 20], 3],
+    // Another way to the same spot: midrange pulls like a third on each corner.
+    ['Tobin', 'Kess, Dissident Mage', '', [40, 10, 0, 50], 3],
+    ['Wren', 'Atraxa, Praetors’ Voice', '', [0, 10, 70, 20], 3],
+  ], []))
+  await showMap(page)
+  await expect(dots(page)).toHaveCount(2)
+  await expect(page.locator('.deck-map .count')).toHaveText('3')
+  await chip(page, 'Player', 'Tobin').click()
+  await expect(names(page)).toHaveText(['3 decks'])
+  // By name: Edgar, Kess, Krenko.
+  await tapAt(page, await dotOf(page, 'decks/1 decks/2 decks/0'))
+  await expect(which(page).getByRole('button')).toHaveCount(3)
+})
+
+/** 60 decks, spread out, so that the map is crowded. */
+function many() {
+  const players = ['Wren', 'Tobin', 'Isolde', 'Caspian', 'Odette', 'Fenn']
+  const decks = Array.from({ length: 60 }, (_, index): [string, string, string, Mix | null, number | null] => {
+    const [aggro, control, combo] = [(index * 37) % 60, (index * 53) % 40, (index * 11) % 30]
+    return [players[index % 6], `Commander ${index + 1}, the Long-Named`, '', index % 7 === 6 ? null : [aggro, control, combo, 100 - aggro - control - combo], 3]
+  })
+  return records(players, decks, [])
+}
+
+test('a tap never moves the page, also on a small phone where the card stays above the bottom edge', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.setViewportSize({ width: 360, height: 560 })
+  await groupWith(page, many())
+  await showMap(page)
+  const list = page.locator('.atlas .list')
+  const bottom = async () => (await list.boundingBox())!.y + (await list.boundingBox())!.height
+
+  // At the top the map goes on below the screen; the card's place stays just above the bottom edge.
+  expect(await list.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true)
+  const place = (await page.locator('.card-place').boundingBox())!
+  expect(place.y + place.height).toBeLessThanOrEqual(await bottom())
+  const before = await scrolled(page)
+  // The highest dot, clear of the card.
+  const tops = await Promise.all((await page.locator('.deck-map .dot circle:not(.halo)').all()).map(dot => dot.boundingBox()))
+  const top = tops.sort((a, b) => a!.y - b!.y)[0]!
+  await tapAt(page, { x: top.x + top.width / 2, y: top.y + top.height / 2 })
+  await expect(hint(page)).toBeHidden()
+  expect(await scrolled(page)).toEqual(before)
+
+  // Scrolled down, every dot can be tapped; none of the taps moves the page.
+  await list.evaluate(element => (element.scrollTop = element.scrollHeight))
+  const end = await scrolled(page)
+  expect(end[2]).toBeGreaterThan(0)
+  const centers = await Promise.all((await page.locator('.deck-map .dot circle:not(.halo)').all()).slice(0, 12).map(async dot => {
+    const box = (await dot.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }))
+  for (const center of centers) {
+    await tapAt(page, center)
+    if (await which(page).isVisible()) await which(page).getByRole('button').first().tap()
+    await expect(card(page)).toBeVisible()
+    expect(await scrolled(page)).toEqual(end)
+  }
+  const map = (await page.locator('.deck-map').boundingBox())!
+  await tapAt(page, { x: map.x + 4, y: map.y + 4 })
+  await expect(hint(page)).toBeVisible()
+  expect(await scrolled(page)).toEqual(end)
+  await expectNoPageOverflow(page)
+})
+
+test('several fingers on the map and the card at once: at most one deck page, the page stays, and the next tap works', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  await showMap(page)
+  await tapAt(page, await dotOf(page, 'decks/3'))
+  await expect(card(page)).toContainText('Kess')
+  const before = await scrolled(page)
+
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const open = (await card(page).getByRole('button').boundingBox())!
+  const fingers = [
+    { ...(await dotOf(page, 'decks/6')), id: 1 },
+    { ...(await dotOf(page, 'decks/4')), id: 2 },
+    { x: open.x + open.width / 2, y: open.y + open.height / 2, id: 3 },
+  ]
+  await touch('touchStart', fingers.slice(0, 1))
+  await touch('touchStart', fingers.slice(0, 2))
+  await touch('touchStart', fingers)
+  await touch('touchEnd', fingers.slice(1, 2))
+  await touch('touchEnd', fingers.slice(2))
+  await touch('touchEnd', fingers.slice(0, 1))
+  await page.waitForTimeout(300)
+  expect(await deckPage(page).count()).toBeLessThanOrEqual(1)
+  if (await deckPage(page).count()) await deckPage(page).getByRole('button', { name: 'Back' }).tap()
+  expect(await scrolled(page)).toEqual(before)
+
+  await tapAt(page, await dotOf(page, 'decks/6'))
+  await expect(card(page)).toContainText('Thrasios + Tymna')
+  expect(await scrolled(page)).toEqual(before)
+})
+
+test('on a computer the map and the list sit side by side, pointing links them, and a click shows the card', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('.deck-map')).toBeVisible()
+  await expect(page.locator('.found-decks')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'View' })).toHaveCount(0)
+  // Every dot gets a name where it fits.
+  expect(await names(page).count()).toBeGreaterThanOrEqual(5)
+
+  const kessRow = page.locator('.deck', { hasText: 'Kess' }).getByRole('button')
+  await kessRow.hover()
+  await expect(page.locator('.deck-map .dot.pointed')).toHaveAttribute('data-decks', 'decks/3')
+  const thrasios = await dotOf(page, 'decks/6')
+  await page.mouse.move(thrasios.x + 5, thrasios.y)
+  await expect(page.locator('.deck', { hasText: 'Thrasios' }).getByRole('button')).toHaveClass(/pointed/)
+  await expect(kessRow).not.toHaveClass(/pointed/)
+
+  await kessRow.click()
+  await expect(deckPage(page)).toHaveCount(0)
+  await expect(card(page)).toContainText('Tobin · Control · B4')
+  await expect(kessRow).toHaveClass(/chosen/)
+  await page.mouse.click(thrasios.x, thrasios.y)
+  await expect(card(page)).toContainText('Thrasios + Tymna')
+  await card(page).getByRole('button').click()
+  await expect(deckPage(page).getByRole('heading', { name: 'Thrasios + Tymna' })).toBeVisible()
+  await expectNoPageOverflow(page)
+})
+
+/** Whether any name covers another name or a dot, as drawn. */
+const overlaps = (page: Page) =>
+  page.evaluate(() => {
+    const boxes = (selector: string, inset: number) =>
+      [...document.querySelectorAll(selector)].map(element => {
+        const box = element.getBoundingClientRect()
+        return { x: box.x + inset, y: box.y + inset, right: box.right - inset, bottom: box.bottom - inset }
+      })
+    type Box = ReturnType<typeof boxes>[number]
+    const meet = (a: Box, b: Box) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
+    // Glyph boxes are a little taller than the line the names are placed on.
+    const labels = boxes('.deck-map .name', 2)
+    const marks = boxes('.deck-map .dot circle:not(.halo)', 0.5)
+    return labels.filter((label, i) => labels.some((other, j) => i !== j && meet(label, other)) || marks.some(mark => meet(label, mark))).length
+  })
+
+test('a name never covers another name or a dot, on a crowded map on a computer and on a phone', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, many())
+  await page.setViewportSize({ width: 1280, height: 800 })
+  expect(await names(page).count()).toBeGreaterThan(5)
+  expect(await overlaps(page)).toBe(0)
+  await page.locator('.found-decks .deck').nth(20).getByRole('button').click()
+  await expect(page.locator('.deck-map .dot.chosen')).toHaveCount(1)
+  expect(await overlaps(page)).toBe(0)
+
+  await page.setViewportSize({ width: 393, height: 727 })
+  await showMap(page)
+  await chip(page, 'Player', 'Wren').click()
+  // Crowded, so only some of Wren's decks find room.
+  await expect(names(page).first()).toBeVisible()
+  expect(await overlaps(page)).toBe(0)
+})
