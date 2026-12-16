@@ -8,7 +8,7 @@ Decided:
 1. **Home:** portals lower, 22 px clear of the device; home and the new-game screen use the same places.
 2. **Portal → way back:** the portal's orb itself flies to the bottom middle and becomes the way-back orb, and flies back on the way
    back. Portals look like today's way-back orb. The way back's halo shows only while the orb rests there.
-3. **Table:** no turning ring or dots behind End turn. The blue turn mark stays, as in the mockup (v7): a 4 px blue line snug on the
+3. **Table:** no turning ring or dots behind End turn. The blue turn mark stays, as in the mockup (v7, approved by Norman): a 4 px blue line snug on the
    button's edge, no dot, 1 px past a 3 px grey ring, the same on the round orb and the slim bar of 5 and 6 players. On the round orb
    it is an arc (56°) that turns to whoever's turn it is; on the slim bar it jumps to the seat: the end, the side, or for the corner
    seats (5: top two; 6: top two and bottom two) the corner. Names beside the slim bar don't move (Norman). Details in
