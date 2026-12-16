@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [svelte(), tailwindcss(), offline()],
   test: {
     environment: 'node',
+    // The group's time zone, also in CI (UTC), so that days with a change of the clocks are tested.
+    env: { TZ: 'Europe/Berlin' },
     // Node has no IndexedDB. Loaded first, because Dexie looks for it when it is imported.
     setupFiles: ['fake-indexeddb/auto'],
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'tools/**/*.test.ts'],

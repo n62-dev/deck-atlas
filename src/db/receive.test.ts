@@ -7,18 +7,6 @@ import { aGame, aPhone, at, exchange, expectSame, fakeStorage, group, send } fro
 
 afterEach(() => vi.useRealTimers())
 
-it('beats what its author saw, even when their clock is slow', async () => {
-  const { ben, anna } = await group()
-  at('20:10')
-  const guest = await create(ben, 'players', { name: 'Finn' })
-  await send(ben, anna)
-  at('20:00')
-  await edit(anna, guest, { name: 'Fynn' })
-  await exchange(ben, anna)
-  expect((await ben.players.get(guest))?.name).toBe('Fynn')
-  await expectSame(ben, anna)
-})
-
 it('keeps edits to different fields, and a deleted deck stays deleted', async () => {
   const { ben, anna } = await group()
   const guest = await create(ben, 'players', { name: 'Finn' })

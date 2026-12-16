@@ -60,7 +60,10 @@ describe('when it was played', () => {
   })
 
   it('counts calendar days across a change of the clocks, and a clock behind the game as today', () => {
-    expect(whenPlayed(new Date(2026, 2, 28, 22, 0).getTime(), new Date(2026, 2, 29, 9, 0))).toBe('yesterday')
+    // In Europe/Berlin, where the tests run (vite.config.ts), 29 March 2026 has 23 hours and 25 October 25.
+    expect(whenPlayed(new Date(2026, 2, 29, 22, 0).getTime(), new Date(2026, 2, 30, 9, 0))).toBe('yesterday')
+    expect(whenPlayed(new Date(2026, 9, 25, 22, 0).getTime(), new Date(2026, 9, 26, 9, 0))).toBe('yesterday')
+    expect(whenPlayed(new Date(2026, 2, 28, 22, 0).getTime(), new Date(2026, 2, 30, 9, 0))).toBe('Saturday')
     expect(whenPlayed(new Date(2026, 11, 17, 1, 0).getTime(), now)).toBe('today')
   })
 })

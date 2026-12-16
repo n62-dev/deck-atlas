@@ -47,3 +47,31 @@ the group's changes would be stored, as one shared record, and a game already ke
 Norman, 2026-12-16: decided in `docs/game-modes-research.md` ("Decided with Norman", Planechase): sets as a setting (Anthology on), text
 kept on the phone, pictures kept once seen plus a "Download planes" button, one communal deck, nothing recorded in Chronicle. Start when
 Norman says so.
+
+## From the architecture pass
+
+Findings of the pass of 2026-12-16 that wait for a later change. The reports lie next to the repo, in
+`../deck-atlas-app-architecture-pass/reports/`, under these ids.
+
+- **The owner's edit can lose** (Norman, 2026-12-16): a phone acting on old data, one that hasn't heard yet that the owner uses the app or one from
+  before the owner took their answer back and gave it again, makes an edit that takes over the owner's rank and wins; it can even give the deck away.
+  Accepted until a full fix with a proper design; the case is named in "Which version wins" in [docs/data-and-sync.md](docs/data-and-sync.md).
+- **Merging duplicates** (Norman, 2026-12-16): the same player or deck added twice. The data can hold a merge (`mergedInto`), but nothing in the app
+  offers one yet. Notes for that change: a player who uses the app merged into one who doesn't must not unlock their decks (`data-6`); the page of a
+  merged deck must change the kept deck, not the merged-away one (`screens-2`); two merged players seated in the same game count once (`stats-10`).
+- `data-5`: an edit on top of the largest allowed time makes a record every other phone refuses.
+- `build-4`: "Update" in one window leaves another window of the app on old code with the new worker.
+- `build-5`: the worker's behaviour is tested as text, and the e2e "new version" keeps the same version.
+- `build-7`: storage protection is asked for once, its answer is thrown away, and it is never asked again.
+- `build-8`: nothing checks that the cached start page belongs to the cached files.
+- `build-10`: two retries in CI let a test that fails now and then pass without a trace.
+- `build-12`: `npm audit` stops every deploy at any advisory, and runs only when someone pushes.
+- `tests-9`: the iPhone half of CI runs no multi-touch, service-worker or Wi-Fi test.
+- `tests-14`: the phone's real receive path (key check, "outdated" flag) has no test; the test phones go round it.
+- `tests-15`: "600 games are 1.5 MB compressed" has no test or script behind it.
+- `screens-7`: art is dropped when Scryfall answers with its own spelling of a typed name (to verify).
+- `screens-9`: art lookups are neither shared nor held back: every change of a list starts a new one, also after a 429.
+- `stats-11`: preferences: a second window overwrites the first one's, and a failed save is ignored.
+- From fb-4: a new, empty phone freezes 0.8 s (1000 games) to 1.7 s (2000) while data arrives, because home reads all games again after each message.
+- From a-4: the measuring scripts `tools/measure-burn-in.mjs` and `tools/measure-sharing/run.mjs` aren't type-checked; they would need types
+  for what they run inside the page (`build-17`).

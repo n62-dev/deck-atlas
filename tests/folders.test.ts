@@ -5,8 +5,11 @@ import { describe, expect, it } from 'vitest'
 
 const src = fileURLToPath(new URL('../src', import.meta.url))
 
-/** Which folders a folder may import from, besides itself (see "Structure" in PLAN.md). */
+const FEATURES = ['features/atlas', 'features/battlefield', 'features/chronicle', 'features/settings']
+
+/** Which folders a folder may import from, besides itself (see "Structure" in PLAN.md). The files directly in `src/` put the app together. */
 const MAY_IMPORT: Record<string, string[]> = {
+  src: ['core', 'db', 'sync', 'ui', ...FEATURES],
   core: [],
   db: ['core'],
   sync: ['core'],
@@ -19,6 +22,7 @@ const MAY_IMPORT: Record<string, string[]> = {
 
 function folderOf(path: string): string {
   const parts = relative(src, path).split('/')
+  if (parts.length === 1) return 'src'
   return parts[0] === 'features' ? parts.slice(0, 2).join('/') : parts[0]
 }
 
@@ -27,8 +31,12 @@ function problemsIn(file: string, code: string): string[] {
   const allowed = MAY_IMPORT[folder]
   if (!allowed) return [`${folder} is not a folder from the plan`]
 
+  // Screens and shared parts hand the database to `db`'s functions, and never read or write it themselves.
+  const direct = folder === 'ui' || folder.startsWith('features/')
+    ? Array.from(code.matchAll(/\bdb\.(\w+)/g), match => `${folder} uses the database directly: db.${match[1]}`)
+    : []
   const imports = Array.from(code.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/g), match => match[1])
-  return imports.flatMap(target => {
+  return [...direct, ...imports.flatMap(target => {
     if (!target.startsWith('.')) {
       if (folder === 'core') return [`core imports the package ${target}`]
       return target === 'dexie' && folder !== 'db' ? [`${folder} imports dexie`] : []
@@ -37,12 +45,12 @@ function problemsIn(file: string, code: string): string[] {
     if (relative(src, path).startsWith('..')) return folder === 'core' ? [`core imports ${target}`] : []
     const other = folderOf(path)
     return other === folder || allowed.includes(other) ? [] : [`${folder} imports ${other}`]
-  })
+  })]
 }
 
 describe('folder rules', () => {
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
-    .filter(file => file.includes('/') && /\.(ts|svelte)$/.test(file) && !file.endsWith('.test.ts'))
+    .filter(file => /\.(ts|svelte)$/.test(file) && !file.endsWith('.test.ts'))
 
   it.each(files)('%s imports only what its folder may', file => {
     const path = join(src, file)
@@ -59,5 +67,10 @@ describe('folder rules', () => {
     ])
     expect(check('sync/a.ts', "const d = await import('dexie')")).toEqual(['sync imports dexie'])
     expect(check('lib/a.ts', '')).toEqual(['lib is not a folder from the plan'])
+    expect(check('App.svelte', "import Atlas from './features/atlas/Atlas.svelte'")).toEqual([])
+    expect(check('nearby.svelte.ts', "import Dexie from 'dexie'")).toEqual(['src imports dexie'])
+    expect(check('features/atlas/A.svelte', 'await db.decks.put(deck)')).toEqual(['features/atlas uses the database directly: db.decks'])
+    expect(check('ui/a.ts', 'db.transaction("rw", db.tables, f)')).toEqual(['ui uses the database directly: db.transaction', 'ui uses the database directly: db.tables'])
+    expect(check('features/atlas/A.svelte', 'saveDeck(db, deck)')).toEqual([])
   })
 })
