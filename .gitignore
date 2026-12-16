@@ -23,3 +23,11 @@ test-results
 *.njsproj
 *.sln
 *.sw?
+
+# The group's data and keys never go into this public repo (see CLAUDE.md).
+.env*
+*deck-atlas-backup*.json
+deck-atlas-*.txt
+*.kdbx
+*.key
+connection-test/

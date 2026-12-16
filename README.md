@@ -21,7 +21,8 @@ file, or directly on the same Wi-Fi.
 
 ## Run it
 
-Needs Node 24 (see `.nvmrc`). Node 22 also worked, with a warning.
+Needs Node 24 (see `.nvmrc`), which CI and the deploy use. Node 22 also works, with a warning about `engines`; its npm 10 crashes on
+`npm audit fix` and `npm update`, where `npx npm@11 …` works.
 
 ```bash
 npm ci

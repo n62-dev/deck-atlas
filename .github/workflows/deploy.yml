@@ -1,6 +1,6 @@
 name: Deploy
 
-# Publishes the app to GitHub Pages, only after CI passed on main.
+# Publishes the app to GitHub Pages, only after CI passed on main, and only the tip of main.
 on:
   workflow_run:
     workflows:
@@ -22,9 +22,10 @@ concurrency:
 
 jobs:
   build:
-    # "push" keeps out pull requests from a fork whose branch is also called main.
+    # "push" keeps out pull requests from a fork whose branch is also called main. A manual run is the
+    # emergency exit: it publishes main without waiting for CI.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -33,6 +34,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # A re-run of an older CI run would otherwise publish old code over new; phones would take it as an update.
+      - name: Stop unless this commit is still the tip of main
+        env:
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$tip" != "$COMMIT" ]; then
+            echo "::error::main is at $tip now, not $COMMIT: nothing is published. The newer commit deploys after its own CI run."
+            exit 1
+          fi
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

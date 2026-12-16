@@ -36,9 +36,9 @@ describe('deployed security boundaries', () => {
   it('caches only the app itself and never replaces a running version unasked', () => {
     const worker = readProjectFile('offline/service-worker.js')
 
-    expect(worker).toContain("origin !== self.location.origin) return")
+    expect(worker).toContain("origin !== worker.location.origin) return")
     expect(worker).not.toContain('cache.put')
     expect(worker.match(/skipWaiting/g)).toHaveLength(1)
-    expect(worker).toContain("if (event.data === 'use-new-version') void self.skipWaiting()")
+    expect(worker).toContain("if (event.data === 'use-new-version') void worker.skipWaiting()")
   })
 })

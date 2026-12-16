@@ -1,22 +1,24 @@
 // Makes the app open without a connection. The build fills in VERSION and FILES and writes this as dist/sw.js.
+// Type-checked by tsconfig.worker.json.
+const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self))
 const VERSION = '__VERSION__'
 const FILES = ['__FILES__']
 
-const PREFIX = `deck-atlas ${self.registration.scope} `
+const PREFIX = `deck-atlas ${worker.registration.scope} `
 const CACHE = PREFIX + VERSION
 
 // A new version is downloaded completely before it can be used. If one file fails, the old version stays.
-self.addEventListener('install', event => {
+worker.addEventListener('install', event => {
   const requests = FILES.map(file => new Request(file, { cache: 'reload' }))
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(requests)))
 })
 
 // It then waits until the app is closed, or until someone taps Update (src/app-update.svelte.ts).
-self.addEventListener('message', event => {
-  if (event.data === 'use-new-version') void self.skipWaiting()
+worker.addEventListener('message', event => {
+  if (event.data === 'use-new-version') void worker.skipWaiting()
 })
 
-self.addEventListener('activate', event => {
+worker.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(names =>
       Promise.all(names.filter(name => name.startsWith(PREFIX) && name !== CACHE).map(name => caches.delete(name)))
@@ -25,9 +27,9 @@ self.addEventListener('activate', event => {
 })
 
 // Only the app's own files come from the cache. Everything else goes to the network and is never stored.
-self.addEventListener('fetch', event => {
+worker.addEventListener('fetch', event => {
   const { request } = event
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
+  if (request.method !== 'GET' || new URL(request.url).origin !== worker.location.origin) return
   event.respondWith(
     caches
       .open(CACHE)

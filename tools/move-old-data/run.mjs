@@ -8,6 +8,7 @@ try {
   await module.run(process.argv[2])
 } catch (error) {
   // A `Stop` says it all. Anything else is a bug.
-  console.error(error.constructor.name === 'Stop' ? `Stopped, no file was written.\n${error.message}` : error)
+  const stop = error instanceof Error && error.constructor.name === 'Stop'
+  console.error(stop ? `Stopped, no file was written.\n${error.message}` : error)
   process.exitCode = 1
 }
