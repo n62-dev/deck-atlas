@@ -48,7 +48,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 11a | [fb-1-table-fixes.md](fb-1-table-fixes.md): Norman's feedback, after the CI speed-up (it changes the touch tests) | nothing open |
 | 11b | [fb-2-turn-order-balance.md](fb-2-turn-order-balance.md): with game types as data | 11a (both change the table) |
 | 11c | [fb-4-sync-delta.md](fb-4-sync-delta.md) | 11b |
-| 11d | fb-3-device-family.md (written when the mockup is final): build the device family from `mockups/device-family.html` | 11b (type orbs read the registry) |
+| 11d | [fb-3-device-family.md](fb-3-device-family.md) | 11b (type orbs read the registry), the mockup's last commit |
 | 12 | [7b-ranking.md](7b-ranking.md) | 11, 2, and 6 for the link to a deck page |
 | 13 | [7c-player-page.md](7c-player-page.md) | 12 |
 | 14 | [7d-games.md](7d-games.md) | 13 |
