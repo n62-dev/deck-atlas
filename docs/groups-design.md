@@ -231,3 +231,13 @@ has to be rewritten later; no list of groups that can disagree with the database
 | 10 | Should the name appear in the QR code or the file name? | **No, neither, for now** | Both pass through messengers and camera previews. The app can recognise a file's or link's group from the key |
 | 11 | Battlefield defaults (starting life, turn order balance and the like) with several groups | **Stay per phone, the same for all groups** | They are preferences of the phone today. Revisit if two groups really play with different house rules |
 | 12 | When to build several groups | **Not now; when someone is in a second group** | The first step doesn't block it, and nothing has to be moved when it comes |
+
+## 6. Decided with Norman, 2026-12-16
+
+- All twelve recommendations above are taken: the name lives in the shared data (a), everyone may rename it and the newest change
+  wins, and several groups later get one database per group (this changes the settled "one database": inside a group it stays one).
+- **No users yet, so no code for groups without a name.** The app has no group to keep working except Norman's own, which comes in
+  through the moving script and gets its name there. So every group has a name from the start: no "Name the group" for a group without
+  one, no "only Deck Atlas" case, no migration code for old data. (A schema version Dexie itself needs to open a new table is fine.)
+  The moving script has other gaps with the old data anyway (games without turns, damage and the like).
+- **When:** the first step is built after step 7 is pushed, as its own milestone. Several groups wait until someone is really in a second group.

@@ -36,13 +36,6 @@ Norman, 2026-12-16: the "?" beside "Win rate at a table of 4" needs a better pag
 (see [docs/chronicle-design.md](docs/chronicle-design.md)): a few paragraphs, a table of the same strength at other table sizes, and your own games
 as the worked example. Ask Norman what is missing before changing it. Step 7 can build the ranking without it and add the "?" once it is decided.
 
-## A name for the group
-
-Norman, 2026-12-16: the home screen should show the group's name under "Deck Atlas" (the mockup's "Friday table"). Today the app
-stores only the group key, no name. It has to scale: one person may be in several groups. A big task that needs more thinking
-first: where the name is typed in, whether the moving script sets it, who may change it, and how a phone with several groups shows
-and switches them. Norman is thinking about it; wait for him.
-
 ## Turn order balance, changed by the players
 
 Norman, 2026-12-16: later the group may edit the turn order balance table themselves. The table built in

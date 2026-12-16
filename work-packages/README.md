@@ -50,6 +50,8 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 12 | [7b-ranking.md](7b-ranking.md) | 11, 2, and 6 for the link to a deck page |
 | 13 | [7c-player-page.md](7c-player-page.md) | 12 |
 | 14 | [7d-games.md](7d-games.md) | 13 |
+| – | Push step 7 and the feedback packages, watch CI | 14 |
+| 15 | [g-1-group-name.md](g-1-group-name.md) | the push |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
