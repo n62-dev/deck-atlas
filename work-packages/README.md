@@ -28,6 +28,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 - **Dependabot:** request #5 (routine npm updates) failed on the table-fit tests that commit a3d014f has fixed since; it needs a rebase or a
   re-run against `main` (ask Norman before commenting on GitHub). #3 is vitest 5, a major version: a separate change, not part of these
   packages. #1 updates the GitHub Actions.
+
 ## Order
 
 | # | File | Needs |
