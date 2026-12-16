@@ -149,6 +149,29 @@ ranking(results, keyOf, table = 4): Row[]    // group, count, place
 - Tests: the table and the example above; one table size gives wins ÷ games; a win never lowers the number; correcting a game never
   moves anyone who wasn't a winner before or after; a borrowed game changes the player and not the deck; every special case.
 
+### Built in step 7b
+
+The ranking, on 2026-12-17. Tried in Chromium with made-up groups, also the switch, the chips and deck rows pressed with several fingers at
+once (`e2e/chronicle.spec.ts`).
+- **Where:** `src/core/standings.ts` reads the games once (`gamesOf`: the count, the nights, the chips' table sizes and years, whose phone it
+  is) and makes the rows for a view and a choice of chips (`standings`), with `ranking` and `deckRanking` from `src/core/ranking.ts`. The
+  screen is `src/features/chronicle/Chronicle.svelte` with `RankRow.svelte`; it reads `readGames` from `src/db/standings.ts`.
+- **The evening a game belongs to** is `eveningOf` in `src/core/evening.ts`: the day its night began, by the phone's clock; before 6 in the
+  morning it is the day before. `pick` takes the year from it, so a game at 00:20 on 1 January counts for the old year (Norman, 2026-12-16).
+  The list of nights (7d) uses the same function; the "N games on M nights" under the heading already does.
+- **Chips:** the table sizes and years come from games that count (not deleted, not drawn), so no chip finds nothing; the year row appears
+  with a second year, newest first. The view and chips are kept while the app runs, so back from a deck's page finds them as they were; a
+  chip that no longer occurs (another group) counts as not chosen.
+- **Rows** as in the mockup: place, name, percentage, record. Your own row has a blue frame and "you"; your decks have their owner in blue.
+  Below "Fewer than 5 games" only the record, most games first. When nobody has 5 games: "Nobody has 5 games yet." (or "with this choice").
+  A deck row has its commander art (the lookup of 6f).
+- **A deck** opens its page in Atlas, through `src/App.svelte` (`openDeckFrom`). Back, the page's own or Android's, returns to Chronicle;
+  so does deleting the deck there. A player's row is plain until the player page (7c).
+- Left out: Games in the switch (7d) and the "?" beside the heading (its backlog task).
+- **Checked against the old page:** `e2e/chronicle.spec.ts` runs `tools/move-old-data/run.mjs` on the made-up backup, opens its file on a
+  phone, and compares every player's and every own deck's games and wins with `made-up-standings.json`, less the one draw, which the old page
+  counted and the app leaves out.
+
 ## List of games
 
 Agreed

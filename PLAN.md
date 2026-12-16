@@ -293,8 +293,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     place: 1, 1, 3), and saving refuses a game without a winner or a draw. Done on 2026-12-16, with tests for both: `ranking` in `src/core/ranking.ts`,
     `saveGame` in `src/db/finish-game.ts`. The moving script stops on an old game that is neither a draw nor has a winner and names it; Norman fixes it
     on the old page and runs the script again. [docs/data-and-sync.md](docs/data-and-sync.md) describes live games and games from the old page.
-  - [ ] **7b. Ranking:** the switch Players | Decks | Games, the table-size and year chips, players and decks below the line, the luck line, your own row.
+  - [x] **7b. Ranking:** the switch Players | Decks | Games, the table-size and year chips, players and decks below the line, the luck line, your own row.
     A deck opens its page in Atlas once step 6 has built it. Done: with the real data, games and wins are the same as on the old page.
+    Built on 2026-12-17, tried in Chromium with made-up groups, also pressed with several fingers at once (`e2e/chronicle.spec.ts`), which also runs the
+    script on the made-up backup and compares every player's and own deck's games and wins with the old standings. A game counts for the year of its
+    evening (`eveningOf` in `src/core/evening.ts`). Games in the switch comes with 7d, the "?" with its backlog task. Left: Norman compares the ranking
+    with the old page on a phone, with the data the script moved over. Details in [docs/chronicle-design.md](docs/chronicle-design.md#built-in-step-7b).
   - [ ] **7c. Player page:** total and place, table sizes, own and borrowed decks, Against.
   - [ ] **7d. Games:** the list by night, a game's page, changing the winning move and the note.
   - [ ] **7e. How games are won.** Decide with Norman first, from live games (see [BACKLOG.md](BACKLOG.md)). The "?" beside the ranking's heading

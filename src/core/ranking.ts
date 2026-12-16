@@ -1,3 +1,4 @@
+import { eveningOf } from './evening'
 import { mergeFinder } from './merged-into'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
@@ -66,11 +67,11 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
     })
 }
 
-/** The only place that filters. */
+/** The only place that filters. A game counts for the year of its evening, so one after midnight on New Year's Day for the old year. */
 export function pick(results: Result[], { sides, year }: Filter): Result[] {
   return results.filter(result =>
     (sides === undefined || result.sides === sides) &&
-    (year === undefined || new Date(result.playedAt).getFullYear() === year)
+    (year === undefined || eveningOf(result.playedAt).getFullYear() === year)
   )
 }
 

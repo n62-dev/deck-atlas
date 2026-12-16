@@ -1,5 +1,229 @@
-<script lang="ts">
-  import EmptyScreen from '../../ui/EmptyScreen.svelte'
+<script module lang="ts">
+  import type { Filter } from '../../core/ranking'
+  import type { RankingView } from '../../core/standings'
+
+  /** Kept while the app runs, so that the view and the chips are as they were when back comes from a deck's page in Atlas. */
+  const choice = $state<{ view: RankingView } & Filter>({ view: 'players' })
 </script>
 
-<EmptyScreen title="Chronicle" message="Standings and player pages will be here." />
+<script lang="ts">
+  import { standings } from '../../core/standings'
+  import { db, live } from '../../db/database'
+  import { readGames } from '../../db/standings'
+  import { deckArt } from '../../ui/deck-art.svelte'
+  import RankRow from './RankRow.svelte'
+
+  /**
+   * Chronicle's first screen: the switch Players | Decks, the chips for table size and year, and the ranking. See "Ranking" in
+   * docs/chronicle-design.md and mockups/chronicle.js. `onDeck` opens a deck's page in Atlas.
+   */
+  const { onDeck }: { onDeck: (id: string) => void } = $props()
+
+  // undefined until it has been read.
+  const games = live(() => readGames(db))
+  // A chip that no longer occurs (another group, a deleted game) counts as not chosen.
+  const filter = $derived<Filter>({
+    sides: $games?.sizes.includes(choice.sides!) ? choice.sides : undefined,
+    year: $games && $games.years.length > 1 && $games.years.includes(choice.year!) ? choice.year : undefined,
+  })
+  const shown = $derived($games && standings($games, choice.view, filter))
+  const artOf = deckArt(() => ($games ? [...$games.decks.values()] : []))
+</script>
+
+{#snippet chip(label: string, pressed: boolean, onclick: () => void)}
+  <button type="button" class="chip" aria-pressed={pressed} {onclick}>{label}</button>
+{/snippet}
+
+{#snippet rows(list: NonNullable<typeof shown>['ranked'])}
+  <ul class="ranks">
+    {#each list as row (row.id)}
+      {#if row.deck}
+        {@const deck = row.deck}
+        <RankRow {row} pictures={artOf(deck)} onOpen={() => onDeck(deck.id)} />
+      {:else}
+        <RankRow {row} />
+      {/if}
+    {/each}
+  </ul>
+{/snippet}
+
+<div class="chronicle">
+  <div class="page">
+    <h1>Chronicle</h1>
+    <p class="count">
+      {#if $games?.count}
+        {$games.count} {$games.count === 1 ? 'game' : 'games'} on {$games.nights} {$games.nights === 1 ? 'night' : 'nights'}
+      {:else}
+        The games of your group
+      {/if}
+    </p>
+
+    {#if $games && !$games.count}
+      <div class="empty">
+        <h2>No games yet</h2>
+        <p>Games played in Battlefield show up here, with the ranking.</p>
+      </div>
+    {:else if $games && shown}
+      <!-- Games, the list by night, follows in step 7d. -->
+      <div class="views" role="group" aria-label="Show">
+        <button type="button" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
+        <button type="button" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
+      </div>
+      <div class="chips" role="group" aria-label="Table size">
+        {@render chip('All tables', filter.sides === undefined, () => (choice.sides = undefined))}
+        {#each $games.sizes as sides (sides)}
+          {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = sides))}
+        {/each}
+      </div>
+      {#if $games.years.length > 1}
+        <div class="chips" role="group" aria-label="Year">
+          {@render chip('All years', filter.year === undefined, () => (choice.year = undefined))}
+          {#each $games.years as year (year)}
+            {@render chip(String(year), filter.year === year, () => (choice.year = year))}
+          {/each}
+        </div>
+      {/if}
+
+      <h2 class="rank-head">{filter.sides ? `Win rate at tables of ${filter.sides}` : 'Win rate at a table of 4'}</h2>
+      {#if shown.ranked.length}
+        {@render rows(shown.ranked)}
+      {:else}
+        <p class="none">Nobody has 5 games {filter.sides || filter.year ? 'with this choice' : 'yet'}.</p>
+      {/if}
+      {#if shown.few.length}
+        <h3>Fewer than 5 games</h3>
+        {@render rows(shown.few)}
+      {/if}
+      <p class="luck">After few games, one evening can swap places.</p>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .chronicle {
+    height: 100%;
+    overflow-y: auto;
+    color: var(--text);
+  }
+  .page {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 22px 18px max(24px, var(--way-room));
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.875rem;
+    font-weight: 700;
+  }
+  .count {
+    margin: 2px 0 12px;
+    color: var(--soft);
+    font-size: 14px;
+  }
+  .empty {
+    margin-top: 26px;
+    padding: 28px 20px;
+    border-radius: 20px;
+    background: var(--tile);
+    text-align: center;
+  }
+  .empty h2 {
+    margin: 0 0 6px;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .empty p {
+    margin: 0;
+    color: var(--soft);
+  }
+  .views {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 4px;
+    margin-bottom: 12px;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--tile);
+  }
+  .views button {
+    min-height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--soft);
+    font-weight: 600;
+  }
+  .views [aria-pressed='true'] {
+    background: var(--raised);
+    color: var(--text);
+  }
+  /* The rows run off the screen edge, so it is clear that they scroll. On a computer they wrap. */
+  .chips {
+    display: flex;
+    gap: 6px;
+    margin: 0 -18px 6px;
+    padding: 2px 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .chips {
+      flex-wrap: wrap;
+      margin: 0 0 6px;
+      padding: 2px 0;
+      overflow: visible;
+    }
+  }
+  .chip {
+    flex: none;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--tile);
+    color: var(--soft);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--strong);
+    color: var(--on-strong);
+  }
+  .rank-head {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    margin: 14px 2px 8px;
+    color: var(--soft);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ranks {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  h3 {
+    margin: 22px 2px 8px;
+    color: var(--soft);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .none {
+    margin: 0;
+    padding: 18px 8px;
+    color: var(--soft);
+  }
+  .luck {
+    margin: 14px 2px 0;
+    color: var(--soft);
+    font-size: 13px;
+  }
+</style>

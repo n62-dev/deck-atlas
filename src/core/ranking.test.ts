@@ -142,6 +142,12 @@ describe('ranking', () => {
     expect(records(pick(all, { year: 2027 }))).toMatchObject({ ada: [2, 1] })
     expect(records(pick(all, { sides: 3, year: 2027 }))).toEqual({ ada: [1, 0], brik: [1, 1], cleo: [1, 0] })
   })
+
+  it('counts a game after midnight on New Year’s Day for the old year', () => {
+    const night = resultsOf([game(['ada', 'brik'], [0], { playedAt: new Date('2027-01-01T00:20').getTime() })], [], [])
+    expect(records(pick(night, { year: 2026 }))).toEqual({ ada: [1, 1], brik: [1, 0] })
+    expect(pick(night, { year: 2027 })).toEqual([])
+  })
 })
 
 describe('special cases', () => {
