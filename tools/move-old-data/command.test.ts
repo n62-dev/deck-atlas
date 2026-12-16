@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -53,4 +53,20 @@ it('says what is wrong instead of writing a file', () => {
   const before = readdirSync(home)
   expect(run(join(home, 'nothing.json'), home)).toMatchObject({ status: 1, stderr: expect.stringMatching(/^Stopped, no file was written.\nCan't read/) })
   expect(readdirSync(home)).toEqual(before)
+})
+
+it('writes no file when games and wins differ from the old standings', () => {
+  // Brik's own deck marked as borrowed: the old page leaves it out of the deck's record, the app would count it.
+  const backup = JSON.parse(readFileSync(join(here, 'made-up-backup.json'), 'utf8'))
+  backup.games[0].seats[1].borrowed = true
+  const elsewhere = mkdtempSync(join(tmpdir(), 'move-old-data-'))
+  writeFileSync(join(elsewhere, 'backup.json'), JSON.stringify(backup))
+  try {
+    const { stderr, status } = run(join(elsewhere, 'backup.json'), elsewhere)
+    expect(status).toBe(1)
+    expect(stderr).toMatch(/^Stopped, no file was written.\nGames and wins don't match the old standings:\nbrik--tide: /)
+    expect(readdirSync(elsewhere)).toEqual(['backup.json'])
+  } finally {
+    rmSync(elsewhere, { recursive: true })
+  }
 })

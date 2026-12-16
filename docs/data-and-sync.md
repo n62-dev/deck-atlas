@@ -52,6 +52,9 @@ Two phones compare a record field by field:
 - `phones` of a player is joined entry by entry instead: each phone's answers from both versions, and one taken back stays taken back.
 - For the same reason an edit that was allowed never ranks below the value it replaces. That matters once someone stops using the app and others
   look after their decks.
+- **Known gap, accepted for now** (Norman, 2026-12-16): a phone acting on old data can still beat the owner. Either it hasn't heard yet that the
+  owner uses the app, or the owner took their answer back and gave it again. Its edit was allowed by what it knew, so it takes over the owner's
+  rank and wins; it can even give the deck away. A full fix needs a design of its own; it is in [BACKLOG.md](../BACKLOG.md).
 - Same rank and same millisecond: every phone picks the same one of the two.
 - The older value is gone, without a message.
 - Deleting sets `deletedAt`, so a phone that was away for long can't bring the record back.
@@ -199,6 +202,9 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - A message is packed like a file. It holds at most 50 records, because sharing must never disturb a running game. Measured on a processor slowed
   down six times (2026-12-15): the longest pause is 0.1 s with 100 long games and 0.4 s with 600. In one message it was 0.9 s.
 - Trystero's `makeAction` carries the messages. Its shared state isn't used: at most 64 KiB, last writer wins.
+- Trystero is pinned to 0.27.0, on which everything here was measured, and Dependabot leaves it out (`.github/dependabot.yml`): phones update one
+  at a time, and a release that greets differently would keep updated phones from reaching the others without a word. An upgrade is its own
+  change, tried with an old phone against a new one.
 - Both phones must have the app open. Settings says so, and that it needs the same Wi-Fi.
 - Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
   on an open page failed every second time with Trystero 0.27.0 (2026-12-15), a fresh page 10 times out of 10. The app
@@ -379,7 +385,9 @@ written with `pack()` from `src/sync/file.ts`. Files in `src/` import each other
 Never copy, print or commit the real backup, the file made from it or the group key.
 
 **Running it:** `node tools/move-old-data/run.mjs backup.json` writes a new `deck-atlas-moved-….txt` in the home folder, never inside this repo, and
-shows the group key, the numbers of players, decks and games, and what was left behind.
+shows the group key, the numbers of players, decks and games, and what was left behind. It prints the key on purpose, for Norman to join with,
+and writes it into no file. Its stop messages quote names and notes too. So **only Norman runs it on the real backup, in his own terminal**;
+an agent runs it only on the made-up one. `.gitignore` keeps `deck-atlas-*.txt` and backups out of git as a safety net.
 
 **What the script does**
 
@@ -397,7 +405,10 @@ them from Scryfall), theme, key cards, game plan, land counts and other numbers,
 **It stops with a message** instead of guessing when something is different from the backup of 2026-12-15: an unknown field, a claim, a moved or
 deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a team game. Then look at the case. Cases that weren't foreseen here
 stop it too: a deleted player, two players with the same name, a running game, several winners without a draw, a game that is neither a draw nor
-has a winner, and a deck that isn't listed and has two different names. It names all problems at once and writes no file. A game without a winner is
+has a winner, a deck that isn't listed and has two different names or spaces around its name, and a borrowed deck that isn't listed and
+doesn't say whose it is (a-4, 2026-12-16: the old page counts both by the name as typed, so the script can't decide them). Each message names the
+game and the seat. Names of players and listed decks lose spaces around them, as in the app's forms, and two players whose names differ only in
+case, accents or spaces stop it. It names all problems at once and writes no file. A game without a winner is
 fixed on the old page, and then the script runs again with a new backup (Norman, 2026-12-16).
 
 Planechase and who went first aren't moved. The script says in how many games they were set.

@@ -1,4 +1,5 @@
 import { fieldsOf, type Kind } from '../../src/core/fields'
+import { sameName } from '../../src/core/names'
 import type { Edit, Stored } from '../../src/core/merge'
 import { isFields, type Fields } from '../../src/core/values'
 import { unlistedKey, type OldGame, type OldSeat } from './old-standings'
@@ -65,8 +66,9 @@ export function move(json: string, now: number): Moved {
     forEach(Object.entries(value.decks), ([key, deck]) => moveDeck(deck, id, `${where}, deck “${key}”`))
 
     const { name, createdAt } = known(value, PLAYER, where)
-    const player = newRecord('players', id, { name, createdAt }, edit, where)
-    if (moved.players.some(other => other.name.toLowerCase() === player.name.toLowerCase())) throw new Stop(`${where} has the same name as another one.`)
+    const player = newRecord('players', id, { name: trim(name), createdAt }, edit, where)
+    // As the app's own check for a new player.
+    if (moved.players.some(other => sameName(other.name, player.name))) throw new Stop(`${where} has the same name as another one.`)
     moved.players.push(player)
   })
 
@@ -75,7 +77,7 @@ export function move(json: string, now: number): Moved {
     const raw = known(value, DECK, where)
     known(raw.stats, STATS, `${where}, stats`)
     const { commander, label, bracket, archetype: mix, deck_url: deckUrl } = raw
-    moved.decks.push(newRecord('decks', id, { player, commander, label, bracket, mix, deckUrl }, edit, where))
+    moved.decks.push(newRecord('decks', id, { player, commander: trim(commander), label: trim(label), bracket, mix, deckUrl }, edit, where))
   }
 
   const isDeleted = (game: unknown) => isFields(game) && !!game.deletedAt
@@ -111,6 +113,11 @@ export function move(json: string, now: number): Moved {
     const { commander, label } = raw
     if (!label || typeof label !== 'string') throw new Stop(`${where} has no deck.`)
     if (commander !== label) throw new Stop(`${where} has a deck that isn't listed, with two names: “${label}” and “${commander}”.`)
+    // The old page counts such a deck by its name as typed, so the name can't be tidied here without changing what it counts.
+    if (label !== label.trim()) throw new Stop(`${where} has a deck that isn't listed, “${label}”, with spaces around its name. Correct it with Edit game on the old page, then make a new backup.`)
+    if (raw.borrowed && !raw.ownerPlayer) {
+      throw new Stop(`${where} has a borrowed deck that isn't listed, “${label}”, and doesn't say whose it is. Say so with Edit game on the old page, then make a new backup.`)
+    }
     const owner = raw.ownerPlayer ? find(moved.newPlayers, raw.ownerPlayer, null, `${where}: the deck's owner`) : player
     const key = unlistedKey(raw as unknown as OldSeat)
     if (!moved.newDecks.has(key)) {
@@ -128,6 +135,9 @@ export function move(json: string, now: number): Moved {
   tell(games.filter(game => typeof (game as Fields).firstSeat === 'number').length, 'games that say who went first, now without it')
   return moved
 }
+
+/** Names as the app's forms save them, without spaces around. */
+const trim = (value: unknown) => (typeof value === 'string' ? value.trim() : value)
 
 function readBackup(json: string): { players: Fields; games: unknown[] } {
   let backup: unknown

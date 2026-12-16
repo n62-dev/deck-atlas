@@ -40,6 +40,15 @@ describe('moving a backup over', () => {
     })
   })
 
+  it('takes the spaces from around names, as the app\'s forms do', () => {
+    const tidied = changed(backup => {
+      backup.players.ada.name = ' Ada '
+      Object.assign(backup.players.ada.decks.door, { label: 'Door ', commander: ' Door of Dusk // Hall of Dawn' })
+    })
+    expect(tidied.players[0].name).toBe('Ada')
+    expect(tidied.decks[1]).toMatchObject({ label: 'Door', commander: 'Door of Dusk // Hall of Dawn' })
+  })
+
   it('keeps a two-sided card as one commander', () => {
     expect(decks[1]).toMatchObject({ commander: 'Door of Dusk // Hall of Dawn', secondCommander: '', bracket: null })
   })
@@ -116,6 +125,11 @@ describe('stopping', () => {
     ['an owner of a listed deck', backup => { backup.games[1].seats[0].ownerPlayer = 'brik' }, 'seat 1 names an owner'],
     ['a seat without a deck', backup => { backup.games[0].seats[1].deck = null; backup.games[0].seats[1].label = '' }, 'seat 2 has no deck'],
     ['an unlisted deck with two names', backup => { backup.games[2].seats[1].commander = 'Choir' }, 'two names: “rust choir” and “Choir”'],
+    ['an unlisted deck with spaces around its name', backup => { Object.assign(backup.games[2].seats[1], { label: 'rust choir ', commander: 'rust choir ' }) },
+      'Game “g-03” of 2026-10-02, seat 2 has a deck that isn\'t listed, “rust choir ”, with spaces'],
+    ['a borrowed unlisted deck without its owner', backup => { delete backup.games[2].seats[0].ownerPlayer },
+      'Game “g-03” of 2026-10-02, seat 1 has a borrowed deck that isn\'t listed, “Rust Choir”, and doesn\'t say whose it is'],
+    ['two players whose names differ only by spaces', backup => { backup.players.brik.name = ' Ada ' }, 'Player “brik” has the same name'],
   ])('at %s', (_, change, message) => {
     expect(() => changed(change)).toThrow(message)
   })
