@@ -131,6 +131,9 @@ Changed after the approval, from Norman's notes of the same day:
    Atlas and Chronicle). On the table menu and mana turn one way, Planechase and dice the other, except with 3 players, where mana stands
    above menu and turns the other way from it. Nothing turns with Reduce motion.
 - The game type box on the start screen no longer says "Tap to change"; it can still be tapped.
+- **The way back's halo belongs to the orb at rest** (Norman: "the dark shadow stays for a moment"). It used to stand at the bottom while
+   the orb was still flying in from its portal, and stayed until the orb had flown home, a dark patch over the list. Now it fades in when
+   the orb has arrived and goes as soon as it leaves. The app's way back has no halo yet (it keeps the black bar), so it doesn't have this fault.
 - **Two-Headed Giant: the End turn button stands upright for the active team.** The mockup kept it facing the bottom; it now turns like with
    single players, to the long side the team sits on. The app already does this (checked 2026-12-16): its `facing` comes from the seat that
    counts as active, and a team in Two-Headed Giant always sits on one long side (`teamSides` makes the left column one team and the right

@@ -165,7 +165,10 @@ html.still { animation:none; }
 .back-plain #way .orb:not(.homing) .hub svg { opacity:0; }
 /* On its way home it takes the portal's look again. */
 .portal-merge .orb.homing .hub { inset:18%; background:var(--raised); color:var(--portal); }
-.bar-halo #way::before { content:""; position:absolute; inset:-16px; border-radius:50%; pointer-events:none; background:radial-gradient(closest-side, var(--bg) 66%, rgb(22 24 27 / 0)); }
+.bar-halo #way::before { content:""; position:absolute; inset:-16px; border-radius:50%; pointer-events:none; background:radial-gradient(closest-side, var(--bg) 66%, rgb(22 24 27 / 0));
+  transition:opacity .25s; }
+/* The halo belongs to the orb at rest: it isn't there while the orb flies in or out (travel() sets .moving), so no dark patch waits for it. */
+.bar-halo #way.moving::before { opacity:0; transition-duration:.1s; }
 
 /* ---------- Battlefield start screen, cut down to what the way back touches ---------- */
 #start { display:flex; flex-direction:column; gap:10px; padding:calc(var(--sat) + 10px) 10px calc(var(--sab) + 10px); }

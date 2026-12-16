@@ -112,6 +112,9 @@ function show(view) {
 }
 const fade = (el, appear, duration = 260) => still() ? Promise.resolve() : el.animate([{ opacity: 0 }, { opacity: 1 }], { duration, direction: appear ? 'normal' : 'reverse', easing: 'ease-out' }).finished
 
+/** How many orbs are on their way to or from the way back; while one is, the way back shows no halo. */
+let moving = 0
+
 /** Moves an element into another parent and lets it travel there from where it was: the same object, not a copy. It stays in the way back,
  *  which lies over everything, while it travels: on the way out it moves there first, on the way home only when it has arrived. */
 async function travel(el, parent, { lift = 0, duration = 620, home = false } = {}) {
@@ -125,7 +128,9 @@ async function travel(el, parent, { lift = 0, duration = 620, home = false } = {
   const frames = [at(0, 0), { ...at(.5, lift), offset: .5 }, at(1, 0)]
   $('.gear', el)?.animate([{ rotate: '0deg' }, { rotate: `${dy > 0 ? -240 : 240}deg` }], { duration: duration + 500, easing: 'cubic-bezier(.12,.7,.2,1)' })
   if (home) el.classList.add('homing')
+  $('#way').classList.toggle('moving', ++moving > 0)
   await el.animate(frames, { duration, easing: 'cubic-bezier(.35,.1,.25,1)', fill: 'forwards' }).finished
+  $('#way').classList.toggle('moving', --moving > 0)
   if (home) parent.prepend(el)
   el.classList.remove('homing')
   el.getAnimations().forEach(a => a.cancel())
