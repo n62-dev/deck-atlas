@@ -189,12 +189,57 @@ Tailscale was on on the Fairphone only).
 | The app on the same home Wi-Fi, without STUN | not connected after 45 s (one try) |
 | Fairphone on mobile data, Jelly Star on home Wi-Fi | 0 of 10 |
 | Fairphone on mobile data, a test program on a computer at home | failed (one try) |
-| Fairphone provides the hotspot, Jelly Star is its guest | 0 of 10 |
+| Fairphone provides the hotspot, Jelly Star is its guest | 0 of 10, but only when Brave was already open when the hotspot started (next section) |
 
 In every failure of the test page the phones found each other through the relays, and then the direct connection failed. On mobile data the
 Fairphone got a different outside port for each STUN server, in both Brave and Firefox, so others can't predict where to
-reach it. Only a relay gets around that, and Norman doesn't want one. For the hotspot see the task in
-[BACKLOG.md](../BACKLOG.md).
+reach it. Only a relay gets around that, and Norman doesn't want one. The hotspot failure is explained in the next section.
+
+### Hotspot test, 2026-12-16
+Same phones (Fairphone 6 with Brave provides the hotspot "FP6", Jelly Star with Firefox is its guest), Trystero 0.27.0, no VPN. The
+test page joins through the app's own relays and STUN list and reloads itself 10 times: one phone "repeats", the other stays joined.
+Each condition used a new origin (port) and a new test word, so no camera grant or old room was carried over. Both phones were kept
+awake on USB and nobody touched them during a run. "Fresh" means force-stopped first; "open" means the same browser process as before.
+
+| Condition (no camera unless said) | Result |
+|---|---|
+| Hotspot on for hours, browsers open, old tabs still joined to other rooms (2 runs) | 10/10, 10/10 |
+| Both browsers force-stopped first (2 runs) | 10/10, 10/10 |
+| **Hotspot switched off and on again while both browsers were open** (2 runs, 11:00 and 11:08) | **0/10, 0/10**: every attempt "nobody after 30 s", `peer-connect-failed` on both phones |
+| Same state, then only Brave force-stopped (Firefox left open) | 10/10, median 0.7 s |
+| Same state, Brave swiped away from the recent apps (process kept) | failed (one try) |
+| Same state, Brave allowed the camera for the page (one try) | connected after 1.0 s |
+| Both on the home Wi-Fi, browsers still the ones from before, hotspot gone (2 runs) | 10/10, 10/10 (median 0.7 s, 0.9 s) |
+| Home Wi-Fi, Wi-Fi switched off and on on the Fairphone only, browsers open | 10/10, but slower: median 4.4 s, slowest 5.8 s |
+| Home Wi-Fi, Wi-Fi switched off and on on both phones, browsers open | 10/10, median 5.6 s, slowest 7.8 s |
+
+Earlier the same day (before the numbers above, from an earlier session's notes): the app's STUN list, no camera, browsers open for hours
+and started before the hotspot: 0/10 (`peer-connect-failed` on both). With the camera allowed on the Fairphone: 10/10, 10/10, 9/10 (one
+attempt took 22 s). After a force-stop and with a new origin, no camera: 10/10 with the old list (Google x3 + Cloudflare) and 10/10 with
+the app's Cloudflare-only list. Its raw log no longer exists.
+
+What this says:
+- **The cause is a Brave that was already open when the hotspot started.** Switching the hotspot off and on with both browsers open gave 0 of 10
+  twice; stopping Brave alone made it 10 of 10, so Firefox on the guest is not the problem. STUN is not the cause, and neither are old
+  tabs, a long-open browser or the hotspot simply being on.
+- **Reloading the page does not help.** All 20 failed attempts were page reloads inside one Brave process. "Search again" therefore can't fix this.
+- **Fixes that work:** closing Brave completely (force-stop), and allowing the camera for the page. The camera has been tried four times
+  (10/10, 10/10, 9/10, and one attempt in the failing state), always with Brave offering its real hotspot address. The QR scanner needs the
+  camera anyway (step 8).
+- **Does not fix it:** swiping the app away from the recent apps (the process stays alive).
+- **Wi-Fi changes are not the problem.** After moving from the hotspot to the home Wi-Fi, and after switching Wi-Fi off and on on one or both
+  phones, everything connected 10 of 10. It was slower after the off/on (4–8 s instead of about 1 s), and the Jelly Star's counter
+  ran up to 55 s only because it stays joined while the other page reloads.
+- **Not proven:** why. The likely story is that Brave's list of network interfaces doesn't learn about the hotspot's interface
+  (`wlan1`) while it runs. In the failing state Brave offers only a hidden `.local` address and its mobile data address. Without the camera
+  it still connects when it starts after the hotspot, because the other phone's address is reachable and Brave's own checks then reveal
+  its own (the "prflx" paths).
+- **Why only the provider is affected:** the guest uses an ordinary Wi-Fi network, which the browser follows.
+
+Not tested: the Jelly Star (Firefox) as the provider, an iPhone at either end, two guests of one hotspot, the camera on the guest only versus the
+provider only, the app installed on the home screen and open all evening, and the failure with the real app instead of the test page. What the
+app should do (a hint in Settings such as "if connecting through a hotspot fails, close the browser completely and open the app again", or
+a camera step before searching) is not decided; see [BACKLOG.md](../BACKLOG.md).
 
 Why not a library such as Yjs, Automerge or Evolu: the merge rule is a few lines, and none of them knows that owners win.
 
@@ -284,5 +329,5 @@ Checked on 2026-12-15: Trystero 0.27 limits, relay settings and Node support (it
 accepts browser requests and returns types, mana values and colours; Moxfield blocks automated access (developer reports);
 Archidekt's API answers only its own site. Trystero's docs put connections that need a TURN relay at about 10–15%.
 
-Not checked: a Wi-Fi without IPv6, recovery after a phone was locked, two guests of one hotspot, two different Wi-Fi
+Not checked: a Wi-Fi without IPv6, recovery after a phone was locked, two guests of one hotspot (see the hotspot test), two different Wi-Fi
 networks, Scryfall's documented request limits (its page refused automated access).

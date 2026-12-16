@@ -15,15 +15,20 @@ Everything that still needs Norman's answer. Remove a line once its answer is in
 
 ## Sharing while one phone provides the hotspot
 
-On 2026-12-15 this failed 10 out of 10 times, while the same two phones connected over home Wi-Fi. Part of step 4; nothing
-else waits for it, because files work everywhere.
+Cause found on 2026-12-16, details and numbers in [docs/data-and-sync.md](docs/data-and-sync.md) ("Hotspot test"): it fails (0 of 10, twice)
+when Brave on the phone that provides the hotspot was already open before the hotspot started. After closing Brave completely, or
+after allowing the camera for the page, it connected. Reloading the page doesn't help. Part of step 4; nothing else waits for it,
+because files work everywhere.
 
-- Likely but not proven: the browser on the phone that provides the hotspot offers only its mobile data address, so its
-  guest can't reach it.
+- Decide what the app does: a hint in Settings ("close the browser completely and open the app again"), and/or the camera step
+  before searching (the QR scanner needs the camera anyway, step 8). Don't add a server. Test it with the real app, not only the test page.
+- Test the Jelly Star (Firefox) as the provider.
+- Test an iPhone as the provider and as the guest.
 - Test whether two **guests** of a hotspot can connect. Then the person with the hotspot could still use a file.
-- Test an iPhone as the provider.
-- Chromium may offer all its addresses once a page has camera permission, which the QR scanner needs anyway. Test before
-  relying on it.
+- Camera on the guest only versus the provider only, each on a new origin (the camera helped in the failing state with one page only).
+- Does it fail more often with the app installed on the home screen and open all evening? Repeat the failing state once more with
+  an installed app, and with the browser restarted by Android instead of by us.
+- Other Chromium browsers (Chrome) as the provider: is it Brave's setting or Chromium?
 
 ## Explaining the number in Chronicle
 
