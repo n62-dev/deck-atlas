@@ -4,11 +4,12 @@
   import DeckRow from './DeckRow.svelte'
 
   /**
-   * The decks found, by name; those without a style folded at the end in "No style yet", which opens by itself when it holds all there
-   * is to show. `artOf` gives a deck's commander art. `onRow` gets a tapped deck. On a computer `onPoint` gets the deck the mouse points at, and `chosen` and `pointed` are lit.
+   * The decks found, by name; those without a style folded at the end in "No style yet". It opens when tapped, or by itself when a search
+   * or chip (`filtered`) found only such decks; without a filter it stays folded, also when no deck has a style. `artOf` gives a deck's commander art. `onRow` gets a tapped deck. On a computer `onPoint` gets the deck the mouse points at, and `chosen` and `pointed` are lit.
    */
   const {
     found,
+    filtered,
     artOf,
     chosen,
     pointed,
@@ -17,6 +18,7 @@
     onClear,
   }: {
     found: ListedDeck[]
+    filtered: boolean
     artOf: (deck: ListedDeck['deck']) => CardArt[]
     chosen: string | null
     pointed: string | null
@@ -50,8 +52,8 @@
 {:else}
   {@render rows(styled)}
   {#if unstyled.length}
-    <!-- Folded, unless these are all there is to show. -->
-    <details class="unstyled" open={!styled.length}>
+    <!-- Folded, unless a search or chip found only these. -->
+    <details class="unstyled" open={filtered && !styled.length}>
       <summary>No style yet <span>{unstyled.length}</span></summary>
       {@render rows(unstyled)}
     </details>

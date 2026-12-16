@@ -75,8 +75,9 @@ The deck list, on 2026-12-16. Tried in Chromium with a made-up group, also two r
 - **Player chips** are the players who own a deck in the list, by name, so no chip finds nothing. A deck of a player who was merged into
   another belongs to that one, in the row and under their chip.
 - **The search** ignores case and accents ("jotun" finds "Jötun"). A word is found inside one field, never across two.
-- **"No style yet"** opens by itself whenever it holds everything there is to show: when a search finds only such decks, and also without a
-  search in a group where no deck has a style yet.
+- **"No style yet"** stays folded until it is tapped, also in a group where no deck has a style yet (Norman, 2026-12-16). It opens by itself
+  only when a search or a chip finds only such decks, and folds again when that is cleared. So a first deck added without a style sits in the
+  folded group.
 - A deck its owner never played shows "No games" instead of a record. Leaving Atlas forgets the search and the chips.
 - Not yet, for the later parts: List | Map and the map (6e), "+ Deck" (6c), the art (6f; a grey square until then). On a
   computer the list is one column until the map comes beside it. An empty group says "Decks added at the game table in Battlefield show up here."

@@ -87,6 +87,22 @@ test('the folded group opens by itself when it holds all that was found; nothing
   await expect(unstyled(page)).not.toHaveAttribute('open')
 })
 
+test('without a search the folded group stays folded, also when no deck has a style; a tap opens it', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, records(['Wren', 'Fenn'], [['Wren', 'Krenko, Mob Boss', 'Krenko', null, 3], ['Fenn', 'Yuriko, the Tiger’s Shadow', 'Yuriko', null, null]], []))
+  await expect(unstyled(page).locator('summary')).toHaveText('No style yet 2')
+  await expect(unstyled(page)).not.toHaveAttribute('open')
+  await expect(names(page)).toHaveCount(0)
+
+  await unstyled(page).locator('summary').click()
+  await expect(names(page)).toHaveText(['Krenko', 'Yuriko'])
+  // A chip that finds only such decks keeps it open; clearing the chip folds it again.
+  await chip(page, 'Player', 'Fenn').click()
+  await expect(names(page)).toHaveText(['Yuriko'])
+  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect(unstyled(page)).not.toHaveAttribute('open')
+})
+
 test('chips pressed with several fingers at once: never more than one of each row, and the next tap works', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   const page = await phone(browser)

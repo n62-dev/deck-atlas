@@ -113,11 +113,13 @@ test('a deck added in Atlas reaches the other phone by itself, and so do its cha
   const row = anna.locator('.deck', { hasText: 'Krenko' })
   await expect(row).toContainText('Ben · No style yet · B3', { timeout: 20_000 })
 
-  // Ben uses the app, so only he may change his deck.
+  // Ben uses the app, so only he may change his deck. A deck without a style is in the folded group.
+  await anna.locator('details.unstyled summary').click()
   await row.click()
   await expect(anna.getByRole('region', { name: 'Deck', exact: true }).getByRole('button', { name: 'Change the deck' })).toHaveCount(0)
   await anna.getByRole('region', { name: 'Deck', exact: true }).getByRole('button', { name: 'Back' }).click()
 
+  await ben.locator('details.unstyled summary').click()
   await ben.locator('.deck', { hasText: 'Krenko' }).click()
   await ben.getByRole('button', { name: 'Change the deck' }).click()
   await form.getByRole('group', { name: 'Bracket' }).getByRole('button', { name: '4' }).click()

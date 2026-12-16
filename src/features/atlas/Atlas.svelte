@@ -107,6 +107,7 @@
             <div class="found-decks">
               <DeckList
                 {found}
+                filtered={foundIds !== null}
                 {artOf}
                 {chosen}
                 {pointed}
