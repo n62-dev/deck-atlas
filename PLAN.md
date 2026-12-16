@@ -30,7 +30,7 @@ No phone holds real data yet, so stored data may still change freely.
 | Design | For |
 |---|---|
 | [docs/battlefield-design.md](docs/battlefield-design.md) | the game table; approved, with mockups |
-| [docs/atlas-design.md](docs/atlas-design.md) | decks and the triangle map |
+| [docs/atlas-design.md](docs/atlas-design.md) | decks and the triangle map; approved, with mockups |
 | [docs/chronicle-design.md](docs/chronicle-design.md) | ranking, list of games, adding a game |
 | [docs/data-and-sync.md](docs/data-and-sync.md) | stored data, sharing, moving over from the old page |
 
@@ -47,7 +47,7 @@ feature needs a situation that really happens in the group.
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
 | Now | The QR code: show it in Settings → Group → "Show the key" on one phone and tap "Scan QR code" on another that has no group yet. Try it with the Fairphone (Brave), the Jelly Star (Firefox) and the iPhone's installed app, each as the one that scans, in a dim room and in daylight. On the iPhone, close the app completely and scan again: does it ask for the camera again? Also once with the phone's own camera app: the link must open the app with the key filled in, and not join by itself. |
-| Before steps 6 and 7 | Look at mockups of the Atlas and Chronicle screens. |
+| Before step 7 | Look at mockups of the Chronicle screens. The Atlas ones were approved on 2026-12-16. |
 | On moving day | Make a last backup on the old page, then join with the key that the script shows; see "Moving over from the old page". |
 
 **The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `atlas.n62.dev`
@@ -194,7 +194,23 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     the tiles. Until then the tab bar is the only way around. Settings gets the switches for OLED mode, the home screen (atlas device or tab bar) and commander art.
 
   Done: a whole game night is recorded without Lifetap.
-- [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md). Mockups first.
+- [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).
+  Split with Norman on 2026-12-16; each part ends with something to try on a phone.
+  - [ ] **6a. Deck list:** rows (name, owner, main style, bracket, record, style bar) from the database, "No style yet" folded at the end, search with
+    player and style chips. Matching and the deck record in `core`, with tests. Grey squares instead of art until 6f.
+    Done: in the data the script moved over, a deck is found by player and by style on a phone.
+  - [ ] **6b. Deck page:** style, bracket, record, played by others, the link; "Change the deck" only for whoever may.
+    Done: a deck's record on the phone is the same as on the old page.
+  - [ ] **6c. Adding and changing a deck:** the form as in the mockup, with the duplicate box and "add it anyway", short name, bracket, link, delete. The
+    new-deck form and the Scryfall search move from `features/battlefield` to `src/ui`, and Battlefield uses them from there.
+    Done: a deck is added on a phone in under a minute and arrives on the second phone.
+  - [ ] **6d. Entering the style:** − and + in steps of 5 with holding, "left to give", the small map. The map geometry (corners, midrange as m/3, zones) in
+    `core`, with tests. Done: a style is entered one-handed on a phone, also with several fingers at once, and the dot lands where the old page put it.
+  - [ ] **6e. Triangle map:** the Map view with the 24-pixel tap, "Which one?", the card that keeps its place, names only when filtered, the line for decks
+    without a style; on a computer map and list side by side, pointing links them. Done: a tap never moves the page.
+  - [ ] **6f. Commander art:** picture and colours from Scryfall, looked up on each phone and kept there, filled in later when offline. If 5g has built
+    that lookup for the tiles already, 6f only uses it. Done: art in the list, card and deck page; grey squares in airplane mode, art once online.
+
   Done: a deck is added on a phone in under a minute and shows up on the map.
 - [ ] **7. Chronicle.** Ranking, player pages, list of games, add a game, how games are won, from
   [docs/chronicle-design.md](docs/chronicle-design.md). Mockups first.
