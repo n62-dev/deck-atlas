@@ -33,3 +33,23 @@ running or finished game right needs a change to shared data.
 
 Check every first player and both directions at 3 to 6 players in `e2e/table-fit.spec.ts` (scry 2 is wider than scry 1). Write the
 decisions into `docs/battlefield-design.md` ("Turn order balance"). Report what Norman should try on the phones.
+
+## Game types as data (Norman, 2026-12-16: "this must be nailed now")
+
+More game modes will come (the battle types become orbs on the device, built after this package). Adding a mode must be **adding
+one entry to one list**, with no code to change elsewhere, and turn order balance must follow it. So this package also makes the
+game types data-driven:
+
+- **One registry** in `src/core/game-types.ts` (today `TYPES`): each type holds everything about it, e.g. label, short description
+  ("3 to 6 players"), icon name, player counts, starting life, teams (how seats form teams, or none), whether the first player's
+  first draw is the two-player skip, and its **turn order balance rows** (the table above, per player count; none for Duel and
+  Two-Headed Giant today). Decide the exact fields from what the code needs; nothing for needs that don't exist yet.
+- **Nothing compares type names** outside the registry. Today these do and must ask the registry instead: `hasBalance`, `canHave`,
+  `typeFor` (game-types.ts), `GAME_TYPES` in `src/core/records.ts` (keep the stored values as they are), `finish-game.ts` line ~29
+  (type from teams/seat count), `running-game.ts` line ~99 (fallback), `Start.svelte` (`teams`), `App.svelte` (`seatLights(…,
+  type === 'two-headed-giant')`), `preferences.ts`. Find the rest with a search for the type names.
+- A test that adds a made-up type to a copy of the registry (or checks every registry entry) proves the start screen, the bonuses
+  and the Settings table follow it without other changes, where that's simple to test.
+- Stored data: the type names in saved games and preferences stay exactly the same; phones on an older version must still read
+  what newer ones send (an unknown type from a newer phone: say what happens today and keep it safe).
+- The Settings fold shows one turn order table per type that has balance, built from the registry.
