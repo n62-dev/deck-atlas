@@ -183,6 +183,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     burn-in protection yet, so use a phone without an OLED screen. Delete whatever is still left of forty-life's life counter by then; its
     notice in `LICENSE` stays.
   - [ ] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance.
+  - [ ] **Back button (before 5g).** Android's back button must never leave the app by accident: it closes a dialog, goes back one screen inside an area,
+    goes from an area to home, and on home (also in a running game) shows "Press back again to exit"; a second press within about 2 seconds leaves. One small
+    module in `src/ui` next to `close-on-back.ts`, which overlays keep using. Home is "the first screen": the first tab now, the atlas device after 5g, so the
+    module only asks "am I at home?". Chrome skips history entries made without a tap, so the guard entry is pushed after the first tap; Norman checks that on an Android phone.
+    Done: back on each of those levels does what is listed, tested with simulated back presses (`e2e`), also with several fingers down.
   - [ ] **5g. Look:** the atlas device as home screen and its window for a new game, the first-start OLED question, AMOLED mode, commander art on
     the tiles. Until then the tab bar is the only way around.
 
