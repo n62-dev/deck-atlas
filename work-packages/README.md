@@ -50,7 +50,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 11c | fb-4-sync-delta.md: done, see the plan step "Sharing sends only what's missing" | 11b |
 | 11d | [a-1-data-rules.md](a-1-data-rules.md): architecture pass, who uses the app, a deck's new owner, leaving a group | 11c (both change `src/db`) |
 | 11e | a-2-table-rules.md: done, see the plan step "Table rules from the architecture pass" | 11b |
-| 11f | [a-3-tests-and-small-fixes.md](a-3-tests-and-small-fixes.md): architecture pass | 11e (both change touch tests) |
+| 11f | a-3-tests-and-small-fixes.md: done, see the plan step "Tests and small fixes from the architecture pass" | 11e (both change touch tests) |
 | 11f2 | [a-4-cleanup.md](a-4-cleanup.md): architecture pass, cleanups; afterwards push and watch CI (Norman, 2026-12-16) | 11f, 11c |
 | 11g | [fb-3-device-family.md](fb-3-device-family.md) | 11b (type orbs read the registry), the mockup's last commit (v7, approved) |
 | 12 | [7b-ranking.md](7b-ranking.md) | 11, 2, and 6 for the link to a deck page |

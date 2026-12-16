@@ -231,6 +231,9 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     app open twice on one phone: a window takes over the running game another window changed, or lets it go once it was saved there, so a game is saved once.
     The screen's wake lock is asked for once per game. Tried in Chromium with two pages of one browser (`e2e/two-windows.spec.ts`); left: Norman tries it on a
     phone. Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-table-rules-from-the-architecture-pass-2026-12-16).
+  - [x] **Tests and small fixes from the architecture pass** (a-3, 2026-12-16): 13 findings, each test checked against the change it guards;
+    holds also end when the finger lifts on a window opened over them; deck links in capitals save; two picture lookups keep both results.
+    Tried in Chromium with several fingers at once; left: Norman tries it on a phone.
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).
