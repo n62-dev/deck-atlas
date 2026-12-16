@@ -9,7 +9,7 @@ Everything that still needs Norman's answer. Remove a line once its answer is in
 
 | Question | Needed before | Recommended |
 |---|---|---|
-| The points marked **Proposed** for the Atlas and Chronicle screens | mockups for steps 6 and 7 | as written there |
+| The points marked **Proposed** for the Chronicle screens | mockups for step 7 | as written there |
 | What "how games are won" shows | step 7 | decide once there are live games to look at |
 | What the mana button does | nothing yet, the button is for later | |
 | Is monarch recorded after all? So far it is only an aid during the game | nothing, it can be added to the timeline later | no |

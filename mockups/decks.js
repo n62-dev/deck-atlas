@@ -46,7 +46,7 @@ const Decks = (() => {
           <div class="chips" data-chips="player" aria-label="Player"></div><div class="chips" data-chips="style" aria-label="Style"></div>
           <p class="found" aria-live="polite"></p>
         </div>
-        <div class="side"><div class="map"></div><div class="deckcard"></div></div>
+        <div class="side"><div class="map"></div><p class="hint off-map"></p><div class="deckcard"></div></div>
         <div class="decks"></div>
       </div></div>`
   }
@@ -77,11 +77,12 @@ const Decks = (() => {
   function drawList() {
     const decks = found().sort(byName), styled = decks.filter(d => d.mix), plain = decks.filter(d => !d.mix)
     root.querySelector('.decks').innerHTML = !decks.length ? '<p class="none">No deck matches. <button class="link" data-clear>Clear the search</button></p>'
-      : styled.map(row).join('') + (plain.length ? `<details class="plain" ${filtering() && !styled.length ? 'open' : ''}><summary>No details yet <span>${plain.length}</span></summary>${plain.map(row).join('')}</details>` : '')
+      : styled.map(row).join('') + (plain.length ? `<details class="plain" ${filtering() && !styled.length ? 'open' : ''}><summary>No style yet <span>${plain.length}</span></summary>${plain.map(row).join('')}</details>` : '')
   }
   function drawMap() {
-    const box = root.querySelector('.map')
-    DeckMap.draw(box, { decks: group.decks, lit: filtering() ? new Set(found().map(d => d.id)) : null, chosen: state.chosen, hover: state.hover, onPick: pick })
+    const box = root.querySelector('.map'), off = (filtering() ? found() : group.decks).filter(d => !ExampleGroup.mixShares(d.mix)).length
+    root.querySelector('.off-map').textContent = off ? `${off} ${off === 1 ? 'deck has' : 'decks have'} no style yet and ${off === 1 ? 'isn’t' : 'aren’t'} on the map.` : ''
+    DeckMap.draw(box, { decks: group.decks, lit: filtering() ? new Set(found().map(d => d.id)) : null, chosen: state.chosen, hover: state.hover, names: wide.matches || 'lit', onPick: pick })
   }
   function drawCard() {
     const box = root.querySelector('.deckcard'), deck = group.decks.find(d => d.id === state.chosen)
@@ -89,11 +90,11 @@ const Decks = (() => {
       box.innerHTML = `<div class="card which"><b>Which one?</b>${state.which.map(id => group.decks.find(d => d.id === id)).sort(byName).map(d =>
         `<button class="deck" data-pick="${d.id}">${art(d)}<span class="what"><b>${esc(ExampleGroup.deckName(d))}</b><small>${esc(owner(d))} · ${ExampleGroup.styleLabel(d.mix)}</small></span></button>`).join('')}</div>`
     } else if (deck) {
-      box.innerHTML = `<div class="card chosen-deck"><button class="deck-open" data-open="${deck.id}">${art(deck, 'big')}
+      box.innerHTML = `<div class="card chosen-deck"><button class="deck-open" data-open="${deck.id}">${art(deck)}
         <span class="what"><b>${esc(ExampleGroup.deckName(deck))}</b><small>${esc([deck.commander, deck.secondCommander].filter(Boolean).join(' + '))}</small>
-        <small>${esc(owner(deck))}’s deck · ${ExampleGroup.styleLabel(deck.mix)}${deck.bracket ? ` · Bracket ${deck.bracket}` : ''}</small></span></button>
-        ${bar(deck.mix)}<div class="card-actions">${deck.deckUrl ? `<a class="btn" href="https://${esc(deck.deckUrl)}" target="_blank" rel="noreferrer">Deck list ↗</a>` : ''}<button class="btn" data-open="${deck.id}">Open the deck</button></div></div>`
-    } else box.innerHTML = ''
+        <small>${esc(owner(deck))} · ${ExampleGroup.styleLabel(deck.mix)}${deck.bracket ? ` · B${deck.bracket}` : ''}</small></span></button>
+        ${deck.deckUrl ? `<a class="btn list-link" href="https://${esc(deck.deckUrl)}" target="_blank" rel="noreferrer" aria-label="Deck list">List ↗</a>` : ''}${bar(deck.mix)}</div>`
+    } else box.innerHTML = '<p class="card tap-hint">Tap a dot to see its deck.</p>'
   }
 
   // ---------- Doing things ----------
@@ -102,10 +103,8 @@ const Decks = (() => {
     state.which = decks.length > 1 ? decks.map(d => d.id) : null
     state.chosen = single ? decks[0].id : decks.length > 1 ? null : state.chosen
     if (!decks.length) state.chosen = null
-    markRows(); drawMap(); drawCard(); showCard()
+    markRows(); drawMap(); drawCard()
   }
-  /** On a phone the card is under the map: bring it into view when something was chosen. */
-  function showCard() { if (!wide.matches) root.querySelector('.deckcard').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }
   function markRows() { for (const el of root.querySelectorAll('.deck[data-deck]')) el.classList.toggle('on', el.dataset.deck === state.chosen) }
   function hover(id) {
     state.hover = id
@@ -134,7 +133,7 @@ const Decks = (() => {
       else if (player) { state.player = state.player === player ? null : player; state.which = null; update() }
       else if (style) { state.style = state.style === style ? null : style; state.which = null; update() }
       else if (view) { state.view = view; update(); drawMap() }
-      else if (chosen) { state.chosen = chosen; state.which = null; markRows(); drawMap(); drawCard(); showCard() }
+      else if (chosen) { state.chosen = chosen; state.which = null; markRows(); drawMap(); drawCard() }
       else if (get('open')) open(get('open'))
       else if (deck) { if (wide.matches) { state.chosen = deck; state.which = null; markRows(); drawMap(); drawCard() } else open(deck) }
     })

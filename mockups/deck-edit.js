@@ -1,5 +1,5 @@
 // Adding and changing a deck. Only the commander and the owner are needed, the rest can follow.
-// Proposed (docs/atlas-design.md): the same owner and commander as a deck that exists opens that deck instead of making a second one.
+// The same owner and commander as a deck that exists offers that deck instead of making a second one; "add it anyway" is for a real second deck.
 const DeckEdit = (() => {
   const { esc } = AreaKit
   // What Scryfall would suggest. The real app asks Scryfall while typing; offline the typed name is kept as it is.
@@ -10,7 +10,7 @@ const DeckEdit = (() => {
   function open(area, { deck, style = false, saved, open: openDeck }) {
     const group = ExampleGroup.current()
     const form = { commander: deck?.commander ?? '', second: deck?.secondCommander ?? '', owner: deck?.player ?? group.me, newOwner: '', label: deck?.label ?? '',
-      labelTouched: !!deck, bracket: deck?.bracket ?? null, url: deck?.deckUrl ?? '', mix: deck?.mix ?? null, askSecond: !!deck?.secondCommander, newPlayer: false, deleting: false, pickOwner: false }
+      labelTouched: !!deck, bracket: deck?.bracket ?? null, url: deck?.deckUrl ?? '', mix: deck?.mix ?? null, askSecond: !!deck?.secondCommander, newPlayer: false, deleting: false, pickOwner: false, anyway: null }
     const el = AreaKit.openSub(area, deck ? 'Change the deck' : 'New deck', `
       <label class="label" for="e-commander">Commander</label>
       <input class="field" id="e-commander" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Name of the commander" value="${esc(form.commander)}">
@@ -26,7 +26,10 @@ const DeckEdit = (() => {
       <button class="btn primary wide" id="e-save"></button>
       ${deck ? '<div id="e-delete"></div>' : ''}`, deck ? 'Deck' : 'Cancel')
     const $in = id => el.querySelector(`#e-${id}`)
-    const duplicate = () => deck || form.newPlayer ? null : group.decks.find(d => d.player === form.owner && d.commander.trim().toLowerCase() === form.commander.trim().toLowerCase())
+    const duplicate = () => {
+      const found = deck || form.newPlayer ? null : group.decks.find(d => d.player === form.owner && d.commander.trim().toLowerCase() === form.commander.trim().toLowerCase())
+      return found && found.id !== form.anyway ? found : null
+    }
     const valid = () => form.commander.trim() && (!form.newPlayer || form.newOwner.trim())
 
     function refresh() {
@@ -44,8 +47,10 @@ const DeckEdit = (() => {
       const mix = form.mix
       $in('style').innerHTML = mix ? `${Decks.bar(mix)}<span class="what"><b>${ExampleGroup.styleLabel(mix)}</b><small>${ExampleGroup.STYLES.filter(s => mix[s]).map(s => `${s} ${mix[s]}`).join(' · ')}</small></span><span class="go">Change ›</span>`
         : '<span class="what"><b>Not set yet</b></span><span class="go">Add ›</span>'
-      $in('dup').innerHTML = dup ? `<div class="card dup"><b>${esc(ExampleGroup.playerName(group, dup.player))} already has this deck.</b>
-        <button class="btn primary wide" data-opendup>Open ${esc(ExampleGroup.playerName(group, dup.player))}’s ${esc(ExampleGroup.deckName(dup))}</button></div>` : ''
+      const yours = dup?.player === group.me, whose = dup && esc(ExampleGroup.playerName(group, dup.player))
+      $in('dup').innerHTML = dup ? `<div class="card dup"><b>${yours ? 'You already have' : `${whose} already has`} this deck.</b>
+        <button class="btn primary wide" data-opendup>Open ${yours ? 'your' : `${whose}’s`} ${esc(ExampleGroup.deckName(dup))}</button>
+        <button class="link anyway" data-anyway>It’s a different deck, add it anyway</button></div>` : ''
       const save = $in('save')
       save.hidden = !!dup
       save.disabled = !valid()
@@ -77,6 +82,7 @@ const DeckEdit = (() => {
       else if (erase === 'ask' || erase === 'no') form.deleting = erase === 'ask'
       else if (erase === 'yes') { group.decks.splice(group.decks.indexOf(deck), 1); saved(null); return }
       else if (event.target.closest('[data-opendup]')) return AreaKit.back(() => openDeck(duplicate().id))
+      else if (event.target.closest('[data-anyway]')) form.anyway = duplicate().id
       else if (event.target.closest('#e-save')) return save()
       else return
       refresh()

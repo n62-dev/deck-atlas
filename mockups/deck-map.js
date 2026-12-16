@@ -39,12 +39,12 @@ const DeckMap = (() => {
   }
 
   /** Names go beside the dots where they fit, chosen and lit ones first; a dot without room stays without a name. */
-  function nameDots(dots, width, height, priority) {
+  function nameDots(dots, width, height, priority, nameable) {
     const taken = [], named = new Map()
     const apart = (a, b) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
     const spot = (dot, d) => ({ x: dot.x - d, y: dot.y - d, w: 2 * d, h: 2 * d, of: dot })
     const marks = dots.map(dot => spot(dot, dot.decks.length > 1 ? 12 : 9))
-    for (const dot of [...dots].sort((a, b) => priority(b) - priority(a))) {
+    for (const dot of [...dots].filter(nameable).sort((a, b) => priority(b) - priority(a))) {
       const text = dot.decks.length > 1 ? `${dot.decks.length} decks` : words(ExampleGroup.deckName(dot.decks[0])), w = text.length * 6.6 + 4, h = 15, r = dot.decks.length > 1 ? 12 : 9
       for (const [x, y, anchor] of [[dot.x + r + 2, dot.y - h / 2, 'start'], [dot.x - r - 2 - w, dot.y - h / 2, 'end'], [dot.x - w / 2, dot.y - r - h, 'middle'], [dot.x - w / 2, dot.y + r, 'middle']]) {
         const box = { x, y, w, h }
@@ -58,14 +58,16 @@ const DeckMap = (() => {
 
   /**
    * Draws the map into `box`. `lit`: the decks that match search and filters, or null when nothing is chosen; the others fade.
-   * `chosen` and `hover` are deck ids. `onPick(decks)` gets the decks near a tap; `names: false` leaves the names out (the small map in a form).
+   * `chosen` and `hover` are deck ids. `onPick(decks)` gets the decks near a tap. `names`: true names every dot where it fits (a computer),
+   * 'lit' only the chosen deck and those a search or filter found (a phone), false none (the small map in a form).
    */
   function draw(box, { decks, lit = null, chosen = null, hover = null, names = true, dot = null, onPick = null }) {
     const width = box.clientWidth, height = box.clientHeight
     if (!width || !height) return
     const { corner, at } = layout(width, height), polygon = zone => zone.map(p => at(p).map(v => v.toFixed(1)).join(',')).join(' ')
     const dots = dotsOf(decks, at), isLit = d => !lit || d.decks.some(x => lit.has(x.id)), isThis = (d, id) => id && d.decks.some(x => x.id === id)
-    const { named, fits } = names ? nameDots(dots, width, height, d => (isThis(d, chosen) ? 4 : 0) + (isThis(d, hover) ? 3 : 0) + (lit && isLit(d) ? 2 : 0)) : { named: new Map(), fits: () => true }
+    const nameable = d => names === true || isThis(d, chosen) || isThis(d, hover) || (lit && isLit(d))
+    const { named, fits } = names ? nameDots(dots, width, height, d => (isThis(d, chosen) ? 4 : 0) + (isThis(d, hover) ? 3 : 0) + (lit && isLit(d) ? 2 : 0), nameable) : { named: new Map(), fits: () => true }
     const [midX, midY] = at([.333, .333, .333]), [tempoX, tempoY] = at([.45, .45, .1])
     const showMidrange = fits({ x: midX - 28, y: midY - 8, w: 56, h: 16 }), showTempo = fits({ x: tempoX - 14, y: tempoY - 14, w: 28, h: 28 })
     const middle = [0, 1].map(axis => (corner[0][axis] + corner[1][axis] + corner[2][axis]) / 3)

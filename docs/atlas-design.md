@@ -1,6 +1,24 @@
 # Atlas design
 
-For step 6 of [the plan](../PLAN.md). **Agreed** comes from Norman (2026-12-15); **Proposed** waits for his answer. No mockups yet.
+For step 6 of [the plan](../PLAN.md). Everything below is **Agreed** by Norman: on 2026-12-15, and the open points with the mockups on their phone on 2026-12-16.
+Mockups are in [`mockups/`](../mockups/); all names in them are made up.
+
+| Screen | Mockup | State |
+|---|---|---|
+| Deck list with search and filters | `mockups/3-atlas.html`, Atlas portal; `decks.js`, `decks.css` | approved 2026-12-16 |
+| Triangle map and the card of the chosen deck | `mockups/deck-map.js`, the Map view of `decks.js` | approved 2026-12-16 |
+| Deck page | `mockups/deck-page.js`, opens from a deck | approved 2026-12-16 |
+| Adding and changing a deck | `mockups/deck-edit.js`, "+ Deck" | approved 2026-12-16 |
+| Entering the style | `mockups/deck-style.js`, from the form | approved 2026-12-16 |
+| The made-up group: normal, empty, many (60 decks), long names | `mockups/example-group.js`, purple **mockup** tab | for trying only |
+
+## How to use the mockups
+
+- On the phone, through Tailscale: `python3 -m http.server 8123 --bind <this computer's Tailscale address> --directory mockups`, then open
+  `/3-atlas.html` and the Atlas portal (`?home=tabs` gives the tab bar instead). The purple **mockup** tab switches the example group.
+- Norman's computer has a firewall: the phone reaches the port only after `sudo firewall-cmd --add-port=8123/tcp`. That lasts until the next restart;
+  `sudo firewall-cmd --remove-port=8123/tcp` closes it sooner.
+- `node mockups/check-areas.mjs [folder for pictures]` tries every Atlas screen in Chromium at phone size and on a computer, also holding + with real touches.
 
 ## Decks
 
@@ -26,12 +44,21 @@ Agreed
 - Not tracked: land count, average mana value, card counts, theme, key cards, game plan, mana cost, type line. No AI prompt, no
   pasted deck lists.
 
-Proposed
-- Adding a deck with the same owner and commander opens the existing one, to fill it in. That is how stray decks get completed.
-- Decks without a style are in one folded group at the end of the list, "No details yet".
-- **Entering the style:** a row for each archetype with − and + in steps of 5, "20 left to give", and a dot that moves on a small
-  map. It can be saved when nothing is left, or when all four are empty.
-- **Search and filters:** search by name, player, archetype. The map uses the same ones.
+Agreed with the mockup (2026-12-16)
+- **Adding a deck** asks only for the commander; the owner is the user unless they tap "+ A deck for someone else". Scryfall suggests names while typing,
+  and the short name fills itself in. Bracket, link and style are optional on the same page.
+- **The same owner and commander** as an existing deck shows "You already have this deck" (or "Tobin already has this deck") with a button that opens
+  it, to fill it in. That is how stray decks get completed. A quiet "It's a different deck, add it anyway" below it allows a real second deck with that commander.
+- **Decks without a style** are in one folded group at the end of the list, **"No style yet"**. It opens by itself when a search finds only such decks.
+- **Entering the style:** a row for each archetype with − and + in steps of 5, "20 left to give", and a dot that moves on a small map (hollow until
+  all 100 are given). It can be saved when nothing is left, or when all four are empty ("Leave the style empty"). **Holding − or + keeps counting:** one step
+  when the finger goes down, then about six a second after half a second; it stops at 0 and 100, when the finger lifts or slides off, and only one finger counts at a time.
+- **Search and filters:** one search field matches the short name, both commanders, the owner and the main style; every word must match. Below it one
+  row of player chips and one of style chips, at most one of each, combined with the search. A style chip finds decks where that style is the **largest share**
+  (both on an exact tie), the same style the list shows. "3 of 18 decks · Clear" when something is filtered. The map shows the same result.
+- **A row in the list:** commander art, short name, "Owner · main style · B4", the record ("2 of 5", wins of games) and the style as a thin bar.
+- **Deck page:** art, the full commander names, "Wren's deck · Bracket 4", "Change the deck" (only for whoever may) and "Deck list ↗"; then style (bar,
+  numbers, small map), record (a percentage from 5 games on, before that "2 of 4") and who else played it, with their wins.
 
 Left out: the history of who owned a deck. If the owner changes, old games show the new one.
 
@@ -46,10 +73,15 @@ Agreed
   the other way round. A click shows the card.
 - No zooming or moving the map. Decks without a style aren't on it; a line says how many.
 
-Proposed
-- "Close" is 24 pixels around the finger, so a dot can be small and still easy to hit. Decks on exactly the same spot are one dot,
-  and the list opens.
-- Where names would overlap, the dot stays without one until it is chosen.
+Agreed with the mockup (2026-12-16)
+- **"Close" is 24 pixels around the finger,** so a dot can be small and still easy to hit. Decks on exactly the same spot are one bigger dot with their
+  number, and a tap opens the list.
+- **A tap never moves the page** (Norman found the jumping irritating). On a phone, List and Map are two views of the same search; in the Map view the map
+  takes the height that is left, so map and card fit above the tab bar together. The card is one row (art, name, commander, "Owner · Style · B4",
+  "List ↗", the style bar; a tap on it opens the deck page). Its place is kept when nothing is chosen ("Tap a dot to see its deck"), and if it would
+  fall off the screen it stays just above the tab bar. "Which one?" has small rows.
+- **Names on a phone:** none until a search or a chip filters the map, then only for the decks found, and for the chosen deck. On a computer every dot
+  gets its name where it fits. Either way a name goes only where it covers no other name or dot; the chosen deck goes first, then found ones.
 
 ### Geometry, taken over from the old page
 - Aggro is the top corner, combo bottom left, control bottom right. They form a cycle: aggro beats control, control beats combo,

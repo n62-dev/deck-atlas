@@ -44,8 +44,10 @@ await test('atlas: search and filters work together, on the list and the map', a
   await page.tap('[data-show=map]')
   assert.equal(await page.locator('.dot:not(.faded)').count(), 2)          // the third has no style
   assert.ok(await page.locator('.map .name:not(.faded)').count() >= 2)
+  assert.equal(await page.textContent('.off-map'), '1 deck has no style yet and isn’t on the map.')
   await page.picture('atlas-map-wren')
   await page.tap('[data-clear]'); assert.equal(await page.locator('.dot.faded').count(), 0)
+  assert.equal(await page.locator('.map .name').count(), 0)                // on a phone, names only for what a filter found or a tap chose
   await page.tap('[data-archetype=combo]'); await page.tap('[data-show=list]')
   assert.deepEqual(await page.locator('.deck b').allTextContents(), ['Korvold', 'Niv-Mizzet', 'Thrasios + Tymna', 'Zada'])   // a tie counts for both archetypes
 })
@@ -55,7 +57,7 @@ await test('atlas: a tap on the map picks the nearest dot, or offers the ones cl
   const all = await Promise.all((await dots.all()).map(center))
   const alone = all.find(a => all.every(b => b === a || Math.hypot(a.x - b.x, a.y - b.y) > 30))      // a dot with nobody near it
   await page.touchscreen.tap(alone.x + 8, alone.y + 8)                                              // not quite on it: 24 pixels around count
-  assert.equal(await page.locator('.chosen-deck').count(), 1)
+  assert.equal(await page.locator('.chosen-deck').count(), 1); assert.equal(await page.locator('.map .name').count(), 1)
   const [a, b] = all.flatMap(p => all.filter(q => q !== p).map(q => [p, q])).sort((m, n) => Math.hypot(m[0].x - m[1].x, m[0].y - m[1].y) - Math.hypot(n[0].x - n[1].x, n[0].y - n[1].y))[0]   // the two closest
   await page.touchscreen.tap((a.x + b.x) / 2, (a.y + b.y) / 2)
   assert.equal(await page.locator('.which .deck').count(), 2)
@@ -80,9 +82,11 @@ await test('atlas: adding a deck, the same owner and commander, and the style', 
   assert.equal(await page.locator('#e-save').isDisabled(), true)
   await page.fill('#e-commander', 'krenko, mob boss')
   assert.equal(await page.inputValue('#e-label'), 'krenko')
-  assert.match(await page.textContent('#e-dup'), /Wren already has this deck/)
-  assert.match(await page.textContent('[data-opendup]'), /Open Wren’s Krenko/); assert.equal(await page.locator('#e-save').isVisible(), false)
+  assert.match(await page.textContent('#e-dup'), /You already have this deck/)
+  assert.match(await page.textContent('[data-opendup]'), /Open your Krenko/); assert.equal(await page.locator('#e-save').isVisible(), false)
   await page.picture('atlas-add-duplicate')
+  await page.tap('[data-anyway]')                                               // a real second Krenko
+  assert.equal(await page.locator('#e-dup .dup').count(), 0); assert.equal(await page.locator('#e-save').isVisible(), true)
   assert.equal(await page.locator('[data-owner]').count(), 0)                  // a new deck is the user's own, the other owners are one tap away
   await page.tap('[data-who]')
   await page.tap('[data-owner="p2"]'); assert.equal(await page.locator('#e-dup .dup').count(), 0)   // another owner may have the same commander
@@ -102,6 +106,21 @@ await test('atlas: adding a deck, the same owner and commander, and the style', 
   await page.waitForSelector('#toast'); assert.match(await page.textContent('#toast'), /Added Kraum/)
   assert.equal(await page.locator('.deck.on b').textContent(), 'Kraum')
 })
+await test('atlas: holding + keeps counting, one finger at a time, and stops when lifted', async () => {
+  const page = await open('atlas')
+  await page.tap('[data-add]'); await page.tap('#e-style')
+  const cdp = await page.context().newCDPSession(page), touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+  const mid = await center(page.locator('[data-step=midrange][data-by="5"]')), aggro = await center(page.locator('[data-step=aggro][data-by="5"]'))
+  await touch('touchStart', [{ ...mid, id: 1 }]); await page.waitForTimeout(1000)
+  await touch('touchStart', [{ ...mid, id: 1 }, { ...aggro, id: 2 }]); await page.waitForTimeout(300)   // a second finger doesn't start a second count
+  await touch('touchEnd', [{ ...mid, id: 1 }])
+  const held = Number(await page.textContent('#v-midrange'))
+  assert.ok(held >= 20 && held <= 45, `held to ${held}`); assert.equal(await page.textContent('#v-aggro'), '0')
+  await touch('touchEnd', []); await page.waitForTimeout(500)
+  assert.equal(Number(await page.textContent('#v-midrange')), held)                                      // nothing counts after lifting
+  await touch('touchStart', [{ ...mid, id: 3 }]); await page.waitForTimeout(4000); await touch('touchEnd', [])
+  assert.equal(await page.textContent('#left'), 'All 100 given')                                        // and it stops at 100
+})
 for (const [group, rows] of [['empty', 0], ['many', 58], ['long', 15]]) await test(`atlas: ${group} group`, async () => {
   const page = await open('atlas', { group })
   if (rows) assert.ok(await page.locator('.deck').count() >= Math.min(rows, 15))
@@ -114,7 +133,7 @@ for (const [group, rows] of [['empty', 0], ['many', 58], ['long', 15]]) await te
 await test('atlas: on a computer the map and the list sit side by side, and pointing links them', async () => {
   const page = await open('atlas', { width: 1280, height: 800 })
   assert.ok(await page.locator('.side').isVisible() && await page.locator('.decks').isVisible())
-  assert.equal(await page.locator('.seg').isVisible(), false)
+  assert.equal(await page.locator('#atlas .seg').isVisible(), false)
   await page.hover('.decks .deck >> nth=3'); assert.equal(await page.locator('.dot.near').count(), 1)
   await page.click('.decks .deck >> nth=3'); assert.equal(await page.locator('.chosen-deck').count(), 1)
   await page.picture('atlas-computer')
