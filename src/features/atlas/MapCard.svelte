@@ -2,18 +2,28 @@
   import { commanderNamesOf, deckName } from '../../core/deck-names'
   import type { ListedDeck } from '../../core/deck-list'
   import { styleName } from '../../core/styles'
+  import type { CardArt } from '../../ui/card-art'
+  import CommanderArt from '../../ui/CommanderArt.svelte'
   import StyleBar from './StyleBar.svelte'
 
   /**
    * Under the map: the card of the chosen deck in one row (a tap opens its page), "Which one?" when a tap was close to several, or the
    * hint. Its place keeps its height whatever it shows, and "Which one?" grows upwards over the map, so that a tap never moves the page.
+   * `artOf` gives a deck's commander art.
    */
   const {
     chosen,
     which,
+    artOf,
     onOpen,
     onPick,
-  }: { chosen: ListedDeck | null; which: ListedDeck[] | null; onOpen: (id: string) => void; onPick: (id: string) => void } = $props()
+  }: {
+    chosen: ListedDeck | null
+    which: ListedDeck[] | null
+    artOf: (deck: ListedDeck['deck']) => CardArt[]
+    onOpen: (id: string) => void
+    onPick: (id: string) => void
+  } = $props()
 </script>
 
 <div class="place">
@@ -22,7 +32,7 @@
       <p>Which one?</p>
       {#each which as { deck, ownerName } (deck.id)}
         <button type="button" class="row" onclick={() => onPick(deck.id)}>
-          <span class="art" aria-hidden="true"></span>
+          <span class="art" aria-hidden="true"><CommanderArt pictures={artOf(deck)} /></span>
           <span class="what"><b>{deckName(deck)}</b><small>{ownerName} · {styleName(deck.mix)}</small></span>
         </button>
       {/each}
@@ -31,8 +41,7 @@
     {@const { deck, ownerName } = chosen}
     <div class="card chosen" role="group" aria-label="Chosen deck">
       <button type="button" class="open" onclick={() => onOpen(deck.id)}>
-        <!-- The commander's picture comes in step 6f. -->
-        <span class="art" aria-hidden="true"></span>
+        <span class="art" aria-hidden="true"><CommanderArt pictures={artOf(deck)} /></span>
         <span class="what">
           <b>{deckName(deck)}</b>
           <small>{commanderNamesOf(deck).join(' + ')}</small>

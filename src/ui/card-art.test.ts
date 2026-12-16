@@ -23,24 +23,24 @@ describe('lookUpArt', () => {
   it('asks for a whole table at once, by name, and keeps what it found', async () => {
     const storage = memory()
     const { fetcher, asked } = scryfall([
-      { name: 'Wilson, Refined Grizzly', artist: 'Ilse Gort', image_uris: { art_crop: art('wilson') } },
-      { name: 'Agent of the Shadow Thieves', artist: 'Someone', image_uris: { art_crop: art('agent') } },
+      { name: 'Wilson, Refined Grizzly', artist: 'Ilse Gort', color_identity: ['G'], image_uris: { art_crop: art('wilson') } },
+      { name: 'Agent of the Shadow Thieves', artist: 'Someone', color_identity: ['B'], image_uris: { art_crop: art('agent') } },
     ])
 
     const found = await lookUpArt(['Wilson, Refined Grizzly', 'agent of the shadow thieves', 'Wilson, Refined Grizzly'], { storage, fetcher })
 
     expect(asked).toEqual([['wilson, refined grizzly', 'agent of the shadow thieves']])
     expect(found).toEqual({
-      'Wilson, Refined Grizzly': { url: art('wilson'), artist: 'Ilse Gort' },
-      'agent of the shadow thieves': { url: art('agent'), artist: 'Someone' },
+      'Wilson, Refined Grizzly': { url: art('wilson'), artist: 'Ilse Gort', colors: 'G' },
+      'agent of the shadow thieves': { url: art('agent'), artist: 'Someone', colors: 'B' },
     })
-    expect(JSON.parse(storage.items.get(ART_KEY)!)['wilson, refined grizzly']).toEqual({ url: art('wilson'), artist: 'Ilse Gort' })
+    expect(JSON.parse(storage.items.get(ART_KEY)!)['wilson, refined grizzly']).toEqual({ url: art('wilson'), artist: 'Ilse Gort', colors: 'G' })
   })
 
   it('asks no more for what it has kept, or for what Scryfall did not know', async () => {
-    const storage = memory({ [ART_KEY]: JSON.stringify({ kept: { url: art('kept'), artist: 'A' } }) })
+    const storage = memory({ [ART_KEY]: JSON.stringify({ kept: { url: art('kept'), artist: 'A', colors: 'U' } }) })
     const first = scryfall([])
-    expect(await lookUpArt(['Kept', 'Typo Commander'], { storage, fetcher: first.fetcher })).toEqual({ Kept: { url: art('kept'), artist: 'A' } })
+    expect(await lookUpArt(['Kept', 'Typo Commander'], { storage, fetcher: first.fetcher })).toEqual({ Kept: { url: art('kept'), artist: 'A', colors: 'U' } })
     expect(first.asked).toEqual([['typo commander']])
 
     const second = scryfall([])
@@ -51,14 +51,15 @@ describe('lookUpArt', () => {
   it('takes the front face of a card with two, by either name', async () => {
     const { fetcher } = scryfall([{
       name: 'Esika, God of the Tree // The Prismatic Bridge',
+      color_identity: ['G'],
       card_faces: [
         { name: 'Esika, God of the Tree', artist: 'Johannes Voss', image_uris: { art_crop: art('front') } },
         { name: 'The Prismatic Bridge', artist: 'Johannes Voss', image_uris: { art_crop: art('back') } },
       ],
     }])
     const found = await lookUpArt(['Esika, God of the Tree', 'The Prismatic Bridge'], { storage: memory(), fetcher })
-    expect(found['Esika, God of the Tree']).toEqual({ url: art('front'), artist: 'Johannes Voss' })
-    expect(found['The Prismatic Bridge']).toEqual({ url: art('front'), artist: 'Johannes Voss' })
+    expect(found['Esika, God of the Tree']).toEqual({ url: art('front'), artist: 'Johannes Voss', colors: 'G' })
+    expect(found['The Prismatic Bridge']).toEqual({ url: art('front'), artist: 'Johannes Voss', colors: 'G' })
   })
 
   it('takes pictures only from Scryfall, and only with an artist', async () => {
@@ -77,15 +78,15 @@ describe('lookUpArt', () => {
   })
 
   it('offline, or when Scryfall fails, gives what it has and asks again next time', async () => {
-    const storage = memory({ [ART_KEY]: JSON.stringify({ kept: { url: art('kept'), artist: 'A' } }) })
+    const storage = memory({ [ART_KEY]: JSON.stringify({ kept: { url: art('kept'), artist: 'A', colors: '' } }) })
     const failing = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
-    expect(await lookUpArt(['Kept', 'Later'], { storage, fetcher: failing })).toEqual({ Kept: { url: art('kept'), artist: 'A' } })
+    expect(await lookUpArt(['Kept', 'Later'], { storage, fetcher: failing })).toEqual({ Kept: { url: art('kept'), artist: 'A', colors: '' } })
 
     const busy = vi.fn().mockResolvedValue(new Response('{}', { status: 429 }))
     expect(await lookUpArt(['Later'], { storage, fetcher: busy })).toEqual({})
 
     const { fetcher, asked } = scryfall([{ name: 'Later', artist: 'B', image_uris: { art_crop: art('later') } }])
-    expect(await lookUpArt(['Later'], { storage, fetcher })).toEqual({ Later: { url: art('later'), artist: 'B' } })
+    expect(await lookUpArt(['Later'], { storage, fetcher })).toEqual({ Later: { url: art('later'), artist: 'B', colors: '' } })
     expect(asked).toEqual([['later']])
   })
 
@@ -102,6 +103,25 @@ describe('lookUpArt', () => {
 
   it('starts afresh when what it kept is broken', async () => {
     const { fetcher } = scryfall([{ name: 'Fresh', artist: 'C', image_uris: { art_crop: art('fresh') } }])
-    expect(await lookUpArt(['Fresh'], { storage: memory({ [ART_KEY]: '{oops' }), fetcher })).toEqual({ Fresh: { url: art('fresh'), artist: 'C' } })
+    expect(await lookUpArt(['Fresh'], { storage: memory({ [ART_KEY]: '{oops' }), fetcher })).toEqual({ Fresh: { url: art('fresh'), artist: 'C', colors: '' } })
+  })
+
+  it('gives the colour identity in the order WUBRG, and asks once more for what was kept without colours', async () => {
+    const storage = memory({ [ART_KEY]: JSON.stringify({ 'kept before': { url: art('old'), artist: 'A' } }) })
+    const { fetcher, asked } = scryfall([
+      { name: 'Kept Before', artist: 'A', color_identity: ['U', 'W'], image_uris: { art_crop: art('old') } },
+      { name: 'Many Colours', artist: 'B', color_identity: ['G', 'W', 'R', 'U', 'B', 'X'], image_uris: { art_crop: art('many') } },
+    ])
+    expect(await lookUpArt(['Kept Before', 'Many Colours'], { storage, fetcher })).toEqual({
+      'Kept Before': { url: art('old'), artist: 'A', colors: 'WU' },
+      'Many Colours': { url: art('many'), artist: 'B', colors: 'WUBRG' },
+    })
+    expect(asked).toEqual([['kept before', 'many colours']])
+  })
+
+  it('gives what was kept without colours as colourless when it cannot ask', async () => {
+    const storage = memory({ [ART_KEY]: JSON.stringify({ old: { url: art('old'), artist: 'A' } }) })
+    const failing = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+    expect(await lookUpArt(['Old'], { storage, fetcher: failing })).toEqual({ Old: { url: art('old'), artist: 'A', colors: '' } })
   })
 })

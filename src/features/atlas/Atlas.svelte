@@ -4,6 +4,7 @@
   import { db, live } from '../../db/database'
   import { readDeckForm } from '../../db/deck-form'
   import { readDeckList } from '../../db/deck-list'
+  import { deckArt } from '../../ui/deck-art.svelte'
   import DeckForm from './DeckForm.svelte'
   import DeckList from './DeckList.svelte'
   import DeckMap from './DeckMap.svelte'
@@ -33,6 +34,7 @@
   const found = $derived(findDecks(all, filter))
   const foundIds = $derived(isFiltered(filter) ? new Set(found.map(({ deck }) => deck.id)) : null)
   const offMap = $derived(found.filter(({ deck }) => !deck.mix).length)
+  const artOf = deckArt(() => all.map(({ deck }) => deck))
 
   /** The deck of the card under the map; the decks of "Which one?"; the deck a mouse points at, in the list or on the map. */
   let chosen = $state<string | null>(null)
@@ -97,7 +99,7 @@
                 {#if offMap}{offMap} {offMap === 1 ? 'deck has' : 'decks have'} no style yet and {offMap === 1 ? 'isn’t' : 'aren’t'} on the map.{/if}
               </p>
               <div class="card-place">
-                <MapCard chosen={chosenDeck} which={whichDecks} onOpen={id => (openDeck = id)} onPick={choose} />
+                <MapCard chosen={chosenDeck} which={whichDecks} {artOf} onOpen={id => (openDeck = id)} onPick={choose} />
               </div>
             </div>
           {/if}
@@ -105,6 +107,7 @@
             <div class="found-decks">
               <DeckList
                 {found}
+                {artOf}
                 {chosen}
                 {pointed}
                 onRow={id => (wide.current ? choose(id) : (openDeck = id))}

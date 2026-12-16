@@ -2,6 +2,8 @@
   import { deckName } from '../../core/deck-names'
   import type { ListedDeck } from '../../core/deck-list'
   import { styleName } from '../../core/styles'
+  import type { CardArt } from '../../ui/card-art'
+  import CommanderArt from '../../ui/CommanderArt.svelte'
   import StyleBar from './StyleBar.svelte'
 
   /**
@@ -11,11 +13,12 @@
    */
   const {
     listed,
+    pictures,
     chosen = false,
     pointed = false,
     onOpen,
     onPoint,
-  }: { listed: ListedDeck; chosen?: boolean; pointed?: boolean; onOpen: () => void; onPoint?: (on: boolean) => void } = $props()
+  }: { listed: ListedDeck; pictures: CardArt[]; chosen?: boolean; pointed?: boolean; onOpen: () => void; onPoint?: (on: boolean) => void } = $props()
   const { deck, ownerName, games, wins } = $derived(listed)
 </script>
 
@@ -28,8 +31,7 @@
     onpointerenter={event => event.pointerType === 'mouse' && onPoint?.(true)}
     onpointerleave={event => event.pointerType === 'mouse' && onPoint?.(false)}
   >
-    <!-- The commander's picture comes in step 6f. -->
-    <span class="art" aria-hidden="true"></span>
+    <span class="art" aria-hidden="true"><CommanderArt {pictures} /></span>
     <span class="what">
       <b>{deckName(deck)}</b>
       <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>

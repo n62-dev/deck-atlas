@@ -1,13 +1,15 @@
 <script lang="ts">
   import type { ListedDeck } from '../../core/deck-list'
+  import type { CardArt } from '../../ui/card-art'
   import DeckRow from './DeckRow.svelte'
 
   /**
    * The decks found, by name; those without a style folded at the end in "No style yet", which opens by itself when it holds all there
-   * is to show. `onRow` gets a tapped deck. On a computer `onPoint` gets the deck the mouse points at, and `chosen` and `pointed` are lit.
+   * is to show. `artOf` gives a deck's commander art. `onRow` gets a tapped deck. On a computer `onPoint` gets the deck the mouse points at, and `chosen` and `pointed` are lit.
    */
   const {
     found,
+    artOf,
     chosen,
     pointed,
     onRow,
@@ -15,6 +17,7 @@
     onClear,
   }: {
     found: ListedDeck[]
+    artOf: (deck: ListedDeck['deck']) => CardArt[]
     chosen: string | null
     pointed: string | null
     onRow: (id: string) => void
@@ -32,6 +35,7 @@
       {@const id = listed.deck.id}
       <DeckRow
         {listed}
+        pictures={artOf(listed.deck)}
         chosen={chosen === id}
         pointed={pointed === id}
         onOpen={() => onRow(id)}

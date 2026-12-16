@@ -5,7 +5,7 @@ Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 
 | Screen | Mockup | State |
 |---|---|---|
-| Deck list with search and filters | `mockups/3-atlas.html`, Atlas portal; `decks.js`, `decks.css` | approved 2026-12-16, built in 6a |
+| Deck list with search and filters | `mockups/3-atlas.html`, Atlas portal; `decks.js`, `decks.css` | approved 2026-12-16, built in 6a, art in 6f |
 | Triangle map and the card of the chosen deck | `mockups/deck-map.js`, the Map view of `decks.js` | approved 2026-12-16, built in 6e |
 | Deck page | `mockups/deck-page.js`, opens from a deck | approved 2026-12-16, built in 6b |
 | Adding and changing a deck | `mockups/deck-edit.js`, "+ Deck" | approved 2026-12-16, built in 6c |
@@ -40,7 +40,7 @@ Agreed
 - Colours, the picture and its artist come from Scryfall by themselves, later if the phone was offline. Every phone looks them up for itself; they
   aren't stored with the deck or shared. No uploads.
   The picture and its artist are looked up by `src/ui/card-art.ts`, built for the tiles in step 5g (see "Built in step 5g, part 3" in
-  [battlefield-design.md](battlefield-design.md#built-in-step-5g-part-3)); the colours aren't looked up yet.
+  [battlefield-design.md](battlefield-design.md#built-in-step-5g-part-3)), and since step 6f the colours too (see "Built in step 6f").
 - **Only the owner can change a deck.** If they don't use the app, everyone can. On other decks there is no edit button, only whose deck it is.
 - A deck that gets a **new commander stays the same deck** and keeps its games.
 - Not tracked: land count, average mana value, card counts, theme, key cards, game plan, mana cost, type line. No AI prompt, no
@@ -194,6 +194,27 @@ with several fingers at once on the map and the card (`e2e/deck-map.spec.ts`).
 - **On a computer** pointing at a row lights its dot, and pointing near a dot (24 pixels) lights its row. A click on a row shows the card
   instead of opening the page; the card opens it, as on a phone.
 - The art on the card and in "Which one?" is a grey square until 6f.
+
+### Built in step 6f
+
+Commander art in Atlas, on 2026-12-16. Tried in Chromium with Scryfall faked: online, offline, coming online later, a picture that can't
+load, and several fingers at once on rows and the card with art (`e2e/atlas-art.spec.ts`).
+- **The lookup** is `lookUpArt` in `src/ui/card-art.ts`, the one the tiles use (step 5g), with nothing new but the colours: Scryfall's colour
+  identity of each commander, as letters in the order WUBRG, kept with the picture and the artist in this phone's `localStorage`. What step 5g
+  kept without colours is asked for once more. Nothing of it is stored with a deck or shared.
+- **For a screen:** `deckArt` in `src/ui/deck-art.svelte.ts` looks up every deck of the list at once, in one request for up to 75
+  commanders, again whenever the decks change (only names it doesn't have yet are asked for) and as soon as the phone is back online, so
+  grey squares fill in without a reload. Atlas has one for the list, the map's card and "Which one?"; the deck page has its own, since a
+  deleted deck isn't in the list. Atlas shows the art always: the "Commander art" switch and AMOLED mode are about the game table.
+- **The square** (`src/ui/CommanderArt.svelte`): the picture, cut to fill it, two partners side by side, half each as on the tiles; under it
+  the commanders' colours in flat stripes, as the mockup drew them in place of the picture. Grey while nothing is known (offline and never
+  looked up, or a name Scryfall doesn't know), also for a colourless commander. A picture shows once it has loaded (a 0.4-second fade, none
+  with Reduce motion); one that can't load leaves the stripes, and is tried again when the phone comes back online. The picture catches no
+  touches, so a long press never offers to save it and the row gets every tap.
+- **The deck page** has the art as a banner and under it, small, "Art by …, from Scryfall. ™ & © Wizards of the Coast", both artists with
+  partners, as in the player's window at the table. Scryfall asks that artist and source can be found where the art crop is shown.
+- **Test phones** (`phone()` in `e2e/phones.ts`) can't reach Scryfall unless a test answers for it, so the other Atlas tests never ask the
+  real one.
 
 ### Geometry, taken over from the old page
 - Aggro is the top corner, combo bottom left, control bottom right. They form a cycle: aggro beats control, control beats combo,

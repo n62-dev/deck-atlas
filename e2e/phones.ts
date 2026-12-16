@@ -1,12 +1,16 @@
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
-/** A phone with Settings open. It finds no others, unless `relays` answers for the public ones. */
+/**
+ * A phone with Settings open. It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
+ * answers for it with `page.route`, which goes before the context's routes.
+ */
 export async function phone(
   browser: Browser,
   relays = (context: BrowserContext) => context.routeWebSocket(/^wss:/, () => {})
 ): Promise<Page> {
   const context = await browser.newContext({ acceptDownloads: true })
   await relays(context)
+  await context.route(/^https:\/\/(api|cards)\.scryfall\.(com|io)\//, route => route.abort('internetdisconnected'))
   const page = await context.newPage()
   // Without a share menu the file is downloaded, which a test can catch.
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }))

@@ -14,7 +14,7 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
    Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
-2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. The back button is built. Step 5g is built in three parts (the atlas device as home, the OLED question and AMOLED mode, commander art); Norman tries it on a phone. Steps 6a (the deck list), 6b (the deck page), 6c (adding and changing a deck), 6d (entering the style) and 6e (the triangle map) are built; next is 6f.
+2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. The back button is built. Step 5g is built in three parts (the atlas device as home, the OLED question and AMOLED mode, commander art); Norman tries it on a phone. Step 6 (Atlas) is built in six parts, 6a to 6f, the last the commander art; Norman tries it on a phone. Next is step 7, Chronicle.
    The work from here is in packages for one agent at a time, in [work-packages/](work-packages/README.md).
 3. Still open from step 1: Norman installs the app on both phones.
 4. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
@@ -211,7 +211,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
       player's window. Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5g-part-3).
 
   Done: a whole game night is recorded without Lifetap.
-- [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).
+- [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).
   Split with Norman on 2026-12-16; each part ends with something to try on a phone.
   - [x] **6a. Deck list:** rows (name, owner, main style, bracket, record, style bar) from the database, "No style yet" folded at the end, search with
     player and style chips. Matching and the deck record in `core`, with tests. Grey squares instead of art until 6f.
@@ -239,10 +239,15 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     Built on 2026-12-16, tried in Chromium with a made-up group on a phone, a small phone and a computer, also with several fingers at once on the map
     and the card; a test checks that taps leave the scroll place as it was (`e2e/deck-map.spec.ts`). Where names go is `placeNames` in
     `src/core/deck-map.ts`, with tests. Left: Norman tries it on a phone. Details in [docs/atlas-design.md](docs/atlas-design.md#built-in-step-6e).
-  - [ ] **6f. Commander art:** picture and colours from Scryfall, looked up on each phone and kept there, filled in later when offline. If 5g has built
+  - [x] **6f. Commander art:** picture and colours from Scryfall, looked up on each phone and kept there, filled in later when offline. If 5g has built
     that lookup for the tiles already, 6f only uses it. Done: art in the list, card and deck page; grey squares in airplane mode, art once online.
+    Built on 2026-12-16, tried in Chromium with Scryfall faked: online, offline, coming online later, also rows and the card pressed with several
+    fingers at once (`e2e/atlas-art.spec.ts`). The lookup is the tiles' `src/ui/card-art.ts`, which now keeps the colours too; the square is
+    `src/ui/CommanderArt.svelte`, the picture over the colours in stripes. The artist is on the deck page. Left: Norman tries it on a phone, in
+    airplane mode and back online. Details in [docs/atlas-design.md](docs/atlas-design.md#built-in-step-6f).
 
   Done: a deck is added on a phone in under a minute and shows up on the map.
+  All six parts built by 2026-12-16; left: Norman adds a deck on a phone and finds it on the map.
 - [ ] **7. Chronicle.** Ranking, player pages, list of games, a game's page, how games are won, from
   [docs/chronicle-design.md](docs/chronicle-design.md). Mockups approved on 2026-12-16; adding a game afterwards moved to Later the same day.
   Split into five parts with Norman on 2026-12-16:

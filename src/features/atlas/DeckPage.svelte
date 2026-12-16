@@ -5,6 +5,8 @@
   import { ARCHETYPES, archetypeName } from '../../core/styles'
   import { db, live } from '../../db/database'
   import { readDeckPage } from '../../db/deck-list'
+  import CommanderArt from '../../ui/CommanderArt.svelte'
+  import { deckArt } from '../../ui/deck-art.svelte'
   import StyleMap from './StyleMap.svelte'
 
   /**
@@ -15,6 +17,8 @@
 
   // undefined until it has been read, null if this phone doesn't have the deck.
   const page = live(() => readDeckPage(db, id))
+  // Its own lookup, since a deleted deck isn't in the list; what the list found is kept on the phone and isn't asked for again.
+  const artOf = deckArt(() => ($page ? [$page.deck] : []))
 </script>
 
 <section class="deck-page" aria-label="Deck">
@@ -29,8 +33,11 @@
     {:else if $page}
       {@const { deck, ownerName, record, others, mayChange } = $page}
       {@const commanders = commanderNamesOf(deck).join(' + ')}
-      <!-- The commander's picture comes in step 6f. -->
-      <div class="art" aria-hidden="true"></div>
+      {@const pictures = artOf(deck)}
+      {@const artists = [...new Set(pictures.map(picture => picture.artist))].join(' and ')}
+      <div class="art" aria-hidden="true"><CommanderArt {pictures} /></div>
+      <!-- Scryfall asks that the artist and the source of the picture can be found where it is shown. -->
+      {#if artists}<p class="artist">Art by {artists}, from Scryfall. ™ & © Wizards of the Coast</p>{/if}
       {#if commanders !== deckName(deck)}<p class="full">{commanders}</p>{/if}
       <p class="owner"><b>{ownerName}</b>’s deck{deck.bracket ? ` · Bracket ${deck.bracket}` : ''}</p>
       {#if deck.deletedAt !== null}<p class="soft">This deck was deleted. Its games still count.</p>{/if}
@@ -144,6 +151,12 @@
   }
   p {
     margin: 0;
+  }
+  .artist {
+    margin: 6px 2px 0;
+    color: var(--soft);
+    font-size: 12px;
+    overflow-wrap: anywhere;
   }
   .full {
     margin: 12px 2px 0;

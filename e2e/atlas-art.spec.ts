@@ -1,0 +1,187 @@
+import { expect, test, type Page } from '@playwright/test'
+import { FRIDAY, groupWith, records } from './atlas-group.js'
+import { openTab, phone } from './phones.js'
+
+/* Commander art in Atlas, with Scryfall faked and a made-up group put straight into the phone's database. A test phone can't reach Scryfall
+   until a test answers for it. */
+
+test.use({ serviceWorkers: 'block' })
+
+/** A picture of 1 pixel, for every art crop. */
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+
+/** Scryfall, faked: it knows every commander, painted by "Artist of …", in white and blue. `pictures: false` lets no picture load. */
+async function fakeScryfall(page: Page, { pictures = true } = {}) {
+  const asked: string[][] = []
+  await page.route('https://api.scryfall.com/**', async route => {
+    const names = (route.request().postDataJSON().identifiers as { name: string }[]).map(id => id.name)
+    asked.push(names)
+    const data = names.map(name => ({
+      name,
+      artist: `Artist of ${name}`,
+      color_identity: ['U', 'W'],
+      image_uris: { art_crop: `https://cards.scryfall.io/art_crop/front/a/b/${encodeURIComponent(name)}.jpg?1` },
+    }))
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ object: 'list', not_found: [], data }) })
+  })
+  await showPictures(page, pictures)
+  return asked
+}
+const showPictures = (page: Page, load: boolean) =>
+  page.route('https://cards.scryfall.io/**', route => (load ? route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }) : route.abort()))
+
+/** The phone loses its connection and finds it again, as in airplane mode. */
+async function backOnline(page: Page) {
+  await page.context().setOffline(true)
+  await page.context().setOffline(false)
+}
+
+const rows = (page: Page) => page.locator('.found-decks .deck')
+const loaded = (where: ReturnType<Page['locator']>) => where.locator('.commander-art img.loaded')
+const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck' })
+const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
+const showMap = (page: Page) => page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click()
+const backgroundOf = (where: ReturnType<Page['locator']>) => where.locator('.commander-art').first().evaluate(art => getComputedStyle(art).backgroundImage)
+
+async function tapDot(page: Page, decks: string) {
+  const box = (await page.locator(`.deck-map .dot[data-decks="${decks}"] circle:not(.halo)`).boundingBox())!
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+}
+
+test('online: art in the list, on the deck page with its artist, and on the map’s card, from one request kept for the next start', async ({ browser }) => {
+  const page = await phone(browser)
+  const asked = await fakeScryfall(page)
+  await groupWith(page, FRIDAY)
+
+  // Nine decks, the one with partners two pictures, half each; Atraxa is asked for once.
+  await expect(loaded(rows(page))).toHaveCount(10)
+  expect(asked).toHaveLength(1)
+  expect(asked[0].toSorted()).toEqual([
+    'atraxa, praetors’ voice', 'edgar markov', 'kess, dissident mage', 'korvold, fae-cursed king', 'krenko, mob boss', 'lathril, blade of the elves',
+    'thrasios, triton hero', 'tymna the weaver', 'yuriko, the tiger’s shadow',
+  ])
+  const partners = await loaded(rows(page).filter({ hasText: 'Thrasios' })).evaluateAll(images => images.map(image => image.getBoundingClientRect().width))
+  expect(partners).toEqual([26, 26])
+  // The colours lie under the picture, white and blue.
+  expect(await backgroundOf(rows(page).filter({ hasText: 'Krenko' }))).toBe(
+    'linear-gradient(115deg, rgb(230, 223, 196) 0%, rgb(230, 223, 196) 50%, rgb(106, 165, 220) 50%, rgb(106, 165, 220) 100%)'
+  )
+
+  await rows(page).filter({ hasText: 'Thrasios' }).click()
+  await expect(loaded(deckPage(page))).toHaveCount(2)
+  await expect(deckPage(page)).toContainText(
+    'Art by Artist of thrasios, triton hero and Artist of tymna the weaver, from Scryfall. ™ & © Wizards of the Coast'
+  )
+  await deckPage(page).getByRole('button', { name: 'Back' }).click()
+
+  await showMap(page)
+  // Krenko and Edgar lie close together: "Which one?" shows both pictures, and the card the one picked.
+  await tapDot(page, 'decks/0')
+  const which = page.getByRole('group', { name: 'Which one?' })
+  await expect(loaded(which)).toHaveCount(2)
+  await which.getByRole('button', { name: /Krenko/ }).click()
+  await expect(loaded(card(page))).toHaveCount(1)
+  expect(asked).toHaveLength(1)
+
+  // Nothing of it is stored with a deck, which is what is shared; the phone keeps it apart.
+  const stored = await page.evaluate(async () => {
+    const idb = await new Promise<IDBDatabase>(resolve => (indexedDB.open('deck-atlas').onsuccess = event => resolve((event.target as IDBOpenDBRequest).result)))
+    const decks = await new Promise<unknown[]>(resolve => (idb.transaction('decks').objectStore('decks').getAll().onsuccess = event => resolve((event.target as IDBRequest).result)))
+    idb.close()
+    return JSON.stringify(decks)
+  })
+  expect(stored).not.toMatch(/scryfall|Artist of|color/i)
+  expect(await page.evaluate(() => localStorage.getItem('deck-atlas-card-art'))).toContain('Artist of krenko, mob boss')
+
+  // The next start asks nothing.
+  await page.reload()
+  await openTab(page, 'Atlas')
+  await expect(loaded(rows(page))).toHaveCount(10)
+  expect(asked).toHaveLength(1)
+})
+
+test('offline: grey squares, filled in once the phone is online again, without a reload', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  await rows(page).filter({ hasText: 'Krenko' }).click()
+  await expect(deckPage(page)).toBeVisible()
+  await page.waitForTimeout(300)
+  await expect(page.locator('.commander-art img')).toHaveCount(0)
+  expect(await backgroundOf(deckPage(page))).toBe('none')
+  await expect(deckPage(page)).not.toContainText('Art by')
+
+  // Airplane mode: the phone knows it is offline and asks nothing. Then the connection comes back.
+  await page.context().setOffline(true)
+  const asked = await fakeScryfall(page)
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await page.waitForTimeout(300)
+  expect(asked).toEqual([])
+  await page.context().setOffline(false)
+
+  await expect(loaded(deckPage(page))).toHaveCount(1)
+  await expect(deckPage(page)).toContainText('Art by Artist of krenko, mob boss')
+  await deckPage(page).getByRole('button', { name: 'Back' }).click()
+  await expect(loaded(rows(page))).toHaveCount(10)
+  // The list asks for the group, the page for its own deck.
+  expect(asked.length).toBeLessThanOrEqual(2)
+})
+
+test('a picture that can’t load leaves the colours, and loads once the phone is online again', async ({ browser }) => {
+  const page = await phone(browser)
+  await fakeScryfall(page, { pictures: false })
+  await groupWith(page, records(['Wren'], [['Wren', 'Krenko, Mob Boss', 'Krenko', [60, 0, 0, 40], 3]], []))
+  const krenko = rows(page).filter({ hasText: 'Krenko' })
+  await expect(krenko.locator('.commander-art img')).toHaveCount(0)
+  expect(await backgroundOf(krenko)).toContain('linear-gradient')
+
+  await showPictures(page, true)
+  await backOnline(page)
+  await expect(loaded(krenko)).toHaveCount(1)
+})
+
+test('several fingers at once on rows and the card with art: at most one deck page, and the next tap works', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  const page = await phone(browser)
+  await fakeScryfall(page)
+  await groupWith(page, FRIDAY)
+  await expect(loaded(rows(page))).toHaveCount(10)
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const onArt = async (where: ReturnType<Page['locator']>, id: number) => {
+    const box = (await where.locator('.commander-art').first().boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, id }
+  }
+
+  const fingers = [await onArt(rows(page).filter({ hasText: 'Edgar' }), 1), await onArt(rows(page).filter({ hasText: 'Kess' }), 2)]
+  await touch('touchStart', fingers.slice(0, 1))
+  await touch('touchStart', fingers)
+  await touch('touchEnd', fingers.slice(1))
+  await touch('touchEnd', fingers.slice(0, 1))
+  await page.waitForTimeout(300)
+  expect(await deckPage(page).count()).toBeLessThanOrEqual(1)
+  if (await deckPage(page).count()) await deckPage(page).getByRole('button', { name: 'Back' }).tap()
+  await expect(deckPage(page)).toHaveCount(0)
+
+  // A tap on the picture opens the deck, as anywhere on the row.
+  await rows(page).filter({ hasText: 'Korvold' }).locator('.commander-art').tap()
+  await expect(deckPage(page).getByRole('heading', { name: 'Korvold' })).toBeVisible()
+  await deckPage(page).getByRole('button', { name: 'Back' }).tap()
+
+  // On the map, a finger on the card's picture and one on the map.
+  await showMap(page)
+  await tapDot(page, 'decks/3')
+  await expect(loaded(card(page))).toHaveCount(1)
+  const art = await onArt(card(page), 3)
+  const map = (await page.locator('.deck-map').boundingBox())!
+  const both = [{ x: map.x + 20, y: map.y + 20, id: 4 }, art]
+  await touch('touchStart', both.slice(0, 1))
+  await touch('touchStart', both)
+  await touch('touchEnd', both.slice(1))
+  await touch('touchEnd', both.slice(0, 1))
+  await page.waitForTimeout(300)
+  expect(await deckPage(page).count()).toBeLessThanOrEqual(1)
+  if (await deckPage(page).count()) await deckPage(page).getByRole('button', { name: 'Back' }).tap()
+  if (!(await card(page).count())) await tapDot(page, 'decks/3')
+  await card(page).locator('.commander-art').tap()
+  await expect(deckPage(page).getByRole('heading', { name: 'Kess' })).toBeVisible()
+})

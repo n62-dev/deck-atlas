@@ -1,13 +1,14 @@
 /**
- * Commander art from Scryfall, for the tiles and (step 6f) the Atlas. Every phone looks it up for itself and keeps what it found in its own
+ * Commander art and colours from Scryfall, for the tiles and the Atlas. Every phone looks it up for itself and keeps what it found in its own
  * storage; nothing of it is stored with a deck or shared. The pictures themselves stay in the browser's cache (Scryfall lets it keep them for
  * a year), not in the service worker. Without a connection, or if Scryfall doesn't answer, there is simply no picture.
  */
 
-/** A commander's picture (Scryfall's art crop) and who painted it. */
+/** A commander's picture (Scryfall's art crop), who painted it, and its colour identity as letters in the order WUBRG ("" for colourless). */
 export interface CardArt {
   url: string
   artist: string
+  colors: string
 }
 
 export const ART_KEY = 'deck-atlas-card-art'
@@ -26,6 +27,7 @@ interface Face {
 }
 interface Card extends Face {
   card_faces?: Face[]
+  color_identity?: unknown
 }
 
 const keyOf = (name: string) => name.trim().toLowerCase()
@@ -35,9 +37,11 @@ function artOf(card: Card): CardArt | null {
   const url = card.image_uris?.art_crop ?? front?.image_uris?.art_crop
   const artist = card.artist ?? front?.artist
   if (typeof url !== 'string' || typeof artist !== 'string') return null
+  const identity = Array.isArray(card.color_identity) ? card.color_identity : []
+  const colors = [...'WUBRG'].filter(color => identity.includes(color)).join('')
   try {
     const parsed = new URL(url)
-    return parsed.protocol === 'https:' && parsed.hostname === 'cards.scryfall.io' ? { url: parsed.href, artist: artist.slice(0, 200) } : null
+    return parsed.protocol === 'https:' && parsed.hostname === 'cards.scryfall.io' ? { url: parsed.href, artist: artist.slice(0, 200), colors } : null
   } catch {
     return null
   }
@@ -86,7 +90,8 @@ interface Options {
  */
 export async function lookUpArt(names: string[], { storage = localStorage, fetcher = fetch }: Options = {}): Promise<Record<string, CardArt>> {
   const kept = load(storage)
-  const missing = [...new Set(names.map(keyOf))].filter(key => key && !kept[key] && !unknown.has(key))
+  // What step 5g kept has no colours yet: it is asked for once more.
+  const missing = [...new Set(names.map(keyOf))].filter(key => key && typeof kept[key]?.colors !== 'string' && !unknown.has(key))
 
   if (missing.length > 0 && globalThis.navigator?.onLine !== false) {
     try {
@@ -109,5 +114,6 @@ export async function lookUpArt(names: string[], { storage = localStorage, fetch
     }
   }
 
-  return Object.fromEntries(names.flatMap(name => (kept[keyOf(name)] ? [[name, kept[keyOf(name)]]] : [])))
+  // What step 5g kept and couldn't be asked for again is colourless for now.
+  return Object.fromEntries(names.flatMap(name => (kept[keyOf(name)] ? [[name, { ...kept[keyOf(name)], colors: kept[keyOf(name)].colors ?? '' }]] : [])))
 }
