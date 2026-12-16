@@ -103,6 +103,7 @@
     z-index: 1;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-bottom: var(--way-room);
     background: var(--color-bg);
     color: var(--text);
     animation: page-in 0.22s ease-out;
@@ -116,7 +117,7 @@
   .inner {
     max-width: 620px;
     margin: 0 auto;
-    padding: 16px 18px 24px;
+    padding: 16px 18px max(24px, var(--way-room));
   }
   .top {
     display: flex;

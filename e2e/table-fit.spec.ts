@@ -24,6 +24,15 @@ for (const count of [2, 3, 4, 5, 6]) {
       await resize(page, size)
       await expectFits(page, `${count} players at ${size.width}x${size.height}, game on`)
     }
+    // The mark for whose turn it is turns to every seat, or jumps there on the slim bar.
+    for (let turn = 1; turn < count; turn++) {
+      await page.getByRole('button', { name: /^End turn/ }).click()
+      await expect(page.locator(`[data-player-id="${turn}"]`)).toHaveClass(/turn/)
+      for (const size of SIZES) {
+        await resize(page, size)
+        await expectFits(page, `${count} players at ${size.width}x${size.height}, seat ${turn}'s turn`)
+      }
+    }
     // An iPhone keeps the table clear of its status bar and home indicator (env(safe-area-inset-*) in App.svelte), which a test browser has
     // none of: the same room, made by hand. The big button stays where the tiles meet, a few pixels below the middle of the screen.
     await page.locator('main').evaluate(main => (main.style.padding = '47px 0 34px'))
@@ -50,6 +59,13 @@ test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a sma
   for (const size of SIZES) {
     await resize(page, size)
     await expectFits(page, `Two-Headed Giant at ${size.width}x${size.height}`)
+  }
+  // The other team's turn.
+  await page.getByRole('button', { name: /^End turn/ }).click()
+  await expect(page.locator('[data-player-id="1"]')).toHaveClass(/turn/)
+  for (const size of SIZES) {
+    await resize(page, size)
+    await expectFits(page, `Two-Headed Giant at ${size.width}x${size.height}, the other team's turn`)
   }
 })
 

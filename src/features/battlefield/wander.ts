@@ -65,18 +65,23 @@ export function place(table: HTMLElement, seconds: number, amoled: boolean): voi
   const slim = table.classList.contains('slim')
   // The round big button bulges into a corner of the tiles beside it; the slim one runs along their top edge, which their layout keeps clear.
   const radius = !slim && middle ? middle.offsetWidth / 2 : 0
+  // The small orbs on the line beside that corner reach further along the top edge (--reach, set by Table.svelte), where the name goes.
+  const reach = parseFloat(getComputedStyle(table).getPropertyValue('--reach')) || 0
 
   table.querySelectorAll<HTMLElement>('.seat').forEach((seat, i) => {
     const face = seat.querySelector<HTMLElement>('.face')!
     const [turn, f] = [FACING[(['left', 'right', 'top', 'bottom'] as Side[]).find(side => seat.classList.contains(side)) ?? 'bottom'], face.getBoundingClientRect()]
     const box = (element: Element) => within(f, turn, element)
     const [W, x, y] = [face.offsetWidth, (seconds + i * 397) * PACE, ((seconds + i * 211) * PACE) / GOLDEN]
-    const corner = (side: 'left' | 'right') => (seat.classList.contains(`strip-${side}`) ? radius + 4 : 10)
-    // Scry, mana and the counters stand at the sides; what lies in the same band as them keeps to the room between.
-    const aside = [...seat.querySelectorAll('.bonus, .marks > span')].map(box)
-    const taken = (side: 'left' | 'right', band: Box) =>
+    const corner = (side: 'left' | 'right', edge: number) => (seat.classList.contains(`strip-${side}`) ? edge + 4 : 10)
+    // Scry, mana and the counters stand at the sides, and so do the small orbs that reach onto the tile; what lies in the same band as
+    // them keeps to the room between.
+    const H = face.offsetHeight
+    const orbs = [...table.querySelectorAll('.strip .torb')].map(box).filter(b => b.x < W && b.x + b.w > 0 && b.y < H && b.y + b.h > 0)
+    const aside = [...[...seat.querySelectorAll('.bonus, .marks > span')].map(box), ...orbs]
+    const taken = (side: 'left' | 'right', band: Box, edge = radius) =>
       Math.max(
-        corner(side),
+        corner(side, edge),
         ...aside
           .filter(b => b.y < band.y + band.h && band.y < b.y + b.h && (b.x + b.w / 2 < W / 2) === (side === 'left'))
           .map(b => (side === 'left' ? b.x + b.w : W - b.x) + 6)
@@ -89,7 +94,7 @@ export function place(table: HTMLElement, seconds: number, amoled: boolean): voi
 
     const name = seat.querySelector('.name')
     const named = name ? box(name) : null
-    if (name && named) move(name, along(named, x, taken('left', named), taken('right', named)))
+    if (name && named) move(name, along(named, x, taken('left', named, Math.max(radius, reach)), taken('right', named, Math.max(radius, reach))))
     const field = seat.querySelector('.field')
     if (field) {
       const b = box(field)
@@ -102,8 +107,9 @@ export function place(table: HTMLElement, seconds: number, amoled: boolean): voi
     if (life && digits) {
       const [room, b] = [box(life), box(digits)]
       const dx = along(b, x * 1.13, taken('left', room), taken('right', room))
-      // Up and down between the name, which the big button may push down into the room, and the bottom of the room.
-      const top = Math.max(room.y, named ? named.y + named.h : 0)
+      // Up and down between the name, which the big button may push down into the room, or an orb above it, and the bottom of the room.
+      const over = orbs.filter(o => o.x < b.x + dx + b.w && b.x + dx < o.x + o.w).map(o => o.y + o.h + 2)
+      const top = Math.max(room.y, named ? named.y + named.h : 0, ...over)
       const dy = room.y + room.h - top > b.h ? top + sway(y, room.y + room.h - top - b.h) - b.y : 0
       move(digits, dx, dy)
       // The sum of quick taps stands beside the number, on the side with more room. It may lie over the other half, so it catches no taps.

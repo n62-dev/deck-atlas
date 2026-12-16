@@ -1,0 +1,45 @@
+/* An orb on the ring round the device on home, with its name: the portals (Home.svelte) and the types of game (TypeOrbs.svelte). The device's
+   box sets --d (its size), --o (the orb's) and --r (the ring's radius); each orb sets --a, its angle clockwise from the top. */
+.ring-orb {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--o);
+  height: var(--o);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  translate: calc(-50% + var(--r) * sin(var(--a))) calc(-50% - var(--r) * cos(var(--a)));
+  transition: translate 0.5s var(--spring), scale 0.45s var(--spring), opacity 0.3s;
+}
+.ring-orb .orb {
+  transition: scale 0.3s var(--spring);
+}
+.ring-orb:active .orb {
+  scale: 0.92;
+}
+/* The name below the orb, or above it in the upper half. */
+.ring-orb > .tag {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  translate: -50% 0;
+  width: max-content;
+  max-width: 110px;
+  text-align: center;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.ring-orb.up > .tag {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.ring-orb > .tag b {
+  display: block;
+  font-size: 15px;
+}
+.ring-orb > .tag small {
+  display: block;
+}

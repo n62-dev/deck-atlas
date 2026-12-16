@@ -13,6 +13,8 @@ export const MAX_PLAYERS = 6
 
 export interface Mode {
   label: string
+  /** Its symbol on the orb round the atlas device: the inside of a 24 by 24 SVG, drawn with lines (mockups/device-family.js). */
+  icon: string
   /** It can be started, and its games are read. A mode that isn't built is only listed; its games from a newer phone wait for an update. */
   built: boolean
   /** How many players it takes, 2 to MAX_PLAYERS. */
@@ -50,29 +52,39 @@ const FREE_FOR_ALL_BALANCE = {
 
 const NONE = { teams: 'none', shares: [] } as const
 
+/** The symbols, from the device family mockup: seats round a table, and for the modes that aren't built what they are about. */
+const ICON = {
+  freeForAll: '<circle cx="12" cy="4.5" r="2.3"/><circle cx="19.5" cy="12" r="2.3"/><circle cx="12" cy="19.5" r="2.3"/><circle cx="4.5" cy="12" r="2.3"/>',
+  duel: '<circle cx="12" cy="4.5" r="2.3"/><circle cx="12" cy="19.5" r="2.3"/><path d="M6 12h12"/>',
+  teams: '<circle cx="7.5" cy="6" r="2.3"/><circle cx="16.5" cy="6" r="2.3"/><circle cx="7.5" cy="18" r="2.3"/><circle cx="16.5" cy="18" r="2.3"/><path d="M3 12h18"/>',
+  archenemy: '<circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 9v5"/>',
+  emperor: '<path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10z"/><path d="M5 20h14"/>',
+  star: '<path d="m12 3 2.6 6 6.4.5-4.9 4.2 1.5 6.3L12 16.6 6.4 20l1.5-6.3L3 9.5 9.4 9z"/>',
+}
+
 const LIST = {
   'free-for-all': {
-    label: 'Free-for-all', built: true, counts: [3, 4, 5, 6], countPicksMode: true, life: 40, ...NONE, poison: 10,
+    label: 'Free-for-all', icon: ICON.freeForAll, built: true, counts: [3, 4, 5, 6], countPicksMode: true, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'chosen', balance: FREE_FOR_ALL_BALANCE,
   },
   duel: {
-    label: 'Duel', built: true, counts: [2], countPicksMode: true, life: 40, ...NONE, poison: 10,
+    label: 'Duel', icon: ICON.duel, built: true, counts: [2], countPicksMode: true, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'player', firstPlayer: 'chosen', balance: {},
   },
   'two-headed-giant': {
-    label: 'Two-Headed Giant', built: true, counts: [4], countPicksMode: false, life: 60, teams: 'columns', shares: ['life', 'poison', 'turns'],
+    label: 'Two-Headed Giant', icon: ICON.teams, built: true, counts: [4], countPicksMode: false, life: 60, teams: 'columns', shares: ['life', 'poison', 'turns'],
     poison: 15, commanderDamage: ['team', 'player'], firstDrawSkip: 'team', firstPlayer: 'chosen', balance: {},
   },
   archenemy: {
-    label: 'Archenemy', built: false, counts: [4, 5, 6], countPicksMode: false, life: 60, teams: 'one-against-rest', shares: ['life', 'turns'],
+    label: 'Archenemy', icon: ICON.archenemy, built: false, counts: [4, 5, 6], countPicksMode: false, life: 60, teams: 'one-against-rest', shares: ['life', 'turns'],
     poison: 10, commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'archenemy', balance: {},
   },
   emperor: {
-    label: 'Emperor', built: false, counts: [6], countPicksMode: false, life: 40, teams: 'columns', shares: [], poison: 10,
+    label: 'Emperor', icon: ICON.emperor, built: false, counts: [6], countPicksMode: false, life: 40, teams: 'columns', shares: [], poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'emperor', balance: {},
   },
   star: {
-    label: 'Star', built: false, counts: [5], countPicksMode: false, life: 40, ...NONE, poison: 10,
+    label: 'Star', icon: ICON.star, built: false, counts: [5], countPicksMode: false, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'white', balance: {},
   },
 } satisfies Record<string, Mode>
@@ -109,6 +121,9 @@ export function countFor(type: GameType, wanted: number): number {
 
 /** Seats form teams along the long sides of the table (Two-Headed Giant). */
 export const teamsInColumns = (type: GameType): boolean => mode(type).teams === 'columns'
+
+/** The line under the chosen mode's orb round the device: "4 players", or "2 teams of 2". */
+export const lineFor = (type: GameType, count: number): string => (teamsInColumns(type) ? `2 teams of ${count / 2}` : `${count} players`)
 
 /** Whether turn order balance can be switched on for this mode. */
 export const hasBalance = (type: GameType): boolean => Object.keys(mode(type).balance).length > 0

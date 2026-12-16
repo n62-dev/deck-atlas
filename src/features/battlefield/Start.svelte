@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronDown, Pencil } from '@lucide/svelte'
+  import { Pencil } from '@lucide/svelte'
   import { onDestroy, onMount, untrack } from 'svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
   import { balanceFor, MODES, teamsInColumns } from '../../core/game-types'
@@ -122,7 +122,7 @@
   <h1 class="sr-only">Set up your game</h1>
   <div class="row">
     <button type="button" class="box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {MODES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
-      <span class="what">{MODES[setup.type].label}<small>{count} players</small></span><span class="chevron"><ChevronDown /></span>
+      <span class="what">{MODES[setup.type].label}<small>{count} players</small></span>
     </button>
     <button type="button" class="box" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}>Planechase</button>
     <button type="button" class="box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>

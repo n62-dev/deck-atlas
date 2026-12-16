@@ -23,7 +23,10 @@ const FAN = { Atlas: -66, Battlefield: -22, Chronicle: 22, Settings: 66 }
 /** Where the device stands once it has risen from the bottom edge, half a second after an area opened. Measured earlier, the press can
  *  miss it, below the screen's edge. */
 async function deviceBox(page: Page) {
-  await wayBack(page).evaluate(device => Promise.all(device.getAnimations().map(animation => animation.finished)))
+  // Its rings turn for ever; the rest ends.
+  await wayBack(page).evaluate(device =>
+    Promise.all(device.getAnimations({ subtree: true }).filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished))
+  )
   return (await wayBack(page).boundingBox())!
 }
 
@@ -138,18 +141,34 @@ test('press and slide with another finger down, and a second finger on the devic
   await expect(home(page)).toBeVisible()
 })
 
-test('the window for a new game: type, players, turn order balance and a light for every seat', async ({ page }) => {
+test('the window for a new game: type orbs round the device, players, turn order balance and a light for every seat', async ({ page }) => {
   await openStart(page, 4)
   await wayBack(page).click()
   await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
   const window = newGame(page)
-  const type = (label: string) => window.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: label, exact: true })
+  const type = (label: string) => page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: label, exact: true })
   const count = (n: number) => window.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: String(n), exact: true })
   const balance = window.getByRole('switch', { name: /^Turn order balance/ })
   await expect(type('Free-for-all')).toHaveAttribute('aria-pressed', 'true')
   await expect(count(4)).toHaveAttribute('aria-pressed', 'true')
   await expect(lights(page)).toHaveCount(4)
   await expectNoPageOverflow(page)
+  // The types stand where the portals stood, in the order of the list: the first at the top, the chosen one grown with its line under it.
+  await expect(page.getByRole('group', { name: 'Type of game' }).getByRole('button')).toHaveText([/Free-for-all/, /Duel/, /Two-Headed Giant/])
+  await expect(type('Free-for-all')).toContainText('4 players')
+  const [top, right, left] = await Promise.all(['Free-for-all', 'Duel', 'Two-Headed Giant'].map(async label => (await type(label).boundingBox())!))
+  expect(top.y).toBeLessThan(right.y)
+  expect(right.x).toBeGreaterThan(top.x)
+  expect(left.x).toBeLessThan(top.x)
+  expect(Math.abs(top.width - right.width * 1.32)).toBeLessThan(2)
+  // Nothing round the device touches the window below, and every orb is on the screen.
+  const room = (await window.boundingBox())!
+  for (const label of ['Free-for-all', 'Duel', 'Two-Headed Giant']) {
+    const orb = (await type(label).boundingBox())!
+    expect(orb.y + orb.height, label).toBeLessThan(room.y)
+    expect(orb.x, label).toBeGreaterThanOrEqual(0)
+    expect(orb.x + orb.width, label).toBeLessThanOrEqual(page.viewportSize()!.width)
+  }
 
   await count(6).click()
   await expect(lights(page)).toHaveCount(6)
@@ -170,8 +189,8 @@ test('the window for a new game: type, players, turn order balance and a light f
   await balance.click()
   await expect(balance).toHaveAttribute('aria-checked', 'true')
 
-  // Back goes home and keeps what was chosen.
-  await window.getByRole('button', { name: 'Back' }).click()
+  // The way back is its Back: it goes home and keeps what was chosen.
+  await wayBack(page).click()
   await expect(window).toBeHidden()
   await expect(page.getByRole('button', { name: 'Atlas', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
@@ -183,12 +202,47 @@ test('the window for a new game: type, players, turn order balance and a light f
   await expect(typeButton(page)).toContainText('4 players')
   await expect(page.locator('.start .seat')).toHaveCount(4)
 
-  // The first button of the table opens it again, and Back returns to the table.
+  // The first button of the table opens it again, and the way back returns to the table.
   await typeButton(page).click()
   await count(3).click()
-  await window.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: /^Back to the start screen/ }).click()
   await expect(page.locator('.start .seat')).toHaveCount(3)
   await expect(typeButton(page)).toContainText('3 players')
+
+  // A second tap on the chosen orb goes to the table, like "To the table".
+  await typeButton(page).click()
+  await type('Duel').click()
+  await expect(type('Duel')).toHaveAttribute('aria-pressed', 'true')
+  await type('Duel').click()
+  await expect(window).toBeHidden()
+  await expect(typeButton(page)).toContainText('Duel')
+  await expect(page.locator('.start .seat')).toHaveCount(2)
+})
+
+test('the orb of a portal flies down and is the way back, with a halo once it rests; lists keep room at their end', async ({ page }) => {
+  await openStart(page, 4)
+  await wayBack(page).click()
+  for (const name of ['Settings', 'Atlas']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(heading(page, name)).toBeVisible()
+    // On its way it has no halo; once it rests there it has.
+    await expect(wayBack(page)).toHaveClass(/resting/)
+    const orb = await deviceBox(page)
+    // The list runs to the bottom, under the orb, and its last row scrolls 32 px above it.
+    const end = await page.evaluate(() => {
+      const scroller = [...document.querySelectorAll<HTMLElement>('main *')].find(el => el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY === 'auto')
+      if (!scroller) return null
+      scroller.scrollTop = scroller.scrollHeight
+      const last = [...scroller.querySelectorAll('button, a, p, li')].filter(el => el.checkVisibility() && el.getBoundingClientRect().height > 0).at(-1)!
+      return { bottom: last.getBoundingClientRect().bottom, scroller: scroller.getBoundingClientRect().bottom }
+    })
+    if (end) {
+      expect(end.scroller, name).toBeGreaterThan(orb.y + 40)
+      expect(end.bottom, name).toBeLessThanOrEqual(orb.y - 30)
+    }
+    await wayBack(page).click()
+    await expect(home(page)).toBeVisible()
+  }
 })
 
 const lastGame = (page: Page) => page.getByRole('button', { name: /^Last game, / })

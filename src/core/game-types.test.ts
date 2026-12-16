@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  balanceFor, balanceTable, canHave, countFor, GAME_TYPES, guessType, hasBalance, MAX_PLAYERS, MODES, PLAYER_COUNTS, setupFor, setupOf, typeFor,
+  balanceFor, balanceTable, canHave, countFor, GAME_TYPES, guessType, hasBalance, lineFor, MAX_PLAYERS, MODES, PLAYER_COUNTS, setupFor, setupOf, typeFor,
   type ModeId,
 } from './game-types'
 import { resume } from './running'
@@ -19,6 +19,8 @@ describe('the list of modes', () => {
     // Teams split the players evenly, and only a mode with teams shares anything.
     if (mode.teams === 'columns') for (const count of mode.counts) expect(count % 2).toBe(0)
     if (mode.teams === 'none') expect(mode.shares).toEqual([])
+    // Its orb round the device on Home shows an icon drawn on 24 × 24.
+    expect(mode.icon).toMatch(/^<(path|circle|rect|polygon|line)/)
     // Balance rows only for counts the mode takes, one cell per seat, only bonuses the table can show.
     for (const [count, row] of Object.entries(mode.balance)) {
       expect(mode.counts).toContain(Number(count))
@@ -51,6 +53,10 @@ describe('the list of modes', () => {
     expect(balanceFor('free-for-all', 4, true)).toEqual(['malus', null, 'scry-2', 'mana'])
     expect(balanceFor('free-for-all', 4, false)).toBeNull()
     expect(balanceFor('two-headed-giant', 4, true)).toBeNull()
+  })
+
+  it('says under the chosen type\'s orb how many play, or in how many teams', () => {
+    expect([lineFor('free-for-all', 5), lineFor('duel', 2), lineFor('two-headed-giant', 4)]).toEqual(['5 players', '2 players', '2 teams of 2'])
   })
 
   it('tells the mode of a game kept before games kept it, from its seats', () => {

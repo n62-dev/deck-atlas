@@ -57,12 +57,19 @@ async function measure(page: Page) {
       const rect = el.getBoundingClientRect(), corner = getComputedStyle(el).borderTopLeftRadius
       return { ...box(rect), radius: corner.endsWith('%') ? (rect.width * parseFloat(corner)) / 100 : parseFloat(corner) }
     })
-    // With 5 and 6 players the lines of the device run where the names are, so they have to be painted behind them: the device comes
-    // before the tiles, neither is lifted out of that order, and the tiles have no background of their own to hide it.
-    const device = document.querySelector('.table .slim-device')
-    const deviceInFront = device !== null && [...document.querySelectorAll('.table .seat')].some(tile => {
-      const style = getComputedStyle(tile)
-      return !(device.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING) || getComputedStyle(device).zIndex !== 'auto' || style.zIndex !== 'auto' || style.backgroundColor !== 'rgba(0, 0, 0, 0)'
+    // The bars that join the orbs to the big button and the mark for whose turn it is, as points every 2 px, each with half its stroke. They
+    // are drawn from the button's middle; the mark is turned there.
+    const lines = [...document.querySelectorAll<SVGGeometryElement>('.table .strip :is(.joins, .turnmark) :is(line, path)')].flatMap(element => {
+      const svg = element.ownerSVGElement!
+      if (getComputedStyle(svg).display === 'none' || !element.getTotalLength()) return []
+      const origin = svg.getBoundingClientRect()
+      const turn = ((parseFloat(getComputedStyle(svg).rotate) || 0) * Math.PI) / 180
+      const half = parseFloat(getComputedStyle(element).strokeWidth) / 2
+      const what = svg.classList.contains('turnmark') ? 'the turn mark' : 'a bar to an orb'
+      return Array.from({ length: Math.floor(element.getTotalLength() / 2) + 1 }, (_, i) => {
+        const p = element.getPointAtLength(i * 2)
+        return { what, x: origin.x + p.x * Math.cos(turn) - p.y * Math.sin(turn), y: origin.y + p.x * Math.sin(turn) + p.y * Math.cos(turn), half }
+      })
     })
     // Where the big button is, and where it belongs: in the middle across, and along on the line under the first row of tiles, where they meet
     // (with 3 players that line is lower than the middle); with 5 and 6 the bar stands in the middle of the table. The rings behind it go round it.
@@ -72,13 +79,14 @@ async function measure(page: Page) {
     const firstRow = Math.max(...rows.filter(r => r.top < table.top + 1).map(r => r.bottom))
     const below = Math.min(...rows.filter(r => r.top >= firstRow).map(r => r.top))
     const slim = document.querySelector('.table.slim') !== null
+    const joins = document.querySelector('.table .strip .joins')!.getBoundingClientRect()
     const orb = {
       at: centre(document.querySelector('.table .strip .middle')!.getBoundingClientRect()),
-      // None in AMOLED mode.
-      rings: [document.querySelector('.table .backdrop, .table .slim-device')!.getBoundingClientRect()].filter(r => r.width > 0).map(centre)[0] ?? null,
+      // Where the bars to the small orbs start: an SVG of 1px whose corner is the middle.
+      joins: { x: joins.x, y: joins.y },
       belongs: { x: table.x + table.width / 2, y: slim ? table.y + table.height / 2 : (firstRow + below) / 2 },
     }
-    return { tiles, buttons, orb, deviceInFront, width: innerWidth, height: innerHeight }
+    return { tiles, buttons, lines, orb, width: innerWidth, height: innerHeight }
   })
 }
 
@@ -89,13 +97,20 @@ const reach = (b: Button, box: Box) => {
   return Math.hypot(Math.max(b.x + r - (box.x + box.width), box.x - (b.x + b.width - r), 0), Math.max(b.y + r - (box.y + box.height), box.y - (b.y + b.height - r), 0)) - r
 }
 
-/** Everything is on the screen and inside its tile, nothing lies on something else, and the buttons in the middle cover nothing. */
+/**
+ * Everything is on the screen and inside its tile, nothing lies on something else, and the buttons in the middle cover nothing: neither the
+ * big button nor the small orbs round it, nor the bars that join them or the mark for whose turn it is (which also keeps off the orbs).
+ */
 export async function expectFits(page: Page, label: string) {
-  const { tiles, buttons, orb, deviceInFront, width, height } = await measure(page)
-  const problems: string[] = deviceInFront ? ['the device is not behind the names'] : []
+  const { tiles, buttons, lines, orb, width, height } = await measure(page)
+  const problems: string[] = []
   const off = (a: { x: number; y: number }, b: { x: number; y: number }) => `${Math.round(a.x - b.x)}px across, ${Math.round(a.y - b.y)}px along`
   if (Math.hypot(orb.at.x - orb.belongs.x, orb.at.y - orb.belongs.y) > 1) problems.push(`the big button is off the middle by ${off(orb.at, orb.belongs)}`)
-  if (orb.rings && Math.hypot(orb.rings.x - orb.at.x, orb.rings.y - orb.at.y) > 1) problems.push(`the rings are off the big button by ${off(orb.rings, orb.at)}`)
+  if (Math.hypot(orb.joins.x - orb.at.x, orb.joins.y - orb.at.y) > 1) problems.push(`the bars to the orbs are off the big button by ${off(orb.joins, orb.at)}`)
+  const smallOrbs = buttons.filter(b => b.width === 44 && b.height === 44)
+  for (const point of lines) {
+    if (point.what === 'the turn mark' && smallOrbs.some(b => Math.hypot(point.x - b.x - 22, point.y - b.y - 22) < 22 + point.half)) problems.push('the turn mark runs onto an orb')
+  }
   for (const b of buttons) if (b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) problems.push('a button in the middle is off the screen')
   tiles.forEach(({ tile, things }, i) => {
     for (const { what, box } of things) {
@@ -103,6 +118,10 @@ export async function expectFits(page: Page, label: string) {
       if (box.x < tile.x - 1 || box.y < tile.y - 1 || box.x + box.width > tile.x + tile.width + 1 || box.y + box.height > tile.y + tile.height + 1) problems.push(`seat ${i}: ${what} sticks out of its tile`)
       if (box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height) problems.push(`seat ${i}: ${what} is off the screen`)
       buttons.forEach(button => reach(button, box) < -1 && problems.push(`seat ${i}: ${what} is under a button`))
+      if (['name', 'life', 'sign', 'field'].includes(what)) {
+        const crossing = lines.find(p => Math.hypot(Math.max(box.x - p.x, 0, p.x - box.x - box.width), Math.max(box.y - p.y, 0, p.y - box.y - box.height)) < p.half)
+        if (crossing) problems.push(`seat ${i}: ${crossing.what} crosses its ${what}`)
+      }
     }
     const named = (what: string) => things.filter(thing => thing.what === what && thing.box.width > 0)
     const pairs = [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field'],

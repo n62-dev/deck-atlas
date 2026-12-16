@@ -36,11 +36,11 @@ test('with the tab bar the four tabs open their screens, the start screen is kep
   await tabs(page).getByRole('button', { name: 'Battlefield' }).click()
   await expect(page.locator('[data-seat="0"]')).toContainText('Player 3')
 
-  // The window for a new game still opens from the start screen, without the tab bar; Back returns to the table.
+  // The window for a new game still opens from the start screen, without the tab bar; the way back, its Back, returns to the table.
   await page.getByRole('button', { name: /^Type of game/ }).click()
   await expect(page.getByRole('dialog', { name: 'New game' })).toBeVisible()
   await expect(tabs(page)).toBeHidden()
-  await page.getByRole('dialog', { name: 'New game' }).getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: /^Back to the start screen/ }).click()
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
   await expect(tabs(page)).toBeVisible()
 

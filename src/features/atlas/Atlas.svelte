@@ -152,11 +152,12 @@
   .list {
     height: 100%;
     overflow-y: auto;
+    scroll-padding-bottom: var(--way-room);
   }
   .page {
     max-width: 620px;
     margin: 0 auto;
-    padding: 22px 18px 24px;
+    padding: 22px 18px max(24px, var(--way-room));
   }
   .head {
     display: flex;
@@ -233,7 +234,7 @@
     display: flex;
     flex-direction: column;
     min-height: 100%;
-    padding-bottom: 12px;
+    padding-bottom: max(12px, var(--way-room));
   }
   .map-view .views {
     flex: 1;

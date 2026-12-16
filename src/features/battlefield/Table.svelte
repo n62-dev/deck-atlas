@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { Menu } from '@lucide/svelte'
-  import { onDestroy, onMount, untrack } from 'svelte'
+  import { Dice5, Menu, Pentagon } from '@lucide/svelte'
+  import { flushSync, onDestroy, onMount, untrack } from 'svelte'
   import { amoledMode, showsArt, type Preferences } from '../../core/preferences'
   import { secondChoices, type Running } from '../../core/running'
   import { lookUpArt, type CardArt } from '../../ui/card-art'
-  import Device, { arc } from '../../ui/Device.svelte'
+  import Orb from '../../ui/Orb.svelte'
   import { bonusesLeft, isActive } from '../../core/table'
   import { warningsOf } from '../../core/warnings'
   import Art from './Art.svelte'
@@ -13,9 +13,8 @@
   import { Lights } from './lights.svelte'
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
-  import SlimDevice from './SlimDevice.svelte'
-  import { shortWay } from './slim-outline'
-  import { columnEnd, FACING, gridArea, placesFor, rowsFor, slimDevice, underStrip } from './table-layout'
+  import { columnEnd, FACING, placesFor, rowsFor, slimDevice, underStrip } from './table-layout'
+  import { joins, MARK, orbSlots, orbTurns, roundMark, shortWay, slimMark } from './table-orbs'
   import TableMenu from './TableMenu.svelte'
   import './table.css'
   import './slim-table.css'
@@ -113,14 +112,22 @@
     return !folded
   }
 
-  let hint = $state(false)
+  /** A short line under the big button. */
+  let hint = $state('')
   let hintTimer: ReturnType<typeof setTimeout>
+  function say(words: string) {
+    hint = words
+    clearTimeout(hintTimer)
+    hintTimer = setTimeout(() => (hint = ''), 2600)
+  }
   function endTurn() {
     lights.light('strip')
     if (!nobody) return game.endTurn()
-    hint = true
-    clearTimeout(hintTimer)
-    hintTimer = setTimeout(() => (hint = false), 2600)
+    say('Tap whoever starts, on their tile.')
+  }
+  function planechase() {
+    game.planechase = !game.planechase
+    say(game.planechase ? 'Planechase is on.' : 'Planechase is off.')
   }
 
   /** Whoever may be tapped to start, or to be second. */
@@ -133,14 +140,28 @@
     game.chooseFirst(table.first!, seconds.get(seat))
   }
 
-  // The light of the big button falls into the corner of the tile whose turn it is, and the arc round the device behind it points there.
+  // The four small orbs round the big button, joined to it (table-orbs.ts); it measures the button, as its size follows the screen.
+  let button = $state({ size: 0, long: 0 })
+  const slots = $derived(orbSlots(count, button.size, button.long))
+  const bars = $derived(joins(slots, slim ? button.long : 0))
+  const turns = $derived(orbTurns(count))
+  /** How far the orbs on the line through the button's top and bottom reach along the top edge of the tiles beside it (names keep clear). */
+  const reach = $derived(slim ? 0 : Math.max(0, ...slots.filter(([x]) => x === 0).map(([, y]) => Math.abs(y) + 22 - 2.5)))
+  const at = (i: number) => `--ox: ${slots[i][0]}px; --oy: ${slots[i][1]}px`
+  // The mark for whose turn it is lies on the grey ring round the button: an arc that turns there on the round one, on the slim bar a
+  // piece of the ring that jumps to the seat.
+  const mark = $derived(slim ? (table.active === null ? '' : slimMark(button.size, button.long, places[table.active])) : roundMark(button.size))
+
+  // The light of the big button falls into the corner of the tile whose turn it is, and the mark on its ring points there.
   let element: HTMLDivElement
   let strip: HTMLDivElement
   /** Where the arc points, in times round from the top. It counts on over the top, so that it always turns the short way. */
   let turned = $state(0)
   let pointed = false
   function aim() {
-    const middle = strip.querySelector('.middle')!.getBoundingClientRect()
+    const big = strip.querySelector<HTMLElement>('.middle')!
+    button = { size: big.offsetWidth, long: big.offsetHeight }
+    const middle = big.getBoundingClientRect()
     const [mx, my] = [middle.x + middle.width / 2, middle.y + middle.height / 2]
     const lit: DOMRect[] = []
     element.querySelectorAll<HTMLElement>('.seat').forEach(tile => {
@@ -167,6 +188,8 @@
 <svelte:window
   onresize={() => {
     aim()
+    // The orbs move with the button's new size before what wanders keeps clear of them.
+    flushSync()
     wander()
   }}
   onpointerup={lifted}
@@ -175,17 +198,7 @@
   ononline={() => online++}
 />
 
-<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners bind:this={element} style:grid-template-rows={rowsFor(count)} onpointerdowncapture={touched}>
-  {#if slim}
-    {#each table.seats as seat, i (i)}
-      {@const pictures = picturesOf(i)}
-      <div class="tile-back" class:is-out={seat.out !== null} style:grid-area={gridArea(places[i])}>
-        {#if pictures.length > 0}<Art {pictures} side={places[i].side} />{/if}
-      </div>
-    {/each}
-    <SlimDevice active={table.active} />
-  {/if}
-
+<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners bind:this={element} style:grid-template-rows={rowsFor(count)} style:--reach="{reach}px" onpointerdowncapture={touched}>
   {#each table.seats as _, i (i)}
     <Tile
       index={i}
@@ -205,7 +218,6 @@
       fresh={lights.has(`fresh ${i}`)}
       graveSeed={game.startedAt}
       pictures={picturesOf(i)}
-      ownArt={!slim}
       onLife={delta => game.changeLife(i, delta)}
       onOpen={() => (opened = i)}
       onBonus={bonus => game.useBonus(i, bonus)}
@@ -216,19 +228,28 @@
     />
   {/each}
 
+  <!-- The big button that ends the turn, with a grey ring, and the four small orbs round it, joined to it by short bars. -->
   <div class="strip" class:nobody class:awake={lights.has('strip')} bind:this={strip} role="toolbar" aria-label="Game controls">
-    {#if !slim}
-      <!-- The atlas device, faint and turning slowly behind the big button, and a bright arc that points at whoever's turn it is. -->
-      <span class="backdrop" aria-hidden="true">
-        <Device disc={false} turning />
-        <svg class="turnmark" viewBox="-100 -100 200 200" style:rotate="{turned * 360}deg"><path d={arc(91, -28, 28)} /><circle r="4.6" cy="-91" /></svg>
-      </span>
-    {/if}
-    <TapButton class="menu" aria-label="Menu" onTap={() => unfolded() && (menu = true)}><Menu /></TapButton>
+    <svg class="joins" aria-hidden="true">
+      {#each bars as [x1, y1, x2, y2], i (i)}<line {x1} {y1} {x2} {y2} />{/each}
+    </svg>
     <TapButton class={['middle', { sideways }]} aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
       <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
     </TapButton>
-    {#if hint}<span class="hint" role="status">Tap whoever starts, on their tile.</span>{/if}
+    <svg class="turnmark" aria-hidden="true" style:stroke-width="{MARK}px" style:rotate={slim ? null : `${turned * 360}deg`}><path d={mark} /></svg>
+    <TapButton class="torb" aria-label="Menu" style={at(0)} onTap={() => unfolded() && (menu = true)}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[0]}><Menu /></Orb>
+    </TapButton>
+    <TapButton class={['torb', { on: game.planechase }]} aria-label="Planechase" aria-pressed={game.planechase} style={at(1)} onTap={() => unfolded() && planechase()}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[1]}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /><path d="M17 9.5c3 .3 4.8 1.2 4.8 2.5 0 2-4.4 3.5-9.8 3.5S2.2 14 2.2 12c0-1.3 1.8-2.2 4.8-2.5" /></svg></Orb>
+    </TapButton>
+    <TapButton class="torb later" aria-label="Dice" style={at(2)} onTap={() => unfolded() && say('Dice come later.')}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[2]}><Dice5 /></Orb>
+    </TapButton>
+    <TapButton class="torb later" aria-label="Mana" style={at(3)} onTap={() => unfolded() && say('Mana comes later.')}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[3]}><Pentagon /></Orb>
+    </TapButton>
+    {#if hint}<span class="hint" role="status">{hint}</span>{/if}
   </div>
 </div>
 

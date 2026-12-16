@@ -32,6 +32,9 @@ html {
      keeps the portals off the screen edge. */
   --d: min(60vw, 33vh, 280px);
   --core: calc(var(--d) * 0.56);
+  /* The way back lies over the areas at the bottom (App.svelte sets data-way-back); every list keeps this much room at its end, so its last
+     row scrolls 32 px above the orb, and what scrolls into view there (a focused field) stops above it (scroll-padding-bottom). */
+  --way-room: 0px;
   /* The four archetypes of a deck's style, in Atlas (mockups/area.css). */
   --aggro: #e5806f;
   --control: #b48be8;
@@ -69,6 +72,10 @@ input {
 * {
   scrollbar-width: thin;
   scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+:root[data-way-back] {
+  --way-room: 84px;
 }
 
 /* AMOLED mode (set on <html> by App.svelte): the background is real black, so those pixels are off. The table's own rules are in

@@ -49,11 +49,15 @@ export async function seat(page: Page, index: number, player: string, deck: stri
   await page.getByRole('dialog').getByRole('button', { name: deck, exact: true }).click()
 }
 
-/** From the start screen, the window for a new game: the type of game (its label) and the number of players, then back to the table. */
+/**
+ * From the start screen, the window for a new game: the type of game (its orb round the device, by its label) and the number of players,
+ * then back to the table. A second tap on the chosen orb would go to the table, so it is only tapped if it isn't chosen yet.
+ */
 export async function chooseGame(page: Page, { type, players }: { type?: string; players?: number }): Promise<void> {
   await page.getByRole('button', { name: /^Type of game/ }).click()
   const window = page.getByRole('dialog', { name: 'New game' })
-  if (type) await window.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: type, exact: true }).click()
+  const orb = page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: type, exact: true })
+  if (type && (await orb.getAttribute('aria-pressed')) !== 'true') await orb.click()
   if (players) await window.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: String(players), exact: true }).click()
   await window.getByRole('button', { name: 'To the table' }).click()
 }

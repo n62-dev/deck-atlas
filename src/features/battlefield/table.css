@@ -19,9 +19,8 @@
 .table .seat.turn::before { opacity:1; }
 
 /* Commander art (Art.svelte), never in AMOLED mode: behind everything on the tile, turned to face its player like the tile's face, and as dark
-   as in the mockup (2-game.html), so that life and name stay readable on any picture. With 5 and 6 players it is on the tile's back instead. */
+   as in the mockup (2-game.html), so that life and name stay readable on any picture. */
 .table .seat.has-art { isolation:isolate; } .table .seat > .art { z-index:-1; }
-.table .tile-back { position:relative; overflow:hidden; }
 .table .art { position:absolute; inset:0; container-type:size; overflow:hidden; border-radius:inherit; pointer-events:none; }
 .table .art .pictures { position:absolute; left:50%; top:50%; display:flex; width:100cqw; height:100cqh; translate:-50% -50%; }
 .table .art:is(.left, .right) .pictures { width:100cqh; height:100cqw; }
@@ -49,7 +48,9 @@
 .table .strip-top .life { top:calc(var(--size) / 2 + 22px); font-size:min(calc(var(--h) * .36), calc(var(--w) * .34), calc((var(--h) - var(--size) / 2 - 130px) / .76)); }
 .table .is-red { color:var(--redtext); }
 /* With 5 players the small field of the player at the short end is three rows deep, so their number keeps clear of it. */
-.table.deep .bottom .life { bottom:84px; font-size:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 130px) / .76)); }
+.table.deep .bottom .life { top:53px; bottom:84px; font-size:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 139px) / .76)); }
+/* And the orbs at the slim bar's lower end reach 19.5px into the top of their tile, so the name stands below them. */
+.table.deep .bottom .name { margin-top:9px; }
 
 .table .name { position:absolute; top:0; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 64px); height:44px; padding:0 14px; display:flex; align-items:center; gap:8px;
   font-size:15px; font-weight:650; white-space:nowrap; pointer-events:none; color:var(--soft); background:none; border:0; touch-action:none; }
@@ -99,9 +100,14 @@
 .table .bonus.now { background:var(--strong); color:var(--on-strong); }
 .table .bonus.mana svg { width:26px; height:26px; }
 .table .strip-left .bonus.scry { left:auto; right:5px; } .table .strip-right .bonus.mana { right:auto; left:5px; }
-/* With 2 and 3 players the strip runs along the top edge of the tile at the bottom, and the menu beside the big button reaches 20px into it. */
+/* With 2 and 3 players the strip runs along the top edge of the tile at the bottom, and the orbs beside the big button reach 22px into it. */
 .table:not(.slim) .strip-top .bonus { margin-top:18px; }
 .table .has-bonus .name { max-width:calc(100% - 108px); }
+/* In a tile whose top corner lies under the big button (2 to 4 players), the orbs on the line beside it reach --reach px along the top edge,
+   so the name stands in the middle of the room left beside them; on the other side 32px, or the room scry or mana takes there. */
+.table:not(.slim) :is(.strip-left, .strip-right) .name { --lo:32px; max-width:calc(100% - var(--lo) - var(--reach) - 4px); left:calc(50% + (var(--lo) - var(--reach) - 4px) / 2); }
+.table:not(.slim) :is(.strip-left, .strip-right).has-bonus .name { --lo:92px; }
+.table:not(.slim) .strip-left .name { left:calc(50% - (var(--lo) - var(--reach) - 4px) / 2); }
 @container (max-height: 250px) {
   .table :is(.left, .right) .bonus.scry { padding:0; } .table :is(.left, .right) .bonus.scry span { display:none; }
   .table :is(.strip-left, .strip-right) .bonus { height:38px; min-width:38px; }
@@ -117,29 +123,31 @@
 .table .ask.early button { opacity:.5; }
 .table .seat.is-out { background:var(--bg); }
 
-/* The strip in the middle: the big button that ends the turn, and the menu. It lies over the tiles. */
+/* The strip in the middle: the big button that ends the turn, in the middle of the table where the tiles meet, with a dark grey ring round it.
+   It lies over the tiles. Round it stand the menu, Planechase, dice and mana as small orbs (mockups/device-family.html), joined to it by short
+   dark grey bars; Table.svelte places them from the button's middle (table-orbs.ts), on the lines between the tiles. */
 .table .strip { position:relative; grid-area:2 / 1 / auto / span 2; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; }
-.table .strip button { width:44px; height:44px; border-radius:50%; display:grid; place-content:center; color:var(--soft); background:var(--raised); pointer-events:auto; border:0; padding:0; }
-.table .strip button:active { filter:brightness(1.2); }
-.table .strip svg { width:22px; height:22px; }
-.table .strip .middle { width:var(--size); height:var(--size); margin:0 1px; color:var(--on-strong); background:var(--strong); transition:background .3s; }
-/* The big button stands alone in the strip, so it is in the middle of the table where the tiles meet; the menu stands left of it, out of the row.
-   In the row it pushed the big button 24px to the right of the rings behind it (fixed 2026-12-16, checked by e2e/fit.ts). */
-.table:not(.slim) .strip .menu { position:absolute; right:calc(50% + var(--size) / 2 + 4px); }
+.table .strip button { border-radius:50%; display:grid; place-content:center; color:var(--soft); pointer-events:auto; border:0; padding:0; }
+.table .strip .middle { position:relative; width:var(--size); height:var(--size); color:var(--on-strong); background:var(--strong); box-shadow:0 0 0 3px var(--line); transition:background .3s; }
+.table .strip .middle:active { filter:brightness(1.2); }
+.table .strip .torb { position:absolute; left:calc(50% + var(--ox) - 22px); top:calc(50% + var(--oy) - 22px); display:block; width:44px; height:44px; background:none;
+  --icon:20px; --hub:15%; --hub-bg:var(--raised); --hub-color:var(--soft); }
+.table .strip .torb.later { --hub-color:color-mix(in srgb, var(--soft) 55%, var(--raised)); }
+.table .strip .torb.on { --hub-bg:var(--strong); --hub-color:var(--on-strong); }
+.table .strip .torb .orb { transition:scale .2s; } .table .strip .torb:active .orb { scale:.9; }
+.table .strip .torb .hub svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+/* The bars, and the mark for whose turn it is: drawn in px from the button's middle (an SVG of no size isn't drawn at all, so 1px). The mark
+   is a blue line on the grey ring, snug against the button; on the round button an arc of 56° that turns to whoever's turn it is. */
+.table .strip :is(.joins, .turnmark) { position:absolute; left:50%; top:50%; width:1px; height:1px; overflow:visible; pointer-events:none; fill:none; }
+.table .strip .joins { stroke:var(--line); stroke-width:6px; stroke-linecap:round; }
+.table .strip .turnmark { transform-origin:0 0; stroke:var(--portal); filter:drop-shadow(0 0 3px var(--portal)); transition:rotate .6s cubic-bezier(.3, 1.2, .5, 1), opacity .4s; }
+.table .strip.nobody .turnmark { opacity:0; }
 .table .middle .label { display:flex; flex-direction:column; align-items:center; gap:3px; line-height:1.1; rotate:var(--face, 0deg); transition:rotate .5s cubic-bezier(.3, 1.2, .5, 1); }
 .table .middle b { font-size:calc(var(--size) * .155); font-weight:750; }
 .table .middle .meta { display:flex; flex-direction:column; align-items:center; gap:3px; }
 .table .middle .turn { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; opacity:.75; } .table .middle .turn svg { width:15px; height:15px; }
 .table .middle .clock { font-size:13px; font-weight:600; opacity:.75; font-variant-numeric:tabular-nums; }
 .table .strip.nobody .middle { color:var(--text); background:var(--raised); } .table .strip.nobody .meta { display:none; }
-/* The atlas device behind the big button (not with 5 and 6 players, see slim-table.css): the same rings as on the home screen, whose core is as big
-   as the button. Its arc points at whoever's turn it is, next to the light in their tile, and doesn't turn with the rings. */
-.table .backdrop { position:absolute; left:50%; top:50%; z-index:-1; width:calc(var(--size) * 2.3); aspect-ratio:1; translate:-50% -50%; pointer-events:none; }
-.table .backdrop .device { opacity:.5; } .table .strip .backdrop svg { width:100%; height:100%; }
-.table .strip .turnmark { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--portal); stroke-width:3.2; filter:drop-shadow(0 0 3px var(--portal));
-  transition:rotate .6s cubic-bezier(.3, 1.2, .5, 1), opacity .4s; }
-.table .turnmark circle { fill:var(--portal); stroke:none; }
-.table .strip.nobody .turnmark { opacity:0; }
 .table .strip .hint { position:absolute; top:100%; margin-top:8px; padding:8px 14px; border-radius:10px; background:var(--raised); font-size:14px; white-space:nowrap; }
 
 /* The menu */

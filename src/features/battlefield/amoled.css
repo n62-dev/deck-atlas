@@ -4,8 +4,9 @@
 [data-amoled] .menu-box { background:#000; }
 [data-amoled] .menu-box :is(.round, .item:not(.main), .ask-panel .row button:not(.main)) { background:#1b1b1d; }
 
-/* No light from the big button and no device behind it (the slim device's lines keep moving); whose turn it is shows in the name. */
-[data-amoled] .table .seat::before, [data-amoled] .table .backdrop { display:none; }
+/* No light from the big button, no ring round it and no mark on the ring; whose turn it is shows in the name. */
+[data-amoled] .table .seat::before, [data-amoled] .table .strip .turnmark { display:none; }
+[data-amoled] .table .strip .middle { box-shadow:none; }
 [data-amoled] .table .name.active { color:var(--portal); }
 [data-amoled] .table .seat:not(.awake) .name:not(.active, .may-start) { opacity:0; transition:opacity .3s; }
 
@@ -26,9 +27,10 @@
 /* Warnings light up the border for a while, then the number keeps the colour. */
 [data-amoled] .table .seat:not(.awake, .fresh) .glow { opacity:0; transition:opacity 1.5s; }
 
-/* Only the words are left of the big button; it works on the first tap. The menu beside it is hidden, and its first tap only brings it back. */
+/* Only the words are left of the big button; it works on the first tap. The orbs round it are hidden with their bars, and a first tap on one
+   only brings them back. */
 [data-amoled] .table .strip .middle { color:var(--portal); background:none; }
-[data-amoled] .table .strip:not(.awake) button:not(.middle) { opacity:0; }
+[data-amoled] .table .strip:not(.awake) :is(button:not(.middle), .joins) { opacity:0; }
 
 /* Who is out needs no bright gravestone for the rest of the game. */
 [data-amoled] .table .stone { background:none; border:0; }

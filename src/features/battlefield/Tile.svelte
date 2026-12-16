@@ -44,8 +44,6 @@
     graveSeed: number
     /** The commander art behind the tile, if it has any. */
     pictures: CardArt[]
-    /** Whether the tile draws its art itself; with 5 and 6 players the tile's back does, behind the device. */
-    ownArt: boolean
     onLife: (delta: number) => void
     /** Opens the player window. */
     onOpen: () => void
@@ -56,7 +54,7 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, columnEnd, warn, awake, fresh, graveSeed, pictures, ownArt, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, columnEnd, warn, awake, fresh, graveSeed, pictures, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -95,7 +93,7 @@
   aria-label={name}
   style:grid-area={gridArea(place)}
 >
-  {#if ownArt && pictures.length > 0}<Art {pictures} side={place.side} />{/if}
+  {#if pictures.length > 0}<Art {pictures} side={place.side} />{/if}
   <div class="glow" class:on={!seat.out && warnings.length > 0} style:--warn={worst && WARN_COLORS[worst.kind]} style:--danger={worst?.danger ?? 0}></div>
   <div class="face">
     {#if seat.out}

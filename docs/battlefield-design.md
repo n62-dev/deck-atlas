@@ -96,8 +96,8 @@ measured on 2026-12-16 with `npm run build && node tools/measure-burn-in.mjs` (3
 ## Device family mockup — approved 2026-12-16
 
 From Norman's feedback of 2026-12-16 on the built home screen: the atlas device is one object, the **orb** (dark disc, the device's rings
-and studs, a hub in the middle), and every round control round it is a smaller orb that obeys the rules of its own screen. Nothing of this is
-built; the app is unchanged. `mockups/device-family.html` (with `device-family.css`, `device-family.js`, `family-table.css`, `family-table.js`)
+and studs, a hub in the middle), and every round control round it is a smaller orb that obeys the rules of its own screen. Built in the
+night of 2026-12-16 (work package fb-3); what the build decided is under [Built](#built-fb-3) at the end of this section. `mockups/device-family.html` (with `device-family.css`, `device-family.js`, `family-table.css`, `family-table.js`)
 is one page you can tap through like the app: home, the areas, the window for a new game, the start screen and the table. The purple
 **mockup** tab goes to every screen and switches each option; the choice is kept on the phone. It follows the phone's Reduce motion, and has
 its own switch for it. Open it as in [How to use the mockups](#how-to-use-the-mockups), at `/device-family.html`. The mockup tab shows the
@@ -198,6 +198,34 @@ Planechase only) are examples marked "Example only", not plans. The placement wo
    right round the button. The app's menu button stands 4 px beside the button today, so the arc can only move in together with the orbs.
 
 Tried in desktop Chromium only (`node mockups/check-family.mjs [folder for pictures]`), not in Safari or on a real phone.
+
+### Built (fb-3)
+
+Built as approved; one orb (`src/ui/Orb.svelte`) for the portals, the type orbs (`TypeOrbs.svelte`), the way back and the table's four. The
+places come from `src/ui/orbs.ts` (types round the device, which turn which way, More) and `src/features/battlefield/table-orbs.ts` (the table). The types
+come from `GAME_TYPES` in `src/core/game-types.ts`, each with its label, icon (`icon`), counts and line (`lineFor`); a new type is a new
+entry there. Decided while building, all easy to change:
+- **Planechase is a switch** at the table: the orb turns the running game's Planechase on and off (blue while on) and says so for a moment.
+   It changes the running game, which is kept as ever, but has no undo step of its own. Dice and mana are dimmed and say "Dice come later." /
+   "Mana comes later."; they do nothing else yet.
+- **Names beside the orbs.** On the tiles beside the round button the name moves over by as much as the orbs reach along the top edge
+   (`--reach`), so it stays centred in the room left; the tiles in the middle row beside the slim bar have scry or mana a little smaller
+   (38 px) beside an orb, the name moved to the other side and the life a little smaller while there is a bonus. With 5 players the bottom
+   tile's name sits 9 px lower, under the orbs at the bar's end. The slim tiles' backs (the old slim device) are gone; their art lies on the
+   tiles as on the other tables.
+- **AMOLED**: the grey ring and the turn mark are not drawn; the orbs and their bars show only while the controls are awake, like the old
+   buttons. What wanders keeps clear of the orbs.
+- **The way back** has no icon in its hub on Battlefield (as the portal of Battlefield is the device itself), and the area's icon elsewhere.
+   While the window for a new game is open it is the window's Back ("Back to the start screen" when opened from the start screen, "Back to
+   the atlas" from home) and has no halo, so it doesn't darken "To the table".
+- **The window for a new game** has no heading, no type buttons and no Back of its own: only players, turn order balance and "To the
+   table", without a box, above the way back. The type orbs come out at once and go at once (no way back in); the chosen one goes into the
+   core, and the start screen opens out of the core as a growing circle (none with Reduce motion).
+- **The start screen's type box** lost its arrow with "Tap to change"; "Start game" and "Again" stand either side of the way back.
+- **Lists** keep room at their end and stop what scrolls into view (a focused field) above the orb (`--way-room` in `app.css`).
+
+Checked in Chromium (`npx playwright test --project mobile-chromium`): table fit at the five phone sizes of `e2e/fit.ts` on every turn,
+now with the orbs, their bars and the mark; AMOLED, touch (the orbs with other fingers down), back button and home. Not on a real phone.
 
 ## Start screen
 

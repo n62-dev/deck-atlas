@@ -1,10 +1,9 @@
 /* The table for 5 and 6 players, from mockups/slim-device.css: the big button is an upright bar on the line between the left and the right
-   tiles, with the menu button above it (SlimDevice.svelte draws round it). Both have three rows of the same height, so the bar is the middle
-   row plus the gaps and 6px at each end: it just touches the tile in every row on both sides. */
+   tiles, with the four orbs at its ends (table-orbs.ts). Both have three rows of the same height, so the bar is the middle row plus the gaps
+   and 6px at each end: it just touches the tile in every row on both sides. */
 .table.slim { --bar:max(44px, calc(min(60vw, 33vh, 280px) * .224)); }
 .table.slim .strip { grid-area:2 / 1 / auto / span 2; align-self:stretch; justify-self:center; width:var(--bar); margin:-11px 0; display:block; position:relative; }
 .table.slim .strip .middle { width:100%; height:100%; margin:0; border-radius:calc(var(--bar) * .35); }
-.table.slim .strip .menu { position:absolute; bottom:calc(100% + 8px); left:50%; translate:-50% 0; }
 
 /* Its text faces the left or right player, along the bar; for the player at the bottom, and before anyone starts, it stands upright and wraps. */
 .table.slim .middle .label { width:min-content; text-align:center; }
@@ -22,27 +21,18 @@
 /* Where only one end of the column touches a tile, scry and mana take the other corner. */
 .table.slim .column-left .bonus.scry { left:auto; right:5px; }
 .table.slim .column-right .bonus.mana { right:auto; left:5px; }
+/* The tiles of the middle row have an orb at both ends of their top edge, reaching 19.5px along it: scry or mana stands beside one of them,
+   a little smaller, the name moves over to the other side, and the life total is a little smaller until it is used. */
+.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus { height:38px; min-width:38px; padding:0; }
+.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus.scry { left:21px; }
+.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus.mana { right:21px; }
+.table.slim :is(.left, .right):not(.column-left, .column-right).has-bonus .name { max-width:calc(100% - 87px); }
+.table.slim :is(.left, .right):not(.column-left, .column-right):has(.bonus.scry) .name { left:calc(50% + 19.5px); }
+.table.slim :is(.left, .right):not(.column-left, .column-right):has(.bonus.mana) .name { left:calc(50% - 19.5px); }
+.table.slim :is(.left, .right):not(.column-left, .column-right).has-bonus .life {
+  font-size:min(calc(var(--h) * .44), calc((var(--w) - 130px) * .75), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }
 /* The left and right tiles are narrow, and "Scry 1" would reach into the life total, at every size: scry is its eye only there. */
 .table.slim :is(.left, .right) .bonus.scry { padding:0; } .table.slim :is(.left, .right) .bonus.scry span { display:none; }
 @container (max-height: 250px) {
   .table.slim :is(.left, .right).has-bonus .half span { top:52%; }
 }
-
-/* The device: faint arcs and studs that travel round the bar, a quarter in 20 seconds, and the bright arc, which slides to whoever's turn it is. */
-/* To have the lines behind the names, the tiles' backgrounds are drawn first, then the device, then the tiles themselves, see-through. */
-.table.slim .seat, .table.slim .seat.is-out { background:none; }
-.table .tile-back { border-radius:20px; background:var(--tile); }
-.table .tile-back.is-out { background:var(--bg); }
-.table .slim-device { grid-area:2 / 1 / auto / span 2; align-self:stretch; justify-self:center; width:var(--bar); margin:-11px 0; position:relative; pointer-events:none; }
-.table .slim-device svg { position:absolute; width:calc(100% + 60px); height:calc(100% + 60px); max-width:none; overflow:visible; fill:none; }
-.table .slim-device .gear { opacity:.5; stroke:#5b6069; stroke-width:1.6; }
-.table .slim-device .groove { stroke:#3f434a; stroke-width:1.2; }
-.table .slim-device .arcs { stroke-dasharray:80 20; animation:slim-arcs 20s linear infinite; }
-.table .slim-device .studs { stroke:#7fd0f0; stroke-width:6.8; stroke-linecap:round; stroke-dasharray:.001 99.999; animation:slim-studs 20s linear infinite; }
-@keyframes slim-arcs { from { stroke-dashoffset:90; } to { stroke-dashoffset:-10; } }
-@keyframes slim-studs { from { stroke-dashoffset:0; } to { stroke-dashoffset:-100; } }
-.table .slim-device .turnmark path { stroke:#7fd0f0; stroke-width:3.2; stroke-linecap:round; transition:stroke-dashoffset .6s cubic-bezier(.3, 1.2, .5, 1); }
-.table .slim-device .turnmark { filter:drop-shadow(0 0 2px #7fd0f0); }
-.table .slim-device .turnmark .arc { stroke-dasharray:50 310; }
-.table .slim-device .turnmark .dot { stroke-width:9.2; stroke-dasharray:.001 359.999; }
-[data-reduce-motion] .table .slim-device * { animation:none !important; transition:none !important; }

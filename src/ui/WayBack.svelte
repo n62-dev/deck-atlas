@@ -1,13 +1,28 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { AREAS, type Area } from './areas'
-  import Device from './Device.svelte'
+  import { flyIn, land, takeOff } from './flight'
+  import Orb from './Orb.svelte'
 
   /**
-   * The way back, from mockups/atlas.js: the atlas device waits half visible at the bottom edge. A tap goes home; press and slide opens a fan
-   * of the four areas and goes straight to the one the finger points at. Only the direction counts, so the finger needn't land on a small
-   * circle. Only the first finger counts; others that touch the screen meanwhile change nothing.
+   * The way back, from mockups/device-family.js: an orb of the atlas device's family waits half visible at the bottom edge, on a clear screen
+   * with a soft halo round it, and on an iPhone above the home indicator. It is the orb of the portal that was taken, which flew down from
+   * there, with the area's icon in its hub. A tap goes home (or `label` says where); press and slide opens a fan of the four areas and goes
+   * straight to the one the finger points at. Only the direction counts, so the finger needn't land on a small circle. Only the first finger
+   * counts; others that touch the screen meanwhile change nothing.
    */
-  const { onGo }: { onGo: (area: Area | null) => void } = $props()
+  interface Props {
+    /** The area it leads back from; its icon is in the hub. None for Battlefield and the window for a new game. */
+    area: Area | null
+    /** What a tap does, for those who can't see it. */
+    label?: string
+    /** The soft patch round it, where a list runs under it; not under the window for a new game, which doesn't move. */
+    halo?: boolean
+    onGo: (area: Area | null) => void
+  }
+
+  const { area, label = 'Back to the atlas', halo = true, onGo }: Props = $props()
+  const Icon = $derived(area === 'battlefield' ? null : AREAS.find(each => each.id === area)?.Icon)
 
   /** Where each area stands in the fan, in degrees from straight up. */
   const FAN = [-66, -22, 22, 66]
@@ -48,9 +63,28 @@
     if (event.pointerId !== press?.id) return
     const [opened, target] = [open, to]
     letGo()
-    if (!opened) onGo(null)
+    if (!opened) back()
     else if (target) onGo(target)
   }
+
+  /** Home, with the portal's orb flying back up. */
+  function back() {
+    if (area !== null && area !== 'battlefield') takeOff('home', area, orb)
+    onGo(null)
+  }
+
+  // The portal's orb flies in from its place at home; otherwise the way back peeks up from the edge. Its halo shows once it rests.
+  let orb: HTMLElement
+  let resting = $state(false)
+  let peek = $state(false)
+  onMount(() => {
+    const flight = area === null ? null : land('way-back')
+    if (flight?.area === area) void flyIn(orb, flight.from, 30).then(() => (resting = true))
+    else {
+      peek = true
+      resting = true
+    }
+  })
 
   function letGo() {
     clearTimeout(press?.wait)
@@ -63,21 +97,21 @@
   $effect(() => () => clearTimeout(press?.wait))
 </script>
 
-<div class="room">
-  <button
-    type="button"
-    class="way"
-    aria-label="Back to the atlas. Press and slide to go straight to another area"
-    onpointerdown={down}
-    onpointermove={move}
-    onpointerup={up}
-    onpointercancel={event => event.pointerId === press?.id && letGo()}
-    oncontextmenu={event => event.preventDefault()}
-    onclick={event => event.detail === 0 && onGo(null)}
-  >
-    <Device {turn} />
-  </button>
-</div>
+<button
+  type="button"
+  class="way"
+  class:peek
+  class:resting={resting && halo}
+  aria-label="{label}. Press and slide to go straight to another area"
+  onpointerdown={down}
+  onpointermove={move}
+  onpointerup={up}
+  onpointercancel={event => event.pointerId === press?.id && letGo()}
+  oncontextmenu={event => event.preventDefault()}
+  onclick={event => event.detail === 0 && back()}
+>
+  <span class="orb" bind:this={orb} style:--turn="{turn}deg"><Orb>{#if Icon}<Icon />{/if}</Orb></span>
+</button>
 
 {#if open}
   <div class="fan" aria-hidden="true">
@@ -88,16 +122,13 @@
 {/if}
 
 <style>
-  /* Room at the bottom of the screen, so that the device covers nothing. */
-  .room {
-    flex: none;
-    height: 48px;
-  }
+  /* Over the area, which runs to the bottom and keeps room at its end (--way-room in app.css). On an iPhone it stands above the home
+     indicator, because a swipe up from the very bottom is the iPhone's own "go home". */
   .way {
     position: fixed;
     z-index: 60;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom) * 0.5 - 44px);
+    bottom: calc(env(safe-area-inset-bottom) - 44px);
     width: 96px;
     height: 96px;
     margin-left: -48px;
@@ -107,18 +138,36 @@
     background: none;
     touch-action: none;
     -webkit-touch-callout: none;
-    animation: peek 0.5s var(--spring);
+    --icon: 22px;
     transition: translate 0.3s var(--spring);
+  }
+  .way.peek {
+    animation: peek 0.5s var(--spring);
   }
   .way:active {
     translate: 0 -6px;
   }
-  .way::after {
+  .orb {
+    position: absolute;
+    inset: 0;
+  }
+  /* While the fan is open the rings follow the finger. */
+  .orb :global(.gear) {
+    transform: rotate(var(--turn));
+  }
+  /* A soft patch of the background round the orb keeps letters from crossing it. It belongs to the orb at rest: not while it flies in. */
+  .way::before {
     content: '';
     position: absolute;
-    inset: 27%;
+    inset: -16px;
     border-radius: 50%;
-    background: var(--strong);
+    pointer-events: none;
+    background: radial-gradient(closest-side, var(--color-bg) 66%, transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .way.resting::before {
+    opacity: 1;
   }
   .way:focus-visible {
     outline: 2px solid var(--portal);

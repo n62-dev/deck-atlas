@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { appUpdate } from './app-update.svelte'
-  import { teamsInColumns } from './core/game-types'
+  import { countFor, GAME_TYPES, lineFor, MODES, teamsInColumns, type GameType } from './core/game-types'
   import { whenPlayed, type LastGame } from './core/last-game'
   import { amoledMode } from './core/preferences'
   import { db, live } from './db/database'
@@ -9,6 +10,7 @@
   import Battlefield from './features/battlefield/Battlefield.svelte'
   import NewGame from './features/battlefield/NewGame.svelte'
   import { RunningGame } from './features/battlefield/running-game.svelte'
+  import { retype } from './features/battlefield/start'
   import { StartSetup } from './features/battlefield/start-setup.svelte'
   import { seatLights } from './features/battlefield/table-layout'
   import Chronicle from './features/chronicle/Chronicle.svelte'
@@ -70,6 +72,48 @@
     choosing = null
     if (from === 'table' || tabs) area = 'battlefield'
   }
+
+  // The window for a new game: the types of game are orbs round the device, read from the list of modes.
+  let home = $state<Home>()
+  let windowHeight = $state(0)
+  const typeOrbs = $derived.by(() => {
+    const setup = startSetup.current
+    const count = setup?.seats.length ?? 4
+    return GAME_TYPES.map(type => ({
+      id: type,
+      label: MODES[type].label,
+      icon: MODES[type].icon,
+      line: lineFor(type, type === setup?.type ? count : countFor(type, count)),
+    }))
+  })
+  function chooseType(type: string) {
+    if (startSetup.current) startSetup.current = retype(startSetup.current, type as GameType, preferences.values)
+  }
+  /**
+   * To the table: the chosen orb goes into the device's core, and the start screen opens out of the core (`opening`). Nothing takes taps
+   * until it is open (`committing`), so no tap meanwhile is undone by its end.
+   */
+  let battlefield: HTMLElement
+  let committing = $state(false)
+  let opening = $state(false)
+  async function toTable() {
+    if (committing) return
+    committing = true
+    const core = await home?.sendIn()
+    if (core && !preferences.reducedMotion) {
+      opening = true
+      await tick()
+      const box = battlefield.getBoundingClientRect()
+      const [x, y] = [core.x + core.width / 2 - box.x, core.y + core.height / 2 - box.y]
+      await battlefield.animate([{ clipPath: `circle(${core.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], {
+        duration: 560,
+        easing: 'cubic-bezier(.6,0,.3,1)',
+      }).finished.catch(() => {})
+      opening = false
+    }
+    go('battlefield')
+    committing = false
+  }
   // Switched to the tab bar while at home: Battlefield is home now.
   $effect(() => {
     if (tabs && area === null && choosing === null) area = 'battlefield'
@@ -108,10 +152,11 @@
     })
   )
 
-  // Read by the stylesheets, which have no other way to know the settings.
+  // Read by the stylesheets, which have no other way to know the settings. With the way back, the areas keep room for it at their end.
   $effect(() => {
     document.documentElement.toggleAttribute('data-reduce-motion', preferences.reducedMotion)
     document.documentElement.toggleAttribute('data-amoled', amoledMode(preferences.values))
+    document.documentElement.toggleAttribute('data-way-back', !tabs && !game.running)
   })
 
   // Whether the phone has an OLED screen, asked once at first start: never during a game, and never when a QR code's link opened the app
@@ -120,6 +165,7 @@
 </script>
 
 <main
+  inert={committing}
   class="flex h-dvh w-full flex-col overflow-hidden bg-bg"
   style="padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"
 >
@@ -127,15 +173,22 @@
   <div class="relative min-h-0 flex-1" class:fade={!tabs}>
     {#if area === null}
       <Home
+        bind:this={home}
         choosing={choosing !== null}
         lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length, teamsInColumns(startSetup.current.type)) : []}
         lastGame={latest ? { when: whenPlayed(latest.playedAt, new Date()), text: latest.text } : null}
         onGo={go}
         onCore={openBattlefield}
+        types={typeOrbs}
+        chosen={startSetup.current?.type ?? null}
+        onType={chooseType}
+        onCommit={toTable}
+        windowRoom={windowHeight + 58}
       />
     {/if}
-    <!-- Only hidden, so that a half-filled start screen survives a look at another area. -->
-    <div class="area" hidden={area !== 'battlefield'}>
+    <!-- Only hidden, so that a half-filled start screen survives a look at another area. While it opens out of the device's core it lies
+         over home and the window. -->
+    <div class="area" class:opening hidden={area !== 'battlefield' && !opening} bind:this={battlefield}>
       <Battlefield
         {game}
         prefs={preferences.values}
@@ -170,21 +223,27 @@
         </button>
       </div>
     {/if}
-    {#if tabs}
-      {#if !choosing}<TabBar current={area} onSelect={go} />{/if}
-    {:else if area !== null}
-      <WayBack onGo={go} />
+    <!-- The way back is also the window's Back. -->
+    {#if choosing || (!tabs && area !== null)}
+      <WayBack
+        area={choosing ? null : area}
+        label={choosing === 'table' || (choosing && tabs) ? 'Back to the start screen' : 'Back to the atlas'}
+        halo={!choosing}
+        onGo={to => (to === null && choosing ? closeWindow() : go(to))}
+      />
+    {:else if tabs}
+      <TabBar current={area} onSelect={go} />
     {/if}
   {/if}
 
   {#if choosing && startSetup.current}
     <NewGame
+      bind:height={windowHeight}
       setup={startSetup.current}
       prefs={preferences.values}
       onSetup={next => (startSetup.current = next)}
       onPrefs={change => preferences.set(change)}
-      onBack={closeWindow}
-      onTable={() => go('battlefield')}
+      onTable={toTable}
     />
   {/if}
 
@@ -200,6 +259,12 @@
 <style>
   .area {
     height: 100%;
+  }
+  .area.opening {
+    position: absolute;
+    inset: 0;
+    z-index: 55;
+    background: var(--color-bg);
   }
   .fade .area {
     animation: area-in 0.14s;

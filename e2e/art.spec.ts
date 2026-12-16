@@ -122,11 +122,10 @@ test.describe('with art switched on', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
-  test('6 players: the art lies on the tiles\' backs, behind the slim device', async ({ page }) => {
+  test('6 players: the art lies on the tiles too, under the orbs', async ({ page }) => {
     await fakeScryfall(page)
     await startGame(page, 6)
-    await expect(page.locator('.table .tile-back .art img.loaded')).toHaveCount(6)
-    await expect(page.locator('.table .seat .art')).toHaveCount(0)
+    await expect(page.locator('.table .seat .art img.loaded')).toHaveCount(6)
     // The artist is on the tile itself, facing its player.
     await expect(page.locator('.table .seat .artist')).toHaveCount(6)
     await expect(page.locator('.table .seat.has-art')).toHaveCount(6)

@@ -17,8 +17,8 @@
   const { nearby, prefs, onChange, gameRunning }: Props = $props()
 </script>
 
-<div class="h-full overflow-y-auto">
-  <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
+<div class="h-full overflow-y-auto" style:scroll-padding-bottom="var(--way-room)">
+  <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8" style:padding-bottom="max(1.5rem, var(--way-room))">
     <h1 class="text-3xl font-bold text-white">Settings</h1>
 
     <Group {nearby} {gameRunning} />
