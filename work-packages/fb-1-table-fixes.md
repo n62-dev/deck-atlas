@@ -16,3 +16,6 @@ Three fixes Norman found on the phone. Decided with him; build them, test them, 
    while others tap.
 
 Report what Norman should try on the Fairphone and the iPhone.
+4. **From the scaling review** (`docs/scaling-review.md`, finding 1): the home screen's last-game query (`live(readLastGame)` in
+   `src/App.svelte`, `src/db/last-game.ts`) reads every game with its whole timeline and stays open during a game, running again after
+   every Wi-Fi message. Open it only while home is shown. No change to stored data (the `playedAt` index comes with g-1).
