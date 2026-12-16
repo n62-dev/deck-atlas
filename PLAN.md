@@ -47,8 +47,7 @@ feature needs a situation that really happens in the group.
 | When | What |
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
-| Now | The QR code: show it in Settings → Group → "Show the key" on one phone and tap "Scan QR code" on another that has no group yet. Try it with the Fairphone (Brave), the Jelly Star (Firefox) and the iPhone's installed app, each as the one that scans, in a dim room and in daylight. On the iPhone, close the app completely and scan again: does it ask for the camera again? Also once with the phone's own camera app: the link must open the app with the key filled in, and not join by itself. |
-| Before step 7 | Look at mockups of the Chronicle screens. The Atlas ones were approved on 2026-12-16. |
+| Now | The QR code: show it in Settings → Group → "Show the key" on one phone and tap "Scan QR code" on another that has no group yet. Try it with the Fairphone (Brave), the Jelly Star (Firefox) and the iPhone's installed app, each as the one that scans, in a dim room and in daylight. On the iPhone, close the app completely and scan again: does it ask for the camera again? Also once with the phone's own camera app: the link must open the app with the key filled in, and not join by itself. And once with the app already open in a browser tab: open a QR link in that same tab. |
 | On moving day | Make a last backup on the old page, then join with the key that the script shows; see "Moving over from the old page". |
 
 **The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `atlas.n62.dev`

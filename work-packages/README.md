@@ -23,6 +23,11 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
   `gh run list -R n62-dev/deck-atlas` (the iPhone tests only run there).
 - **Phone checks** can't be done by agents. Collect what Norman should try from each report and give it to him as one list.
 
+## Before the first package
+
+- **Dependabot:** request #5 (routine npm updates) failed on the table-fit tests that commit a3d014f has fixed since; it needs a rebase or a
+  re-run against `main` (ask Norman before commenting on GitHub). #3 is vitest 5, a major version: a separate change, not part of these
+  packages. #1 updates the GitHub Actions.
 ## Order
 
 | # | File | Needs |

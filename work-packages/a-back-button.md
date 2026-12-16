@@ -28,7 +28,10 @@ How:
   Push the guard after the first tap (pointerdown), not at startup.
 - The guard uses the address without its hash. The QR join link (#join=...) holds the group key, and
   openedToJoin() in src/features/settings/join-link.ts removes it on purpose; it must never come back
-  into the history.
+  into the history. This matters twice: src/App.svelte also listens for address changes (followJoinLink on
+  hashchange, and {#key joinLinks} around Settings, from commit 986e8bb), so going back onto an entry with
+  another # sets that off too. Pushing the guard itself doesn't. Keep e2e/qr-code.spec.ts passing,
+  including its test of a link opened in a tab that already shows the app.
 - In src/App.svelte, where the area is chosen, keep the guard in step with the area the user is on.
 - The message is a short toast: easy to see, not blocking, never over the life counter's buttons, and it
   respects reduce motion.
