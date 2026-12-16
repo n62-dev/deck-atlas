@@ -25,6 +25,14 @@ into the repo. Keep it a cleanup: small, one commit per theme, no new layers.
 - **Tests and docs:** `tests-12` (the folder test covers files directly in `src/`, and `features`/`ui` never use `db.` directly),
   `tests-6` (the clock-change test crosses the short day), `build-15` (Node version in `README.md`).
 
+- **Left over from a-3** (its files were busy): the old "Fynn" slow-clock story in `src/db/receive.test.ts` can go, now that
+  `src/db/edit.test.ts` covers `data-9`; one sentence in `docs/data-and-sync.md` that Trystero is pinned and Dependabot ignores it
+  (`build-9`).
+- **Partner kinds:** Scryfall now writes kinds such as "Partner—Character select", "Partner—Survivors" and "Partner—Father & son". The
+  app takes them for plain Partner, so the second-commander search offers every partner card. By the game's rule a "Partner—X" card
+  partners only with another "Partner—X" card, as the app already does for "Friends forever": make that general for any
+  "Partner—X", with tests (`src/ui/scryfall.ts`).
+
 Not part of this: `data-5`, `data-6`, `screens-2`, `stats-10` (notes for a merge feature that doesn't exist yet), `build-4`, `build-5`,
 `build-7`, `build-8`, `build-10`, `build-12`, `tests-9`, `tests-14`, `tests-15`, `screens-7`, `screens-9`, `stats-11`: list them in
 `BACKLOG.md` under one heading "From the architecture pass", one line each, unless already there.
