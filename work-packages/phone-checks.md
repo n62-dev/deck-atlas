@@ -24,4 +24,15 @@ becomes a fix.
 - **Artist line on the tile** (art on, 4 and 6 players): readable but faint; a tap on it changes life on that half.
 - **Atlas:** grey squares in airplane mode, art once back online, no colour stripes; "No style yet" stays folded; on the map, with a
   player chip on, more names over faded dots.
-- Then whatever the table fixes, turn order balance, sharing, device family and 7b–7d reports add.
+- **Table fixes:**
+  - With 2, 3 and 4 players the big button sits in its rings and in the middle across; with 3 where the three tiles meet. On the iPhone
+    with the home indicator too.
+  - With 2 or 3 players and turn order balance on, scry and mana on the bottom tile sit a little lower, clear of the menu.
+  - The player window is a card: a tap on the dark room round it closes it and changes no life underneath, also with another finger on
+    the window and from every side. X and Android's back still close it.
+  - **Judge the hold pace:** − or + held: first step after 0.5 s, then 5 every 0.6 s, also while others tap. The window's correction
+    counts the same way. (Atlas's style hold stays quick; say if it should be slower too.)
+  - With Reduce motion on in the phone's settings, nothing animates: home, the way back, the table, the AMOLED drift.
+- **Mockup** (`/device-family.html?v=5`, the top says "Version 5"): the table at 3 players on the bottom player's turn, and 2HG: the turn
+  arc sits on the grey ring and touches no life or name.
+- Then whatever the turn order balance, sharing, device family and 7b–7d reports add.
