@@ -18,6 +18,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'off',
     serviceWorkers: 'allow',
+    // The phone asks for less motion, which the app honours (data-reduce-motion): no test waits for things to rise or fade.
+    // Some files keep the motion: home.spec.ts, as the home screen and the way back are mostly motion, and the ones that measure the
+    // table right after a change (amoled.spec.ts, table-fit.spec.ts). With less motion every change is a transition of 0.01ms, and a
+    // measurement before the next frame still finds the old place.
+    contextOptions: { reducedMotion: 'reduce' },
     // Every test phone has answered the OLED question of the first start with "No", so the table looks as without AMOLED mode.
     // amoled.spec.ts asks the question and plays in AMOLED mode.
     storageState: {

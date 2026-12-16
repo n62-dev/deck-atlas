@@ -6,7 +6,8 @@ import { openTab, phone, startGroup } from './phones.js'
 /* Home is the atlas device: Battlefield at its core, Atlas, Chronicle and Settings as portals around it. The way back is the same device,
    half visible at the bottom edge. */
 
-test.use({ serviceWorkers: 'block' })
+// With motion, unlike the other tests: the device rises and turns, and presses must still find it.
+test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'no-preference' } })
 
 const home = (page: Page) => page.getByRole('heading', { name: 'Deck Atlas' })
 const wayBack = (page: Page) => page.getByRole('button', { name: /^Back to the atlas/ })

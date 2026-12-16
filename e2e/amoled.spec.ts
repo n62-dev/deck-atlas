@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectFits, SIZES, wideFont } from './fit.js'
+import { expectFits, resize, SIZES, wideFont } from './fit.js'
 import { knockOut, openStart, seatEveryone } from './helpers.js'
 import { openTab } from './phones.js'
 
 /* AMOLED mode: the first start's OLED question, the setting, and the table that is black, hides what nobody needs and wanders. */
 
-test.use({ serviceWorkers: 'block' })
+// With motion: see playwright.config.ts.
+test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'no-preference' } })
 
 const tile = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"]`)
 const life = (page: Page, seat: number) => tile(page, seat).locator('[data-life-total]')
@@ -24,9 +25,11 @@ async function amoledGame(page: Page, count: number) {
   await tile(page, 0).locator('.name').click()
   await expect(tile(page, 0)).toHaveClass(/turn/)
   expect(await amoled(page)).toBe(true)
-  // The words on the big button turn to the player whose turn it is.
-  await page.waitForTimeout(700)
+  await turned(page)
 }
+
+/** The words on the big button have turned to the player whose turn it is. */
+const turned = (page: Page) => page.locator('.middle .label').evaluate(label => Promise.all(label.getAnimations().map(turn => turn.finished)))
 
 /** Changes the running game's stored setup and timeline, as after a reload. */
 async function changeGame(page: Page, change: { sides?: number[]; life?: number; entries?: object[] }) {
@@ -132,8 +135,7 @@ for (const { count, label, change } of [
       for (let minute = 1; minute <= 20; minute++) {
         await page.clock.runFor(61_000)
         for (const size of SIZES) {
-          await page.setViewportSize(size)
-          await page.waitForTimeout(50)
+          await resize(page, size)
           await expectFits(page, `${label}${busy ? ', busy' : ''} at ${size.width}x${size.height}, after ${minute * 61} seconds`)
         }
       }
@@ -196,6 +198,8 @@ test('the sum of quick taps stands beside the number and catches no taps', async
 test('several fingers at once: each counts once, End turn works on the first tap, the menu comes back first', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   await amoledGame(page, 4)
+  // The clock stands still while fingers are down, so that a slow computer doesn't turn a tap into a hold (touch.spec.ts).
+  await page.clock.pauseAt(new Date('2026-12-18T21:00:00'))
   const finger = async (name: string, id: number) => {
     const box = (await page.getByRole('button', { name }).boundingBox())!
     return { x: box.x + box.width / 2, y: box.y + box.height / 3, id }
@@ -296,7 +300,7 @@ test('AMOLED mode off: everything stays in its place', async ({ page }) => {
   await page.getByRole('button', { name: 'Start game' }).click()
   await tile(page, 0).locator('.name').click()
   expect(await amoled(page)).toBe(false)
-  await page.waitForTimeout(700)
+  await turned(page)
   const before = await wandering(page)
   await page.clock.runFor(600_000)
   expect(await wandering(page)).toEqual(before)

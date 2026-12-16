@@ -43,6 +43,9 @@ test('phones on the same Wi-Fi share by themselves, also during a game', async (
 
 test('a second tab of the same phone does not count as a phone', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  // Two phones and a second tab connect, wait, and a phone leaves, which the others notice only after a while: on a busy computer all
+  // that took over 30 seconds.
+  test.slow()
   const relay = new FakeRelay()
   const relays = relay.serve.bind(relay)
 

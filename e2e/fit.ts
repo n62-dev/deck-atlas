@@ -12,6 +12,16 @@ export async function wideFont(page: Page): Promise<void> {
 /** Phones from small to large; the table must fit on all of them, with every number of players. */
 export const SIZES = [{ width: 360, height: 620 }, { width: 360, height: 640 }, { width: 375, height: 667 }, { width: 390, height: 800 }, { width: 412, height: 915 }]
 
+/** The page at another size, once its resize event has passed: the table places what wanders then (Table.svelte), the rest is CSS. */
+export async function resize(page: Page, size: { width: number; height: number }): Promise<void> {
+  await page.evaluate(() => {
+    const resized = new Promise(done => addEventListener('resize', done, { once: true }))
+    Object.assign(window, { resized })
+  })
+  await page.setViewportSize(size)
+  await page.evaluate(() => (window as unknown as { resized: Promise<unknown> }).resized)
+}
+
 interface Box { x: number; y: number; width: number; height: number }
 /** A button in the middle: round, or with 5 and 6 players a bar with rounded corners of `radius`. */
 interface Button extends Box { radius: number }

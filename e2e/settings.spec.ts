@@ -87,13 +87,17 @@ test('the game timer is off until it is switched on', async ({ page }) => {
   await expect(page.locator('.middle .clock')).toHaveText(/^0:0\d$/)
 })
 
-test('reduce motion is set on the page', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.locator('html')).not.toHaveAttribute('data-reduce-motion', /.*/)
-  await openTab(page, 'Settings')
-  await toggle(page, 'Reduce motion').click()
-  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', '')
-  await page.reload()
-  await openTab(page, 'Settings')
-  await expect(toggle(page, 'Reduce motion')).toBeChecked()
+test.describe('without less motion asked for by the phone', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+
+  test('reduce motion is set on the page', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('html')).not.toHaveAttribute('data-reduce-motion', /.*/)
+    await openTab(page, 'Settings')
+    await toggle(page, 'Reduce motion').click()
+    await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', '')
+    await page.reload()
+    await openTab(page, 'Settings')
+    await expect(toggle(page, 'Reduce motion')).toBeChecked()
+  })
 })

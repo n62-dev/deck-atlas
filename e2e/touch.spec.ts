@@ -1,9 +1,18 @@
 import { expect, test } from '@playwright/test'
 import { startGame } from './helpers.js'
 
+/*
+ * A finger that stays down longer than a moment is a hold, which counts in fives (src/ui/press.ts). So that a slow computer doesn't turn the
+ * taps here into holds, the page's clock stands still while fingers are down, and only goes on where a test moves it.
+ */
+const START = new Date('2026-12-18T20:00:00')
+const STILL = new Date('2026-12-18T21:00:00')
+
 test('several fingers at once count once each, and a hold stops when lifted', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await page.clock.install({ time: START })
   await startGame(page, 4)
+  await page.clock.pauseAt(STILL)
   const life = (id: number) => page.locator(`[data-player-id="${id}"] [data-life-total]`)
   const finger = async (name: string, id: number) => {
     const box = (await page.getByRole('button', { name }).boundingBox())!
@@ -34,11 +43,12 @@ test('several fingers at once count once each, and a hold stops when lifted', as
   await touch('touchStart', [one, three])
   await touch('touchEnd', [three])
   await expect(life(1)).toHaveText('41')
+  await page.clock.runFor(1_000)
   await expect.poll(async () => Number(await life(0).textContent())).toBeLessThanOrEqual(29)
   await touch('touchEnd', [one])
   const afterHold = await life(0).textContent()
   expect((39 - Number(afterHold)) % 5).toBe(0)
-  await page.waitForTimeout(800)
+  await page.clock.runFor(800)
   await expect(life(0)).toHaveText(afterHold!)
 })
 
@@ -46,11 +56,13 @@ test('several fingers at once count once each, and a hold stops when lifted', as
 for (const count of [5, 6]) {
   test(`${count} players: End turn and the menu with other fingers down, and the tiles still count next to the bar`, async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+    await page.clock.install({ time: START })
     await startGame(page, count)
     const tile = (id: number) => page.locator(`[data-player-id="${id}"]`)
     const life = (id: number) => tile(id).locator('[data-life-total]')
     await tile(0).locator('.name').click()
     await expect(tile(0)).toHaveClass(/turn/)
+    await page.clock.pauseAt(STILL)
 
     const bar = (await page.getByRole('button', { name: /^End turn/ }).boundingBox())!
     expect(bar.height).toBeGreaterThan(bar.width * 3)
@@ -83,7 +95,7 @@ for (const count of [5, 6]) {
     await touch('touchEnd', [{ ...bottom, x: bar.x + bar.width + 70 }])
     await touch('touchEnd', [top])
     await expect(tile(3)).toHaveClass(/turn/)
-    await page.waitForTimeout(300)
+    await page.clock.runFor(300)
     await expect(tile(3)).toHaveClass(/turn/)
 
     // Just beside the bar, under the lines of the device, the tile still takes the tap.

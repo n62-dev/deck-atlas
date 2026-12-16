@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectFits, SIZES, wideFont } from './fit.js'
+import { expectFits, resize, SIZES, wideFont } from './fit.js'
 import { knockOut, startGame } from './helpers.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
 // With commander art, so the line with its artist has to fit as well.
-test.use({ serviceWorkers: 'block', ...preferences({ oled: false, commanderArt: true }) })
+// With motion: see playwright.config.ts.
+test.use({ serviceWorkers: 'block', ...preferences({ oled: false, commanderArt: true }), contextOptions: { reducedMotion: 'no-preference' } })
 test.beforeEach(async ({ page }) => {
   await wideFont(page)
   await fakeScryfall(page)
@@ -15,15 +16,13 @@ for (const count of [2, 3, 4, 5, 6]) {
     await startGame(page, count)
     await expect(page.locator('.table .seat .artist')).toHaveCount(count)
     for (const size of SIZES) {
-      await page.setViewportSize(size)
-      await page.waitForTimeout(150)
+      await resize(page, size)
       await expectFits(page, `${count} players at ${size.width}x${size.height}, nobody chosen yet`)
     }
     // Once somebody starts, "starts" goes away from the names.
     await page.locator('[data-player-id="0"] .name').click()
     for (const size of SIZES) {
-      await page.setViewportSize(size)
-      await page.waitForTimeout(150)
+      await resize(page, size)
       await expectFits(page, `${count} players at ${size.width}x${size.height}, game on`)
     }
   })
@@ -43,8 +42,7 @@ test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a sma
   await expect(page.locator('[data-player-id="3"]')).toHaveClass(/turn/)
   await expect(page.locator('.table .seat .artist')).toHaveCount(4)
   for (const size of SIZES) {
-    await page.setViewportSize(size)
-    await page.waitForTimeout(150)
+    await resize(page, size)
     await expectFits(page, `Two-Headed Giant at ${size.width}x${size.height}`)
   }
 })
@@ -72,8 +70,7 @@ for (const { count, balance } of [3, 4, 5, 6].flatMap(count => (count < 5 ? [tru
       for (let first = 0; first < count; first++) {
         await gameOn(page, first, direction, balance)
         for (const size of SIZES) {
-          await page.setViewportSize(size)
-          await page.waitForTimeout(100)
+          await resize(page, size)
           await expectFits(page, `${count} players at ${size.width}x${size.height}, seat ${first} first, ${direction}`)
         }
       }
