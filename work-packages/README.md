@@ -25,9 +25,9 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 
 ## Before the first package
 
-- **Dependabot:** request #5 (routine npm updates) failed on the table-fit tests that commit a3d014f has fixed since; it needs a rebase or a
-  re-run against `main` (ask Norman before commenting on GitHub). #3 is vitest 5, a major version: a separate change, not part of these
-  packages. #1 updates the GitHub Actions.
+- **Dependabot:** request #5 (routine npm updates) still carries its first commit: neither "@dependabot rebase" nor "recreate"
+  (2026-12-16) did anything. After the milestone push look again; if it hasn't moved, suggest to Norman closing it so the weekly run
+  opens a fresh one. Never merge it. #3 is vitest 5, a major version: a separate change. #1 updates the GitHub Actions.
 
 ## Order
 
@@ -48,12 +48,16 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 11a | fb-1-table-fixes.md: done, see the plan step "Table fixes from Norman's feedback" | nothing open |
 | 11b | fb-2-turn-order-balance.md: done, see the plan step "Turn order balance from one table" | 11a (both change the table) |
 | 11c | [fb-4-sync-delta.md](fb-4-sync-delta.md) | 11b |
-| 11d | [fb-3-device-family.md](fb-3-device-family.md) | 11b (type orbs read the registry), the mockup's last commit |
+| 11d | [a-1-data-rules.md](a-1-data-rules.md): architecture pass, who uses the app, a deck's new owner, leaving a group | 11c (both change `src/db`) |
+| 11e | [a-2-table-rules.md](a-2-table-rules.md): architecture pass, turns, life below 0, the app open twice | 11b |
+| 11f | [a-3-tests-and-small-fixes.md](a-3-tests-and-small-fixes.md): architecture pass | 11e (both change touch tests) |
+| 11g | [fb-3-device-family.md](fb-3-device-family.md) | 11b (type orbs read the registry), the mockup's last commit (v7, approved) |
 | 12 | [7b-ranking.md](7b-ranking.md) | 11, 2, and 6 for the link to a deck page |
 | 13 | [7c-player-page.md](7c-player-page.md) | 12 |
 | 14 | [7d-games.md](7d-games.md) | 13 |
 | – | Push step 7 and the feedback packages, watch CI | 14 |
 | 15 | [g-1-group-name.md](g-1-group-name.md) | the push |
+| 16 | [8a-restore-decks.md](8a-restore-decks.md): restoring deleted decks, deleting one for good | 15 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
@@ -61,7 +65,6 @@ One at a time is safer.
 ## Not ready for an agent yet
 
 - **7e. How games are won:** Norman decides what it shows once there are live games (BACKLOG.md). Then a package like 7d.
-- **Step 8. Moving in.** The QR code is done. **Restoring deleted things** isn't designed (which things, where, who may): a design talk with
-  Norman first. **The "unofficial fan content" notice:** check Wizards' Fan Content Policy, then Norman approves the text. **Moving day** is
+- **Step 8. Moving in.** The QR code is done. **Restoring deleted things** is designed: package 16. **The "unofficial fan content" notice:** check Wizards' Fan Content Policy, then Norman approves the text. **Moving day** is
   Norman's: last backup on the old page, publish, join with the key, make the old page read-only; after it an agent deletes
   `tools/move-old-data/` and its tests.

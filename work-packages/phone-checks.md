@@ -33,4 +33,16 @@ becomes a fix.
   - **Judge the hold pace:** − or + held: first step after 0.5 s, then 5 every 0.6 s, also while others tap. The window's correction
     counts the same way. (Atlas's style hold stays quick; say if it should be slower too.)
   - With Reduce motion on in the phone's settings, nothing animates: home, the way back, the table, the AMOLED drift.
-- Then whatever the turn order balance, sharing, device family and 7b–7d reports add.
+- **Turn order balance:**
+  - With balance on, the start screen's pills at 3–6 players; at 6 they read "4th · scry 1", "5th · scry 2", "6th · 1 mana".
+  - At 5 and 6 players both scry buttons show, each goes on its own; "Scry 2" fits in its tile's corner. Tap them with several fingers.
+  - Settings, the fold "How turn order balance works": the table and the footnote.
+  - Settings with Two-Headed Giant chosen: starting life 60, commander damage "Team total" / "Per player". In a game, damage on one
+    teammate shows in the other's window.
+  - Start a game on the old version, update the app mid-game: the game is still there.
+- **From the architecture pass:**
+  - Android back: press back, then back again without touching the screen; and back, wait 3 s, back. Does the app close without
+    "Press back again to exit"? Also during a game.
+  - iPhone: Settings, "Send a file" with a group that has some games: does the share menu open, or does it download?
+  - iPhone: type a commander with an apostrophe in Atlas's search (the iPhone types a curly one): is the deck still found?
+- Then whatever the sharing, architecture, device family and 7b–7d reports add.
