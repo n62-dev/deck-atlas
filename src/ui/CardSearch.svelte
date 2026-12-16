@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { CircleAlert, LoaderCircle, SearchX, X } from '@lucide/svelte'
-  import type { CommanderCard } from '../../core/types'
+  import type { CommanderCard } from '../core/types'
 
   interface Props {
     selected: CommanderCard | null

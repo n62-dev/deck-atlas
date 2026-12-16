@@ -1,5 +1,5 @@
-import type { CommanderCard, PartnerMode } from '../../core/types'
-import { normalizeScryfallImageUrl } from '../../core/security'
+import type { CommanderCard, PartnerMode } from '../core/types'
+import { normalizeScryfallImageUrl } from '../core/security'
 
 const API_BASE = 'https://api.scryfall.com'
 const REQUEST_TIMEOUT_MS = 8_000

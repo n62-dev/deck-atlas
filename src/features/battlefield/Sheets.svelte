@@ -3,9 +3,9 @@
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import { db } from '../../db/database'
   import { addDeck, addPlayer } from '../../db/seating'
-  import { focusFirst } from './focus'
+  import { focusFirst } from '../../ui/focus'
+  import NewDeck from '../../ui/NewDeck.svelte'
   import LifeSheet from './LifeSheet.svelte'
-  import NewDeck from './NewDeck.svelte'
   import Sheet from './Sheet.svelte'
   import {
     clearSeat, playedAt, seatDeck, seatPlayer, setFirst, swap, type Setup, type Sheet as Open,

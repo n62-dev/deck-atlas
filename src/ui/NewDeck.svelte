@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { PlayerRecord } from '../../core/records'
-  import type { CommanderCard } from '../../core/types'
+  import type { PlayerRecord } from '../core/records'
+  import type { CommanderCard } from '../core/types'
   import CardSearch from './CardSearch.svelte'
   import { focusFirst } from './focus'
   import { searchCommanders, searchSecondaryCommander, secondaryKindFor } from './scryfall'
