@@ -44,7 +44,7 @@ it('finds the names of the players in the seats, after merging too', async () =>
   expect(await readNames(phone, [seat(ben), seat(twice), seat('players/unknown')])).toEqual(['Ben', 'Ben', ''])
 })
 
-it('finds the commanders in the seats by first name, also after the deck was merged, and none for a deck that is gone', async () => {
+it('finds the commanders in the seats by full name, also after the deck was merged, and none for a deck that is gone', async () => {
   const phone = aPhone()
   await startGroup(phone, 'key', 'Ben')
   const ben = (await phone.getOwn())!.me!
@@ -55,7 +55,7 @@ it('finds the commanders in the seats by first name, also after the deck was mer
   const seat = (deck: string) => ({ player: ben, deck })
 
   expect(await readCommanders(phone, [seat(pair), seat(twice), seat(single), seat('decks/unknown')])).toEqual([
-    ['Thrasios', 'Tymna the Weaver'], ['Thrasios', 'Tymna the Weaver'], ['Atraxa'], [],
+    ['Thrasios, Triton Hero', 'Tymna the Weaver'], ['Thrasios, Triton Hero', 'Tymna the Weaver'], ["Atraxa, Praetors' Voice"], [],
   ])
 })
 

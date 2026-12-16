@@ -44,6 +44,11 @@
       onChange={answer => onChange({ oled: answer === 'yes' })}
     />
     <p>With an OLED screen the game table is black and its numbers move slowly, so that nothing burns in.</p>
+    <Switch label="Commander art" checked={prefs.commanderArt} onChange={commanderArt => onChange({ commanderArt })} />
+    <p>
+      The commander's picture from Scryfall on each tile of the game table; its artist is in the player's window. Not with an OLED screen,
+      where a still picture would burn in.
+    </p>
     <Switch label="Reduce motion" checked={prefs.reduceMotion} onChange={reduceMotion => onChange({ reduceMotion })} />
 
     <h2>Credits</h2>

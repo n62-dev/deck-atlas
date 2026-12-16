@@ -11,6 +11,7 @@
 
 .pw .head { display:flex; align-items:center; gap:12px; padding-left:8px; }
 .pw h2 { margin:0; font-size:18px; } .pw .head p { margin:0; flex:1; font-size:12px; color:var(--soft); }
+.pw .head p { min-width:0; } .pw .head .artist { display:block; margin-top:2px; font-size:10.5px; white-space:normal; }
 .pw .round { width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; padding:0; }
 .pw .body { flex:1; min-height:0; display:flex; gap:10px; }
 .pw:is(.bottom, .top) .body { flex-direction:column; }

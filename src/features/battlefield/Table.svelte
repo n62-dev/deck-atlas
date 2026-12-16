@@ -1,11 +1,13 @@
 <script lang="ts">
   import { Menu } from '@lucide/svelte'
   import { onDestroy, onMount, untrack } from 'svelte'
-  import { amoledMode, type Preferences } from '../../core/preferences'
+  import { amoledMode, showsArt, type Preferences } from '../../core/preferences'
   import type { Running } from '../../core/running'
+  import { lookUpArt, type CardArt } from '../../ui/card-art'
   import Device, { arc } from '../../ui/Device.svelte'
   import { bonusesLeft, isActive } from '../../core/table'
   import { warningsOf } from '../../core/warnings'
+  import Art from './Art.svelte'
   import { clockText } from './clock'
   import { ICONS } from './icons'
   import { Lights } from './lights.svelte'
@@ -46,6 +48,21 @@
     const tick = setInterval(() => (now = Date.now()), 1000)
     return () => clearInterval(tick)
   })
+
+  // Commander art (Settings, Display), never in AMOLED mode: looked up on this phone, and again when the connection comes back. Who is out
+  // has a plain tile under the gravestone.
+  const art = $derived(showsArt(prefs))
+  let found = $state.raw<Record<string, CardArt>>({})
+  let online = $state(0)
+  $effect(() => {
+    if (!art) return
+    online
+    let current = true
+    void lookUpArt(game.commanderNames.flat()).then(pictures => current && (found = pictures))
+    return () => (current = false)
+  })
+  const picturesOf = (seat: number): CardArt[] =>
+    art && table.seats[seat]?.out === null ? (game.commanderNames[seat] ?? []).flatMap(name => found[name] ?? []) : []
 
   // AMOLED mode: what nobody needs is hidden and comes back for a while after a touch: on a tile, that tile's, and on the big button or
   // where the symbols beside it are, those symbols'. A change of warning lights the tile's border for a while.
@@ -157,12 +174,16 @@
   onpointerup={lifted}
   onpointercancel={lifted}
   onblur={() => fingers.clear()}
+  ononline={() => online++}
 />
 
 <div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners bind:this={element} style:grid-template-rows={rowsFor(count)} onpointerdowncapture={touched}>
   {#if slim}
     {#each table.seats as seat, i (i)}
-      <div class="tile-back" class:is-out={seat.out !== null} style:grid-area={gridArea(places[i])}></div>
+      {@const pictures = picturesOf(i)}
+      <div class="tile-back" class:is-out={seat.out !== null} style:grid-area={gridArea(places[i])}>
+        {#if pictures.length > 0}<Art {pictures} side={places[i].side} />{/if}
+      </div>
     {/each}
     <SlimDevice active={table.active} />
   {/if}
@@ -185,6 +206,8 @@
       awake={lights.has(`seat ${i}`)}
       fresh={lights.has(`fresh ${i}`)}
       graveSeed={game.startedAt}
+      pictures={picturesOf(i)}
+      ownArt={!slim}
       onLife={delta => game.changeLife(i, delta)}
       onOpen={() => (opened = i)}
       onBonus={bonus => game.useBonus(i, bonus)}
@@ -212,7 +235,7 @@
 </div>
 
 {#if opened !== null && opened < count}
-  <PlayerWindow {game} {running} index={opened} {places} warn={prefs.warnings} onClose={() => (opened = null)} />
+  <PlayerWindow {game} {running} index={opened} {places} warn={prefs.warnings} pictures={picturesOf(opened)} onClose={() => (opened = null)} />
 {/if}
 
 {#if menu}

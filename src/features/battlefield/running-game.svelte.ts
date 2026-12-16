@@ -1,3 +1,4 @@
+import { firstNameOf } from '../../core/deck-names'
 import { isDraw, moveTypeOf, wonBy, type Ending } from '../../core/ending'
 import type { StartType } from '../../core/game-types'
 import type { Bonus } from '../../core/turn-order'
@@ -17,7 +18,7 @@ export interface Start {
   names: string[]
   /** Per seat: 1 commander, or 2. */
   commanders: number[]
-  /** Per seat: the names of those commanders. */
+  /** Per seat: the full names of those commanders. */
   commanderNames: string[][]
   type: StartType
   startingLife: number
@@ -38,7 +39,7 @@ export class RunningGame {
   planechase = $state(false)
   /** The names of the players, one per seat. They come from the database, so after a reload they are there a moment later. */
   names = $state.raw<string[]>([])
-  /** The commanders of each seat's deck by name, to tell partners apart. */
+  /** The commanders of each seat's deck by full name, to tell partners apart and to look up their art. */
   commanderNames = $state.raw<string[][]>([])
   /** Whether the game can be shown: the names have been looked up. */
   ready = $state(false)
@@ -90,10 +91,11 @@ export class RunningGame {
     return this.current !== null && hasTeams(this.current.table)
   }
 
-  /** Whose commander it is: the player, or with a partner the commander. */
+  /** Whose commander it is: the player, or with a partner the commander, by first name. */
   commanderLabel(from: number, commander: number): string {
     const owner = this.names[from] ?? `Player ${from + 1}`
-    return this.current?.table.seats[from]?.tax.length === 2 ? (this.commanderNames[from]?.[commander] ?? `${owner} ${commander + 1}`) : owner
+    const name = this.commanderNames[from]?.[commander]
+    return this.current?.table.seats[from]?.tax.length === 2 ? (name ? firstNameOf(name) : `${owner} ${commander + 1}`) : owner
   }
 
   get running(): boolean {

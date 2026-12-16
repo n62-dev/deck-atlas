@@ -1,9 +1,11 @@
 <script lang="ts">
   import { Droplet } from '@lucide/svelte'
+  import type { CardArt } from '../../ui/card-art'
   import { isAsking, shownLife, type SeatState } from '../../core/table'
   import type { Bonus } from '../../core/turn-order'
   import type { Marker } from '../../core/timeline'
   import { warningsOf } from '../../core/warnings'
+  import Art from './Art.svelte'
   import { reasonOf } from './changes'
   import Gravestone from './Gravestone.svelte'
   import HoldButton from './HoldButton.svelte'
@@ -40,6 +42,10 @@
     fresh: boolean
     /** Picks the lines on the gravestones; another game gets other ones. */
     graveSeed: number
+    /** The commander art behind the tile, if it has any. */
+    pictures: CardArt[]
+    /** Whether the tile draws its art itself; with 5 and 6 players the tile's back does, behind the device. */
+    ownArt: boolean
     onLife: (delta: number) => void
     /** Opens the player window. */
     onOpen: () => void
@@ -50,7 +56,7 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, columnEnd, warn, awake, fresh, graveSeed, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, columnEnd, warn, awake, fresh, graveSeed, pictures, ownArt, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -82,10 +88,12 @@
   class:column-right={columnEnd === 'right'}
   class:awake
   class:fresh
+  class:has-art={pictures.length > 0}
   data-player-id={index}
   aria-label={name}
   style:grid-area={gridArea(place)}
 >
+  {#if ownArt && pictures.length > 0}<Art {pictures} side={place.side} />{/if}
   <div class="glow" class:on={!seat.out && warnings.length > 0} style:--warn={worst && WARN_COLORS[worst.kind]} style:--danger={worst?.danger ?? 0}></div>
   <div class="face">
     {#if seat.out}

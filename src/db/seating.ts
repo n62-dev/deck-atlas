@@ -25,7 +25,7 @@ export async function readNames(db: Database, seats: SeatIds[]): Promise<string[
   return seats.map(({ player }) => all.find(other => other.id === find(player))?.name ?? '')
 }
 
-/** The commanders of the decks in these seats, first names only ("Thrasios" for "Thrasios, Triton Hero"): one or two per seat, none if the deck is gone. */
+/** The commanders of the decks in these seats by full name: one or two per seat, none if the deck is gone. */
 export async function readCommanders(db: Database, seats: SeatIds[]): Promise<string[][]> {
   const all = await db.decks.toArray()
   const find = mergeFinder(all)

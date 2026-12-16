@@ -18,6 +18,20 @@
   background:radial-gradient(circle at var(--lx, 50%) var(--ly, 50%), #8edcf8a6, #4aa9d05c 24%, #2b7ba02e 52%, transparent 82%); }
 .table .seat.turn::before { opacity:1; }
 
+/* Commander art (Art.svelte), never in AMOLED mode: behind everything on the tile, turned to face its player like the tile's face, and as dark
+   as in the mockup (2-game.html), so that life and name stay readable on any picture. With 5 and 6 players it is on the tile's back instead. */
+.table .seat.has-art { isolation:isolate; } .table .seat > .art { z-index:-1; }
+.table .tile-back { position:relative; overflow:hidden; }
+.table .art { position:absolute; inset:0; container-type:size; overflow:hidden; border-radius:inherit; pointer-events:none; }
+.table .art .pictures { position:absolute; left:50%; top:50%; display:flex; width:100cqw; height:100cqh; translate:-50% -50%; }
+.table .art:is(.left, .right) .pictures { width:100cqh; height:100cqw; }
+.table .art.left .pictures { rotate:90deg; } .table .art.right .pictures { rotate:-90deg; } .table .art.top .pictures { rotate:180deg; }
+.table .art img { flex:1 1 0; min-width:0; height:100%; object-fit:cover; opacity:0; transition:opacity .4s; }
+.table .art img.loaded { opacity:1; }
+.table .art .pictures:has(.loaded)::after { content:""; position:absolute; inset:0; background:#0009; }
+.table .has-art .face { text-shadow:0 0 2px #000, 0 1px 10px #000; }
+[data-reduce-motion] .table .art img { transition:none; }
+
 /* Warning: from the border inwards, never reaching the middle. Grows with the danger (--danger 0 to 1). */
 .table .glow { position:absolute; inset:0; border-radius:20px; pointer-events:none; opacity:0; transition:opacity .4s, box-shadow .4s;
   box-shadow:inset 0 0 calc(34px + 26px * var(--danger,0)) calc(5px + 9px * var(--danger,0)) var(--warn,transparent); }

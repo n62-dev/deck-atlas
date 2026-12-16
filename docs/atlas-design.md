@@ -39,6 +39,8 @@ Agreed
 
 - Colours, the picture and its artist come from Scryfall by themselves, later if the phone was offline. Every phone looks them up for itself; they
   aren't stored with the deck or shared. No uploads.
+  The picture and its artist are looked up by `src/ui/card-art.ts`, built for the tiles in step 5g (see "Built in step 5g, part 3" in
+  [battlefield-design.md](battlefield-design.md#built-in-step-5g-part-3)); the colours aren't looked up yet.
 - **Only the owner can change a deck.** If they don't use the app, everyone can. On other decks there is no edit button, only whose deck it is.
 - A deck that gets a **new commander stays the same deck** and keeps its games.
 - Not tracked: land count, average mana value, card counts, theme, key cards, game plan, mana cost, type line. No AI prompt, no

@@ -28,7 +28,7 @@ The list of games, adding a game and the ranking are in Chronicle: [chronicle-de
 
 Agreed
 - All players look the same, no player colours. The app is always dark, also when the phone is set to light; white tiles are gone (changed 2026-12-15).
-- Commander art as the tile background is a setting, off by default (switch comes with 5g).
+- Commander art as the tile background is a setting, off by default (built in 5g, see [part 3](#built-in-step-5g-part-3)).
 - No art while AMOLED mode is on, even with the art switch on: a still picture would burn in. Two partner commanders share the tile side by side,
   half each (Norman, 2026-12-16).
 - Screens must not burn in. A friend's AMOLED screen was damaged by another life counter.
@@ -263,6 +263,32 @@ Decided while building the OLED question and AMOLED mode, 2026-12-16. The rest i
   (`storageState` in `playwright.config.ts`; the app in a subfolder, at another address, answers it in `pwa.spec.ts`), so they see the table as before.
 - **Burn-in in the real app:** `npm run build && node tools/measure-burn-in.mjs [folder for pictures]`, the mockup's simulated game, with the
   game written as the app keeps it and the page loaded at each minute's time. The numbers are in the table under "New look, atlas as home, AMOLED mode".
+
+### Built in step 5g, part 3
+
+Decided while building commander art on the tiles, 2026-12-16. The rest is as in "Look" above.
+- **Settings, Display:** "Commander art", a switch, off by default; per phone, never shared (`commanderArt` in `src/core/preferences.ts`). The line
+  beside it says that it shows nothing with an OLED screen. `showsArt` is the switch and not AMOLED mode; in AMOLED mode Scryfall isn't even asked.
+- **The lookup** (`src/ui/card-art.ts`, `lookUpArt`, also for step 6f): Scryfall's `/cards/collection`, one request for all of a table's commanders
+  (up to 75 names), by the deck's full commander names. A card answers to its full name and to each face's name; a card with two faces shows its front.
+  What it finds (the art crop's address and the artist) is kept in this phone's `localStorage` (`deck-atlas-card-art`), so the same commanders are
+  never asked for twice; nothing of it is stored with the deck or shared. A name Scryfall doesn't know is asked for again only after the app starts anew.
+  Only pictures from `https://cards.scryfall.io` are taken. Offline (the phone says so) nothing is asked; a failed or slow request (8 seconds) leaves
+  the tiles plain and is tried again with the next table, or as soon as the phone is back online during a game.
+  For that the game now keeps the commanders' full names (`commanderNamesOf`); partners are still labelled by first name (`firstNameOf`).
+- **The pictures** stay in the browser's own cache (Scryfall lets it keep them for a year). The service worker keeps only the app's own files, as
+  before: no second cache to look after, and offline the tile is simply plain. A picture shows once it has loaded (a 0.4-second fade, none with
+  Reduce motion); one that can't load leaves its tile plain, or, with partners, the whole tile to the other one.
+- **On the tile** (`Art.svelte`): behind everything, turned to face its player like the numbers, cut to fill the tile; two partners side by side,
+  half each, as the player sees them. Darkened by 60% black as in the mockup (`2-game.html`), and the tile's text has a dark shadow, so that life
+  and name stay readable on any picture. The light of the big button still falls on it. With 5 and 6 players the art lies on the tile's back,
+  so the slim device's lines still pass over it. **Who is out** has a plain tile under the gravestone.
+- **The artist** is named in the player's window, under "Tap adds, hold to correct": "Art by … from Scryfall. ™ & © Wizards of the Coast", both
+  artists with partners. Scryfall asks that the artist and the source of an art crop can be found in the same interface; the tile itself has no
+  room for it.
+- Tests: `src/ui/card-art.test.ts` (without network) and `e2e/art.spec.ts` with Scryfall faked: off by default and nothing asked, the switch,
+  one request for the table and none after a reload, the artist, partners half each, out, 6 players, several fingers at once, offline and back
+  online, a picture that can't load, and AMOLED mode.
 
 ## Turn order balance
 

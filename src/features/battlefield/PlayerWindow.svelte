@@ -1,5 +1,6 @@
 <script lang="ts">
   import { X } from '@lucide/svelte'
+  import type { CardArt } from '../../ui/card-art'
   import type { Running } from '../../core/running'
   import { isAsking, limitsReached, sameSide, shownLife, teamOf } from '../../core/table'
   import { MARKERS, type Change, type KnockOutHow } from '../../core/timeline'
@@ -22,10 +23,12 @@
     places: Place[]
     /** Whether numbers close to knocking someone out are coloured. */
     warn: boolean
+    /** The commander art on the tile, whose artist is named here, as Scryfall asks. */
+    pictures: CardArt[]
     onClose: () => void
   }
 
-  const { game, running, index, places, warn, onClose }: Props = $props()
+  const { game, running, index, places, warn, pictures, onClose }: Props = $props()
 
   const table = $derived(running.table)
   const seat = $derived(table.seats[index])
@@ -70,6 +73,7 @@
   const numbers: Target[] = $derived([...COUNTER_TARGETS, { kind: 'poison' }, ...seat.tax.map((_, commander): Target => ({ kind: 'tax', commander }))])
   const iconOf = (what: Target) => ICONS[what.kind === 'counter' ? what.counter : what.kind === 'damage' ? 'out' : what.kind]
   const SkyIcon = $derived(ICONS[table.sky ?? 'day'])
+  const artists = $derived([...new Set(pictures.map(picture => picture.artist))].join(' and '))
   const holder = (marker: (typeof MARKERS)[number]) => (table.markers[marker] === null ? null : (game.names[table.markers[marker]!] ?? ''))
 </script>
 
@@ -77,7 +81,10 @@
   <div class="pw {side}" style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label={name}>
     <div class="head">
       <h2>{name}</h2>
-      <p>{panel === null && !asking ? 'Tap adds, hold to correct' : ''}</p>
+      <p>
+        {panel === null && !asking ? 'Tap adds, hold to correct' : ''}
+        {#if artists}<small class="artist">Art by {artists}, from Scryfall. ™ & © Wizards of the Coast</small>{/if}
+      </p>
       <TapButton class="round" aria-label="Close" onTap={onClose}><X /></TapButton>
     </div>
 

@@ -26,6 +26,8 @@ export interface Preferences {
    * first start; null until it was answered, and then AMOLED mode is on, as for "Yes, or not sure".
    */
   oled: boolean | null
+  /** The commander's picture from Scryfall on each tile of the game table; never in AMOLED mode, where it would burn in. */
+  commanderArt: boolean
 }
 
 export type Home = 'atlas' | 'tabs'
@@ -43,6 +45,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   reduceMotion: false,
   home: 'atlas',
   oled: null,
+  commanderArt: false,
 }
 
 export const isStartingLife = (value: unknown): value is number =>
@@ -51,7 +54,7 @@ export const isStartingLife = (value: unknown): value is number =>
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled } = saved
+  const { startingLife, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   return {
     startingLife: isStartingLife(startingLife) ? startingLife : DEFAULT_PREFERENCES.startingLife,
@@ -64,8 +67,12 @@ export function readPreferences(stored: unknown): Preferences {
     reduceMotion: flag(reduceMotion, DEFAULT_PREFERENCES.reduceMotion),
     home: home === 'atlas' || home === 'tabs' ? home : DEFAULT_PREFERENCES.home,
     oled: typeof oled === 'boolean' ? oled : DEFAULT_PREFERENCES.oled,
+    commanderArt: flag(commanderArt, DEFAULT_PREFERENCES.commanderArt),
   }
 }
 
 /** The game table is black and its numbers wander, unless the owner said the phone has no OLED screen. */
 export const amoledMode = (preferences: Preferences): boolean => preferences.oled !== false
+
+/** The tiles show their commander's art: switched on, and not in AMOLED mode. */
+export const showsArt = (preferences: Preferences): boolean => preferences.commanderArt && !amoledMode(preferences)
