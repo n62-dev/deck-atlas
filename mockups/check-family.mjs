@@ -1,5 +1,5 @@
 // Tries the device family mockup in Chromium at phone size: node mockups/check-family.mjs [folder for pictures]
-// Measures how far the portals stand from the device on home, and counts the table orbs that cover something, for every option.
+// Measures how far the portals stand from the device on home, counts the table orbs that cover something, and how 3 to 7 type orbs fit, for every option.
 import { chromium } from '@playwright/test'
 
 const folder = process.argv[2]
@@ -55,6 +55,45 @@ for (const orbs of ['strip', 'cross', 'lines']) {
     line.push(`${players}: ${counts.join('/')}`)
   }
   console.log(`  ${orbs.padEnd(5)} ${line.join('  ')}   (360×640/390×844/412×915)`)
+}
+
+console.log('Type orbs: how far device and orbs shrink, and anything that touches (orbs, names, seat lights, the window, the screen edge)')
+for (const types of ['3', '4', '5', '6', '7']) for (const [w, h] of SIZES) {
+  const page = await open(w, h, { types })
+  await page.evaluate(() => jump('choosing'))
+  const scales = [], faults = new Set()
+  for (let turn = 0; turn < await page.evaluate(() => typePage().pages); turn++) {
+    if (turn) await page.evaluate(() => turnPage())
+    for (const id of await page.evaluate(() => typePage().ids)) {
+      await page.evaluate(id => choose({ type: id }), id)
+      const { scale, found } = await page.evaluate(() => {
+        const scale = +(document.querySelector('#map').style.scale || 1)
+        const circle = (el, r) => { const b = el.getBoundingClientRect(); return { el, x: b.x + b.width / 2, y: b.y + b.height / 2, r: r ?? b.width / 2 } }
+        const orbs = [...document.querySelectorAll('.typeorb .orb')].map(el => circle(el))
+        // A seat light's visible dot, without its border in the background colour.
+        const lights = [...document.querySelectorAll('.seat-light.on')].map(el => circle(el, (el.offsetWidth / 2 - 6) * scale))
+        const tags = [...document.querySelectorAll('.typeorb .tag')].map(t => ({ b: t.getBoundingClientRect(), own: t.parentElement.querySelector('.orb') }))
+        const win = document.querySelector('#window').getBoundingClientRect()
+        const reach = (c, b) => Math.hypot(Math.max(b.left - c.x, 0, c.x - b.right), Math.max(b.top - c.y, 0, c.y - b.bottom))
+        const found = []
+        orbs.forEach((a, i) => orbs.slice(i + 1).forEach(c => Math.hypot(a.x - c.x, a.y - c.y) < a.r + c.r + 4 && found.push('orbs')))
+        orbs.forEach(c => lights.some(l => Math.hypot(l.x - c.x, l.y - c.y) < l.r + c.r) && found.push('light'))
+        tags.forEach((t, i) => {
+          if (orbs.some(c => c.el !== t.own && reach(c, t.b) < c.r)) found.push('name on orb')
+          if (tags.slice(i + 1).some(u => t.b.left < u.b.right && u.b.left < t.b.right && t.b.top < u.b.bottom && u.b.top < t.b.bottom)) found.push('names')
+        })
+        const all = [...orbs.map(c => c.el.getBoundingClientRect()), ...tags.map(t => t.b)]
+        if (all.some(b => b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > win.top - 4)) found.push('off')
+        return { scale, found }
+      }, id)
+      scales.push(scale)
+      found.forEach(f => faults.add(f))
+    }
+  }
+  if (w === 390) await page.picture(`types-${types}`)
+  const s = Math.min(...scales)
+  console.log(`  ${types} types ${w}×${h}: scale ${s.toFixed(2)}, names ${(15 * s).toFixed(1)}px, ${faults.size ? `TOUCHING: ${[...faults].join(', ')}` : 'nothing touches'}`)
+  await page.context().close()
 }
 
 console.log('Flows')

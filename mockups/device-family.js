@@ -1,10 +1,10 @@
 // Device family mockup: the atlas device as one object in all its sizes. Home (its core and portals), the way back, the window for a new game
 // and the game table (family-table.js). The purple "mockup" tab switches between the options for each of Norman's points and goes to every
-// screen. Not approved; see "Device family mockup" in docs/battlefield-design.md.
+// screen. Approved by Norman 2026-12-16 with the options it starts on; see "Device family mockup" in docs/battlefield-design.md.
 const $ = (selector, el = document) => el.querySelector(selector)
 const $$ = (selector, el = document) => [...el.querySelectorAll(selector)]
 
-const OPT = { layout: 'low', portal: 'orb', backcore: 'icon', orbs: 'lines', players: '4', boxes: true, bar: 'halo', edge: 'above', glow: 'soft', pin: false, pick: 'types', frame: 'fair', still: false }
+const OPT = { types: '3', layout: 'low', portal: 'orb', backcore: 'icon', orbs: 'lines', players: '4', boxes: true, bar: 'halo', edge: 'above', glow: 'soft', pin: false, pick: 'types', frame: 'fair', still: false }
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('device-family'))) } catch { /* first visit */ }
 for (const [key, value] of new URLSearchParams(location.search)) if (key in OPT) OPT[key] = typeof OPT[key] === 'boolean' ? value === '1' : value
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -18,30 +18,85 @@ const MORE = {
   ffa: icon('<circle cx="12" cy="4.5" r="2.3"/><circle cx="19.5" cy="12" r="2.3"/><circle cx="12" cy="19.5" r="2.3"/><circle cx="4.5" cy="12" r="2.3"/>'),
   duel: icon('<circle cx="12" cy="4.5" r="2.3"/><circle cx="12" cy="19.5" r="2.3"/><path d="M6 12h12"/>'),
   teams: icon('<circle cx="7.5" cy="6" r="2.3"/><circle cx="16.5" cy="6" r="2.3"/><circle cx="7.5" cy="18" r="2.3"/><circle cx="16.5" cy="18" r="2.3"/><path d="M3 12h18"/>'),
+  archenemy: icon('<circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 9v5"/>'),
+  star: icon('<path d="m12 3 2.6 6 6.4.5-4.9 4.2 1.5 6.3L12 16.6 6.4 20l1.5-6.3L3 9.5 9.4 9z"/>'),
+  emperor: icon('<path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10z"/><path d="M5 20h14"/>'),
+  more: icon('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'),
 }
 
-/** The orb: a dark disc, the device's rings and studs, a hub with an icon. `ring` is the radius of the arcs, out of 100. */
-const orbHtml = (inner = '', { ring = 71, groove = 80, stud = 7 } = {}) => `<span class="orb"><i class="disc"></i><svg class="gear" viewBox="-100 -100 200 200" aria-hidden="true">
+/** The orb: a dark disc, the device's rings and studs, a hub with an icon. `ring` is the radius of the arcs, out of 100; `ccw` turns them anticlockwise. */
+const orbHtml = (inner = '', { ring = 71, groove = 80, stud = 7, ccw = false } = {}) => `<span class="orb${ccw ? ' ccw' : ''}"><i class="disc"></i><svg class="gear" viewBox="-100 -100 200 200" aria-hidden="true">
   <circle class="groove" r="${groove}"/>${around(3, a => `<path d="${arc(ring, a + 9, a + 111)}"/><circle class="stud" r="${stud}" cy="${-ring}" transform="rotate(${a})"/>`)}</svg><span class="hub">${inner}</span></span>`
 
 // ---------- Building the screens ----------
+// The three places round the device for the portals. Settings and Chronicle stand closest, so they turn opposite ways (see anticlockwiseRound()).
 const SLOTS = [['up', '0deg'], ['', 'var(--a1)'], ['', 'calc(360deg - var(--a1))']]
 const PORTALS = ['atlas', 'settings', 'chronicle']
-const TYPES = { ffa: ['Free-for-all', [3, 4, 5, 6], '3 to 6 players'], duel: ['Duel', [2], '2 players'], teams: ['Two-Headed Giant', [4], '2 teams of 2'] }
-const TYPE_ORDER = ['ffa', 'duel', 'teams']
+// The types of game: name, numbers of players, the line under the chosen one. The last four are only examples, to see how many orbs fit
+// ("More game types" in the mockup tab); none of them is planned like this.
+const TYPES = { ffa: ['Free-for-all', [3, 4, 5, 6], '3 to 6 players'], duel: ['Duel', [2], '2 players'], teams: ['Two-Headed Giant', [4], '2 teams of 2'],
+  archenemy: ['Archenemy', [3, 4, 5, 6], 'Example only', true], star: ['Star', [5], 'Example only', true], emperor: ['Emperor', [6], 'Example only', true],
+  plane: ['Planechase only', [2, 3, 4, 5, 6], 'Example only', true] }
+const ALL_TYPES = Object.keys(TYPES)
+const typeIds = () => ALL_TYPES.slice(0, +OPT.types)
 const AROUND = { 2: [0, 180], 3: [300, 60, 180], 4: [315, 45, 135, 225], 5: [315, 45, 110, 180, 250], 6: [320, 40, 90, 140, 220, 270] }
 
 $('#map').innerHTML = deviceHtml()
   + Array.from({ length: 6 }, () => '<i class="seat-light"></i>').join('')
   + `<button class="core" id="core" aria-label="Battlefield">${AREAS.battlefield.icon}<b>Battlefield</b><small>Start a game</small></button>`
   + PORTALS.map((id, i) => `<span class="beam" style="--a:${SLOTS[i][1]}"></span><button class="portal ${SLOTS[i][0]}" data-go="${id}" style="--a:${SLOTS[i][1]}" aria-label="${AREAS[id].label}">
-      <span class="flat">${AREAS[id].icon}</span>${orbHtml(AREAS[id].icon)}<span class="tag"><b>${AREAS[id].label}</b><small>${AREAS[id].hint}</small></span></button>`).join('')
-  + TYPE_ORDER.map((id, i) => `<button class="typeorb ${SLOTS[i][0]}" data-type="${id}" style="--a:${SLOTS[i][1]}" aria-label="${TYPES[id][0]}" tabindex="-1">
-      ${orbHtml(MORE[id])}<span class="tag"><b>${TYPES[id][0]}</b><small>${TYPES[id][2]}</small></span></button>`).join('')
+      <span class="flat">${AREAS[id].icon}</span>${orbHtml(AREAS[id].icon, { ccw: anticlockwiseRound([0, 140, 220])[i] })}<span class="tag"><b>${AREAS[id].label}</b><small>${AREAS[id].hint}</small></span></button>`).join('')
+/**
+ * Where the type orbs stand round the device, in degrees clockwise from the top, for any number of types: evenly on the arc from -a1 to
+ * a1 (the lowest places of the portals), so that the bottom stays free for the window below. The first type stands at the top (with an
+ * even number the first two stand either side of it), the rest follow right, left, right… going down.
+ */
+function typeAngles(n, a1) {
+  if (n === 1) return [0]
+  const slots = Array.from({ length: n }, (_, k) => -a1 + k * 2 * a1 / (n - 1))
+  return slots.sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)
+}
+/** Which orbs on a ring turn anticlockwise: going clockwise, each turns the other way from the one before. With an odd number one pair
+ *  must turn the same way, so the count starts after the widest gap and that pair stands across it. */
+function anticlockwiseRound(angles) {
+  const round = angles.map(a => (a + 360) % 360), sorted = [...round].sort((a, b) => a - b), n = sorted.length
+  const gap = j => (sorted[(j + 1) % n] - sorted[j] + 360) % 360 || 360
+  let widest = 0
+  sorted.forEach((a, j) => { if (gap(j) >= gap(widest)) widest = j })
+  return round.map(a => (sorted.indexOf(a) - widest - 1 + n) % 2 === 1)
+}
+/** At most this many orbs stand round the device. With more types the last place is a "More" orb that turns the ring to the next page. */
+const RING = 6
+/** The types on the page of the ring that shows, and how many pages there are. */
+function typePage() {
+  const ids = typeIds()
+  if (ids.length <= RING) return { ids, pages: 1 }
+  const pages = Math.ceil(ids.length / (RING - 1))
+  S.page %= pages
+  return { ids: ids.slice(S.page * (RING - 1), (S.page + 1) * (RING - 1)), pages }
+}
+/** The type orbs of the page that shows, built again when it turns or the mockup tab changes the number of types or the portals' places. */
+function buildTypes() {
+  $$('#map .typeorb').forEach(el => el.remove())
+  const { ids, pages } = typePage(), places = pages > 1 ? [...ids, 'more'] : ids
+  const angles = typeAngles(places.length, OPT.layout === 'low' ? 140 : 120), ccw = anticlockwiseRound(angles)
+  $('#map').insertAdjacentHTML('beforeend', places.map((id, i) => `<button class="typeorb ${Math.abs(angles[i]) < 90 ? 'up' : ''} ${TYPES[id]?.[3] || id === 'more' ? 'example' : ''}"
+    ${id === 'more' ? 'data-more' : `data-type="${id}"`} style="--a:${angles[i]}deg" aria-label="${id === 'more' ? 'More types' : TYPES[id][0]}" tabindex="-1">${orbHtml(MORE[id], { ccw: ccw[i] })}
+    <span class="tag"><b>${id === 'more' ? 'More' : TYPES[id][0]}</b><small>${id === 'more' ? `${S.page + 1} of ${pages}` : TYPES[id][2]}</small></span></button>`).join(''))
+}
+/** "More": the device turns and the next types come out of it. */
+function turnPage() {
+  S.page++
+  buildTypes()
+  showChoice()
+  fitChoosing()
+  spin(.6)
+  if (!still()) $$('#map .typeorb').forEach((el, i) => el.animate([{ scale: .2, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 380, delay: i * 40, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' }))
+}
 /** The way back's own orb, for when no portal was taken (the window for a new game, the start screen). */
 const ownOrb = new DOMParser().parseFromString(orbHtml(), 'text/html').body.firstChild
 
-const S = { view: 'home', carried: null, game: { type: 'ffa', count: 4, bonus: false }, busy: false }
+const S = { view: 'home', carried: null, game: { type: 'ffa', count: 4, bonus: false }, page: 0, busy: false }
 
 // ---------- Moving between screens ----------
 const VIEWS = { home: '#home', area: '#area', start: '#start', table: '#tableview' }
@@ -165,7 +220,7 @@ function fillArea(id) {
 // ---------- The window for a new game (point 10) ----------
 function windowHtml() {
   return `<h2 class="window-only">New game</h2>
-    <div class="modes">${TYPE_ORDER.map(id => `<button data-type="${id}">${TYPES[id][0]}</button>`).join('')}</div>
+    <div class="modes">${typeIds().map(id => `<button data-type="${id}">${TYPES[id][0]}</button>`).join('')}</div>
     <h3>Players</h3><div class="counts">${[2, 3, 4, 5, 6].map(n => `<button data-count="${n}">${n}</button>`).join('')}</div>
     <button class="check" id="balance"><i></i><span>Turn order balance<small>House rule for Free-for-all: the 3rd player scries 1, the last one gets one mana</small></span></button>
     <button class="go" id="to-table">To the table</button>`
@@ -188,15 +243,18 @@ function showChoice() {
 function choose(change) {
   const before = `${S.game.type}${S.game.count}`
   Object.assign(S.game, change)
-  if (change.type && !TYPES[change.type][1].includes(S.game.count)) S.game.count = change.type === 'ffa' ? 4 : TYPES[change.type][1][0]
+  if (change.type && !TYPES[change.type][1].includes(S.game.count)) S.game.count = TYPES[change.type][1].includes(4) ? 4 : TYPES[change.type][1][0]
   if (change.count && !TYPES[S.game.type][1].includes(change.count)) S.game.type = change.count === 2 ? 'duel' : 'ffa'
   showChoice()
+  fitChoosing()
   if (before !== `${S.game.type}${S.game.count}`) spin(.25)
 }
 function spin(power) {
   if (!still()) $('#map > .device .gear').animate([{ rotate: '0deg' }, { rotate: `${-120 * power}deg` }], { duration: 1300, easing: 'cubic-bezier(.12,.7,.2,1)' })
 }
 function openChoosing() {
+  S.page = 0
+  buildTypes()
   $('#window').innerHTML = windowHtml()
   show('choosing')
   putOwnOrb()
@@ -209,11 +267,20 @@ function fitChoosing() {
   const map = $('#map')
   if (S.view !== 'choosing') { map.style.translate = map.style.scale = ''; return }
   const home = getComputedStyle($('#home')), sat = parseFloat(home.paddingTop) - 22
-  const d = map.offsetWidth, o = parseFloat(home.getPropertyValue('--o')), a1 = OPT.layout === 'low' ? 140 : 120
+  const d = map.offsetWidth, o = parseFloat(home.getPropertyValue('--o'))
   const r = OPT.layout === 'now' ? d * .68 : d / 2 + o / 2 + 22
-  const [above, below] = OPT.pick === 'types' ? [r + o * .66 + 30, -r * Math.cos(a1 * Math.PI / 180) + o * .66 + 44] : [d / 2 + 20, d / 2 + 20]
+  // How far the type orbs reach above, below and to the side of the device's middle, with their names, the chosen one grown.
+  let above = d / 2 + 20, below = d / 2 + 20, side = 0
+  if (OPT.pick === 'types') for (const el of $$('#map .typeorb')) {
+    const a = parseFloat(el.style.getPropertyValue('--a')) * Math.PI / 180, grow = el.classList.contains('chosen') ? 1.32 : 1
+    const x = r * Math.sin(a), y = -r * Math.cos(a), half = o * grow / 2, tag = $('.tag', el), name = tag.offsetHeight + 6 * grow
+    const up = el.classList.contains('up')
+    above = Math.max(above, -y + half + (up ? name : 0))
+    below = Math.max(below, y + half + (up ? 0 : name))
+    side = Math.max(side, Math.abs(x) + Math.max(half, tag.offsetWidth / 2))
+  }
   const top = sat + 12, bottom = $('#window').offsetTop - 10
-  const s = Math.min(1, (bottom - top) / (above + below))
+  const s = Math.min(1, (bottom - top) / (above + below), side ? ($('#stage').clientWidth / 2 - 8) / side : 1)
   map.style.translate = `0 ${top + (bottom - top - (above + below) * s) / 2 + above * s - (map.offsetTop + d / 2)}px`
   map.style.scale = s
 }
@@ -250,7 +317,7 @@ async function commit() {
 // ---------- Start screen, cut down ----------
 function fillStart() {
   const { type, count } = S.game
-  $('#start').innerHTML = `<div class="row"><button class="box grow" data-tap="The window for a new game"><span>${TYPES[type][0]}, ${count} players</span><small>Tap to change</small></button>
+  $('#start').innerHTML = `<div class="row"><button class="box grow" data-tap="The window for a new game"><span>${TYPES[type][0]}, ${count} players</span></button>
     <button class="box" data-tap="Starting life">${type === 'teams' ? 60 : 40}</button></div>
     <div class="seats">${WHO.slice(0, count).map(name => `<div>${name}</div>`).join('')}</div>
     <div class="bottom"><button class="again" data-tap="Last table">Last table</button><span class="hole"></span><button class="go" id="start-game">Start game</button></div>`
@@ -274,6 +341,7 @@ document.addEventListener('click', event => {
   if (el.id === 'core') return openChoosing()
   if (el.classList.contains('portal')) return openArea(el.dataset.go)
   if (el.id === 'way') return goHome()
+  if (el.dataset.more !== undefined) return turnPage()
   if (el.classList.contains('typeorb')) return el.classList.contains('chosen') ? commit() : choose({ type: el.dataset.type })
   if (el.dataset.type) return choose({ type: el.dataset.type })
   if (el.dataset.count) return choose({ count: +el.dataset.count })
@@ -298,6 +366,8 @@ const GROUPS = [
     [['bar', [['black', 'Black bar, as built'], ['clear', 'Clear'], ['halo', 'Clear, soft halo'], ['fade', 'Clear, bottom fades']]], ['edge', [['above', 'iPhone: above the home indicator'], ['now', 'iPhone: on the edge, as built']]]]],
   ['5 · Glow on the Battlefield orb', 'Press and hold the Battlefield orb on home (a mouse only has to be over it): light blue in the middle, grey towards the rim, nothing outside it.',
     [['glow', [['now', 'As built, none'], ['soft', 'Soft'], ['strong', 'Strong']]], ['pin', [[false, 'Only while pressed'], [true, 'Keep it lit']]]]],
+  ['More game types', 'How the type orbs stand when there are more types. The four after Two-Headed Giant are only examples. They spread evenly from the top down to the portals\' lowest places, the bottom stays free; device and orbs shrink as far as needed. At most 6 orbs: with 7 or more types the last place is "More", which turns the ring to the next types.',
+    [['types', [['3', '3, as now'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7: More orb']]]]],
   ['10 · Choosing the battle', 'Tap the Battlefield orb. "Each type an orb": Free-for-all, Duel and Two-Headed Giant come out where the portals were; the chosen one grows. "To the table", or tapping the chosen orb again, sends it into the device and the start screen opens out of it. Back is the way-back orb in both.',
     [['pick', [['window', 'Window, Back is an orb'], ['types', 'Each type an orb']]]]],
   ['Phone', 'Reduce motion also follows the phone\'s own setting. The frame is for a computer only.', [['still', [[false, 'Motion'], [true, 'Reduce motion']]], ['frame', [['fair', 'Fairphone 412×915'], ['iphone', 'iPhone 13 390×844'], ['small', 'Small 360×640']]]]],
@@ -325,6 +395,8 @@ $('#sheet').addEventListener('click', event => {
 
 function apply() {
   const root = document.documentElement
+  if (!typeIds().includes(S.game.type)) Object.assign(S.game, { type: 'ffa', count: 4 })
+  buildTypes()
   root.className = root.className.split(' ').filter(c => !/^(layout|portal|back|orbs|bar|edge|glow|pick|phone)-/.test(c)).join(' ')
   root.classList.add(`layout-${OPT.layout}`, `portal-${OPT.portal}`, `back-${OPT.backcore}`, `orbs-${OPT.orbs}`, `bar-${OPT.bar}`, `edge-${OPT.edge}`, `glow-${OPT.glow}`, `pick-${OPT.pick}`, `phone-${OPT.frame}`)
   root.classList.toggle('boxes', OPT.boxes)

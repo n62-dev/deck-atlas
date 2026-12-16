@@ -1,4 +1,4 @@
-/* Device family mockup (device-family.js): one object, the atlas orb, in all its sizes. Not approved yet; see "Device family mockup" in
+/* Device family mockup (device-family.js): one object, the atlas orb, in all its sizes. Approved 2026-12-16 with the options it starts on; see "Device family mockup" in
    docs/battlefield-design.md. The class on <html> picks each option, so that two choices can be compared by switching. */
 :root { --bg:#16181b; --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22; --portal:#7fd0f0;
   --spring:cubic-bezier(.3, 1.5, .5, 1); color-scheme:dark; }
@@ -33,6 +33,14 @@ small { font-size:12px; font-weight:400; color:var(--soft); }
 .orb .hub { inset:27%; border-radius:50%; display:grid; place-content:center; background:var(--strong); color:var(--on-strong);
   transition:inset .5s var(--spring), background .4s, color .4s; }
 .orb .hub svg { width:calc(var(--icon, 20px)); height:var(--icon, 20px); transition:opacity .3s; }
+/* The small orbs' rings and studs turn slowly, all on one clock (--spin on the page), so an orb that travels, hides or is drawn again doesn't
+   jump. Neighbours turn opposite ways: .ccw turns anticlockwise. Nothing turns with Reduce motion. */
+@property --spin { syntax:'<angle>'; inherits:true; initial-value:0deg; }
+html { animation:spin 40s linear infinite; }
+html.still { animation:none; }
+@keyframes spin { to { --spin:360deg; } }
+.orb .gear { transform:rotate(var(--spin)); }
+.orb.ccw .gear { transform:rotate(calc(var(--spin) * -1)); }
 
 /* ---------- Home ---------- */
 #home { display:flex; flex-direction:column; align-items:center; padding:calc(var(--sat) + 22px) 20px calc(var(--sab) + 22px);
@@ -100,6 +108,7 @@ small { font-size:12px; font-weight:400; color:var(--soft); }
 .typeorb.chosen .hub { background:var(--strong); color:var(--on-strong); inset:20%; }
 .typeorb.chosen .tag b { color:var(--portal); }
 .typeorb .tag small { display:none; } .typeorb.chosen .tag small { display:block; }
+.typeorb.example .tag small { display:block; font-style:italic; }
 .typeorb.chosen .tag { scale:calc(1 / 1.32); transform-origin:50% 0; } .typeorb.chosen.up .tag { transform-origin:50% 100%; }
 
 .seat-light { left:calc(50% - 15px); top:calc(50% - 15px); width:30px; height:30px; border-radius:50%; border:6px solid var(--bg); background:var(--portal);

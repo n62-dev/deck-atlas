@@ -42,7 +42,7 @@ function renderTable() {
       <div class="bar"><button class="field" style="--depth:${count === 2 ? 2 : depth}" data-tap="${WHO[i]}'s small field">${'<i></i>'.repeat(count === 2 ? 2 : depth * 2)}</button></div></div></div>`).join('')
     + `<div id="fcentre"><span class="backdrop">${deviceHtml()}</span><svg class="turnmark" viewBox="-100 -100 200 200"><path d="${arc(91, -28, 28)}"/><circle r="4.6" cy="-91"/></svg>
       <button class="big" id="end-turn"><span><small>Turn ${T.turn ?? 1}</small><b>End turn</b></span></button>
-      ${TORBS.map(([id, label]) => `<button class="torb ${id === 'dice' || id === 'mana' ? 'later' : ''} ${id === 'plane' && T.plane ? 'on' : ''}" data-torb="${id}" aria-label="${label}">${orbHtml(MORE[id], { ring: 88, groove: 96, stud: 8 })}</button>`).join('')}</div>`
+      ${TORBS.map(([id, label], i) => `<button class="torb ${id === 'dice' || id === 'mana' ? 'later' : ''} ${id === 'plane' && T.plane ? 'on' : ''}" data-torb="${id}" aria-label="${label}">${orbHtml(MORE[id], { ring: 88, groove: 96, stud: 8, ccw: anticlockwise(count)[i] })}</button>`).join('')}</div>`
   requestAnimationFrame(() => placeCentre(places, teams))
 }
 
@@ -70,7 +70,8 @@ function placeCentre(places, teams) {
   })
   const ax = lit.reduce((sum, i) => sum + tiles[i].x + tiles[i].width / 2, 0) / lit.length - mx, ay = lit.reduce((sum, i) => sum + tiles[i].y + tiles[i].height / 2, 0) / lit.length - my
   $('.turnmark', centre).style.rotate = `${Math.atan2(ax, -ay) * 180 / Math.PI}deg`
-  const face = teams ? 0 : FACING[places[T.active].side]
+  // The big button stands upright for whoever's turn it is; a team in Two-Headed Giant sits on one long side.
+  const face = FACING[places[lit[0]].side]
   $('.big span', centre).style.setProperty('--face', `${face}deg`)
   $('.big', centre).classList.toggle('sideways', Math.abs(face) === 90)
   checkCovers()
@@ -96,6 +97,10 @@ function orbSlots(count, { size, bar, long, rowTop, rowBottom }) {
   if (count === 3) return [[0, -r], [-r, 0], [r, 0], [0, -r - step]]
   return [[-r - step, 0], [-r, 0], [r, 0], [r + step, 0]]
 }
+
+/** Which of the four orbs turn anticlockwise, so that neighbours turn opposite ways: the cross, 2 players in a row and the slim bar's
+ *  corners all alternate as menu and mana one way, Planechase and dice the other. With 3 players mana stands above menu, beside nothing else. */
+const anticlockwise = count => OPT.orbs === 'lines' && count === 3 ? [false, true, true, true] : [false, true, true, false]
 
 /** Marks what an orb covers: names, life, − and +, small fields; and an orb that leaves the table or lies on the big button or another orb. */
 function checkCovers() {
