@@ -134,6 +134,9 @@ for (const count of [3, 4, 5, 6]) {
 
 for (const count of [2, 5, 6]) {
   test(`${count} players: gravestones, the player window and the menu fit on a small phone`, async ({ page }) => {
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { // the font CI has, wider than most phones' own
+      const wide = document.createElement('style'); wide.textContent = '* { font-family: "DejaVu Sans" !important }'; document.head.append(wide)
+    }))
     await page.setViewportSize(SIZES[0])
     await startGame(page, count)
 
@@ -169,9 +172,11 @@ for (const count of [2, 5, 6]) {
           if (r.left < tile.left - 1 || r.right > tile.right + 1 || r.top < tile.top - 1 || r.bottom > tile.bottom + 1) problems.push(`${part.className || part.tagName} sticks out`)
           // The stone's own box has rounded corners, so only what stands on it counts.
           if (part.matches('.stone')) continue
+          // A line of text that wraps leaves its box wider than the text, so for text the lines themselves count (a wider font showed this on CI).
+          const seen = part.matches('strong, p') ? (() => { const range = document.createRange(); range.selectNodeContents(part); return range.getBoundingClientRect() })() : r
           for (const b of buttons) {
             const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
-            const depth = b.width / 2 - Math.hypot(x - Math.min(r.right, Math.max(r.left, x)), y - Math.min(r.bottom, Math.max(r.top, y)))
+            const depth = b.width / 2 - Math.hypot(x - Math.min(seen.right, Math.max(seen.left, x)), y - Math.min(seen.bottom, Math.max(seen.top, y)))
             if (depth > 3) problems.push(`${part.className || part.tagName} is under a button by ${Math.round(depth)}px`)
           }
         }
