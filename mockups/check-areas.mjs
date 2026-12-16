@@ -71,9 +71,7 @@ await test('atlas: deck page, and who may change a deck', async () => {
   await page.goBack(); assert.equal(await page.locator('.sub').count(), 0)    // Android's back button
   await page.fill('#deck-search', 'thrasios'); await page.tap('.deck')        // Tobin's
   assert.equal(await page.locator('.sub [data-change]').count(), 0)
-  assert.match(await page.textContent('.sub .hint'), /Only Tobin can change/)
   await page.goBack(); await page.fill('#deck-search', 'yuriko'); await page.tap('.deck')   // Fenn doesn't use the app
-  assert.match(await page.textContent('.sub'), /doesn’t use the app, so everyone can change/)
   assert.equal(await page.locator('.sub [data-change]').count(), 1)
 })
 await test('atlas: adding a deck, the same owner and commander, and the style', async () => {
@@ -85,6 +83,8 @@ await test('atlas: adding a deck, the same owner and commander, and the style', 
   assert.match(await page.textContent('#e-dup'), /Wren already has this deck/)
   assert.match(await page.textContent('[data-opendup]'), /Open Wren’s Krenko/); assert.equal(await page.locator('#e-save').isVisible(), false)
   await page.picture('atlas-add-duplicate')
+  assert.equal(await page.locator('[data-owner]').count(), 0)                  // a new deck is the user's own, the other owners are one tap away
+  await page.tap('[data-who]')
   await page.tap('[data-owner="p2"]'); assert.equal(await page.locator('#e-dup .dup').count(), 0)   // another owner may have the same commander
   await page.fill('#e-commander', 'Kraum'); await page.tap('[data-suggest="Kraum, Ludevic’s Opus"]')
   assert.equal(await page.inputValue('#e-label'), 'Kraum')

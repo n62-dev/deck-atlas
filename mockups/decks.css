@@ -37,7 +37,7 @@
 .dot.hollow circle:not(.halo) { fill:var(--bg); stroke:var(--strong); stroke-width:2; }
 .dot.faded { opacity:.22; }
 .name { font-size:12px; fill:var(--text); paint-order:stroke; stroke:var(--bg); stroke-width:3px; stroke-linejoin:round; } .name.chosen { fill:var(--portal); font-weight:700; } .name.faded { opacity:.3; }
-.caption { margin:6px 4px 10px; font-size:12.5px; color:var(--soft); line-height:1.45; } .side .hint { text-align:center; padding:8px 0; }
+.side .hint { text-align:center; padding:8px 0; }
 .card .deck, .which .deck { background:var(--raised); margin-top:6px; }
 .deckcard { scroll-margin-bottom:104px; } .chosen-deck { display:grid; gap:10px; } .chosen-deck .bar { height:5px; }
 .deck-open { display:grid; grid-template-columns:64px minmax(0, 1fr); gap:12px; align-items:center; text-align:left; min-height:64px; } .deck-open b { font-size:18px; overflow-wrap:anywhere; } .deck-open small { white-space:normal; }

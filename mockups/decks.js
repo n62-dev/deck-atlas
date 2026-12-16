@@ -46,7 +46,7 @@ const Decks = (() => {
           <div class="chips" data-chips="player" aria-label="Player"></div><div class="chips" data-chips="style" aria-label="Style"></div>
           <p class="found" aria-live="polite"></p>
         </div>
-        <div class="side"><div class="map"></div><p class="caption"></p><div class="deckcard"></div></div>
+        <div class="side"><div class="map"></div><div class="deckcard"></div></div>
         <div class="decks"></div>
       </div></div>`
   }
@@ -82,8 +82,6 @@ const Decks = (() => {
   function drawMap() {
     const box = root.querySelector('.map')
     DeckMap.draw(box, { decks: group.decks, lit: filtering() ? new Set(found().map(d => d.id)) : null, chosen: state.chosen, hover: state.hover, onPick: pick })
-    const none = group.decks.filter(d => !d.mix).length
-    root.querySelector('.caption').innerHTML = `${none ? `${none} ${none === 1 ? 'deck isn’t' : 'decks aren’t'} on the map: no style yet.<br>` : ''}Arrows: aggro beats control, control beats combo, combo beats aggro. Grey middle: midrange. Dashed: tempo.`
   }
   function drawCard() {
     const box = root.querySelector('.deckcard'), deck = group.decks.find(d => d.id === state.chosen)
@@ -95,7 +93,7 @@ const Decks = (() => {
         <span class="what"><b>${esc(ExampleGroup.deckName(deck))}</b><small>${esc([deck.commander, deck.secondCommander].filter(Boolean).join(' + '))}</small>
         <small>${esc(owner(deck))}’s deck · ${ExampleGroup.styleLabel(deck.mix)}${deck.bracket ? ` · Bracket ${deck.bracket}` : ''}</small></span></button>
         ${bar(deck.mix)}<div class="card-actions">${deck.deckUrl ? `<a class="btn" href="https://${esc(deck.deckUrl)}" target="_blank" rel="noreferrer">Deck list ↗</a>` : ''}<button class="btn" data-open="${deck.id}">Open the deck</button></div></div>`
-    } else box.innerHTML = '<p class="hint">Tap a dot to see the deck.</p>'
+    } else box.innerHTML = ''
   }
 
   // ---------- Doing things ----------

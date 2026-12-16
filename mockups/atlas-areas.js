@@ -9,6 +9,6 @@ const AREAS = {
 }
 const RANKING = [['Wren', '40%', '10 of 25'], ['Isolde', '31%', '7 of 20'], ['Tobin', '28%', '7 of 20'], ['Caspian', '24%', '6 of 18'], ['Odette', '19%', '3 of 11'], ['Fenn', '15%', '4 of 10']]
 const CONTENT = {
-  chronicle: () => `<h1>Ranking</h1><p>Win rate at a table of 4</p><ul class="ranked">${RANKING.map(([who, rate, record], i) => `<li><i>${i + 1}</i><b>${who}</b><span>${rate}</span><small>${record}</small></li>`).join('')}</ul>`,
-  settings: () => `<h1>Settings</h1>${looksHtml(['home', 'amoled'])}<p class="note">With protection on, the game table turns black, numbers wander slowly and whatever nobody needs is hidden. Nothing is dimmed.</p>`,
+  chronicle: () => `<h1>Ranking</h1><p>Commander · 4 players</p><ul class="ranked">${RANKING.map(([who, rate, record], i) => `<li><i>${i + 1}</i><b>${who}</b><span>${rate}</span><small>${record}</small></li>`).join('')}</ul>`,
+  settings: () => `<h1>Settings</h1>${looksHtml(['home', 'amoled'])}`,
 }

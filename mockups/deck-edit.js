@@ -10,18 +10,16 @@ const DeckEdit = (() => {
   function open(area, { deck, style = false, saved, open: openDeck }) {
     const group = ExampleGroup.current()
     const form = { commander: deck?.commander ?? '', second: deck?.secondCommander ?? '', owner: deck?.player ?? group.me, newOwner: '', label: deck?.label ?? '',
-      labelTouched: !!deck, bracket: deck?.bracket ?? null, url: deck?.deckUrl ?? '', mix: deck?.mix ?? null, askSecond: !!deck?.secondCommander, newPlayer: false, deleting: false }
+      labelTouched: !!deck, bracket: deck?.bracket ?? null, url: deck?.deckUrl ?? '', mix: deck?.mix ?? null, askSecond: !!deck?.secondCommander, newPlayer: false, deleting: false, pickOwner: false }
     const el = AreaKit.openSub(area, deck ? 'Change the deck' : 'New deck', `
       <label class="label" for="e-commander">Commander</label>
       <input class="field" id="e-commander" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Name of the commander" value="${esc(form.commander)}">
       <div class="suggest" id="e-suggest"></div>
-      <p class="hint">With internet, names are suggested as you type. Without, just type it.</p>
       <div id="e-second"></div>
-      <span class="label">Whose deck is it?</span><div class="chips wrap" id="e-owner"></div><div id="e-new"></div><div id="e-dup"></div>
+      <div id="e-who"></div><div id="e-new"></div><div id="e-dup"></div>
       <label class="label" for="e-label">Short name <small>(shown in lists and at the table)</small></label>
       <input class="field" id="e-label" maxlength="40" autocomplete="off" value="${esc(form.label)}">
       <span class="label">Bracket <small>(optional)</small></span><div class="chips wrap" id="e-bracket"></div>
-      <p class="hint">1 is relaxed, 5 is the most competitive. Leave it empty if you don’t know.</p>
       <label class="label" for="e-url">Link to the deck list <small>(optional)</small></label>
       <input class="field" id="e-url" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="Moxfield, Archidekt or similar" value="${esc(form.url)}">
       <span class="label">Style <small>(optional)</small></span><button class="style-row" id="e-style"></button>
@@ -37,21 +35,23 @@ const DeckEdit = (() => {
       $in('second').innerHTML = form.askSecond
         ? `<label class="label" for="e-second-in">Second commander <small>(partner, background)</small></label><input class="field" id="e-second-in" autocomplete="off" placeholder="Name of the second commander" value="${esc(form.second)}">`
         : '<button class="link add-second" data-second>+ A second commander</button>'
-      $in('owner').innerHTML = group.players.map(p => `<button class="chip" aria-pressed="${!form.newPlayer && form.owner === p.id}" data-owner="${p.id}">${esc(p.name)}</button>`).join('')
+      const asked = form.pickOwner || form.newPlayer || form.owner !== group.me
+      $in('who').innerHTML = asked ? '<span class="label">Whose deck is it?</span><div class="chips wrap" id="e-owner"></div>' : '<button class="link add-second" data-who>+ A deck for someone else</button>'
+      if (asked) $in('owner').innerHTML = group.players.map(p => `<button class="chip" aria-pressed="${!form.newPlayer && form.owner === p.id}" data-owner="${p.id}">${esc(p.name)}</button>`).join('')
         + `<button class="chip" aria-pressed="${form.newPlayer}" data-owner="new">+ Someone new</button>`
-      $in('new').innerHTML = form.newPlayer ? `<input class="field" id="e-new-name" maxlength="40" autocomplete="off" placeholder="Their name" value="${esc(form.newOwner)}"><p class="hint">They are added to the group. Everyone can change their decks until they use the app themselves.</p>` : ''
+      $in('new').innerHTML = form.newPlayer ? `<input class="field" id="e-new-name" maxlength="40" autocomplete="off" placeholder="Their name" value="${esc(form.newOwner)}">` : ''
       $in('bracket').innerHTML = [1, 2, 3, 4, 5].map(n => `<button class="chip" aria-pressed="${form.bracket === n}" data-bracket="${n}">${n}</button>`).join('')
       const mix = form.mix
       $in('style').innerHTML = mix ? `${Decks.bar(mix)}<span class="what"><b>${ExampleGroup.styleLabel(mix)}</b><small>${ExampleGroup.STYLES.filter(s => mix[s]).map(s => `${s} ${mix[s]}`).join(' · ')}</small></span><span class="go">Change ›</span>`
-        : '<span class="what"><b>Not set yet</b><small>Without a style the deck isn’t on the map</small></span><span class="go">Add ›</span>'
-      $in('dup').innerHTML = dup ? `<div class="card dup"><b>${esc(ExampleGroup.playerName(group, dup.player))} already has this deck.</b><p class="hint">Open it to fill in what is missing, instead of making a second one.</p>
+        : '<span class="what"><b>Not set yet</b></span><span class="go">Add ›</span>'
+      $in('dup').innerHTML = dup ? `<div class="card dup"><b>${esc(ExampleGroup.playerName(group, dup.player))} already has this deck.</b>
         <button class="btn primary wide" data-opendup>Open ${esc(ExampleGroup.playerName(group, dup.player))}’s ${esc(ExampleGroup.deckName(dup))}</button></div>` : ''
       const save = $in('save')
       save.hidden = !!dup
       save.disabled = !valid()
       save.textContent = deck ? 'Save' : 'Add the deck'
       if (deck) $in('delete').innerHTML = form.deleting
-        ? '<div class="card dup"><b>Delete this deck?</b><p class="hint">Its games stay in the list of games. You can get it back in Settings.</p><button class="btn danger wide" data-delete="yes">Delete</button><button class="btn quiet wide" data-delete="no">Keep it</button></div>'
+        ? '<div class="card dup"><b>Delete this deck?</b><button class="btn danger wide" data-delete="yes">Delete</button><button class="btn quiet wide" data-delete="no">Keep it</button></div>'
         : '<button class="btn danger wide" data-delete="ask">Delete this deck</button>'
     }
     function typed(input, field) {
@@ -72,6 +72,7 @@ const DeckEdit = (() => {
       else if (owner) { form.newPlayer = owner === 'new'; if (owner !== 'new') form.owner = owner }
       else if (bracket) form.bracket = form.bracket === Number(bracket) ? null : Number(bracket)
       else if (event.target.closest('[data-second]')) form.askSecond = true
+      else if (event.target.closest('[data-who]')) form.pickOwner = true
       else if (event.target.closest('#e-style')) { DeckStyle.open(area, { name: form.label || form.commander || 'the deck', mix: form.mix, use: mix => { form.mix = mix; refresh() } }); return }
       else if (erase === 'ask' || erase === 'no') form.deleting = erase === 'ask'
       else if (erase === 'yes') { group.decks.splice(group.decks.indexOf(deck), 1); saved(null); return }
