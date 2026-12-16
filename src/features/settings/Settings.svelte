@@ -31,7 +31,8 @@
       Started from
       <a class="text-accent underline" href="https://github.com/slicedearth/forty-life" target="_blank" rel="noreferrer">forty-life</a>
       by slicedearth. Card data and art:
-      <a class="text-accent underline" href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>.
+      <a class="text-accent underline" href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>. QR codes:
+      <a class="text-accent underline" href="https://github.com/paulmillr/qr" target="_blank" rel="noreferrer">qr</a> by Paul Miller.
     </p>
 
     <details class="mt-7">

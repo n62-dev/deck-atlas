@@ -207,8 +207,17 @@ native one; `sync` is separate so it can be swapped.
 ## Group
 
 - **The key** is 128 random bits, shown as 36 characters in groups of four. The last four are a check, so a typo is noticed instead of
-  opening an empty group. Entering it as text is the basic way to join; the QR code (step 8) is only faster. In a link it goes after `#`, so it isn't
+  opening an empty group. Entering it as text is the basic way to join; the QR code is only faster. In a link it goes after `#`, so it isn't
   sent to the host.
+- **The QR code** (built on 2026-12-16) is under "Show the key" in Settings: black on white, a quiet zone of four squares, error correction M.
+  It holds a link to the app, `https://atlas.n62.dev/#join=` and the key without spaces (`src/sync/key-link.ts`). "Scan QR code" beside the
+  key field reads it with the camera inside the app and joins the same way as typing. Another code says "That isn't a Deck Atlas key" and it
+  keeps looking. The camera stops when the scanner closes, when it has read a key and when the app goes to the background. Without a camera
+  the button isn't there; a camera that isn't allowed says to type the key.
+- **A link** with the key, from the phone's own camera or pasted into the key field, only fills in the field, on a phone without a group. The
+  key leaves the address and the history at once, and the person taps Join. A phone with a group ignores it. In an iPhone's browser tab it
+  adds "On iPhone, add the app to your Home Screen and join inside it". Only a link that starts the app does this; in a tab where the app is
+  already open it changes nothing, and the key stays in the address bar.
 - The group's id, the encryption key and the room where phones meet are worked out from the key, so nothing else has to be entered.
 - **Starting a group** asks for your name. **Joining** asks for the key, then for the group's data, and only then "Who are you?" with the
   names in it. Otherwise everyone who joins would add themselves a second time.
@@ -216,8 +225,13 @@ native one; `sync` is separate so it can be swapped.
 - "That's not me" gives the player back to everyone, but only if no other phone belongs to them: a wrong tap on Anna's name must not unlock Anna's decks.
 - Leaving the group deletes its data from this phone, for whoever started one instead of joining.
 - A lost phone: install, enter the key, get the data from anyone, pick your name.
-- iPhones keep an installed app's storage separate from Safari's, so joining happens inside the app. Bundle a QR decoder,
-  since Safari has none.
+- iPhones keep an installed app's storage separate from Safari's, so joining happens inside the app. That is why the app scans by itself:
+  the iPhone's Camera app would open the link in Safari, in the wrong storage. Safari and Firefox have no `BarcodeDetector`, so the app
+  brings its own decoder.
+- **Library:** `qr` by Paul Miller (MIT or Apache-2.0, no dependencies, updated in 2026) makes and reads the codes, so both are sure to agree.
+  jsQR reads codes too, but its file alone is 257 KB (57 KB compressed) and it hasn't changed since 2021; lean-qr and qrcode-generator only
+  make them. Both halves load only when needed, the maker (6 KB compressed) with "Show the key" and the reader (17 KB) with the scanner, and
+  the service worker keeps them for offline use. Its notice is in `LICENSE`.
 - Later: removing someone means a new key that everyone else has to enter. They keep what they already have.
 
 ## Moving over from the old page

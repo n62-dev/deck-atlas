@@ -4,6 +4,7 @@
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
   import { Attempt } from './attempt.svelte'
   import JoinOrStart from './JoinOrStart.svelte'
+  import KeyQrCode from './KeyQrCode.svelte'
   import NotSaved from './NotSaved.svelte'
   import SameWifi, { type Nearby } from './SameWifi.svelte'
   import ShareFile from './ShareFile.svelte'
@@ -39,6 +40,8 @@
   <details class="mt-2 text-sm text-white/70">
     <summary class="cursor-pointer py-2 text-accent">Show the key</summary>
     <code class="block py-2 text-base text-white select-text">{own.key}</code>
+    <KeyQrCode groupKey={own.key} />
+    <p>Scan it with “Scan QR code” in this app on the other phone.</p>
   </details>
   <button type="button" class="settings-button mt-2" onclick={() => (leaving = true)}>Leave the group</button>
   <NotSaved saving={leave} />

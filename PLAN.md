@@ -46,6 +46,7 @@ feature needs a situation that really happens in the group.
 | When | What |
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
+| Now | The QR code: show it in Settings → Group → "Show the key" on one phone and tap "Scan QR code" on another that has no group yet. Try it with the Fairphone (Brave), the Jelly Star (Firefox) and the iPhone's installed app, each as the one that scans, in a dim room and in daylight. On the iPhone, close the app completely and scan again: does it ask for the camera again? Also once with the phone's own camera app: the link must open the app with the key filled in, and not join by itself. |
 | Before steps 6 and 7 | Look at mockups of the Atlas and Chronicle screens. |
 | On moving day | Make a last backup on the old page, then join with the key that the script shows; see "Moving over from the old page". |
 
@@ -198,8 +199,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 - [ ] **7. Chronicle.** Ranking, player pages, list of games, add a game, how games are won, from
   [docs/chronicle-design.md](docs/chronicle-design.md). Mockups first.
   Done: with the real data, games and wins are the same as on the old page, and a forgotten game is added in under a minute.
-- [ ] **8. Moving in.** The key as a QR code with a scanner, restoring deleted things, the "unofficial
-  fan content" notice. Then publish, move the group's data over, make the old page read-only, and delete `tools/move-old-data/`.
+- [ ] **8. Moving in.** Restoring deleted things, the "unofficial fan content" notice. Then publish, move the group's data over, make the old
+  page read-only, and delete `tools/move-old-data/`.
+  - [x] **The key as a QR code with a scanner.** Built on 2026-12-16, tried in Chromium with a canvas as the camera (`e2e/qr-code.spec.ts`):
+    scanning joins, another code is refused, a refused camera, no camera, Back, the camera stops, a link only fills in the field. Left:
+    Norman tries it on real phones (see "Norman's part"). Details in "Group" in [docs/data-and-sync.md](docs/data-and-sync.md#group).
 
 ## Later
 

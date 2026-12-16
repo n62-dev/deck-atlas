@@ -4,6 +4,7 @@
   import Battlefield from './features/battlefield/Battlefield.svelte'
   import { RunningGame } from './features/battlefield/running-game.svelte'
   import Chronicle from './features/chronicle/Chronicle.svelte'
+  import { openedToJoin } from './features/settings/join-link'
   import Settings from './features/settings/Settings.svelte'
   import { nearby } from './nearby.svelte'
   import { preferences } from './preferences.svelte'
@@ -11,6 +12,11 @@
 
   const game = new RunningGame()
   let tab = $state<Tab>('battlefield')
+
+  // A link from a group's QR code, opened on a phone without a group.
+  void openedToJoin().then(join => {
+    if (join) tab = 'settings'
+  })
 
   // Read by the stylesheets, which have no other way to know the setting.
   $effect(() => {
