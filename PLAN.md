@@ -168,6 +168,13 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     files and backups stay whole. An older phone sends no list; after 15 s it gets everything, as before. Built and measured on 2026-12-16 with
     `tools/measure-sharing/run.mjs`: with 2000 made-up games and both phones up to date, 39 KB each way instead of 2.5 MB, and the table's longest pause
     0.06 s instead of 0.7 s. Left: Norman tries it with two phones. Details in "What a connect sends" in [docs/data-and-sync.md](docs/data-and-sync.md).
+  - [x] **Data rules from the architecture pass** (a-1, 2026-12-16), as Norman decided: "uses the app" is kept per phone (`phones` of a player, one
+    entry per answer to "Who are you?", joined entry by entry), so "That's not me" takes back only this phone's answer; a player merged into another
+    counts as using the app if either does. A deck that gets a new owner starts anew: every field edited at once, as the owner's only if the new owner
+    did it, and edits from before (`since`) lose against it. Leaving the group isn't offered while a game runs, clears the running game and "Last
+    table", and suggests sending a file first; saving on a phone in no group fails. Tested in `src/db/uses-the-app.test.ts`, `src/db/evening.test.ts`
+    (two new rows of the evening) and `e2e/two-windows.spec.ts`. Left: Norman tries it with two phones. Details in "Who may change what", "Which
+    version wins" and "Group" in [docs/data-and-sync.md](docs/data-and-sync.md).
 
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
   opened on an empty phone brings everything back.

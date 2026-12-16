@@ -32,7 +32,7 @@ export async function addPlayersWithDecks(page: Page, count: number): Promise<vo
     const transaction = idb.transaction(['players', 'decks'], 'readwrite')
     const ids = [own.me, ...Array.from({ length: count - 1 }, (_, i) => `players/test-${i + 2}`)]
     ids.slice(1).forEach((id, i) => transaction.objectStore('players').put(
-      { id, name: `Player ${i + 2}`, createdAt: 0, usesApp: false, deletedAt: null, mergedInto: null, edits: {} }))
+      { id, name: `Player ${i + 2}`, createdAt: 0, phones: {}, deletedAt: null, mergedInto: null, edits: {} }))
     ids.forEach((player, i) => transaction.objectStore('decks').put(
       { id: `decks/test-${i + 1}`, player, commander: `Commander ${i + 1}`, secondCommander: '', label: `Deck ${i + 1}`, bracket: null, mix: null, deckUrl: '',
         deletedAt: null, mergedInto: null, edits: {} }))

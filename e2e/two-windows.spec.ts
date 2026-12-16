@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { knockOut, savedGames, startGame } from './helpers.js'
+import { discardGame, knockOut, openStart, savedGames, seatEveryone, startGame } from './helpers.js'
+import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -56,4 +57,26 @@ test('a window lets the game go once the other discarded it, and takes over the 
   await minus(other, 2).click()
   await expect(life(page, 2)).toHaveText('39')
   expect(await savedGames(other)).toHaveLength(0)
+})
+
+test('Settings offers to leave the group only while no game runs, and suggests sending a file first', async ({ page }) => {
+  await openStart(page, 3)
+  const other = await page.context().newPage()
+  await other.routeWebSocket(/^wss:/, () => {})
+  await other.goto('/')
+  await openTab(other, 'Settings')
+  const leave = other.getByRole('button', { name: 'Leave the group' })
+  await expect(leave).toBeVisible()
+
+  await seatEveryone(page, 3)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(other.getByText('You can leave the group once the game is over.')).toBeVisible()
+  await expect(leave).toBeHidden()
+
+  await discardGame(page)
+  await leave.click()
+  await expect(other.getByRole('dialog')).toContainText('Those that no other phone has yet are lost: send a file first')
+  await other.getByRole('button', { name: 'Leave', exact: true }).click()
+  await expect(other.getByRole('textbox', { name: 'Join your group' })).toBeVisible()
+  expect(await other.evaluate(() => [localStorage.getItem('deck-atlas-running-game'), localStorage.getItem('deck-atlas-last-table')])).toEqual([null, null])
 })

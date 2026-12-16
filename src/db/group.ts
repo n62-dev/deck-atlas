@@ -1,7 +1,10 @@
+import { joinPhones } from '../core/fields'
 import { listed, mergeFinder } from '../core/merged-into'
+import { usesApp } from '../core/permission'
 import type { PlayerRecord } from '../core/records'
 import type { Database, Own } from './database'
 import { create, edit } from './edit'
+import { clearLastTable, clearRunningGame } from './running-game'
 
 /** Which group this phone is in, and whose phone it is. See "Group" in docs/data-and-sync.md. */
 
@@ -11,6 +14,8 @@ export interface Group {
   me: PlayerRecord | null
   /** Everyone to choose from, by name. */
   players: PlayerRecord[]
+  /** The players a phone already belongs to, so picking one of them asks first. */
+  usingApp: Set<string>
 }
 
 /** The group for the screens; null while this phone is in none. */
@@ -22,6 +27,7 @@ export async function readGroup(db: Database): Promise<Group | null> {
     own,
     me: all.find(player => player.id === me) ?? null,
     players: listed(all).sort((a, b) => a.name.localeCompare(b.name)),
+    usingApp: new Set(all.filter(player => usesApp(player.id, all)).map(player => player.id)),
   }
 }
 
@@ -35,7 +41,7 @@ export async function startGroup(db: Database, key: string, name: string): Promi
 
 /** Enters a group that exists. Its data comes with the first exchange, and then "Who are you?" can be answered. */
 export async function joinGroup(db: Database, key: string): Promise<void> {
-  await db.own.add({ id: 'own', key, me: null, joined: null })
+  await db.own.add({ id: 'own', key, me: null, answer: null })
 }
 
 /** Answers "Who are you?" with someone new. A second tap does nothing. */
@@ -45,28 +51,32 @@ export async function addMe(db: Database, name: string): Promise<void> {
   })
 }
 
-/** Answers "Who are you?". From now on the player and their decks are changed on this phone only. */
+/**
+ * Answers "Who are you?": adds this phone's entry to the player's phones. From now on the player and their decks are changed only on
+ * phones that belong to them.
+ */
 export async function chooseMe(db: Database, player: string): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     if (!(await isAsked(db))) return
-    const usedApp = (await db.players.get(player))?.usesApp
-    await db.own.update('own', { me: player })
-    await edit(db, player, { usesApp: true })
-    await db.own.update('own', { joined: usedApp ? null : await usesAppSince(db, player) })
+    const answer = crypto.randomUUID()
+    await db.own.update('own', { me: player, answer })
+    await setAnswer(db, player, answer, true)
   })
 }
 
-/**
- * Takes back the answer. Others can look after that player again, but only if they use the app on no other phone: not if they already did
- * before this answer, or if a newer phone was given the same one.
- */
+/** Takes back the answer, and only this phone's: others look after that player again once no other phone belongs to them. */
 export async function forgetMe(db: Database): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     const own = await db.getOwn()
     if (!own?.me) return
-    if (own.joined === (await usesAppSince(db, own.me))) await edit(db, own.me, { usesApp: false })
-    await db.own.update('own', { me: null, joined: null })
+    if (own.answer) await setAnswer(db, own.me, own.answer, false)
+    await db.own.update('own', { me: null, answer: null })
   })
+}
+
+async function setAnswer(db: Database, player: string, answer: string, standing: boolean) {
+  const phones = (await db.players.get(player))?.phones ?? {}
+  await edit(db, player, { phones: joinPhones(phones, { [answer]: standing }) })
 }
 
 /** Whether "Who are you?" is still open. */
@@ -74,13 +84,19 @@ async function isAsked(db: Database): Promise<boolean> {
   return (await db.getOwn())?.me === null
 }
 
-async function usesAppSince(db: Database, player: string): Promise<number | undefined> {
-  return (await db.players.get(player))?.edits.usesApp?.time
-}
-
-/** Removes the group and all of its data from this phone. Other phones keep theirs. */
-export async function leaveGroup(db: Database): Promise<void> {
+/**
+ * Removes the group and all of its data from this phone, with the running game and the last table, which point at its players and decks.
+ * Other phones keep theirs. Settings offers it only while no game runs.
+ */
+export async function leaveGroup(db: Database, storage: Pick<Storage, 'removeItem'> = localStorage): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     for (const table of db.tables) await table.clear()
   })
+  clearRunningGame(storage)
+  clearLastTable(storage)
+}
+
+/** Whether this phone holds any of the group's decks or games, which leaving would delete. */
+export async function holdsDecksOrGames(db: Database): Promise<boolean> {
+  return (await db.decks.count()) + (await db.games.count()) > 0
 }

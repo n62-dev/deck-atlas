@@ -12,7 +12,7 @@ export type List = [id: string, fingerprint: string][]
 
 /**
  * Short, and the same on two phones only if their versions of the record are the same: every field's edit time, whether its owner made
- * it, and its value. Not the timeline, which is long and never changes after Done, so two phones can't have different ones at the same
+ * it, since when the deck has its owner if it got a new one, and its value. Not the timeline, which is long and never changes after Done, so two phones can't have different ones at the same
  * time. Only fields with an edit count, so a field that an older or newer version doesn't know doesn't make every record differ.
  */
 export function fingerprint(record: Stored): string {
@@ -20,7 +20,8 @@ export function fingerprint(record: Stored): string {
   let text = ''
   for (const [name] of fieldsOf(kindOf(record.id)!)) {
     const edit = record.edits[name]
-    if (isFields(edit)) text += `${name} ${edit.time} ${edit.byOwner} ${name === 'timeline' ? '' : JSON.stringify(fields[name])}\n`
+    const since = edit?.since === undefined ? '' : ` ${edit.since}`
+    if (isFields(edit)) text += `${name} ${edit.time} ${edit.byOwner}${since} ${name === 'timeline' ? '' : JSON.stringify(fields[name])}\n`
   }
   return hash(text)
 }

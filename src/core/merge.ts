@@ -7,6 +7,11 @@ import { canonical, isFields, type Fields } from './values'
 export interface Edit {
   time: number
   byOwner: boolean
+  /**
+   * Only on a deck that got a new owner: when it got them. Edits made before, under an earlier owner, lose against it and against every
+   * edit after it, whoever made them.
+   */
+  since?: number
 }
 
 /** A record as it is stored and shared: with the last edit of each field. */
@@ -16,22 +21,37 @@ const NEVER: Edit = { time: 0, byOwner: false }
 
 /** The winning version of every field. The same on every phone, whatever came first. It is `mine` itself if nothing of theirs won. */
 export function merge<K extends Kind>(mine: Stored<K>, theirs: Stored<K>): Stored<K> {
-  const won = fieldsOf(kindOf(mine.id)!).filter(([name]) => beats(theirs, mine, name))
-  if (won.length === 0) return mine
-
   const merged: Fields = { ...mine }
   const edits = { ...mine.edits }
-  for (const [name] of won) {
-    merged[name] = valueOf(theirs, name)
-    edits[name] = theirs.edits[name]
+  let changed = false
+  for (const [name, { join, empty }] of fieldsOf(kindOf(mine.id)!)) {
+    if (join) {
+      // A record stored before the field existed doesn't have it.
+      const [value, edit] = [join(valueOf(mine, name) ?? empty, valueOf(theirs, name)), higher(mine.edits[name], theirs.edits[name])]
+      if (edit === mine.edits[name] && canonical(value) === canonical(valueOf(mine, name))) continue
+      merged[name] = value
+      if (edit) edits[name] = edit
+    } else if (beats(theirs, mine, name)) {
+      merged[name] = valueOf(theirs, name)
+      edits[name] = theirs.edits[name]
+    } else continue
+    changed = true
   }
-  return { ...merged, edits } as Stored<K>
+  return changed ? ({ ...merged, edits } as Stored<K>) : mine
+}
+
+/** Above 0 if `x` ranks higher: made under a later owner, then by the owner, then newer. 0 for the same rank. */
+function rank(x: Edit, y: Edit): number {
+  return (x.since ?? 0) - (y.since ?? 0) || Number(x.byOwner) - Number(y.byOwner) || x.time - y.time
+}
+
+function higher(mine: Edit | undefined, theirs: Edit | undefined): Edit | undefined {
+  return theirs && (!mine || rank(theirs, mine) > 0) ? theirs : mine
 }
 
 function beats(a: Stored, b: Stored, field: string): boolean {
-  const [x, y] = [a.edits[field] ?? NEVER, b.edits[field] ?? NEVER]
-  if (x.byOwner !== y.byOwner) return x.byOwner
-  if (x.time !== y.time) return x.time > y.time
+  const order = rank(a.edits[field] ?? NEVER, b.edits[field] ?? NEVER)
+  if (order !== 0) return order > 0
   const [one, other] = [valueOf(a, field), valueOf(b, field)]
   // Nearly always the same, and this is much faster than `canonical` for long games.
   if (JSON.stringify(one) === JSON.stringify(other)) return false
@@ -57,7 +77,8 @@ export function readStored(raw: unknown): Stored | null {
     const edit = raw.edits[name]
     if (edit === undefined) continue
     if (!isFields(edit) || !isTime(edit.time) || typeof edit.byOwner !== 'boolean') return null
-    edits[name] = { time: edit.time as number, byOwner: edit.byOwner }
+    if (edit.since !== undefined && !isTime(edit.since)) return null
+    edits[name] = { time: edit.time as number, byOwner: edit.byOwner, ...(edit.since !== undefined && { since: edit.since as number }) }
   }
   return { ...record, edits } as unknown as Stored
 }

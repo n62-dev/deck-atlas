@@ -6,7 +6,7 @@
   import { Attempt } from './attempt.svelte'
   import NotSaved from './NotSaved.svelte'
 
-  const { players }: { players: PlayerRecord[] } = $props()
+  const { players, usingApp }: { players: PlayerRecord[]; usingApp: Set<string> } = $props()
 
   const saving = new Attempt()
   let name = $state('')
@@ -14,7 +14,7 @@
   const known = $derived(players.some(player => player.name.toLowerCase() === name.trim().toLowerCase()))
 
   function choose(player: PlayerRecord) {
-    if (player.usesApp) asking = player
+    if (usingApp.has(player.id)) asking = player
     else void saving.run(() => chooseMe(db, player.id))
   }
 

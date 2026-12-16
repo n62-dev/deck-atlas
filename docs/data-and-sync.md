@@ -9,7 +9,8 @@ IndexedDB (through Dexie), because it is the database built into every phone's b
 with the tables `players`, `decks` and `games`; not one per topic, since games refer to decks and players.
 A fourth small table, `own`, holds what belongs to this phone alone: the group key and who its owner is. It is never shared.
 
-Every phone keeps everything. A record has its fields, and `edits`: for each field, when it was last edited and whether its owner did it.
+Every phone keeps everything. A record has its fields, and `edits`: for each field, when it was last edited and whether its owner did it, and on a
+deck that got a new owner also since when it has them (`since`).
 Ids are random and start with their kind, `decks/…`.
 
 Values that change as one unit, because merging their parts would give nonsense: a deck's style (four shares that add up to 100) and a
@@ -25,7 +26,9 @@ game's result.
 | Everything else in a game | nobody | it has to be right before **Done** |
 
 - Anyone can add a deck for someone else, for example while seating the table. From then on it is that person's deck.
-- A person "uses the app" once a phone answered "Who are you?" with them. That is a field of the player, so every phone knows.
+- A person "uses the app" while a phone's answer to "Who are you?" with them stands (Norman, 2026-12-16). Each answer is an entry in the player's
+  `phones`, a random id with true, or false once that phone said "That's not me"; so every phone knows, and a phone can take back only its own
+  answer. Picking the name again later is a new entry. A player merged into another counts for both: if either uses the app, so do the two.
 - The app doesn't offer what isn't allowed, and `edit` in `src/db/` refuses it.
 - A wrong game can't be deleted in the app either (Norman, 2026-12-15). In an emergency it is repaired in a saved file, by raising the
   time of the repaired field; `deletedAt` is there for that. Opening the file brings it to every phone.
@@ -41,6 +44,12 @@ Two phones compare a record field by field:
 
 - The time is the phone's clock, but at least 1 more than that of the value it replaces. So an edit always beats what its author saw, even
   when their clock is slow.
+- **A deck that gets a new owner starts anew** (Norman, 2026-12-16). The edit that changes its owner edits every field of the deck at once,
+  as the owner's only if whoever made it is the new owner, and marks them with `since`, its time. An edit made under a later owner beats every
+  edit from before, whoever made it and however new: the earlier owner's edits as owner don't count any more, and from then on the new owner's
+  edits win. An edit from a phone that hadn't heard of the new owner yet is lost too, even a newer one. (Otherwise the earlier owner's edits,
+  still on other phones, would take the deck back, and no order of the rules would come out the same on every phone.) Only decks change owner.
+- `phones` of a player is joined entry by entry instead: each phone's answers from both versions, and one taken back stays taken back.
 - For the same reason an edit that was allowed never ranks below the value it replaces. That matters once someone stops using the app and others
   look after their decks.
 - Same rank and same millisecond: every phone picks the same one of the two.
@@ -48,8 +57,9 @@ Two phones compare a record field by field:
 - Deleting sets `deletedAt`, so a phone that was away for long can't bring the record back.
 
 **The same player or deck added twice** stays twice until someone merges them: `mergedInto` is set on one, which is then hidden and counts
-as the other. The app suggests it for players with the same name, and for decks with the same owner and commander. It is followed to its end. If
-two phones merged in opposite directions it forms a circle, and the smallest id in it stays.
+as the other. It is followed to its end. If two phones merged in opposite directions it forms a circle, and the smallest id in it stays.
+Nothing in the app merges yet (2026-12-16): the records and the rules are there, but no screen sets `mergedInto`. Adding a deck warns about one
+with the same owner and commander instead (step 6c).
 
 ### An evening, as an example
 Ben, Anna and Gorge each have a new deck. All of this is tested, in `src/db/evening.test.ts`.
@@ -59,9 +69,11 @@ Ben, Anna and Gorge each have a new deck. All of this is tested, in `src/db/even
 | Anna has an old version of Ben's deck | Ben's version, also when it reaches her through Gorge |
 | Ben changed Anna's deck before her phone told his that she uses the app | Anna's version, although Ben's edit is newer |
 | Anna's new deck is missing on Ben's phone | he adds it with her as owner; she fills in the rest |
-| She had already added it as well | two decks until she merges them; the game counts for the one that stays |
+| She had already added it as well | two decks until they are merged (not in the app yet); the game counts for the one that stays |
 | A guest without the app | Ben adds them and their deck; everyone can edit these |
 | The guest installs the app later and picks their name | from then on their own edits win |
+| Anna gives her deck to Finn, a guest, who installs the app later; Ben, who hadn't heard yet that Finn uses it, edits it after him | Finn's version: the deck started anew with him |
+| Ben added a deck under Finn's name, but it is Anna's; she moves it to herself, while Gorge's phone hadn't heard and changes it | Anna's version, as if she had added it; Gorge's change is lost |
 | Ben records the game and taps Done | a game on every phone that shares with his |
 | Anna writes the winning move, Gorge the description | both are kept |
 | Gorge wasn't there for months | one exchange with anyone brings everything |
@@ -159,6 +171,9 @@ have (since 2026-12-16, below), because sending everything to every phone at eve
   another phone or from a file. Only that game is left out; the rest of the exchange is taken in, and sharing goes on as before. The app then says
   that something couldn't be read and suggests updating, although an update won't bring that game: it can only be repaired in a saved file.
 - `FORMAT` is raised only when an older app would misunderstand the data. It then refuses the file and asks for the update.
+- **`phones` instead of `usesApp`** (2026-12-16), without an upgrade and with `FORMAT` still 1, since no phone held real data yet (Norman). A phone
+  from before reads every player as not using the app, and this version reads the players of older data the same way, also those stored on the
+  phone and in the files the moving script made before then, until someone picks their name again.
 - **Rules kept with a game, and older phones** (2026-12-16). A phone from before then ignores `bonuses` and `commanderDamage` and reads the rest; the
   `scry` and `bonus-mana` entries kept their shape, so it reads those games whole, and nothing it shows replays a finished game yet. If a newer phone gets
   such a game only through an older one, it arrives without those two fields and reads as an old game (the old rule, damage per player) until a phone that
@@ -332,8 +347,12 @@ native one; `sync` is separate so it can be swapped.
 - **Starting a group** asks for your name. **Joining** asks for the key, then for the group's data, and only then "Who are you?" with the
   names in it. Otherwise everyone who joins would add themselves a second time.
 - Picking someone who already uses the app asks first: it is right for a new phone.
-- "That's not me" gives the player back to everyone, but only if no other phone belongs to them: a wrong tap on Anna's name must not unlock Anna's decks.
-- Leaving the group deletes its data from this phone, for whoever started one instead of joining.
+- "That's not me" takes back only this phone's answer. The player is given back to everyone once no other phone's answer stands: a wrong
+  tap on Anna's name must not unlock Anna's decks, also when her own answer hadn't reached that phone yet. Tested in `src/db/uses-the-app.test.ts`.
+- Leaving the group deletes its data from this phone, for whoever started one instead of joining, with the running game and "Last table", which
+  point at its players and decks. Settings doesn't offer it while a game runs. Saving a player, deck or game on a phone in no group fails, so
+  nothing goes to the next group. If the phone holds decks or games, the dialog says that those no other phone has yet are lost, and to send a
+  file first.
 - A lost phone: install, enter the key, get the data from anyone, pick your name.
 - iPhones keep an installed app's storage separate from Safari's, so joining happens inside the app. That is why the app scans by itself:
   the iPhone's Camera app would open the link in Safari, in the wrong storage. Safari and Firefox have no `BarcodeDetector`, so the app
@@ -355,7 +374,7 @@ because that would add Norman a second time. Before that, try it as often as nee
 group in the app before the next try.
 
 **Settled for the script:** nobody has answered "Who are you?" yet, so every record has `edits` with `byOwner: false`, and players have
-`usesApp: false`. One listed deck has "//" in its commander's name. That is one two-sided card, so `secondCommander` stays empty. The file is
+no `phones`. One listed deck has "//" in its commander's name. That is one two-sided card, so `secondCommander` stays empty. The file is
 written with `pack()` from `src/sync/file.ts`. Files in `src/` import each other without endings, so plain Node can't run them; `run.mjs` lets Vite do it.
 Never copy, print or commit the real backup, the file made from it or the group key.
 

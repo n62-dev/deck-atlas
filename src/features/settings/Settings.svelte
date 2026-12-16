@@ -11,16 +11,17 @@
     nearby: Nearby
     prefs: Preferences
     onChange: (change: Partial<Preferences>) => void
+    gameRunning: boolean
   }
 
-  const { nearby, prefs, onChange }: Props = $props()
+  const { nearby, prefs, onChange, gameRunning }: Props = $props()
 </script>
 
 <div class="h-full overflow-y-auto">
   <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
     <h1 class="text-3xl font-bold text-white">Settings</h1>
 
-    <Group {nearby} />
+    <Group {nearby} {gameRunning} />
 
     <BattlefieldSettings {prefs} {onChange} />
 

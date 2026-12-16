@@ -4,15 +4,7 @@ import { begin, change, undo } from '../core/running'
 import {
   clearRunningGame, LAST_TABLE_KEY, loadLastTable, loadRunningGame, RUNNING_GAME_KEY, saveLastTable, saveRunningGame, watchRunningGame,
 } from './running-game'
-
-function fakeStorage(items: Record<string, string> = {}) {
-  return {
-    items,
-    getItem: (key: string) => items[key] ?? null,
-    setItem: (key: string, value: string) => { items[key] = value },
-    removeItem: (key: string) => { delete items[key] },
-  }
-}
+import { fakeStorage } from './test-phones'
 
 const SEATS = ['a', 'b', 'c'].map(id => ({ player: `players/${id}`, deck: `decks/${id}` }))
 

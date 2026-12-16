@@ -4,7 +4,7 @@ import { percent } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
 const player = (id: string, name: string, rest: Partial<PlayerRecord> = {}) =>
-  ({ id, name, usesApp: true, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
+  ({ id, name, phones: { phone: true }, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
 const deck = (id: string, owner: string, rest: Partial<DeckRecord> = {}) =>
   ({ id, player: owner, commander: id, secondCommander: '', label: '', mix: null, deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
 /** Seats as "player:deck", everyone for themselves; the winner by seat. */
@@ -21,7 +21,7 @@ const game = (seats: string[], winner: number, rest: Partial<GameRecord> = {}) =
 const games = (count: number, wins: number, seats: string[]) => Array.from({ length: count }, (_, index) => game(seats, index < wins ? 0 : 1))
 
 const players = [
-  player('ada', 'Ada'), player('brik', 'Brik'), player('cleo', 'Cleo'), player('dora', 'Dora', { usesApp: false }),
+  player('ada', 'Ada'), player('brik', 'Brik'), player('cleo', 'Cleo'), player('dora', 'Dora', { phones: {} }),
   player('old-brik', 'Brik', { mergedInto: 'brik' }),
 ]
 const decks = [

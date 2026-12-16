@@ -10,8 +10,14 @@ export function isOwner(record: PlayerRecord | DeckRecord, me: string | null, pl
 
 /** The owner. If they don't use the app, everyone. */
 export function mayEdit(record: PlayerRecord | DeckRecord, me: string | null, players: PlayerRecord[]): boolean {
-  const owner = players.find(player => player.id === ownerOf(record, players))
-  return isOwner(record, me, players) || !owner?.usesApp
+  return isOwner(record, me, players) || !usesApp(ownerOf(record, players), players)
+}
+
+/** A phone belongs to this player, or to one that was merged into them, whichever way round the two were merged. */
+export function usesApp(player: string, players: PlayerRecord[]): boolean {
+  const find = mergeFinder(players)
+  // Players stored before `phones` existed have none.
+  return players.some(other => find(other.id) === find(player) && Object.values(other.phones ?? {}).includes(true))
 }
 
 function ownerOf(record: PlayerRecord | DeckRecord, players: PlayerRecord[]): string {

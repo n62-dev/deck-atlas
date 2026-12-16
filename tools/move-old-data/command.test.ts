@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, expect, it } from 'vitest'
+import { usesApp } from '../../src/core/permission'
 import { chooseMe, joinGroup } from '../../src/db/group'
 import { receive } from '../../src/db/receive'
 import { aPhone } from '../../src/db/test-phones'
@@ -37,7 +38,7 @@ it('writes a file that an empty phone can open with the key', async () => {
   })
   const ada = (await phone.players.toArray()).find(player => player.name === 'Ada')!
   await chooseMe(phone, ada.id)
-  expect(await phone.players.get(ada.id)).toMatchObject({ usesApp: true })
+  expect(usesApp(ada.id, await phone.players.toArray())).toBe(true)
 })
 
 it('writes nothing inside this repo', () => {

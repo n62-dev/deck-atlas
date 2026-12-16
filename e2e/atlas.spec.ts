@@ -168,7 +168,7 @@ const openDeck = (page: Page, name: string) => page.locator('.deck', { hasText: 
 const withChanges = (records: { id: string }[], usesApp: string[], links: Record<string, string> = {}) =>
   records.map(record => ({
     ...record,
-    ...(usesApp.includes(record.id) && { usesApp: true }),
+    ...(usesApp.includes(record.id) && { phones: { [`phone of ${record.id}`]: true } }),
     ...(links[record.id] && { deckUrl: links[record.id] }),
   }))
 

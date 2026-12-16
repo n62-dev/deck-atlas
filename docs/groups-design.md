@@ -22,7 +22,7 @@ A group is its **key** and nothing else. Everything else is worked out from the 
 Where the group shows up:
 
 - **The database.** One IndexedDB database, `deck-atlas`, with the tables `players`, `decks`, `games` and `own`. `own` holds one row: the key,
-  who this phone's owner is (`me`) and since when (`joined`). It is never shared. The records carry **no group id**: the database is the
+  who this phone's owner is (`me`) and this phone's entry in that player's `phones` (`answer`). It is never shared. The records carry **no group id**: the database is the
   group, because a phone has only one.
 - **Records.** Ids are random, `players/…`, `decks/…`, `games/…`. Nothing in a record names the group.
 - **Files.** `{ app, format, group, iv, data }`: the group id readable, the records encrypted. The file name is `deck-atlas-<date>.txt`.
@@ -32,7 +32,8 @@ Where the group shows up:
 - **QR code and links.** `https://atlas.n62.dev/#join=<key>`. Only the key; after `#`, so the host never gets it.
 - **On the phone only, outside the database** (`localStorage`): the running game and "Last table" (player and deck ids, no names), the
   preferences, and the commander art (by card name, not group data).
-- **Leaving** clears the four tables. The running game and "Last table" in `localStorage` stay.
+- **Leaving** clears the four tables, the running game and "Last table" (a-1, 2026-12-16). Settings offers it only while no game runs, and
+  `create` refuses on a phone in no group, so a game finished after leaving can't go to the next group.
 - **The moving script** makes a new key, packs the records with it into a file and shows the key. It writes no `own` row; Norman joins.
 
 So a group has a stable identity today: the key. A name exists nowhere.
@@ -147,8 +148,8 @@ Norman's OK, because "one database" is a settled decision.
 - **"Last table"** gets the group's database name in its `localStorage` key, so each group has its own.
 - **Starting or joining** a second group makes `deck-atlas-<group id>` and opens it. Joining a group this phone already has (same key, so the
   same group id) opens that group instead of making a second copy.
-- **Leaving** deletes that group's database and opens another one, or none. The running game and "Last table" of that group go too. (Today
-  leaving keeps them; that is harmless with one group, and a small fix either way.)
+- **Leaving** deletes that group's database and opens another one, or none. The running game and "Last table" of that group go too, as
+  they do today; leaving isn't offered while a game runs.
 
 ### A person in two groups
 

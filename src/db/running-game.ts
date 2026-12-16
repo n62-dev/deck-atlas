@@ -135,6 +135,14 @@ export function loadLastTable(storage: StorageReader = localStorage): LastTable 
   }
 }
 
+export function clearLastTable(storage: StorageRemover = localStorage): void {
+  try {
+    storage.removeItem(LAST_TABLE_KEY)
+  } catch {
+    // As in clearRunningGame.
+  }
+}
+
 export function saveLastTable(table: LastTable, storage: StorageWriter = localStorage): boolean {
   try {
     storage.setItem(LAST_TABLE_KEY, JSON.stringify({ version: 1, ...table }))

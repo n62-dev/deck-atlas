@@ -59,3 +59,13 @@ export async function expectSame(...phones: Database[]) {
   const all = await Promise.all(phones.map(async db => (await everything(db)).sort((a, b) => (a.id < b.id ? -1 : 1))))
   for (const other of all) expect(other).toEqual(all[0])
 }
+
+/** Like `localStorage`, where the running game and the last table are kept, which Node doesn't have. */
+export function fakeStorage(items: Record<string, string> = {}) {
+  return {
+    items,
+    getItem: (key: string) => items[key] ?? null,
+    setItem: (key: string, value: string) => { items[key] = value },
+    removeItem: (key: string) => { delete items[key] },
+  }
+}

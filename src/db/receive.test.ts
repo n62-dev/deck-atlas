@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { create, edit } from './edit'
 import { addMe, chooseMe, forgetMe, joinGroup, leaveGroup, startGroup } from './group'
 import { everything, inPieces, onSaved, receive } from './receive'
-import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
+import { LAST_TABLE_KEY, RUNNING_GAME_KEY } from './running-game'
+import { aGame, aPhone, at, exchange, expectSame, fakeStorage, group, send } from './test-phones'
 
 afterEach(() => vi.useRealTimers())
 
@@ -156,12 +157,18 @@ it('gets everything back on a new phone, and leaving removes it from one phone o
   await expectSame(ben, fresh)
   await chooseMe(fresh, ids.ben)
   await edit(fresh, deck, { bracket: 4 })
+  const game = aGame([ids.ben, deck], [ids.anna, deck])
+  await create(fresh, 'games', game)
   await send(fresh, ben)
   expect((await ben.decks.get(deck))?.bracket).toBe(4)
 
-  await leaveGroup(fresh)
-  expect([await everything(fresh), await fresh.own.count()]).toEqual([[], 0])
-  expect((await everything(ben)).length).toBe(4)
+  const storage = fakeStorage({ [RUNNING_GAME_KEY]: 'the running game', [LAST_TABLE_KEY]: 'the last table', other: 'kept' })
+  await leaveGroup(fresh, storage)
+  for (const table of fresh.tables) expect(await table.count()).toBe(0)
+  expect(storage.items).toEqual({ other: 'kept' })
+  expect((await everything(ben)).length).toBe(5)
+  // A game finished after leaving would go to the next group the phone joins.
+  await expect(create(fresh, 'games', game)).rejects.toThrow('no group')
 })
 
 it('ends the same on every phone, whatever the order of edits and exchanges', async () => {
@@ -179,7 +186,9 @@ it('ends the same on every phone, whatever the order of edits and exchanges', as
   for (let step = 0; step < 150; step++) {
     at(`20:0${random(10)}`) // clocks that jump back and forth
     const db = all[random(3)]
-    const values = [{ bracket: 1 + random(5) }, { label: `Label ${random(3)}` }, { deletedAt: random(2) ? 1 : null }][random(3)]
+    const values = [
+      { bracket: 1 + random(5) }, { label: `Label ${random(3)}` }, { deletedAt: random(2) ? 1 : null }, { player: [guest, ids.anna, ids.ben][random(3)] },
+    ][random(4)]
     if (random(3) === 0) await send(all[random(3)], db)
     else await edit(db, decks[random(2)], values).then(() => edits++, () => {})
   }
@@ -204,7 +213,7 @@ it('tells what was saved, and stays quiet when an import brings nothing new', as
   await send(ben, anna)
   await send(ben, anna)
   await next(3)
-  await leaveGroup(anna)
+  await leaveGroup(anna, fakeStorage())
   await joinGroup(anna, 'other key')
   await startGroup(aPhone(), 'key', 'Dora')
   await new Promise(resolve => setTimeout(resolve, 20))

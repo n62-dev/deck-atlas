@@ -21,7 +21,10 @@ export async function create<K extends Kind>(db: Database, kind: K, values: Valu
   check(kind, record)
 
   await db.transaction('rw', db.tables, async () => {
-    const byOwner = kind === 'decks' && isOwner(record as unknown as Records['decks'], (await db.getOwn())?.me ?? null, await db.players.toArray())
+    const own = await db.getOwn()
+    // A game finished after leaving would otherwise go to the next group the phone joins.
+    if (!own) throw new Error('This phone is in no group.')
+    const byOwner = kind === 'decks' && isOwner(record as unknown as Records['decks'], own.me, await db.players.toArray())
     const edit: Edit = { time: Date.now(), byOwner }
     const edits = Object.fromEntries(fieldsOf(kind).map(([name]) => [name, edit]))
     await db.records(kind).add({ ...record, edits } as unknown as Stored)
@@ -29,7 +32,10 @@ export async function create<K extends Kind>(db: Database, kind: K, values: Valu
   return record.id as string
 }
 
-/** Sets fields of a record. Pass only what the person changed, because each of these wins over what others set before. */
+/**
+ * Sets fields of a record. Pass only what the person changed, because each of these wins over what others set before. A deck that gets a new
+ * owner starts anew: every field is edited, by the owner only if that is who moved it, and wins over every edit from before.
+ */
 export async function edit<K extends Kind>(db: Database, id: string, values: Editable[K]): Promise<void> {
   const kind = kindOf(id)
   if (!kind) throw new Error(`${id} isn't a record.`)
@@ -39,15 +45,28 @@ export async function edit<K extends Kind>(db: Database, id: string, values: Edi
     const record = await db.records(kind).get(id)
     if (!record) throw new Error(`${id} doesn't exist.`)
     const byOwner = await allowedAsOwner(db, record, Object.keys(values))
+    const changed = { ...record, ...values } as Stored
+    if ('player' in record && record.player !== (changed as Stored<'decks'>).player) {
+      await db.records(kind).put({ ...changed, edits: await newOwner(db, changed as Stored<'decks'>) })
+      return
+    }
 
     const edits = { ...record.edits }
+    const since = record.edits.player?.since
     for (const name of Object.keys(values)) {
       const before = edits[name]
       // Never below what it replaces, in time or rank, or the next exchange would undo it.
-      edits[name] = { time: Math.max(Date.now(), (before?.time ?? 0) + 1), byOwner: byOwner || (before?.byOwner ?? false) }
+      edits[name] = { time: Math.max(Date.now(), (before?.time ?? 0) + 1), byOwner: byOwner || (before?.byOwner ?? false), ...(since !== undefined && { since }) }
     }
-    await db.records(kind).put({ ...record, ...values, edits } as Stored)
+    await db.records(kind).put({ ...changed, edits })
   })
+}
+
+/** Every field edited anew, later than any edit before, and by the owner only if this phone's person is the new one. */
+async function newOwner(db: Database, deck: Stored<'decks'>): Promise<Record<string, Edit>> {
+  const time = Math.max(Date.now(), ...Object.values(deck.edits).map(edit => Math.max(edit.time, edit.since ?? 0) + 1))
+  const edit: Edit = { time, byOwner: isOwner(deck, (await db.getOwn())?.me ?? null, await db.players.toArray()), since: time }
+  return Object.fromEntries(fieldsOf('decks').map(([name]) => [name, edit]))
 }
 
 /** Whether this phone's person edits it as the owner. Throws if they may not edit it at all. */

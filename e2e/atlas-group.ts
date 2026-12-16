@@ -11,7 +11,7 @@ export function records(players: string[], decks: [string, string, string, Mix |
   const player = (name: string) => `players/${name.toLowerCase()}`
   const fresh = { deletedAt: null, mergedInto: null, edits: {} }
   return [
-    ...players.map(name => ({ id: player(name), name, createdAt: 0, usesApp: false, ...fresh })),
+    ...players.map(name => ({ id: player(name), name, createdAt: 0, phones: {}, ...fresh })),
     ...decks.map(([owner, commander, label, shares, bracket, secondCommander = ''], index) => ({
       id: `decks/${index}`, player: player(owner), commander, secondCommander, label, mix: mix(shares), bracket, deckUrl: '', ...fresh,
     })),

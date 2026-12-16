@@ -4,7 +4,7 @@ import { allows } from './fields'
 import type { DeckRecord, PlayerRecord } from './records'
 
 const player = (id: string, rest: Partial<PlayerRecord> = {}) =>
-  ({ id, name: id, usesApp: true, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
+  ({ id, name: id, phones: { phone: true }, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
 const deck = (id: string, owner: string, commander: string, rest: Partial<DeckRecord> = {}) =>
   ({ id, player: owner, commander, secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
 

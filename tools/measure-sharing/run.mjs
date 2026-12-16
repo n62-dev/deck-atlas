@@ -55,7 +55,7 @@ async function fill({ key, me, records, game }) {
   const db = await new Promise((resolve, reject) => Object.assign(indexedDB.open('deck-atlas'), { onsuccess: event => resolve(event.target.result), onerror: reject }))
   const writing = db.transaction(['players', 'decks', 'games', 'own'], 'readwrite')
   for (const record of records) writing.objectStore(record.id.split('/')[0]).put(record)
-  writing.objectStore('own').put({ id: 'own', key, me, joined: null })
+  writing.objectStore('own').put({ id: 'own', key, me, answer: null })
   await new Promise(resolve => (writing.oncomplete = resolve))
   db.close()
 }

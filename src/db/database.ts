@@ -9,8 +9,8 @@ export interface Own {
   key: string
   /** The player whose phone this is; null until "Who are you?" is answered. */
   me: string | null
-  /** When `me` started using the app on this phone; null if they already did on another one. */
-  joined: number | null
+  /** This phone's entry in `phones` of that player, so that "That's not me" takes back only this phone's answer. */
+  answer: string | null
 }
 
 /** All of the group's data on this phone. See docs/data-and-sync.md. */

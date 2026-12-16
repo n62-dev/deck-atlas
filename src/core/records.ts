@@ -18,8 +18,11 @@ export interface PlayerRecord {
   name: string
   /** Milliseconds since 1970, like every time in a record. */
   createdAt: number
-  /** Someone's phone belongs to this player. Until then everyone looks after the player and their decks. */
-  usesApp: boolean
+  /**
+   * The phones that answered "Who are you?" with this player, one entry for each answer: true while it stands, false once that phone took it
+   * back. The player uses the app while one is true; until then everyone looks after the player and their decks. Merged per entry.
+   */
+  phones: Record<string, boolean>
   /** Set instead of removing the record, so an offline phone can't bring it back. */
   deletedAt: number | null
   /** This is the same person as the player with this id, whose games and standings it joins. */

@@ -123,6 +123,57 @@ it('lets everyone look after a guest’s deck until the guest joins', async () =
   expect((await anna.decks.get(deck))?.bracket).toBe(4)
 })
 
+it('lets Finn’s edits win once Anna gave him her deck and he picked his name, also against Ben, who hadn’t heard yet', async () => {
+  const { ben, anna, gorge, ids } = await group()
+  const guest = await create(ben, 'players', { name: 'Finn' })
+  at('18:00')
+  const deck = await create(anna, 'decks', { player: ids.anna, commander: 'Tide', label: 'Tide', bracket: 2 })
+  for (const other of [ben, gorge]) await exchange(anna, other)
+  at('18:30')
+  await edit(anna, deck, { player: guest })
+  await exchange(anna, ben)
+
+  const finn = aPhone()
+  await joinGroup(finn, 'key')
+  await send(ben, finn)
+  at('19:00')
+  await chooseMe(finn, guest)
+  await edit(finn, deck, { label: 'Fire' })
+  at('19:30')
+  await edit(ben, deck, { label: 'Water', bracket: 3 }) // his phone doesn't know yet that Finn uses the app
+  // Gorge still has Anna's version, with her edits as the owner.
+  for (const [a, b] of [[gorge, ben], [ben, finn], [finn, anna], [anna, gorge]]) await exchange(a, b)
+
+  await expectSame(ben, anna, gorge, finn)
+  // Finn never touched the bracket, so Ben's is kept.
+  expect(await gorge.decks.get(deck)).toMatchObject({ player: guest, label: 'Fire', bracket: 3 })
+  await expect(edit(anna, deck, { label: 'Mine again' })).rejects.toThrow('Only the owner')
+})
+
+it('lets Anna’s edits win once she moved a deck that was hers to herself, and drops edits from before the move', async () => {
+  const { ben, anna, gorge } = await group()
+  const guest = await create(ben, 'players', { name: 'Finn' })
+  at('18:00')
+  // Ben thought it was Finn's.
+  const deck = await create(ben, 'decks', { player: guest, commander: 'Tide', label: 'Finn’s', bracket: 2 })
+  for (const other of [anna, gorge]) await exchange(ben, other)
+  at('19:00')
+  await edit(anna, deck, { player: (await anna.getOwn())!.me! })
+  at('19:30')
+  await edit(gorge, deck, { label: 'Gorge’s' }) // his phone hasn't heard of the move
+  at('20:00')
+  await exchange(anna, ben)
+  await expect(edit(ben, deck, { bracket: 5 })).rejects.toThrow('Only the owner')
+  for (const [a, b] of [[gorge, ben], [ben, anna], [gorge, anna]]) await exchange(a, b)
+
+  await expectSame(ben, anna, gorge)
+  expect(await gorge.decks.get(deck)).toMatchObject({ player: (await anna.getOwn())!.me, label: 'Finn’s', bracket: 2 })
+  await edit(anna, deck, { label: 'Tide' })
+  await exchange(anna, gorge)
+  expect((await gorge.decks.get(deck))?.label).toBe('Tide')
+  await expect(edit(gorge, deck, { bracket: 1 })).rejects.toThrow('Only the owner')
+})
+
 it('keeps a finished game final, except for how it was won and its description', async () => {
   const { ben, ids } = await group()
   const decks = [await create(ben, 'decks', { player: ids.ben, commander: 'A' }), await create(ben, 'decks', { player: ids.anna, commander: 'B' })]

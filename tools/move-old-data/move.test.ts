@@ -32,7 +32,7 @@ describe('moving a backup over', () => {
   })
 
   it('fills in a player and a deck', () => {
-    expect(players[0]).toMatchObject({ name: 'Ada', createdAt: 1788264000000, usesApp: false, deletedAt: null, mergedInto: null })
+    expect(players[0]).toMatchObject({ name: 'Ada', createdAt: 1788264000000, phones: {}, deletedAt: null, mergedInto: null })
     expect(decks[0]).toEqual({
       id: expect.stringMatching(/^decks\/[0-9a-f-]{36}$/), player: players[0].id, commander: 'Cog Regent, the Tireless', secondCommander: '', label: 'Cog Regent',
       bracket: 3, mix: { aggro: 0, control: 20, combo: 60, midrange: 20 }, deckUrl: 'https://example.com/decks/engine', deletedAt: null, mergedInto: null,

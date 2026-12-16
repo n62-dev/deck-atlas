@@ -151,7 +151,7 @@
     {:else if area === 'settings'}
       <div class="area">
         {#key joinLinks}
-          <Settings {nearby} prefs={preferences.values} onChange={change => preferences.set(change)} />
+          <Settings {nearby} prefs={preferences.values} onChange={change => preferences.set(change)} gameRunning={game.running} />
         {/key}
       </div>
     {/if}

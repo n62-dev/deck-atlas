@@ -1,6 +1,6 @@
 <script lang="ts">
   import { db, live } from '../../db/database'
-  import { forgetMe, leaveGroup, readGroup } from '../../db/group'
+  import { forgetMe, holdsDecksOrGames, leaveGroup, readGroup } from '../../db/group'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
   import { Attempt } from './attempt.svelte'
   import JoinOrStart from './JoinOrStart.svelte'
@@ -10,26 +10,34 @@
   import ShareFile from './ShareFile.svelte'
   import WhoAreYou from './WhoAreYou.svelte'
 
-  const { nearby }: { nearby: Nearby } = $props()
+  /** The group's data and its running game go together, so leaving waits until the game is over. */
+  const { nearby, gameRunning }: { nearby: Nearby; gameRunning: boolean } = $props()
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
   const forgetting = new Attempt()
   const leave = new Attempt()
-  let leaving = $state(false)
+  /** What the dialog for leaving says; null while it is closed. */
+  let leaving = $state<string | null>(null)
+
+  async function askToLeave() {
+    leaving = (await holdsDecksOrGames(db))
+      ? 'Decks and games are deleted from this phone. Those that no other phone has yet are lost: send a file first, to someone or to yourself.'
+      : 'This phone holds no decks or games of the group.'
+  }
 </script>
 
 {#if $group === null}
   <h2>Your group</h2>
   <JoinOrStart />
 {:else if $group}
-  {@const { own, me, players } = $group}
+  {@const { own, me, players, usingApp } = $group}
   {#if own.me}
     <h2>You are {me?.name}</h2>
     <button type="button" class="settings-button mt-3" onclick={() => forgetting.run(() => forgetMe(db))}>That’s not me</button>
     <NotSaved saving={forgetting} />
   {:else}
-    <WhoAreYou {players} />
+    <WhoAreYou {players} {usingApp} />
   {/if}
 
   <SameWifi {nearby} />
@@ -43,19 +51,23 @@
     <KeyQrCode groupKey={own.key} />
     <p>Scan it with “Scan QR code” in this app on the other phone.</p>
   </details>
-  <button type="button" class="settings-button mt-2" onclick={() => (leaving = true)}>Leave the group</button>
+  {#if gameRunning}
+    <p class="mt-2">You can leave the group once the game is over.</p>
+  {:else}
+    <button type="button" class="settings-button mt-2" onclick={() => void askToLeave()}>Leave the group</button>
+  {/if}
   <NotSaved saving={leave} />
 {/if}
 
 {#if leaving}
   <ConfirmDialog
     title="Leave the group?"
-    message="Decks and games are deleted from this phone. The others keep theirs."
+    message={leaving}
     confirmLabel="Leave"
     destructive
-    onCancel={() => (leaving = false)}
+    onCancel={() => (leaving = null)}
     onConfirm={() => {
-      leaving = false
+      leaving = null
       void leave.run(() => leaveGroup(db))
     }}
   />

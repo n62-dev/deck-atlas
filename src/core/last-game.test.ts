@@ -3,7 +3,7 @@ import { lastGame, whenPlayed } from './last-game'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
 const player = (id: string, name: string, rest: Partial<PlayerRecord> = {}) =>
-  ({ id, name, usesApp: true, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
+  ({ id, name, phones: { phone: true }, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
 const deck = (id: string, owner: string, commander: string, label = '', rest: Partial<DeckRecord> = {}) =>
   ({ id, player: owner, commander, secondCommander: '', label, mix: null, deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
 /** Seats as "player:deck" with their side; `winners` are sides. */

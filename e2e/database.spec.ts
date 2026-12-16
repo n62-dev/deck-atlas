@@ -43,6 +43,7 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await openSettings(anna)
   await expect(anna.getByRole('heading', { name: 'You are Anna' })).toBeVisible()
   await anna.getByRole('button', { name: 'Leave the group' }).click()
+  await expect(anna.getByRole('dialog')).toContainText('This phone holds no decks or games of the group.')
   await anna.getByRole('button', { name: 'Leave', exact: true }).click()
   await expect(anna.getByRole('textbox', { name: 'Join your group' })).toBeVisible()
 })

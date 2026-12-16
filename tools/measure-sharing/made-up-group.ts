@@ -15,8 +15,8 @@ export function madeUpGroup(games: number): Stored[] {
   const id = (kind: string, index: number) => `${kind}/${(index * 2654435761 % 2 ** 32).toString(16).padStart(8, '0')}-made-up-${index}`
 
   const players = Array.from({ length: 10 }, (_, index) => ({
-    id: id('players', index), name: `Player ${index + 1}`, createdAt: start, usesApp: index < 5, deletedAt: null, mergedInto: null,
-    edits: edits(['name', 'createdAt', 'usesApp', 'deletedAt', 'mergedInto'], at(start)),
+    id: id('players', index), name: `Player ${index + 1}`, createdAt: start, phones: index < 5 ? { [`made-up-${index}`]: true } : {}, deletedAt: null, mergedInto: null,
+    edits: edits(['name', 'createdAt', 'phones', 'deletedAt', 'mergedInto'], at(start)),
   }))
   const decks = Array.from({ length: 60 }, (_, index) => {
     const aggro = 5 * Math.floor(random() * 10)

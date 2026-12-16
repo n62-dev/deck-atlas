@@ -20,6 +20,8 @@ interface Field<Value> {
   allows: (value: unknown) => boolean
   /** Used when the field is missing. Without it, the record needs a value. */
   empty?: Value
+  /** Two versions are joined with this, entry by entry, instead of the winning one being taken whole. */
+  join?(mine: Value, theirs: Value): Value
 }
 type FieldsOf<K extends Kind> = { [Name in Exclude<keyof Records[K], 'id'>]: Field<Records[K][Name]> }
 
@@ -34,7 +36,7 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
   players: {
     name: { allows: filled(40) },
     createdAt: { allows: isTime, empty: 0 },
-    usesApp: { allows: isYesOrNo, empty: false },
+    phones: { allows: isPhones, empty: {}, join: joinPhones },
     deletedAt: { allows: nothingOr(isTime), empty: null },
     mergedInto: { allows: nothingOr(idOf('players')), empty: null },
   },
@@ -86,6 +88,24 @@ function isMix(value: unknown): boolean {
   const shares = [value.aggro, value.control, value.combo, value.midrange]
   return shares.every(wholeWithin(0, 100))
     && shares.reduce<number>((sum, share) => sum + (share as number), 0) === 100
+}
+
+/** The most answers to "Who are you?" a player may have, taken back or not. */
+const MAX_PHONES = 200
+
+function isPhones(value: unknown): boolean {
+  if (!isFields(value)) return false
+  const entries = Object.entries(value)
+  return entries.length <= MAX_PHONES && entries.every(([id, standing]) => id.length > 0 && id.length <= 40 && typeof standing === 'boolean')
+}
+
+/**
+ * The entries of both, by answer. Each phone writes only its own, so the versions can't disagree, except that one has heard that the answer
+ * was taken back: then it stays taken back. Sorted, so that the same entries are always stored the same.
+ */
+export function joinPhones(mine: Record<string, boolean>, theirs: Record<string, boolean>): Record<string, boolean> {
+  const ids = [...new Set([...Object.keys(mine), ...Object.keys(theirs)])].sort()
+  return Object.fromEntries(ids.map(id => [id, (mine[id] ?? true) && (theirs[id] ?? true)]))
 }
 
 /** Seats point at players and decks, and winners and the first seat at the seats. A game has a winning side or a draw, never neither. */
