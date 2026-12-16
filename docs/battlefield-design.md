@@ -12,6 +12,7 @@ For whoever builds step 5 of [the plan](../PLAN.md). Written 2026-12-15; everyth
 | End of game | `mockups/end-game.js`, on the game table | approved 2026-12-15 |
 | Turn order and its balance | `mockups/turn-order.js`, on both screens | approved 2026-12-15 |
 | Gravestones | `mockups/gravestone.js`, on the game table | approved 2026-12-15 |
+| The atlas device as one family: portals, way back, table orbs, choosing the battle | `mockups/device-family.html` | open, see [below](#device-family-mockup--open-for-norman) |
 
 The list of games, adding a game and the ranking are in Chronicle: [chronicle-design.md](chronicle-design.md).
 
@@ -91,6 +92,53 @@ the active one (`mockups/spotlight.*`), was tried and dropped on 2026-12-16.
 `node mockups/check-looks.mjs` checks that nothing overlaps while it wanders. The first two rows are from before the
 approved look was replaced. Tested in desktop Chromium only, not on a real phone. The last four rows are the same game in the built app,
 measured on 2026-12-16 with `npm run build && node tools/measure-burn-in.mjs` (390×800, names "Player 1" and so on).
+
+## Device family mockup — open for Norman
+
+From Norman's feedback of 2026-12-16 on the built home screen: the atlas device is one object, the **orb** (dark disc, the device's rings
+and studs, a hub in the middle), and every round control round it is a smaller orb that obeys the rules of its own screen. Nothing of this is
+built; the app is unchanged. `mockups/device-family.html` (with `device-family.css`, `device-family.js`, `family-table.css`, `family-table.js`)
+is one page you can tap through like the app: home, the areas, the window for a new game, the start screen and the table. The purple
+**mockup** tab goes to every screen and switches each option; the choice is kept on the phone. It follows the phone's Reduce motion, and has
+its own switch for it. Open it as in [How to use the mockups](#how-to-use-the-mockups), at `/device-family.html`.
+
+What to look at, with the option the mockup starts with first:
+- **1. Portals touching the orb.** "Lower portals": the device stays as big as now, the portals stand 22 px clear of it on every phone, and
+   Settings and Chronicle move down to 140° so they fit beside it. Alternatives: "Smaller device" (120° as now, the device shrinks on narrow
+   phones: 219 px instead of 234 px on the iPhone 13, 184 px instead of 211 px at 360 px) and "As built" (2 to 9 px between the portal
+   orbs and the device). Home and the window for a new game use the same places.
+- **2. Portal → way back.** Tapping a portal moves that orb itself to the bottom middle, where it is the way back; tapping it there sends it
+   back to its place. "Way-back orb": the portals already look like the way back (blue hub, rings). "Merger": the portal's grey disc with its
+   icon inside the way back's rings; on the way down the disc shrinks and turns blue. Also: does the way back keep the area's icon in its hub,
+   or stay plain blue as now? "As built" keeps today's flat portals and the plain fade, to compare.
+- **3. The table's four buttons as orbs.** Menu, Planechase, dice and mana as 44 px orbs that stand still. "Along the lines" (start): on the
+   lines between the tiles, so they differ with the table: top, left, right, bottom with 4 players and Two-Headed Giant; up (two), left and
+   right with 3; two each side along the middle with 2; at both ends of the slim bar with 5 and 6. "Cross" is top, left, right, bottom
+   everywhere. "Show what to keep clear" outlines names, life, − and + and the small fields; red is what an orb covers. Tap "End turn" to
+   move the turn round. Measured with `node mockups/check-family.mjs` at 360×640, 390×844 and 412×915, every turn: "along the lines" and
+   "as built" cover nothing; "cross" covers names with 2, 3, 5 and 6 players (2, 1, 3 and 2 of the 4 orbs) and nothing with 4 and Two-Headed Giant.
+- **4. The way back without the black bar.** Open Atlas and scroll to the end. "Clear, soft halo" (start): the list runs under the orb and
+   a small patch of the background round the orb keeps letters from crossing it. Alternatives: "Clear", "Clear, bottom fades" (the
+   last 84 px fade out) and "Black bar, as built". Every list keeps room at its end, so its last row scrolls 32 px above the orb. On the
+   start screen, which doesn't scroll, the orb stands between "Last table" and "Start game". On the iPhone the orb sits above the home
+   indicator (a swipe up from the very bottom is the iPhone's own "go home", and press and slide starts with a swipe up); "On the edge, as built" shows today's place.
+- **5. Glow on the Battlefield orb.** Press and hold it on home: light blue in the middle, grey towards the rim, nothing outside. "Soft"
+   (start) or "Strong"; "Keep it lit" holds it on to compare.
+- **10. Choosing the battle.** "Each type an orb" (start): the portals go into the device and Free-for-all, Duel and Two-Headed Giant come out
+   on their places; the chosen one grows and turns blue, and the lights on the device show the seats. Below are only the players and turn
+   order balance. "To the table", or tapping the chosen orb again, sends it into the device's core, the rings spin up and the start screen
+   opens out of the core. Back is the way-back orb. "Window, Back is an orb" keeps today's window and only replaces its Back button by the orb.
+
+Questions for Norman:
+- 1: lower portals, or a smaller device?
+- 2: way-back orb or merger for the portals? Does the way back show the area's icon?
+- 3: along the lines (differs per table), or the cross where it fits and something else elsewhere? Are 44 px orbs with rings too busy on the table?
+- 4: halo, clear, or fade? Is the orb above the iPhone's home indicator right, though it shows more of the orb than on the Fairphone?
+- 5: soft or strong?
+- 10: type orbs or the window? Should a second tap on the chosen orb start, or only "To the table"?
+- The way back's press and slide (the fan) is unchanged and not in this mockup.
+
+Tried in desktop Chromium only (`node mockups/check-family.mjs [folder for pictures]`), not in Safari or on a real phone.
 
 ## Start screen
 

@@ -1,0 +1,130 @@
+// The game table of the device family mockup (point 3): 2 to 6 players and Two-Headed Giant, with the four buttons round the device as small
+// orbs. Seats and rows follow src/features/battlefield/table-layout.ts. With "Show what to keep clear" on, whatever an orb covers turns red.
+const TORBS = [['menu', 'Menu'], ['plane', 'Planechase'], ['dice', 'Dice'], ['mana', 'Mana']]
+const FACING = { left: 90, right: -90, bottom: 0, top: 180 }
+const T = { active: 0, plane: false, life: [] }
+
+function placesFor(count) {
+  if (count === 2) return [{ side: 'top', row: 1 }, { side: 'bottom', row: 2 }]
+  const perSide = Math.floor(count / 2)
+  return [{ side: 'left', row: 1 }, ...Array.from({ length: perSide }, (_, i) => ({ side: 'right', row: i + 1 })),
+    ...(count % 2 ? [{ side: 'bottom', row: perSide + 1 }] : []), ...Array.from({ length: perSide - 1 }, (_, i) => ({ side: 'left', row: perSide - i }))]
+}
+function rowsFor(count) {
+  if (count === 2) return '1fr 1fr'
+  const perSide = Math.floor(count / 2)
+  return [...Array(perSide).fill('1fr'), ...(count === 3 ? ['.6fr'] : count % 2 ? ['1fr'] : [])].join(' ')
+}
+const gridArea = ({ side, row }) => side === 'bottom' || side === 'top' ? `${row} / 1 / auto / span 2` : `${row} / ${side === 'left' ? 1 : 2}`
+/** The edge of a tile under the strip in the middle, seen from its player; what stands there moves inwards. */
+function underStrip(places, i) {
+  const { side, row } = places[i]
+  if (places.length >= 5) return side === 'bottom' ? null : 'top'
+  if (places.length === 2 || (side === 'bottom' && row === 2)) return 'top'
+  if (row > 2 || side === 'bottom') return null
+  return (side === 'left') === (row === 1) ? 'right' : 'left'
+}
+
+function renderTable() {
+  const teams = OPT.players === 'hg', count = teams ? 4 : +OPT.players, places = placesFor(count), slim = count >= 5
+  if (T.life.length !== count) T.life = Array(count).fill(teams ? 60 : 40)
+  T.active %= count
+  const stage = $('#stage'), d = Math.min(stage.clientWidth * .6, stage.clientHeight * .33, 280)
+  const table = $('#ftable')
+  table.className = slim ? 'slim' : ''
+  table.style.gridTemplateRows = rowsFor(count)
+  table.style.setProperty('--size', `${d * .56}px`)
+  table.style.setProperty('--bar', `${Math.max(44, d * .224)}px`)
+  const depth = Math.floor(count / 2) + count % 2
+  table.innerHTML = places.map((place, i) => `<div class="seat ${place.side} ${underStrip(places, i) ? `strip-${underStrip(places, i)}` : ''}" data-seat="${i}" style="grid-area:${gridArea(place)}">
+      <div class="face"><button class="half minus" data-life="${i}" data-by="-1" aria-label="${WHO[i]} minus one"><span>−</span></button><button class="half plus" data-life="${i}" data-by="1" aria-label="${WHO[i]} plus one"><span>+</span></button>
+      <div class="name"><b>${WHO[i]}</b></div><div class="life"><span>${T.life[i]}</span></div>
+      <div class="bar"><button class="field" style="--depth:${count === 2 ? 2 : depth}" data-tap="${WHO[i]}'s small field">${'<i></i>'.repeat(count === 2 ? 2 : depth * 2)}</button></div></div></div>`).join('')
+    + `<div id="fcentre"><span class="backdrop">${deviceHtml()}</span><svg class="turnmark" viewBox="-100 -100 200 200"><path d="${arc(91, -28, 28)}"/><circle r="4.6" cy="-91"/></svg>
+      <button class="big" id="end-turn"><span><small>Turn ${T.turn ?? 1}</small><b>End turn</b></span></button>
+      ${TORBS.map(([id, label]) => `<button class="torb ${id === 'dice' || id === 'mana' ? 'later' : ''} ${id === 'plane' && T.plane ? 'on' : ''}" data-torb="${id}" aria-label="${label}">${orbHtml(MORE[id], { ring: 88, groove: 96, stud: 8 })}</button>`).join('')}</div>`
+  requestAnimationFrame(() => placeCentre(places, teams))
+}
+
+/** Puts the device where the tiles meet, the four orbs round it, and the light into whoever's turn it is. */
+function placeCentre(places, teams) {
+  const table = $('#ftable'), count = places.length, slim = count >= 5, box = table.getBoundingClientRect()
+  const tiles = $$('.seat', table).map(tile => tile.getBoundingClientRect())
+  const rowTwo = tiles[places.findIndex(place => place.row === 2)]
+  const x = box.width / 2, y = slim ? rowTwo.y + rowTwo.height / 2 - box.y : rowTwo.y - 2.5 - box.y
+  const centre = $('#fcentre')
+  centre.style.setProperty('--x', `${x}px`)
+  centre.style.setProperty('--y', `${y}px`)
+  const size = parseFloat(table.style.getPropertyValue('--size')), bar = parseFloat(table.style.getPropertyValue('--bar'))
+  const long = rowTwo.height + 22
+  table.style.setProperty('--long', `${long}px`)
+  const slots = orbSlots(count, { size, bar, long, rowTop: rowTwo.y - box.y - 2.5 - y, rowBottom: rowTwo.bottom - box.y + 2.5 - y })
+  $$('.torb', centre).forEach((orb, i) => { orb.style.setProperty('--ox', `${slots[i][0]}px`); orb.style.setProperty('--oy', `${slots[i][1]}px`) })
+  // Whose turn it is: one seat, or both of a team (the left column is one team, the right the other).
+  const lit = teams ? places.map((place, i) => i).filter(i => (places[i].side === 'left') === (T.active % 2 === 0)) : [T.active]
+  const mx = box.x + x, my = box.y + y
+  $$('.seat', table).forEach((tile, i) => {
+    tile.classList.toggle('turn', lit.includes(i))
+    tile.style.setProperty('--lx', `${(mx - tiles[i].x) / tiles[i].width * 100}%`)
+    tile.style.setProperty('--ly', `${(my - tiles[i].y) / tiles[i].height * 100}%`)
+  })
+  const ax = lit.reduce((sum, i) => sum + tiles[i].x + tiles[i].width / 2, 0) / lit.length - mx, ay = lit.reduce((sum, i) => sum + tiles[i].y + tiles[i].height / 2, 0) / lit.length - my
+  $('.turnmark', centre).style.rotate = `${Math.atan2(ax, -ay) * 180 / Math.PI}deg`
+  const face = teams ? 0 : FACING[places[T.active].side]
+  $('.big span', centre).style.setProperty('--face', `${face}deg`)
+  $('.big', centre).classList.toggle('sideways', Math.abs(face) === 90)
+  checkCovers()
+}
+
+/**
+ * Where the four orbs stand, from the middle of the device, in px: menu, Planechase, dice, mana.
+ * "strip": as built, a row with the big button. "cross": top, left, right, bottom. "lines": on the lines between the tiles, which differ with
+ * the number of players: both lines through the middle with 4, up and sideways with 3, sideways with 2. The slim bar of 5 and 6 players has
+ * them at its two ends, on the lines between the rows.
+ */
+function orbSlots(count, { size, bar, long, rowTop, rowBottom }) {
+  const gap = 8, step = 44 + 6
+  if (count >= 5) {
+    const h = long / 2, x = bar / 2 + gap + 22, up = -(h + 3 + 22)
+    if (OPT.orbs === 'strip') return count === 5 ? [0, 1, 2, 3].map(i => [0, up - i * 47]) : [[0, up - 47], [0, up], [0, -up], [0, 47 - up]]
+    if (OPT.orbs === 'cross') return [[0, up - 5], [-x, 0], [x, 0], [0, 5 - up]]
+    return [[-x, rowTop], [x, rowTop], [-x, rowBottom], [x, rowBottom]]
+  }
+  const r = size / 2 + gap + 22, near = size / 2 + 3 + 22
+  if (OPT.orbs === 'strip') return [[-near - 47, 0], [-near, 0], [near, 0], [near + 47, 0]]
+  if (OPT.orbs === 'cross' || count === 4) return [[0, -r], [-r, 0], [r, 0], [0, r]]
+  if (count === 3) return [[0, -r], [-r, 0], [r, 0], [0, -r - step]]
+  return [[-r - step, 0], [-r, 0], [r, 0], [r + step, 0]]
+}
+
+/** Marks what an orb covers: names, life, − and +, small fields; and an orb that leaves the table or lies on the big button or another orb. */
+function checkCovers() {
+  const table = $('#ftable')
+  $$('.hit', table).forEach(el => el.classList.remove('hit'))
+  const guards = $$('.name b, .life span, .half span, .field', table)
+  const outside = table.getBoundingClientRect(), big = $('#end-turn').getBoundingClientRect()
+  const circles = $$('.torb', table).map(orb => { const b = orb.getBoundingClientRect(); return { orb, x: b.x + b.width / 2, y: b.y + b.height / 2, r: b.width / 2 } })
+  const reach = ({ x, y }, q) => Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom))
+  let bad = 0
+  for (const c of circles) {
+    const hits = guards.filter(g => reach(c, g.getBoundingClientRect()) < c.r - .5)
+    hits.forEach(g => g.classList.add('hit'))
+    const off = c.x - c.r < outside.left || c.x + c.r > outside.right || c.y - c.r < outside.top || c.y + c.r > outside.bottom
+    const crowded = reach(c, big) < c.r - 1 || circles.some(o => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < o.r + c.r - 1)
+    c.orb.classList.toggle('bad', hits.length > 0 || off || crowded)
+    if (hits.length || off || crowded) bad++
+  }
+  $('#badge').textContent = OPT.boxes ? bad ? `${bad} of 4 orbs cover something` : 'The orbs cover nothing' : ''
+  $('#badge').classList.toggle('bad', bad > 0)
+  return bad
+}
+
+function tableTap(el) {
+  if (el.dataset.life) { T.life[el.dataset.life] += +el.dataset.by; el.closest('.seat').querySelector('.life span').textContent = T.life[el.dataset.life]; return }
+  if (el.id === 'end-turn') { T.active++; T.turn = (T.turn ?? 1) + (T.active % (OPT.players === 'hg' ? 2 : +OPT.players) === 0 ? 1 : 0); return renderTable() }
+  if (el.dataset.torb === 'menu') return void ($('#fmenu').hidden = false)
+  if (el.dataset.torb === 'plane') { T.plane = !T.plane; toast(T.plane ? 'Planechase is on' : 'Planechase is off'); return renderTable() }
+  if (el.dataset.torb) return toast(`${el.getAttribute('aria-label')} come${el.dataset.torb === 'dice' ? '' : 's'} later`)
+  if (el.id === 'leave') { $('#fmenu').hidden = true; T.life = []; T.turn = 1; T.active = 0; return jump('home') }
+  if (el.id === 'keep') $('#fmenu').hidden = true
+}
