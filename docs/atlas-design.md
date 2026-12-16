@@ -5,7 +5,7 @@ Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 
 | Screen | Mockup | State |
 |---|---|---|
-| Deck list with search and filters | `mockups/3-atlas.html`, Atlas portal; `decks.js`, `decks.css` | approved 2026-12-16 |
+| Deck list with search and filters | `mockups/3-atlas.html`, Atlas portal; `decks.js`, `decks.css` | approved 2026-12-16, built in 6a |
 | Triangle map and the card of the chosen deck | `mockups/deck-map.js`, the Map view of `decks.js` | approved 2026-12-16 |
 | Deck page | `mockups/deck-page.js`, opens from a deck | approved 2026-12-16 |
 | Adding and changing a deck | `mockups/deck-edit.js`, "+ Deck" | approved 2026-12-16 |
@@ -63,6 +63,24 @@ Agreed with the mockup (2026-12-16)
   numbers, small map), record (a percentage from 5 games on, before that "2 of 4") and who else played it, with their wins.
 
 Left out: the history of who owned a deck. If the owner changes, old games show the new one.
+
+### Built in step 6a
+
+The deck list, on 2026-12-16. Tried in Chromium with a made-up group, also two rows of chips pressed with several fingers at once
+(`e2e/atlas.spec.ts`).
+- **Where:** `src/core/styles.ts` knows the four archetypes and the main style (`mainStyles`, `styleName`); `src/core/deck-list.ts` makes the
+  list (`listDecks`), the player chips (`deckOwners`) and the search (`findDecks`), which the map in 6e uses too. A deck's record is its row in
+  `deckRanking` in `src/core/ranking.ts`, the owner's games with it; the deck ranking in 7b uses the same function. The screen is
+  `src/features/atlas/Atlas.svelte` with `DeckRow.svelte`; it reads `readDeckList` from `src/db/deck-list.ts`. The style colours are in `src/app.css`.
+- **Player chips** are the players who own a deck in the list, by name, so no chip finds nothing. A deck of a player who was merged into
+  another belongs to that one, in the row and under their chip.
+- **The search** ignores case and accents ("jotun" finds "Jötun"). A word is found inside one field, never across two.
+- **"No style yet"** opens by itself whenever it holds everything there is to show: when a search finds only such decks, and also without a
+  search in a group where no deck has a style yet.
+- A deck its owner never played shows "No games" instead of a record. Leaving Atlas forgets the search and the chips.
+- Not yet, for the later parts: List | Map and the map (6e), "+ Deck" (6c), opening a deck (6b), the art (6f; a grey square until then). On a
+  computer the list is one column until the map comes beside it. An empty group says "Decks added at the game table in Battlefield show up here."
+  until 6c brings "Add the first deck".
 
 ## Triangle map
 

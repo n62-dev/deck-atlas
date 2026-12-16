@@ -32,6 +32,11 @@ html {
      keeps the portals off the screen edge. */
   --d: min(60vw, 33vh, 280px);
   --core: calc(var(--d) * 0.56);
+  /* The four archetypes of a deck's style, in Atlas (mockups/area.css). */
+  --aggro: #e5806f;
+  --control: #b48be8;
+  --combo: #e3b45c;
+  --midrange: #9aa1ab;
 }
 
 body {

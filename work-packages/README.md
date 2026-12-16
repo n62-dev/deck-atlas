@@ -38,7 +38,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 3 | 5g-2-amoled.md: done, see the plan step 5g, part 2 | 2 |
 | 4 | 5g-3-art.md: done, see the plan step 5g, part 3 | 3 |
 | – | Norman: the first game night, which is step 5's "done" | 4 or earlier |
-| 5 | [6a-deck-list.md](6a-deck-list.md) | 2 (Atlas is reached through the device) |
+| 5 | 6a-deck-list.md: done, see the plan step 6a | 2 (Atlas is reached through the device) |
 | 6 | [6b-deck-page.md](6b-deck-page.md) | 5 |
 | 7 | [6c-adding-a-deck.md](6c-adding-a-deck.md) | 6, 4 |
 | 8 | [6d-style.md](6d-style.md) | 7 |

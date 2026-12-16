@@ -114,3 +114,8 @@ export function ranking(results: Result[], keyOf: (result: Result) => string, ta
     ...others,
   ]
 }
+
+/** Decks in their owners' hands: games others played with a deck count for them, not for the deck. Also every deck's own record. */
+export function deckRanking(results: Result[], table = 4): Row[] {
+  return ranking(results.filter(result => result.owner === result.player), result => result.deck, table)
+}

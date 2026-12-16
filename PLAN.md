@@ -14,7 +14,7 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
    Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
-2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. The back button is built. Step 5g is built in three parts (the atlas device as home, the OLED question and AMOLED mode, commander art); Norman tries it on a phone. Next is step 6a.
+2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. The back button is built. Step 5g is built in three parts (the atlas device as home, the OLED question and AMOLED mode, commander art); Norman tries it on a phone. Step 6a (the deck list) is built; next is 6b.
    The work from here is in packages for one agent at a time, in [work-packages/](work-packages/README.md).
 3. Still open from step 1: Norman installs the app on both phones.
 4. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
@@ -213,9 +213,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   Done: a whole game night is recorded without Lifetap.
 - [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).
   Split with Norman on 2026-12-16; each part ends with something to try on a phone.
-  - [ ] **6a. Deck list:** rows (name, owner, main style, bracket, record, style bar) from the database, "No style yet" folded at the end, search with
+  - [x] **6a. Deck list:** rows (name, owner, main style, bracket, record, style bar) from the database, "No style yet" folded at the end, search with
     player and style chips. Matching and the deck record in `core`, with tests. Grey squares instead of art until 6f.
     Done: in the data the script moved over, a deck is found by player and by style on a phone.
+    Built on 2026-12-16, tried in Chromium with a made-up group, also chips pressed with several fingers at once (`e2e/atlas.spec.ts`); left: Norman tries it on a
+    phone with the data the script moved over. Details in [docs/atlas-design.md](docs/atlas-design.md#built-in-step-6a).
   - [ ] **6b. Deck page:** style, bracket, record, played by others, the link; "Change the deck" only for whoever may.
     Done: a deck's record on the phone is the same as on the old page.
   - [ ] **6c. Adding and changing a deck:** the form as in the mockup, with the duplicate box and "add it anyway", short name, bracket, link, delete. The

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pick, ranking, resultsOf, winRate, type Result } from './ranking'
+import { deckRanking, pick, ranking, resultsOf, winRate, type Result } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
 const player = (id: string, rest: Partial<PlayerRecord> = {}) => ({ id, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
@@ -88,10 +88,12 @@ describe('ranking', () => {
     const decks = [deck('tide', 'brik'), deck('regent', 'ada')]
     const own = [game(['ada:regent', 'brik:tide', 'cleo'], [1])]
     const borrowed = [...own, game(['ada:tide', 'brik', 'cleo'], [0])]
-    const byOwner = (games: GameRecord[]) => resultsOf(games, [], decks).filter(result => result.owner === result.player)
+    const deckRecords = (games: GameRecord[]) =>
+      Object.fromEntries(deckRanking(resultsOf(games, [], decks)).map(row => [row.id, [row.games, row.wins]]))
 
     expect(records(resultsOf(borrowed, [], decks))).toEqual({ ada: [2, 1], brik: [2, 1], cleo: [2, 0] })
-    expect(records(byOwner(borrowed), byDeck)).toEqual(records(byOwner(own), byDeck))
+    expect(deckRecords(borrowed)).toEqual({ regent: [1, 0], tide: [1, 1] })
+    expect(deckRecords(borrowed)).toEqual(deckRecords(own))
     const byOthers = resultsOf(borrowed, [], decks).filter(result => result.deck === 'tide' && result.owner !== result.player)
     expect(records(byOthers)).toEqual({ ada: [1, 1] })
   })

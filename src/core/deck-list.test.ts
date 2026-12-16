@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import { deckOwners, findDecks, isFiltered, listDecks, NO_FILTER, type DeckFilter, type ListedDeck } from './deck-list'
+import type { ArchetypeMix, DeckRecord, GameRecord, PlayerRecord } from './records'
+
+const player = (id: string, name: string, rest: Partial<PlayerRecord> = {}) =>
+  ({ id, name, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
+const mix = (aggro: number, control: number, combo: number, midrange: number): ArchetypeMix => ({ aggro, control, combo, midrange })
+const deck = (id: string, owner: string, commander: string, rest: Partial<DeckRecord> = {}) =>
+  ({ id, player: owner, commander, secondCommander: '', label: '', mix: null, deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
+/** Seats as "player:deck", everyone for themselves; the winner by seat. */
+const game = (seats: string[], winner: number) =>
+  ({
+    id: crypto.randomUUID(), playedAt: 0, deletedAt: null,
+    result: {
+      type: 'free-for-all', firstSeat: null, direction: null, winners: [winner],
+      seats: seats.map((seat, side) => ({ player: seat.split(':')[0], deck: seat.split(':')[1], side })),
+    },
+  }) as GameRecord
+
+const players = [player('ada', 'Ada'), player('brik', 'Brik'), player('cleo', 'Cleo Jötunsdottir'), player('old-ada', 'Ada', { mergedInto: 'ada' })]
+const decks = [
+  deck('regent', 'ada', 'Cog Regent, the Tireless', { label: 'Regent', mix: mix(10, 20, 60, 10) }),
+  deck('tide', 'brik', 'Tide Warden', { mix: mix(40, 40, 10, 10) }),
+  deck('pair', 'cleo', 'Thrasia, Sea Oracle', { secondCommander: 'Vorn, Ember Smith', label: 'Thrasia + Vorn', mix: mix(0, 30, 30, 40) }),
+  deck('stray', 'old-ada', 'Lone Wolf'),
+  deck('gone', 'ada', 'Gone Deck', { deletedAt: 5 }),
+  deck('copy', 'brik', 'Tide Warden', { mergedInto: 'tide' }),
+]
+const games = [
+  game(['ada:regent', 'brik:tide', 'cleo:pair'], 0),
+  game(['ada:regent', 'brik:tide', 'cleo:pair'], 1),
+  game(['ada:tide', 'brik:copy', 'cleo:pair'], 0),
+]
+const list = listDecks(players, decks, games)
+const names = (found: ListedDeck[]) => found.map(({ deck }) => deck.label || deck.commander)
+const find = (filter: Partial<DeckFilter>) => names(findDecks(list, { ...NO_FILTER, ...filter }))
+
+describe('the list of decks', () => {
+  it('has every deck once, by name, without deleted ones and those merged into another', () => {
+    expect(names(list)).toEqual(['Lone Wolf', 'Regent', 'Thrasia + Vorn', 'Tide Warden'])
+  })
+
+  it('counts the games the owner played with a deck, as the deck ranking does', () => {
+    const record = Object.fromEntries(list.map(({ deck, games, wins }) => [deck.id, [games, wins]]))
+    // Ada's win with Brik's deck counts for her, not for the deck; the merged copy counts as the deck itself.
+    expect(record).toEqual({ regent: [2, 1], tide: [3, 1], pair: [3, 0], stray: [0, 0] })
+  })
+
+  it('names the owner a player was merged into', () => {
+    expect(list.find(({ deck }) => deck.id === 'stray')).toMatchObject({ owner: 'ada', ownerName: 'Ada' })
+    expect(deckOwners(list)).toEqual([{ id: 'ada', name: 'Ada' }, { id: 'brik', name: 'Brik' }, { id: 'cleo', name: 'Cleo Jötunsdottir' }])
+  })
+
+  it('is empty in an empty group', () => {
+    expect(listDecks([], [], [])).toEqual([])
+    expect(findDecks([], { ...NO_FILTER, text: 'ada' })).toEqual([])
+  })
+})
+
+describe('search and chips', () => {
+  it('find everything until something is filtered', () => {
+    expect(find({})).toEqual(names(list))
+    expect(isFiltered(NO_FILTER)).toBe(false)
+    expect(isFiltered({ ...NO_FILTER, text: '  ' })).toBe(false)
+    expect(isFiltered({ ...NO_FILTER, style: 'combo' })).toBe(true)
+  })
+
+  it('match the short name, both commanders, the owner and the main style', () => {
+    expect(find({ text: 'regent' })).toEqual(['Regent'])
+    expect(find({ text: 'tireless' })).toEqual(['Regent'])
+    expect(find({ text: 'vorn' })).toEqual(['Thrasia + Vorn'])
+    expect(find({ text: 'ember smith' })).toEqual(['Thrasia + Vorn'])
+    expect(find({ text: 'brik' })).toEqual(['Tide Warden'])
+    expect(find({ text: 'midrange' })).toEqual(['Thrasia + Vorn'])
+    // A share that isn't the largest isn't the style.
+    expect(find({ text: 'aggro' })).toEqual(['Tide Warden'])
+  })
+
+  it('need every word, in any order, without minding case or accents', () => {
+    expect(find({ text: 'ADA combo' })).toEqual(['Regent'])
+    expect(find({ text: 'combo ada' })).toEqual(['Regent'])
+    expect(find({ text: 'ada control' })).toEqual([])
+    expect(find({ text: '  jotun  ' })).toEqual(['Thrasia + Vorn'])
+  })
+
+  it('never match a word across two fields', () => {
+    // "Oracle" ends the first commander and "Vorn" starts the second.
+    expect(find({ text: 'oraclevorn' })).toEqual([])
+    expect(find({ text: 'oracle vorn' })).toEqual(['Thrasia + Vorn'])
+  })
+
+  it('find a player’s decks with their chip, also those of a player merged into them', () => {
+    expect(find({ player: 'ada' })).toEqual(['Lone Wolf', 'Regent'])
+    expect(find({ player: 'ada', text: 'wolf' })).toEqual(['Lone Wolf'])
+  })
+
+  it('find with a style chip the decks whose largest share is that style, both on a tie', () => {
+    expect(find({ style: 'combo' })).toEqual(['Regent'])
+    expect(find({ style: 'aggro' })).toEqual(['Tide Warden'])
+    expect(find({ style: 'control' })).toEqual(['Tide Warden'])
+    expect(find({ style: 'control', player: 'ada' })).toEqual([])
+    expect(find({ style: 'midrange', text: 'thrasia' })).toEqual(['Thrasia + Vorn'])
+  })
+
+  it('never find a deck without a style by its style', () => {
+    expect(find({ text: 'wolf' })).toEqual(['Lone Wolf'])
+    expect(find({ text: 'wolf style' })).toEqual([])
+    for (const style of ['aggro', 'control', 'combo', 'midrange'] as const) expect(find({ style })).not.toContain('Lone Wolf')
+  })
+})
