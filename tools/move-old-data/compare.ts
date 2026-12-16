@@ -4,10 +4,10 @@ import { standings, type Count } from './old-standings'
 
 /**
  * Where the app's ranking and the old page's standings have other games or wins, in words: all games of each player, and the owner's games of
- * each deck. Draws and games without a winner are left out, since the app doesn't count them.
+ * each deck. Draws are left out, since the app doesn't count them.
  */
 export function differences({ players, decks, games, oldGames, newPlayers, newDecks }: Moved): string[] {
-  const old = standings(oldGames.filter(game => !game.draw && game.winners.length > 0))
+  const old = standings(oldGames.filter(game => !game.draw))
   const results = resultsOf(games, players, decks)
   const own = results.filter(result => result.owner === result.player)
 

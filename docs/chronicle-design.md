@@ -106,8 +106,8 @@ head-to-head matrix. One evening is answered by the list of games.
 |---|---|---|
 | Duel, Two-Headed Giant | two sides. Everyone on the winning side gets a whole win | agreed with the number |
 | Draw | stays in the list of games, the ranking leaves it out for everyone at the table | agreed |
-| Nobody knows who won | can't be saved: a game has a winner or a draw (Norman, 2026-12-16) | agreed; see "To change in step 7" |
-| Same percentage as shown | fewer games first; the same games too share a place: 1, 1, 3 | agreed 2026-12-16; see "To change in step 7" |
+| Nobody knows who won | can't be saved: a game has a winner or a draw (Norman, 2026-12-16). An old game like that stops the moving script, which names it; Norman fixes it on the old page | built in step 7a |
+| Same percentage as shown | fewer games first; the same games too share a place: 1, 1, 3 | built in step 7a |
 | Guest | an ordinary player, below the line until 5 games. Their games count for the others | agreed with the number |
 | Seat without a player or deck | can't be saved | agreed |
 | Merged player or deck | counts as the one it was merged into, also as the owner of a deck | as built |
@@ -115,7 +115,7 @@ head-to-head matrix. One evening is answered by the list of games.
 | Deleted player or deck | still counts | as built |
 
 ### How it is built
-Built in step 3b, in `src/core/ranking.ts`, with the rules proposed then. Plain functions in `core`, no browser, Svelte or database. Games become one flat list with a result per seat; every view is
+Built in step 3b, in `src/core/ranking.ts`; order, places and games without a winner as above since step 7a. Plain functions in `core`, no browser, Svelte or database. Games become one flat list with a result per seat; every view is
 **choose results, then count**. Nothing is stored or cached: 3,000 games took 17 ms on a computer (not measured on a phone).
 
 ```ts
@@ -128,7 +128,7 @@ interface Result {                  // one seat of one game
 interface Filter { sides?: number; year?: number }
 interface Row { id: string; games: number; wins: number; rate: number; place: number | null }
 
-resultsOf(games, players, decks): Result[]   // the only place that knows deleted, merged, draws and undecided
+resultsOf(games, players, decks): Result[]   // the only place that knows deleted, merged and draws
 pick(results, filter): Result[]              // the only place that filters
 winRate(results, table = 4): number          // the only place with the formula
 ranking(results, keyOf, table = 4): Row[]    // group, count, place
@@ -148,15 +148,6 @@ ranking(results, keyOf, table = 4): Row[]    // group, count, place
   line in `pick` and one row of chips; it has to answer a real question.
 - Tests: the table and the example above; one table size gives wins ÷ games; a win never lowers the number; correcting a game never
   moves anyone who wasn't a winner before or after; a borrowed game changes the player and not the deck; every special case.
-
-### To change in step 7
-Step 3b built two rules that have changed since, so the code and [data-and-sync.md](data-and-sync.md) still say otherwise:
-- `ranking` in `src/core/ranking.ts`: order and places as in "Order and places" above.
-- A game without a winner: `resultsOf` handles "undecided", and data-and-sync.md says `winners` is empty "if nobody knows". From now on a saved game has
-  one winning side or a draw; saving refuses an empty `winners`. Battlefield's end of game already always ends with a winner or a draw.
-  An old game that is neither a draw nor has a winner stops the moving script, which names it; Norman fixes it on the old page (2026-12-16).
-- Adding a game afterwards moved to Later (below), so the "Added afterwards" column in data-and-sync.md describes something that isn't built.
-  Games from the old page look the same: no timeline, no places.
 
 ## List of games
 

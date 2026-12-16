@@ -251,9 +251,10 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 - [ ] **7. Chronicle.** Ranking, player pages, list of games, a game's page, how games are won, from
   [docs/chronicle-design.md](docs/chronicle-design.md). Mockups approved on 2026-12-16; adding a game afterwards moved to Later the same day.
   Split into five parts with Norman on 2026-12-16:
-  - [ ] **7a. Rules,** without screens: order and places in `ranking` (at the same percentage fewer games first; only the same games too share a
-    place: 1, 1, 3), and saving refuses a game without a winner or a draw. [docs/data-and-sync.md](docs/data-and-sync.md) follows; see "To change in
-    step 7" in [docs/chronicle-design.md](docs/chronicle-design.md). Done: tests for both.
+  - [x] **7a. Rules,** without screens: order and places in `ranking` (at the same percentage fewer games first; only the same games too share a
+    place: 1, 1, 3), and saving refuses a game without a winner or a draw. Done on 2026-12-16, with tests for both: `ranking` in `src/core/ranking.ts`,
+    `saveGame` in `src/db/finish-game.ts`. The moving script stops on an old game that is neither a draw nor has a winner and names it; Norman fixes it
+    on the old page and runs the script again. [docs/data-and-sync.md](docs/data-and-sync.md) describes live games and games from the old page.
   - [ ] **7b. Ranking:** the switch Players | Decks | Games, the table-size and year chips, players and decks below the line, the luck line, your own row.
     A deck opens its page in Atlas once step 6 has built it. Done: with the real data, games and wins are the same as on the old page.
   - [ ] **7c. Player page:** total and place, table sizes, own and borrowed decks, Against.

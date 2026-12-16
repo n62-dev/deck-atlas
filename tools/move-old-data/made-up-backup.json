@@ -258,29 +258,6 @@
       "createdBy": "u_owner"
     },
     {
-      "id": "g-06",
-      "area": "u_owner",
-      "format": "ffa",
-      "variant": "",
-      "planechase": false,
-      "seats": [
-        {"player": "ada", "deck": "ada--engine", "name": "Ada", "label": "Cog Regent", "commander": "Cog Regent, the Tireless", "pa": "", "da": "", "borrowed": false, "ownerName": ""},
-        {"player": "brik", "deck": "brik--tide", "name": "Brik", "label": "Tide", "commander": "Tidecaller Oona", "pa": "u_brik", "da": "u_brik", "borrowed": false, "ownerName": "", "labelWas": "Wet Feet"},
-        {"player": "cleo", "deck": "cleo--moth", "name": "Cleo", "label": "Moth Queen", "commander": "Moth Queen", "pa": "u_cleo", "da": "u_cleo", "borrowed": false, "ownerName": ""}
-      ],
-      "firstSeat": null,
-      "status": "done",
-      "winners": [],
-      "draw": false,
-      "winning_move": "",
-      "notes": "Nobody knows who won",
-      "turns": null,
-      "startedAt": 1792180800000,
-      "endedAt": 1792180860000,
-      "createdAt": 1792180800000,
-      "createdBy": "u_owner"
-    },
-    {
       "id": "g-07",
       "area": "u_owner",
       "format": "duel",

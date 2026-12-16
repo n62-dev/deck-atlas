@@ -69,19 +69,19 @@ Ben, Anna and Gorge each have a new deck. All of this is tested, in `src/db/even
 ## Games
 
 Settled on 2026-12-15. It is saved and shared on **Done**; until then it belongs to the running game on the phone at the table, so "Back to game" can't
-leave half a game on other phones. A live game and one that was added afterwards are **the same kind of record**. The second just has less in it;
-nothing marks it, and no statistic needs to ask.
+leave half a game on other phones. A live game and one from the old page are **the same kind of record**. The second just has less in it;
+nothing marks it, and no statistic needs to ask. Adding a game afterwards is for later (see [chronicle-design.md](chronicle-design.md)).
 
-| Field | Live game | Added afterwards |
+| Field | Live game | From the old page |
 |---|---|---|
 | Result, one unit: `type` | Free-for-all, Duel, Two-Headed Giant (4 seats, teammates share a `side`) | Free-for-all, or Duel with 2 players |
-| – seats: `player`, `deck`, `side` | in clockwise order | in any order |
-| – `winners`, as sides | one; several for a draw; none if nobody knows | the same |
+| – seats: `player`, `deck`, `side` | in clockwise order | in the old page's order |
+| – `winners`, as sides | one; several for a draw. Never none: saving refuses a game without a winner | the same; an old game without either stops the moving script |
 | – `firstSeat`, `direction` | yes | empty |
-| `playedAt` | when it started | the chosen date, at 20:00 |
+| `playedAt` | when it started | its `startedAt` |
 | `note` | optional | optional |
-| `winningMove`, `winningMoveType` | optional; the types are in `src/core/records.ts` | empty, except in games from the old page |
-| `endedAt`, `turns` | yes | empty |
+| `winningMove`, `winningMoveType` | optional; the types are in `src/core/records.ts` | the winning move if it had one; no type |
+| `endedAt`, `turns` | yes | turns if it had them; no `endedAt` |
 | `startingLife`, `planechase`, `turnOrderBalance` | yes | empty |
 | `timeline` | yes | empty |
 | `deletedAt` | | |
@@ -312,14 +312,15 @@ them from Scryfall), theme, key cards, game plan, land counts and other numbers,
 
 **It stops with a message** instead of guessing when something is different from the backup of 2026-12-15: an unknown field, a claim, a moved or
 deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a team game. Then look at the case. Cases that weren't foreseen here
-stop it too: a deleted player, two players with the same name, a running game, several winners without a draw, and a deck that isn't listed and
-has two different names. It names all problems at once and writes no file.
+stop it too: a deleted player, two players with the same name, a running game, several winners without a draw, a game that is neither a draw nor
+has a winner, and a deck that isn't listed and has two different names. It names all problems at once and writes no file. A game without a winner is
+fixed on the old page, and then the script runs again with a new backup (Norman, 2026-12-16).
 
 Planechase and who went first aren't moved. The script says in how many games they were set.
 
 **Its test:** numbers of players, decks and games are right, and games and wins are the same as with the old page's `standings()`: all games of each player,
 and the owner's games of each deck. The script compares this on every run, and writes no file if something differs. Its copy of `standings()` is tested
-against what the page itself gives for the made-up backup. Draws and games without a winner are left out
+against what the page itself gives for the made-up backup. Draws are left out
 of both, since the new ranking doesn't count them. The old "+/−" is not wanted any more. Real backups hold the group's names, so they never go into this repo;
 only the made-up one does. The script and its tests are deleted after the move.
 

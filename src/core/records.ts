@@ -62,14 +62,14 @@ export interface GameResult {
   type: GameType
   /** 2 to 8; clockwise in a live game. */
   seats: Seat[]
-  /** Sides, lowest first. One won, several drew, none: nobody knows. */
+  /** Sides, lowest first. One won, several drew. Never empty: a game without a winner or a draw isn't saved. */
   winners: number[]
   /** Index in `seats`. */
   firstSeat: number | null
   direction: (typeof DIRECTIONS)[number] | null
 }
 
-/** A finished game. One that was added afterwards has only a result, `playedAt` and perhaps a note; the rest is empty. */
+/** A finished game. One from the old page has only a result, `playedAt`, perhaps a note, a winning move and turns; the rest is empty. */
 export interface GameRecord {
   id: string
   result: GameResult

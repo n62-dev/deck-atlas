@@ -78,10 +78,31 @@ describe('ranking', () => {
     ])
   })
 
-  it('gives the same place to 1 of 8 and 2 of 16, whose percentage lies between two whole ones', () => {
-    const as = (who: string, some: Result[]) => some.map(result => ({ ...result, player: who }))
-    const rows = ranking([...as('ada', results([4, 8, 1])), ...as('brik', results([4, 16, 2]))], byPlayer)
-    expect(rows.map(row => row.place)).toEqual([1, 1])
+  /** Rows in order, as "who place", from records at tables of four: [who, games, wins]. */
+  const places = (...records: [who: string, games: number, wins: number][]) =>
+    ranking(records.flatMap(([who, games, wins]) => results([4, games, wins]).map(result => ({ ...result, player: who }))), byPlayer)
+      .map(row => `${row.id} ${row.place}`)
+
+  it('puts the higher percentage as shown first', () => {
+    expect(places(['ada', 5, 2], ['brik', 6, 3], ['cleo', 5, 1], ['dora', 5, 0])).toEqual(['brik 1', 'ada 2', 'cleo 3', 'dora 4'])
+  })
+
+  it('puts fewer games first at the same percentage as shown, also when the other is a little higher behind the shown one', () => {
+    // 21 of 52 is 40.4%, shown as 40%, like 2 of 5.
+    expect(places(['ada', 52, 21], ['brik', 5, 2], ['cleo', 10, 4])).toEqual(['brik 1', 'cleo 2', 'ada 3'])
+  })
+
+  it('gives 1 of 8 and 2 of 16 their own places, though their percentage lies between two whole ones and is the same', () => {
+    expect(places(['brik', 16, 2], ['ada', 8, 1])).toEqual(['ada 1', 'brik 2'])
+  })
+
+  it('shares a place only at the same percentage and the same games, and skips the next ones', () => {
+    expect(places(['ada', 5, 2], ['brik', 10, 4], ['cleo', 5, 2], ['dora', 5, 1], ['esra', 5, 2], ['fynn', 6, 0], ['gwen', 6, 0]))
+      .toEqual(['ada 1', 'cleo 1', 'esra 1', 'brik 4', 'dora 5', 'fynn 6', 'gwen 6'])
+  })
+
+  it('gives no place below 5 games, also with the same record as someone above', () => {
+    expect(places(['ada', 5, 2], ['brik', 4, 2], ['cleo', 2, 1])).toEqual(['ada 1', 'brik null', 'cleo null'])
   })
 
   it('counts a borrowed deck for the player and not for the deck', () => {
@@ -130,9 +151,9 @@ describe('special cases', () => {
     expect(records(all)).toEqual({ ada: [1, 0], brik: [1, 0], cleo: [1, 1], dora: [1, 1] })
   })
 
-  it('leaves out draws, games without a winner and deleted games', () => {
+  it('leaves out draws and deleted games', () => {
     const table = ['ada', 'brik', 'cleo']
-    expect(resultsOf([game(table, [0, 1]), game(table, []), game(table, [0], { deletedAt: 1 })], [], [])).toEqual([])
+    expect(resultsOf([game(table, [0, 1]), game(table, [0], { deletedAt: 1 })], [], [])).toEqual([])
   })
 
   it('counts a game whose deck this phone doesn’t know', () => {

@@ -38,8 +38,8 @@ const ENOUGH_GAMES = 5
 export const percent = (rate: number): number => Math.round(rate * 100)
 
 /**
- * The only place that knows which games count: not deleted ones, draws, or those where nobody knows who won. Merged
- * players and decks count as the one they were merged into, deleted ones still count.
+ * The only place that knows which games count: not deleted ones or draws. Merged players and decks count as the one they were merged
+ * into, deleted ones still count.
  */
 export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: DeckRecord[]): Result[] {
   const personOf = mergeFinder(players)
@@ -97,7 +97,10 @@ export function winRate(results: Result[], table = 4): number {
   return Math.round(high * 1e6) / 1e6
 }
 
-/** One row for each key, best first, then those with too few games. The same percentage is the same place: 1, 1, 3. */
+/**
+ * One row for each key, best first, then those with too few games. Best is the higher percentage as shown, and at the same percentage
+ * fewer games. Only the same percentage and the same games share a place, and the next one is skipped: 1, 1, 3.
+ */
 export function ranking(results: Result[], keyOf: (result: Result) => string, table = 4): Row[] {
   const groups = new Map<string, Result[]>()
   for (const result of results) {
@@ -109,10 +112,11 @@ export function ranking(results: Result[], keyOf: (result: Result) => string, ta
   const rows = [...groups].map(([id, own]): Row =>
     ({ id, games: own.length, wins: own.filter(result => result.won).length, rate: winRate(own, table), place: null })
   )
-  const ranked = rows.filter(row => row.games >= ENOUGH_GAMES).sort((a, b) => percent(b.rate) - percent(a.rate) || b.games - a.games)
+  const ranked = rows.filter(row => row.games >= ENOUGH_GAMES).sort((a, b) => percent(b.rate) - percent(a.rate) || a.games - b.games)
   const others = rows.filter(row => row.games < ENOUGH_GAMES).sort((a, b) => b.games - a.games || b.wins - a.wins)
+  const tied = (a: Row, b: Row) => percent(a.rate) === percent(b.rate) && a.games === b.games
   return [
-    ...ranked.map(row => ({ ...row, place: 1 + ranked.findIndex(other => percent(other.rate) === percent(row.rate)) })),
+    ...ranked.map(row => ({ ...row, place: 1 + ranked.findIndex(other => tied(other, row)) })),
     ...others,
   ]
 }

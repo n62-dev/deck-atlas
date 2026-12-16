@@ -89,6 +89,7 @@ export function move(json: string, now: number): Moved {
     if (!raw.startedAt) throw new Stop(`${where} doesn't say when it was played.`)
     if (!Array.isArray(raw.seats) || !Array.isArray(raw.winners) || typeof raw.draw !== 'boolean') throw new Stop(`${where} has no seats or no result.`)
     if (raw.winners.length > (raw.draw ? 0 : 1)) throw new Stop(`${where} has ${raw.draw ? 'a winner although it is a draw' : 'several winners'}.`)
+    if (raw.winners.length === 0 && !raw.draw) throw new Stop(`${where} has no winner and isn't a draw. Fix it on the old page, then make a new backup.`)
 
     const seats = raw.seats.map((seat, index) => ({ ...moveSeat(seat, `${where}, seat ${index + 1}`), side: index }))
     const result = {

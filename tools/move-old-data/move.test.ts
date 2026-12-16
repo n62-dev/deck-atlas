@@ -25,7 +25,7 @@ describe('moving a backup over', () => {
     expect(decks.map(deck => `${nameOf(deck.player)}: ${deck.label}`)).toEqual([
       'Ada: Cog Regent', 'Ada: Door', 'Brik: Tide', 'Cleo: Moth Queen', 'Dora: Hollow Vale', 'Brik: Rust Choir', 'Cleo: Paper Crown', 'Esra: Paper Crown',
     ])
-    expect(games).toHaveLength(8)
+    expect(games).toHaveLength(7)
     expect(moved.leftBehind).toEqual([
       'deleted or cancelled games: 2', 'games marked as Planechase, now without the mark: 1', 'games that say who went first, now without it: 1',
     ])
@@ -54,9 +54,8 @@ describe('moving a backup over', () => {
     expect(game('A duel').turns).toBeNull()
   })
 
-  it('lets every side win a draw, and none if nobody knows', () => {
+  it('lets every side win a draw', () => {
     expect(game('A draw').result.winners).toEqual([0, 1, 2])
-    expect(game('Nobody knows').result.winners).toEqual([])
   })
 
   it('points seats at decks, also borrowed ones and those that were not listed', () => {
@@ -107,6 +106,7 @@ describe('stopping', () => {
     ['a game without a date', backup => { backup.games[0].startedAt = 0 }, 'doesn\'t say when'],
     ['a shared win', backup => { backup.games[0].winners = [0, 1] }, 'several winners'],
     ['a draw that someone won', backup => { backup.games[0].draw = true }, 'a winner although it is a draw'],
+    ['a game without a winner', backup => { backup.games[0].winners = [] }, 'Game “g-01” of 2026-10-02 has no winner and isn\'t a draw'],
     ['a winner who wasn\'t there', backup => { backup.games[0].winners = [4] }, 'this result'],
     ['an unknown field of a seat', backup => { backup.games[0].seats[1].mulligans = 2 }, 'Game “g-01” of 2026-10-02, seat 2 has something unexpected: mulligans'],
     ['a player who isn\'t there', backup => { backup.games[0].seats[1].player = 'fynn' }, 'seat 2: the player “fynn” isn\'t in the backup'],

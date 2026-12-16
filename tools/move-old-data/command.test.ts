@@ -23,7 +23,7 @@ const run = (backup: string, HOME: string) =>
 it('writes a file that an empty phone can open with the key', async () => {
   const { stdout, stderr, status } = run(join(here, 'made-up-backup.json'), home)
   expect({ stderr, status }).toEqual({ stderr: '', status: 0 })
-  expect(stdout).toContain('5 players, 8 decks, 8 games\nGames and wins match the old standings.')
+  expect(stdout).toContain('5 players, 8 decks, 7 games\nGames and wins match the old standings.')
 
   const [file] = readdirSync(home)
   expect(stdout).toContain(join(home, file))
@@ -33,7 +33,7 @@ it('writes a file that an empty phone can open with the key', async () => {
   await joinGroup(phone, key!)
   const received = await receive(phone, await unpack(readFileSync(join(home, file), 'utf8'), key!))
   expect(received).toEqual({
-    added: { players: 5, decks: 8, games: 8 }, changed: { players: 0, decks: 0, games: 0 }, unreadable: 0,
+    added: { players: 5, decks: 8, games: 7 }, changed: { players: 0, decks: 0, games: 0 }, unreadable: 0,
   })
   const ada = (await phone.players.toArray()).find(player => player.name === 'Ada')!
   await chooseMe(phone, ada.id)

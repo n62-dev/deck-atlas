@@ -65,6 +65,12 @@ describe('saving a finished game', () => {
     expect(results.filter(result => result.won).map(result => [result.game, result.player])).toEqual([[won, ids.gorge]])
   })
 
+  it('refuses a game without a winner', async () => {
+    const { phone, seats, running, ending } = await aTable()
+    await expect(saveGame(phone, { running, seats, planechase: false, startedAt: 500, ending: { ...ending, winners: [] } })).rejects.toThrow('without a winner')
+    expect(await phone.games.count()).toBe(0)
+  })
+
   it('is shared with the group, and afterwards only the winning move and the description can change', async () => {
     const { phone, seats, running, ending } = await aTable()
     const other = aPhone()

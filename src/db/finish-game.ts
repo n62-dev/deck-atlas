@@ -19,9 +19,10 @@ export interface FinishedGame {
 /**
  * Saves the game, and it is shared from then on. A game is final once it is saved, apart from its winning move and description, so this
  * is the only time its other fields are written. Free-for-all and Duel: every seat is a side; Two-Headed Giant: teammates share one, and
- * the winners are sides. Returns the game's id.
+ * the winners are sides. A game has one winning side or a draw, so it isn't saved without a winner. Returns the game's id.
  */
 export function saveGame(db: Database, { running, seats, planechase, startedAt, ending }: FinishedGame): Promise<string> {
+  if (ending.winners.length === 0) return Promise.reject(new Error('A game without a winner or a draw is not saved.'))
   const { table, setup, timeline } = running
   return create(db, 'games', {
     result: {
