@@ -241,6 +241,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   - [x] **Tests and small fixes from the architecture pass** (a-3, 2026-12-16): 13 findings, each test checked against the change it guards;
     holds also end when the finger lifts on a window opened over them; deck links in capitals save; two picture lookups keep both results.
     Tried in Chromium with several fingers at once; left: Norman tries it on a phone.
+  - [x] **Cleanup from the architecture pass** (a-4, 2026-12-16): Tailwind reads only `src/`, so a docs commit no longer asks phones to update;
+    `.gitignore` keeps backups, moved files and keys out; Deploy publishes only the tip of `main`; the service worker is type-checked. Rules kept
+    twice moved to `core` (start life, who may be second); an out at a hit that reached two limits takes the telling one; Undo leaves who goes first
+    from the start screen; an own starting life survives a change of type; one rule for names in search and duplicate checks; Partner of a kind
+    ("Partner—Survivors") looks only for its kind. The moving script's gate is tested and its stops name the game. What waits is in BACKLOG.md
+    ("From the architecture pass"). Tried in Chromium; left: Norman tries it on a phone.
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).
