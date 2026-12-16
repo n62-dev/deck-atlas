@@ -51,3 +51,4 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
 - 2026-12-16 23:20: a-4 done in 8 commits (721 tests, check, build pass; own files only). Phone checks added. Pushing (Norman's extra milestone).
 - 2026-12-16 23:25: pushed 3e23e5e (60 commits), CI running. fb-3 started.
 - 2026-12-16 23:35: Norman: Friday is no deadline; if the queue runs out, the moving-day guide and a dry run on made-up data.
+- 2026-12-16 23:45: CI green on 3e23e5e (verify, chromium 1/2 and 2/2, webkit 1/2 9m43s, webkit 2/2 15m32s: the WebKit halves are uneven, worth balancing later). Deploy green, live. Dependabot #5 got a new commit (10c09a2) and its CI is green: Norman's call, never merged by us.
