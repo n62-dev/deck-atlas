@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sameName } from '../../core/names'
   import { deckName } from '../../core/deck-names'
   import type { Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
@@ -35,7 +36,7 @@
 
   let name = $state('')
   let problem = $state(false)
-  const known = $derived(players.some(player => player.name.toLowerCase() === name.trim().toLowerCase()))
+  const known = $derived(players.some(player => sameName(player.name, name)))
 
   // Something new is only saved once the database says so; then the seat takes it.
   async function save(work: () => Promise<void>) {

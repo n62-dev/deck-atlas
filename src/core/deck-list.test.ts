@@ -83,6 +83,11 @@ describe('search and chips', () => {
     expect(find({ text: '  jotun  ' })).toEqual(['Thrasia + Vorn'])
   })
 
+  it('find an apostrophe whichever kind was typed, as the duplicate check does', () => {
+    const atraxa = listDecks(players, [deck('atraxa', 'ada', "Atraxa, Praetors' Voice")], [])
+    expect(names(findDecks(atraxa, { ...NO_FILTER, text: 'praetors’ voice' }))).toEqual(["Atraxa, Praetors' Voice"])
+  })
+
   it('never match a word across two fields', () => {
     // "Oracle" ends the first commander and "Vorn" starts the second.
     expect(find({ text: 'oraclevorn' })).toEqual([])

@@ -74,7 +74,8 @@ The deck list, on 2026-12-16. Tried in Chromium with a made-up group, also two r
   `src/features/atlas/Atlas.svelte` with `DeckRow.svelte`; it reads `readDeckList` from `src/db/deck-list.ts`. The style colours are in `src/app.css`.
 - **Player chips** are the players who own a deck in the list, by name, so no chip finds nothing. A deck of a player who was merged into
   another belongs to that one, in the row and under their chip.
-- **The search** ignores case and accents ("jotun" finds "Jötun"). A word is found inside one field, never across two.
+- **The search** ignores case, accents and the kind of apostrophe ("jotun" finds "Jötun", and "praetors’" typed on an iPhone finds "Praetors'"),
+  with the same rule as the duplicate checks (`src/core/names.ts`, a-4). A word is found inside one field, never across two.
 - **"No style yet"** stays folded until it is tapped, also in a group where no deck has a style yet (Norman, 2026-12-16). It opens by itself
   only when a search or a chip finds only such decks, and folds again when that is cleared. So a first deck added without a style sits in the
   folded group.
@@ -115,7 +116,7 @@ the database (`src/db/deck-form.test.ts`).
 - **Adding:** the commander field has the keyboard at once. The keyboard's Enter adds the deck too. Afterwards the list is shown with "Added
   Krenko" low on the screen for a moment; a new deck has no style yet, so it is in the folded group. Without a "Who are you?" answer the form asks
   whose deck it is from the start. "+ Someone new" adds a player as at the table, and refuses a name that is in the list.
-- **The same deck:** the commander is compared without case, accents, kinds of apostrophe and extra spaces; an owner who was merged into
+- **The same deck:** the commander is compared without case, accents, kinds of apostrophe and extra spaces (so is a new player's name against the list); an owner who was merged into
   someone counts as that one, and deleted or merged decks don't count. Changing a deck never asks.
 - **The short name** follows the commanders until it is typed in; changing a deck leaves it as it was. Emptied, the deck goes by its commander.
 - **The link** gets `https://` in front when it was typed without; something that is no web address ("my deck") can't be saved. The browser's

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sameName } from '../../core/names'
   import type { PlayerRecord } from '../../core/records'
   import { db } from '../../db/database'
   import { addMe, chooseMe } from '../../db/group'
@@ -11,7 +12,7 @@
   const saving = new Attempt()
   let name = $state('')
   let asking = $state<PlayerRecord | null>(null)
-  const known = $derived(players.some(player => player.name.toLowerCase() === name.trim().toLowerCase()))
+  const known = $derived(players.some(player => sameName(player.name, name)))
 
   function choose(player: PlayerRecord) {
     if (usingApp.has(player.id)) asking = player

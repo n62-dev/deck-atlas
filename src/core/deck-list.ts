@@ -1,5 +1,6 @@
 import { deckName } from './deck-names'
 import { listed, mergeFinder } from './merged-into'
+import { plain } from './names'
 import { deckRanking, resultsOf } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 import { mainStyles, type Archetype } from './styles'
@@ -61,6 +62,3 @@ export function findDecks(decks: ListedDeck[], { text, player, style }: DeckFilt
     return words.every(word => searched.includes(word))
   })
 }
-
-/** Lower case and without accents, so "jotun" finds "Jötun". */
-export const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

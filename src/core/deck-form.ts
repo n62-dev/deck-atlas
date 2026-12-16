@@ -1,5 +1,5 @@
-import { plain } from './deck-list'
 import { listed, mergeFinder } from './merged-into'
+import { sameName } from './names'
 import type { ArchetypeMix, DeckRecord, PlayerRecord } from './records'
 import { ARCHETYPES } from './styles'
 
@@ -19,10 +19,6 @@ export interface DeckForm {
   mix: ArchetypeMix | null
   link: string
 }
-
-/** The same name, whatever the case, accents, apostrophes and spaces: "krenko, mob boss" is "Krenko, Mob Boss". */
-const sameName = (a: string, b: string) => key(a) === key(b)
-const key = (name: string) => plain(name).replace(/[‘’`´]/g, "'").replace(/\s+/g, ' ').trim()
 
 /**
  * A deck this owner already has with this commander, which a new deck most likely is. Not one that was deleted or merged into

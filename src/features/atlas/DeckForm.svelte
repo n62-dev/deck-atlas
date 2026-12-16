@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sameName } from '../../core/names'
   import { untrack } from 'svelte'
   import { ChevronLeft } from '@lucide/svelte'
   import { deckLink, deckValues, sameDeck } from '../../core/deck-form'
@@ -53,7 +54,7 @@
   const secondName = $derived(wantsSecond ? second.trim() : '')
   const shownLabel = $derived(labelTouched ? label : shortNameOf(commander.trim(), secondName))
   const asked = $derived(pickOwner || newPlayer || owner === null || owner !== me)
-  const known = $derived(players.some(player => player.name.toLowerCase() === newName.trim().toLowerCase()))
+  const known = $derived(players.some(player => sameName(player.name, newName)))
   const found = $derived(deck || newPlayer || owner === null ? null : sameDeck(decks, players, owner, commander))
   const duplicate = $derived(found && found.id !== anyway ? found : null)
   const ownerName = $derived(players.find(player => player.id === owner)?.name ?? '')
