@@ -34,6 +34,9 @@ export interface Row {
 
 const ENOUGH_GAMES = 5
 
+/** A rate as the whole percentage shown, which places compare too. */
+export const percent = (rate: number): number => Math.round(rate * 100)
+
 /**
  * The only place that knows which games count: not deleted ones, draws, or those where nobody knows who won. Merged
  * players and decks count as the one they were merged into, deleted ones still count.
@@ -106,11 +109,10 @@ export function ranking(results: Result[], keyOf: (result: Result) => string, ta
   const rows = [...groups].map(([id, own]): Row =>
     ({ id, games: own.length, wins: own.filter(result => result.won).length, rate: winRate(own, table), place: null })
   )
-  const percent = (row: Row) => Math.round(row.rate * 100)
-  const ranked = rows.filter(row => row.games >= ENOUGH_GAMES).sort((a, b) => percent(b) - percent(a) || b.games - a.games)
+  const ranked = rows.filter(row => row.games >= ENOUGH_GAMES).sort((a, b) => percent(b.rate) - percent(a.rate) || b.games - a.games)
   const others = rows.filter(row => row.games < ENOUGH_GAMES).sort((a, b) => b.games - a.games || b.wins - a.wins)
   return [
-    ...ranked.map(row => ({ ...row, place: 1 + ranked.findIndex(other => percent(other) === percent(row)) })),
+    ...ranked.map(row => ({ ...row, place: 1 + ranked.findIndex(other => percent(other.rate) === percent(row.rate)) })),
     ...others,
   ]
 }
@@ -118,4 +120,9 @@ export function ranking(results: Result[], keyOf: (result: Result) => string, ta
 /** Decks in their owners' hands: games others played with a deck count for them, not for the deck. Also every deck's own record. */
 export function deckRanking(results: Result[], table = 4): Row[] {
   return ranking(results.filter(result => result.owner === result.player), result => result.deck, table)
+}
+
+/** Who else played a deck: its results in the hands of others than its owner, a row for each player. */
+export function playedByOthers(results: Result[], deck: string): Row[] {
+  return ranking(results.filter(result => result.deck === deck && result.owner !== result.player), result => result.player)
 }

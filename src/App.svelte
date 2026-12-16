@@ -27,10 +27,13 @@
   let area = $state<Area | null>(preferences.values.home === 'tabs' || game.running ? 'battlefield' : null)
   /** The window for a new game is open on top of the atlas, opened from home or from the start table, where its Back returns to. */
   let choosing = $state<'home' | 'table' | null>(null)
+  /** The deck whose page is open in Atlas, the first inner screen there; back closes it. */
+  let openDeck = $state<string | null>(null)
 
   /** To an area, or home with null. */
   function go(to: Area | null) {
     choosing = null
+    openDeck = null
     area = to ?? (tabs ? 'battlefield' : null)
   }
   /** Battlefield, the device's core: the window for a new game first, unless there is no start screen to choose for. */
@@ -66,7 +69,7 @@
   addEventListener('hashchange', followJoinLink)
 
   // Android's back button. Home is the atlas device (with the tab bar, the Battlefield tab), and a running game, whose end is a screen above
-  // the table. From the start table back goes to the window for a new game, and from there home.
+  // the table. From the start table back goes to the window for a new game, and from there home. A deck's page goes back to the list.
   let exitHint = $state(false)
   $effect(() =>
     guardBack({
@@ -74,6 +77,7 @@
       goBack: () => {
         if (game.ending) game.backToGame()
         else if (choosing) closeWindow()
+        else if (area === 'atlas' && openDeck !== null) openDeck = null
         else if (area === 'battlefield' && !tabs && startSetup.current) chooseGame('home')
         else go(null)
       },
@@ -117,7 +121,7 @@
       />
     </div>
     {#if area === 'atlas'}
-      <div class="area"><Atlas /></div>
+      <div class="area"><Atlas bind:openDeck /></div>
     {:else if area === 'chronicle'}
       <div class="area"><Chronicle /></div>
     {:else if area === 'settings'}

@@ -1,0 +1,255 @@
+<script lang="ts">
+  import { ChevronLeft } from '@lucide/svelte'
+  import { commanderNamesOf, deckName } from '../../core/deck-names'
+  import { percent } from '../../core/ranking'
+  import { ARCHETYPES, archetypeName } from '../../core/styles'
+  import { db, live } from '../../db/database'
+  import { readDeckPage } from '../../db/deck-list'
+
+  /** A deck's page, over the list: style, bracket, record, who else played it, the link. See "Deck page" in docs/atlas-design.md. */
+  const { id, onBack }: { id: string; onBack: () => void } = $props()
+
+  // undefined until it has been read, null if this phone doesn't have the deck.
+  const page = live(() => readDeckPage(db, id))
+</script>
+
+<section class="deck-page" aria-label="Deck">
+  <div class="inner">
+    <div class="top">
+      <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />Back</button>
+      {#if $page}<h2>{deckName($page.deck)}</h2>{/if}
+    </div>
+
+    {#if $page === null}
+      <p class="soft">This deck isn’t on this phone.</p>
+    {:else if $page}
+      {@const { deck, ownerName, record, others, mayChange } = $page}
+      {@const commanders = commanderNamesOf(deck).join(' + ')}
+      <!-- The commander's picture comes in step 6f. -->
+      <div class="art" aria-hidden="true"></div>
+      {#if commanders !== deckName(deck)}<p class="full">{commanders}</p>{/if}
+      <p class="owner"><b>{ownerName}</b>’s deck{deck.bracket ? ` · Bracket ${deck.bracket}` : ''}</p>
+      {#if deck.deletedAt !== null}<p class="soft">This deck was deleted. Its games still count.</p>{/if}
+      {#if mayChange || deck.deckUrl}
+        <div class="actions">
+          <!-- The form comes in step 6c. -->
+          {#if mayChange}<button type="button" class="btn" disabled>Change the deck</button>{/if}
+          {#if deck.deckUrl}<a class="btn" href={deck.deckUrl} target="_blank" rel="noreferrer">Deck list ↗</a>{/if}
+        </div>
+      {/if}
+
+      <h3>Style</h3>
+      <div class="card">
+        {#if deck.mix}
+          {@const mix = deck.mix}
+          <span class="bar" aria-hidden="true">
+            {#each ARCHETYPES.filter(archetype => mix[archetype] > 0) as archetype (archetype)}
+              <i style:flex={mix[archetype]} style:background="var(--{archetype})"></i>
+            {/each}
+          </span>
+          <ul class="legend">
+            {#each ARCHETYPES as archetype (archetype)}
+              <li><i style:background="var(--{archetype})"></i>{archetypeName(archetype)} <b>{mix[archetype]}</b></li>
+            {/each}
+          </ul>
+          <!-- The small map comes here in step 6d. -->
+        {:else}
+          <p class="soft">No style yet.</p>
+        {/if}
+      </div>
+
+      <h3>Record</h3>
+      <div class="card record">
+        {#if !record}
+          <p class="soft">{others.length ? `${ownerName} hasn’t played it yet.` : 'No games yet.'}</p>
+        {:else if record.place !== null}
+          <p class="big">{percent(record.rate)}%</p>
+          <p class="soft small">{record.wins} of {record.games} games</p>
+        {:else}
+          <p class="big">{record.wins} of {record.games}</p>
+          <p class="soft small">games</p>
+        {/if}
+      </div>
+
+      <h3>Played by others</h3>
+      <div class="card">
+        {#each others as other (other.id)}
+          <p class="other"><span>{other.name}</span><b>{other.wins} of {other.games}</b></p>
+        {:else}
+          <p class="soft">Nobody else has played it.</p>
+        {/each}
+      </div>
+    {/if}
+  </div>
+</section>
+
+<style>
+  .deck-page {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-bg);
+    color: var(--text);
+    animation: page-in 0.22s ease-out;
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      translate: 0 18px;
+    }
+  }
+  .inner {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16px 18px 24px;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px -10px;
+  }
+  .back {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--portal);
+    font-weight: 600;
+  }
+  h2 {
+    min-width: 0;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .art {
+    height: 128px;
+    border-radius: 18px;
+    background: #4a4f57;
+  }
+  p {
+    margin: 0;
+  }
+  .full {
+    margin: 12px 2px 0;
+    color: var(--soft);
+    overflow-wrap: anywhere;
+  }
+  .owner {
+    margin: 8px 2px 0;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
+  .owner b {
+    font-weight: 700;
+  }
+  .owner + .soft {
+    margin: 6px 2px 0;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    display: inline-flex;
+    flex: 1 1 140px;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--raised);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn:disabled {
+    opacity: 0.38;
+  }
+  h3 {
+    margin: 22px 2px 8px;
+    color: var(--soft);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .card {
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--tile);
+  }
+  .soft {
+    color: var(--soft);
+  }
+  .small {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar i {
+    min-width: 0;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 12px 0 0;
+    padding: 0;
+    font-size: 14px;
+    list-style: none;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .legend b,
+  .big,
+  .other b {
+    font-variant-numeric: tabular-nums;
+  }
+  .big {
+    font-size: 38px;
+    font-weight: 800;
+  }
+  .other {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 2px;
+  }
+  .other + .other {
+    border-top: 1px solid var(--line);
+  }
+  .other span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .other b {
+    white-space: nowrap;
+  }
+</style>

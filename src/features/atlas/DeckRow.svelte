@@ -3,40 +3,49 @@
   import type { ListedDeck } from '../../core/deck-list'
   import { ARCHETYPES, styleName } from '../../core/styles'
 
-  /** One deck in the list: picture, short name, "Owner · main style · B4", the record, and the style as a thin bar. */
-  const { listed }: { listed: ListedDeck } = $props()
+  /** One deck in the list: picture, short name, "Owner · main style · B4", the record, and the style as a thin bar. A tap opens its page. */
+  const { listed, onOpen }: { listed: ListedDeck; onOpen: () => void } = $props()
   const { deck, ownerName, games, wins } = $derived(listed)
 </script>
 
 <li class="deck" data-deck={deck.id}>
-  <!-- The commander's picture comes in step 6f. -->
-  <span class="art" aria-hidden="true"></span>
-  <span class="what">
-    <b>{deckName(deck)}</b>
-    <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>
-  </span>
-  <span class="record">{games ? `${wins} of ${games}` : 'No games'}</span>
-  {#if deck.mix}
-    {@const mix = deck.mix}
-    <span class="bar" aria-hidden="true">
-      {#each ARCHETYPES.filter(archetype => mix[archetype] > 0) as archetype (archetype)}
-        <i style:flex={mix[archetype]} style:background="var(--{archetype})"></i>
-      {/each}
+  <button type="button" onclick={onOpen}>
+    <!-- The commander's picture comes in step 6f. -->
+    <span class="art" aria-hidden="true"></span>
+    <span class="what">
+      <b>{deckName(deck)}</b>
+      <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>
     </span>
-  {/if}
+    <span class="record">{games ? `${wins} of ${games}` : 'No games'}</span>
+    {#if deck.mix}
+      {@const mix = deck.mix}
+      <span class="bar" aria-hidden="true">
+        {#each ARCHETYPES.filter(archetype => mix[archetype] > 0) as archetype (archetype)}
+          <i style:flex={mix[archetype]} style:background="var(--{archetype})"></i>
+        {/each}
+      </span>
+    {/if}
+  </button>
 </li>
 
 <style>
-  .deck {
+  button {
     position: relative;
     display: grid;
+    width: 100%;
     grid-template-columns: 52px minmax(0, 1fr) auto;
     align-items: center;
     gap: 2px 12px;
     min-height: 68px;
     padding: 8px 14px 12px 8px;
+    border: 0;
     border-radius: 16px;
     background: var(--tile);
+    color: inherit;
+    text-align: left;
+  }
+  button:active {
+    background: var(--raised);
   }
   .art {
     width: 52px;

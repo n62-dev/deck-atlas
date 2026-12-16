@@ -7,7 +7,7 @@ Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 |---|---|---|
 | Deck list with search and filters | `mockups/3-atlas.html`, Atlas portal; `decks.js`, `decks.css` | approved 2026-12-16, built in 6a |
 | Triangle map and the card of the chosen deck | `mockups/deck-map.js`, the Map view of `decks.js` | approved 2026-12-16 |
-| Deck page | `mockups/deck-page.js`, opens from a deck | approved 2026-12-16 |
+| Deck page | `mockups/deck-page.js`, opens from a deck | approved 2026-12-16, built in 6b |
 | Adding and changing a deck | `mockups/deck-edit.js`, "+ Deck" | approved 2026-12-16 |
 | Entering the style | `mockups/deck-style.js`, from the form | approved 2026-12-16 |
 | The made-up group: normal, empty, many (60 decks), long names | `mockups/example-group.js`, purple **mockup** tab | for trying only |
@@ -78,9 +78,26 @@ The deck list, on 2026-12-16. Tried in Chromium with a made-up group, also two r
 - **"No style yet"** opens by itself whenever it holds everything there is to show: when a search finds only such decks, and also without a
   search in a group where no deck has a style yet.
 - A deck its owner never played shows "No games" instead of a record. Leaving Atlas forgets the search and the chips.
-- Not yet, for the later parts: List | Map and the map (6e), "+ Deck" (6c), opening a deck (6b), the art (6f; a grey square until then). On a
+- Not yet, for the later parts: List | Map and the map (6e), "+ Deck" (6c), the art (6f; a grey square until then). On a
   computer the list is one column until the map comes beside it. An empty group says "Decks added at the game table in Battlefield show up here."
   until 6c brings "Add the first deck".
+
+### Built in step 6b
+
+The deck page, on 2026-12-16. Tried in Chromium with a made-up group, also rows and Back pressed with several fingers at once
+(`e2e/atlas.spec.ts`).
+- **Where:** `src/core/deck-page.ts` (`deckPage`) gathers what the page shows; the record is the deck's row in `deckRanking`, and "Played by
+  others" is `playedByOthers` in `src/core/ranking.ts`, a row per player in the ranking's order. `percent` there is the whole percentage that
+  is shown and that places compare. The screen is `src/features/atlas/DeckPage.svelte`; it reads `readDeckPage` from `src/db/deck-list.ts`.
+- **An inner screen:** a tap on a row opens the page over the list, which stays underneath with its search, chips and scroll place. The
+  page's Back and Android's back button go back to the list; the next back goes home. `App.svelte` holds which deck is open (`openDeck`), so
+  Chronicle can open a deck page through it later. Leaving Atlas closes the page.
+- **"Change the deck"** is shown disabled to whoever may change the deck (`mayEdit`) until the form comes in 6c, so who may can already be
+  checked on a phone. "Add the style" for a deck without one is left out until then. The small map's place is left out until 6d draws it.
+- **Record:** the owner's games with the deck, from 5 games on as a percentage at a table of 4 with "2 of 5 games" below, before that "2 of 4".
+  Without such games: "No games yet.", or "Wren hasn't played it yet." when others have.
+- **A merged deck** opens as the deck it was merged into, with the games of both. **A deleted deck** keeps its page and its games, with
+  "This deck was deleted. Its games still count." and without "Change the deck". Neither is in the list; links from Chronicle can lead there.
 
 ## Triangle map
 

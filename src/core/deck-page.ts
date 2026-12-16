@@ -1,0 +1,33 @@
+import { mergeFinder } from './merged-into'
+import { mayEdit } from './permission'
+import { deckRanking, playedByOthers, resultsOf, type Row } from './ranking'
+import type { DeckRecord, GameRecord, PlayerRecord } from './records'
+
+/** What a deck's page shows. See "Deck page" in docs/atlas-design.md. */
+
+export interface DeckPage {
+  /** The deck itself, or the one it was merged into. A deleted deck still has its page and its games. */
+  deck: DeckRecord
+  ownerName: string
+  /** The games its owner played with it: the deck's row in the deck ranking. null without such games. */
+  record: Row | null
+  /** Who else played it, with their name. */
+  others: (Row & { name: string })[]
+  /** Whether "Change the deck" is offered: to whoever may change it, while it isn't deleted. */
+  mayChange: boolean
+}
+
+/** The page of the deck with this id; null if this phone doesn't have it. */
+export function deckPage(id: string, me: string | null, players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): DeckPage | null {
+  const deck = decks.find(deck => deck.id === mergeFinder(decks)(id))
+  if (!deck) return null
+  const names = new Map(players.map(player => [player.id, player.name]))
+  const results = resultsOf(games, players, decks).filter(result => result.deck === deck.id)
+  return {
+    deck,
+    ownerName: names.get(mergeFinder(players)(deck.player)) ?? '',
+    record: deckRanking(results)[0] ?? null,
+    others: playedByOthers(results, deck.id).map(row => ({ ...row, name: names.get(row.id) ?? '' })),
+    mayChange: deck.deletedAt === null && mayEdit(deck, me, players),
+  }
+}

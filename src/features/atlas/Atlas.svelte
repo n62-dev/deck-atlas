@@ -3,9 +3,14 @@
   import { ARCHETYPES, archetypeName } from '../../core/styles'
   import { db, live } from '../../db/database'
   import { readDeckList } from '../../db/deck-list'
+  import DeckPage from './DeckPage.svelte'
   import DeckRow from './DeckRow.svelte'
 
-  /** Atlas's first screen: the group's decks, with search and chips. See "Search and filters" in docs/atlas-design.md. */
+  /**
+   * Atlas's first screen: the group's decks, with search and chips. See "Search and filters" in docs/atlas-design.md. `openDeck` is the
+   * deck whose page is open over the list, which keeps its search, chips and scroll place underneath.
+   */
+  let { openDeck = $bindable(null) }: { openDeck?: string | null } = $props()
 
   // undefined until it has been read.
   const decks = live(() => readDeckList(db))
@@ -19,80 +24,91 @@
 </script>
 
 <div class="atlas">
-  <div class="page">
-    <h1>Atlas</h1>
-    <p class="count">{all.length ? `${all.length} ${all.length === 1 ? 'deck' : 'decks'}` : 'The decks of your group'}</p>
+  <div class="list" inert={openDeck !== null}>
+    <div class="page">
+      <h1>Atlas</h1>
+      <p class="count">{all.length ? `${all.length} ${all.length === 1 ? 'deck' : 'decks'}` : 'The decks of your group'}</p>
 
-    {#if $decks && !all.length}
-      <div class="empty">
-        <h2>No decks yet</h2>
-        <p>Decks added at the game table in Battlefield show up here.</p>
-      </div>
-    {:else if $decks}
-      <div class="controls">
-        <input
-          class="search"
-          type="search"
-          enterkeyhint="search"
-          autocomplete="off"
-          placeholder="Deck, player or style"
-          aria-label="Search decks, players and styles"
-          bind:value={filter.text}
-        />
-        <div class="chips" role="group" aria-label="Player">
-          {#each deckOwners(all) as { id, name } (id)}
-            <button
-              type="button"
-              class="chip"
-              aria-pressed={filter.player === id}
-              onclick={() => (filter.player = filter.player === id ? null : id)}>{name}</button
-            >
-          {/each}
+      {#if $decks && !all.length}
+        <div class="empty">
+          <h2>No decks yet</h2>
+          <p>Decks added at the game table in Battlefield show up here.</p>
         </div>
-        <div class="chips" role="group" aria-label="Style">
-          {#each ARCHETYPES as archetype (archetype)}
-            <button
-              type="button"
-              class="chip"
-              aria-pressed={filter.style === archetype}
-              onclick={() => (filter.style = filter.style === archetype ? null : archetype)}>{archetypeName(archetype)}</button
-            >
-          {/each}
+      {:else if $decks}
+        <div class="controls">
+          <input
+            class="search"
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            placeholder="Deck, player or style"
+            aria-label="Search decks, players and styles"
+            bind:value={filter.text}
+          />
+          <div class="chips" role="group" aria-label="Player">
+            {#each deckOwners(all) as { id, name } (id)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={filter.player === id}
+                onclick={() => (filter.player = filter.player === id ? null : id)}>{name}</button
+              >
+            {/each}
+          </div>
+          <div class="chips" role="group" aria-label="Style">
+            {#each ARCHETYPES as archetype (archetype)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={filter.style === archetype}
+                onclick={() => (filter.style = filter.style === archetype ? null : archetype)}>{archetypeName(archetype)}</button
+              >
+            {/each}
+          </div>
+          <p class="found" aria-live="polite">
+            {#if isFiltered(filter)}{found.length} of {all.length} decks <button type="button" class="link" onclick={clear}>Clear</button>{/if}
+          </p>
         </div>
-        <p class="found" aria-live="polite">
-          {#if isFiltered(filter)}{found.length} of {all.length} decks <button type="button" class="link" onclick={clear}>Clear</button>{/if}
-        </p>
-      </div>
 
-      {#if !found.length}
-        <p class="none">No deck matches. <button type="button" class="link" onclick={clear}>Clear the search</button></p>
-      {:else}
-        <ul class="decks">
-          {#each styled as listed (listed.deck.id)}
-            <DeckRow {listed} />
-          {/each}
-        </ul>
-        {#if unstyled.length}
-          <!-- Folded, unless these are all there is to show. -->
-          <details class="unstyled" open={!styled.length}>
-            <summary>No style yet <span>{unstyled.length}</span></summary>
-            <ul class="decks">
-              {#each unstyled as listed (listed.deck.id)}
-                <DeckRow {listed} />
-              {/each}
-            </ul>
-          </details>
+        {#if !found.length}
+          <p class="none">No deck matches. <button type="button" class="link" onclick={clear}>Clear the search</button></p>
+        {:else}
+          <ul class="decks">
+            {#each styled as listed (listed.deck.id)}
+              <DeckRow {listed} onOpen={() => (openDeck = listed.deck.id)} />
+            {/each}
+          </ul>
+          {#if unstyled.length}
+            <!-- Folded, unless these are all there is to show. -->
+            <details class="unstyled" open={!styled.length}>
+              <summary>No style yet <span>{unstyled.length}</span></summary>
+              <ul class="decks">
+                {#each unstyled as listed (listed.deck.id)}
+                  <DeckRow {listed} onOpen={() => (openDeck = listed.deck.id)} />
+                {/each}
+              </ul>
+            </details>
+          {/if}
         {/if}
       {/if}
-    {/if}
+    </div>
   </div>
+  {#if openDeck !== null}
+    {#key openDeck}
+      <DeckPage id={openDeck} onBack={() => (openDeck = null)} />
+    {/key}
+  {/if}
 </div>
 
 <style>
   .atlas {
+    position: relative;
+    height: 100%;
+    color: var(--text);
+  }
+  .list {
     height: 100%;
     overflow-y: auto;
-    color: var(--text);
   }
   .page {
     max-width: 620px;
