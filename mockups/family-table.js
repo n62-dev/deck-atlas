@@ -40,7 +40,7 @@ function renderTable() {
       <div class="face"><button class="half minus" data-life="${i}" data-by="-1" aria-label="${WHO[i]} minus one"><span>−</span></button><button class="half plus" data-life="${i}" data-by="1" aria-label="${WHO[i]} plus one"><span>+</span></button>
       <div class="name"><b>${WHO[i]}</b></div><div class="life"><span>${T.life[i]}</span></div>
       <div class="bar"><button class="field" style="--depth:${count === 2 ? 2 : depth}" data-tap="${WHO[i]}'s small field">${'<i></i>'.repeat(count === 2 ? 2 : depth * 2)}</button></div></div></div>`).join('')
-    + `<div id="fcentre"><span class="backdrop">${deviceHtml()}</span><svg class="turnmark" viewBox="-100 -100 200 200"><path d="${arc(91, -28, 28)}"/><circle r="4.6" cy="-91"/></svg>
+    + `<div id="fcentre"><svg class="joins" aria-hidden="true"></svg><svg class="turnmark" viewBox="-100 -100 200 200"><path d="${arc(91, -28, 28)}"/><circle r="4.6" cy="-91"/></svg>
       <button class="big" id="end-turn"><span><small>Turn ${T.turn ?? 1}</small><b>End turn</b></span></button>
       ${TORBS.map(([id, label], i) => `<button class="torb ${id === 'dice' || id === 'mana' ? 'later' : ''} ${id === 'plane' && T.plane ? 'on' : ''}" data-torb="${id}" aria-label="${label}">${orbHtml(MORE[id], { ring: 88, groove: 96, stud: 8, ccw: anticlockwise(count)[i] })}</button>`).join('')}</div>`
   requestAnimationFrame(() => placeCentre(places, teams))
@@ -60,6 +60,7 @@ function placeCentre(places, teams) {
   table.style.setProperty('--long', `${long}px`)
   const slots = orbSlots(count, { size, bar, long, rowTop: rowTwo.y - box.y - 2.5 - y, rowBottom: rowTwo.bottom - box.y + 2.5 - y })
   $$('.torb', centre).forEach((orb, i) => { orb.style.setProperty('--ox', `${slots[i][0]}px`); orb.style.setProperty('--oy', `${slots[i][1]}px`) })
+  $('.joins', centre).innerHTML = joins(slots, slim ? long : 0)
   // Whose turn it is: one seat, or both of a team (the left column is one team, the right the other).
   const lit = teams ? places.map((place, i) => i).filter(i => (places[i].side === 'left') === (T.active % 2 === 0)) : [T.active]
   const mx = box.x + x, my = box.y + y
@@ -98,6 +99,22 @@ function orbSlots(count, { size, bar, long, rowTop, rowBottom }) {
   return [[-r - step, 0], [-r, 0], [r, 0], [r + step, 0]]
 }
 
+/**
+ * What holds the four orbs, now that the device's turning ring is gone from the table. "spokes" and "groove": each orb joined to the big
+ * button by a short bar from the button's middle (from its middle line for the slim bar), and a dark grey ring round the button. "beads":
+ * a still ring through the middles of the orbs next to the button, and straight on to an orb further out; along the row lines for the
+ * slim bar. `long` is the slim bar's length, 0 for the round button.
+ */
+function joins(slots, long) {
+  if (OPT.orbs === 'strip') return ''
+  const line = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`
+  const toButton = ([x, y]) => line(0, Math.max(-long / 2, Math.min(long / 2, y)), x, y)
+  if (OPT.link !== 'beads') return slots.map(toButton).join('')
+  if (long) return slots.map(([x, y]) => slots.some(([u, v]) => v === y && u !== x) ? line(-Math.abs(x), y, Math.abs(x), y) : toButton([x, y])).join('')
+  const ring = Math.min(...slots.map(([x, y]) => Math.hypot(x, y)))
+  return `<circle r="${ring}"/>` + slots.map(([x, y]) => { const far = Math.hypot(x, y); return far > ring + 1 ? line(x * ring / far, y * ring / far, x, y) : '' }).join('')
+}
+
 /** Which of the four orbs turn anticlockwise, so that neighbours turn opposite ways: the cross, 2 players in a row and the slim bar's
  *  corners all alternate as menu and mana one way, Planechase and dice the other. With 3 players mana stands above menu, beside nothing else. */
 const anticlockwise = count => OPT.orbs === 'lines' && count === 3 ? [false, true, true, true] : [false, true, true, false]
@@ -106,11 +123,22 @@ const anticlockwise = count => OPT.orbs === 'lines' && count === 3 ? [false, tru
 function checkCovers() {
   const table = $('#ftable')
   $$('.hit', table).forEach(el => el.classList.remove('hit'))
+  const reach = ({ x, y }, q) => Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom))
   const guards = $$('.name b, .life span, .half span, .field', table)
+  // The joins as points every 2 px, each with how far its stroke reaches.
+  const origin = $('#fcentre').getBoundingClientRect()
+  const joinsCross = $$('.joins > *', table).filter(el => {
+    const length = el.getTotalLength(), half = parseFloat(getComputedStyle(el).strokeWidth) / 2
+    for (let at = 0; at <= length; at += 2) {
+      const p = el.getPointAtLength(at), c = { x: origin.x + p.x, y: origin.y + p.y }
+      const hits = guards.filter(g => reach(c, g.getBoundingClientRect()) < half)
+      if (hits.length) { hits.forEach(g => g.classList.add('hit')); return true }
+    }
+    return false
+  })
   const outside = table.getBoundingClientRect(), big = $('#end-turn').getBoundingClientRect()
   const circles = $$('.torb', table).map(orb => { const b = orb.getBoundingClientRect(); return { orb, x: b.x + b.width / 2, y: b.y + b.height / 2, r: b.width / 2 } })
-  const reach = ({ x, y }, q) => Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom))
-  let bad = 0
+  let bad = joinsCross.length
   for (const c of circles) {
     const hits = guards.filter(g => reach(c, g.getBoundingClientRect()) < c.r - .5)
     hits.forEach(g => g.classList.add('hit'))
@@ -119,7 +147,7 @@ function checkCovers() {
     c.orb.classList.toggle('bad', hits.length > 0 || off || crowded)
     if (hits.length || off || crowded) bad++
   }
-  $('#badge').textContent = OPT.boxes ? bad ? `${bad} of 4 orbs cover something` : 'The orbs cover nothing' : ''
+  $('#badge').textContent = OPT.boxes ? bad ? `${bad} orbs or lines cover something` : 'The orbs cover nothing' : ''
   $('#badge').classList.toggle('bad', bad > 0)
   return bad
 }

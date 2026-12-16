@@ -4,7 +4,7 @@
 const $ = (selector, el = document) => el.querySelector(selector)
 const $$ = (selector, el = document) => [...el.querySelectorAll(selector)]
 
-const OPT = { types: '3', layout: 'low', portal: 'orb', backcore: 'icon', orbs: 'lines', players: '4', boxes: true, bar: 'halo', edge: 'above', glow: 'soft', pin: false, pick: 'types', frame: 'fair', still: false }
+const OPT = { types: '3', layout: 'low', portal: 'orb', backcore: 'icon', orbs: 'lines', link: 'spokes', players: '4', boxes: true, bar: 'halo', edge: 'above', glow: 'soft', pin: false, pick: 'types', frame: 'fair', still: false }
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('device-family'))) } catch { /* first visit */ }
 for (const [key, value] of new URLSearchParams(location.search)) if (key in OPT) OPT[key] = typeof OPT[key] === 'boolean' ? value === '1' : value
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
@@ -360,8 +360,8 @@ const GROUPS = [
     [['layout', [['now', 'As built'], ['low', 'Lower portals'], ['small', 'Smaller device']]]]],
   ['2 · The portal becomes the way back', 'Tap a portal: the orb itself travels to the bottom and is the way back; tap it there and it flies back to its place. "Way-back orb": the portals look like the way back already. "Merger": the portal\'s grey disc and icon inside the way back\'s rings; the disc shrinks and turns blue on the way.',
     [['portal', [['flat', 'As built, no travel'], ['orb', 'Way-back orb'], ['merge', 'Merger']]], ['backcore', [['icon', 'Way back keeps the area\'s icon'], ['plain', 'Plain blue, as built']]]]],
-  ['3 · Orbs round the table\'s device', 'Menu, Planechase, dice and mana as small orbs that stand still. "Cross" is top, left, right, bottom everywhere; "along the lines" puts them on the lines between the tiles, which differ with the number of players. Red: an orb covers a name, life, − or +, or the small field.',
-    [['orbs', [['strip', 'As built'], ['cross', 'Cross'], ['lines', 'Along the lines']]], ['players', [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['hg', 'Two-Headed Giant']]], ['boxes', [[true, 'Show what to keep clear'], [false, 'Hide']]]]],
+  ['3 · Orbs round the table\'s device', 'Menu, Planechase, dice and mana as small orbs; the device\'s turning ring is gone from the table. "Cross" is top, left, right, bottom everywhere; "along the lines" puts them on the lines between the tiles, which differ with the number of players. Joined to the End turn orb by short bars, with a dark grey ring round it (or a ring with a groove), or on a still ring through their middles. Red: an orb or line covers a name, life, − or +, or the small field.',
+    [['orbs', [['strip', 'As built'], ['cross', 'Cross'], ['lines', 'Along the lines']]], ['link', [['spokes', 'Joined to End turn, grey ring'], ['groove', 'Joined, ring with a groove'], ['beads', 'On a still ring']]], ['players', [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['hg', 'Two-Headed Giant']]], ['boxes', [[true, 'Show what to keep clear'], [false, 'Hide']]]]],
   ['4 · The way back without the black bar', 'Open Atlas and scroll: the list goes under the orb. Every row can still be scrolled above it. The start screen puts the orb between its two buttons. On the iPhone the orb sits above the home indicator, so a swipe up from it isn\'t taken for "go home".',
     [['bar', [['black', 'Black bar, as built'], ['clear', 'Clear'], ['halo', 'Clear, soft halo'], ['fade', 'Clear, bottom fades']]], ['edge', [['above', 'iPhone: above the home indicator'], ['now', 'iPhone: on the edge, as built']]]]],
   ['5 · Glow on the Battlefield orb', 'Press and hold the Battlefield orb on home (a mouse only has to be over it): light blue in the middle, grey towards the rim, nothing outside it.',
@@ -397,8 +397,8 @@ function apply() {
   const root = document.documentElement
   if (!typeIds().includes(S.game.type)) Object.assign(S.game, { type: 'ffa', count: 4 })
   buildTypes()
-  root.className = root.className.split(' ').filter(c => !/^(layout|portal|back|orbs|bar|edge|glow|pick|phone)-/.test(c)).join(' ')
-  root.classList.add(`layout-${OPT.layout}`, `portal-${OPT.portal}`, `back-${OPT.backcore}`, `orbs-${OPT.orbs}`, `bar-${OPT.bar}`, `edge-${OPT.edge}`, `glow-${OPT.glow}`, `pick-${OPT.pick}`, `phone-${OPT.frame}`)
+  root.className = root.className.split(' ').filter(c => !/^(layout|portal|back|orbs|link|bar|edge|glow|pick|phone)-/.test(c)).join(' ')
+  root.classList.add(`layout-${OPT.layout}`, `portal-${OPT.portal}`, `back-${OPT.backcore}`, `orbs-${OPT.orbs}`, `link-${OPT.link}`, `bar-${OPT.bar}`, `edge-${OPT.edge}`, `glow-${OPT.glow}`, `pick-${OPT.pick}`, `phone-${OPT.frame}`)
   root.classList.toggle('boxes', OPT.boxes)
   root.classList.toggle('still', OPT.still)
   root.classList.toggle('framed', innerWidth > 560 && innerHeight > 600)

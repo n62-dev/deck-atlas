@@ -33,13 +33,13 @@ for (const layout of ['now', 'low', 'small']) for (const portal of ['orb', 'merg
   await page.context().close()
 }
 
-console.log('Table: orbs that cover a name, life, − or +, or a small field (of 4)')
-for (const orbs of ['strip', 'cross', 'lines']) {
+console.log('Table: orbs, and lines that join them, that cover a name, life, − or +, or a small field')
+for (const [orbs, link] of [['strip', 'spokes'], ['cross', 'spokes'], ['lines', 'spokes'], ['lines', 'groove'], ['lines', 'beads']]) {
   const line = []
   for (const players of ['2', '3', '4', 'hg', '5', '6']) {
     const counts = []
     for (const [w, h] of SIZES) {
-      const page = await open(w, h, { orbs, players })
+      const page = await open(w, h, { orbs, link, players })
       await page.evaluate(() => jump('table'))
       await page.waitForTimeout(80)
       let worst = 0
@@ -49,12 +49,12 @@ for (const orbs of ['strip', 'cross', 'lines']) {
         await page.waitForTimeout(40)
       }
       counts.push(worst)
-      if (w === 390) await page.picture(`table-${orbs}-${players}`)
+      if (w === 390) await page.picture(`table-${orbs}-${link}-${players}`)
       await page.context().close()
     }
     line.push(`${players}: ${counts.join('/')}`)
   }
-  console.log(`  ${orbs.padEnd(5)} ${line.join('  ')}   (360×640/390×844/412×915)`)
+  console.log(`  ${`${orbs} ${link}`.padEnd(12)} ${line.join('  ')}   (360×640/390×844/412×915)`)
 }
 
 console.log('Type orbs: how far device and orbs shrink, and anything that touches (orbs, names, seat lights, the window, the screen edge)')

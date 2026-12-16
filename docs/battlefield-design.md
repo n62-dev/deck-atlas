@@ -111,7 +111,7 @@ its own switch for it. Open it as in [How to use the mockups](#how-to-use-the-mo
 - **3. The table's four buttons as orbs "along the lines", ok for now.** Menu, Planechase, dice and mana as 44 px orbs with rings, on the lines
    between the tiles: top, left, right, bottom with 4 players and Two-Headed Giant; up (two), left and right with 3; two each side along the
    middle with 2; at both ends of the slim bar with 5 and 6. They cover no name, life, − or + or small field at 360×640, 390×844 and 412×915,
-   on any turn. One thing is still open, see below.
+   on any turn. The device's turning ring behind them is gone; what joins them is still open, see below.
 - **4. The way back on a clear screen with a soft halo.** No black bar: the list runs under the orb, and a small patch of the background round
    the orb keeps letters from crossing it. Every list keeps room at its end, so its last row scrolls 32 px above the orb. On the start screen,
    which doesn't scroll, the orb stands between "Last table" and "Start game". On the iPhone the orb sits above the home indicator, because a
@@ -125,7 +125,7 @@ its own switch for it. Open it as in [How to use the mockups](#how-to-use-the-mo
 - The way back's press and slide (the fan) is unchanged and not in this mockup.
 
 Changed after the approval, from Norman's notes of the same day:
-- **Every small orb's rings and three studs turn**, like the device's: portals, type orbs, the way back and the table's four orbs. Slowly,
+- **Every small orb's rings and three studs turn**, like the device on home: portals, type orbs, the way back and the table's four orbs. Slowly,
    one turn in 40 s, all on one clock, so an orb that travels or is drawn again doesn't jump. Neighbours turn opposite ways: going round, each
    turns the other way from the one before; with an odd number the one pair that must match stands across the widest gap (for the portals
    Atlas and Chronicle). On the table menu and mana turn one way, Planechase and dice the other, except with 3 players, where mana stands
@@ -148,30 +148,37 @@ Planechase only) are examples marked "Example only", not plans. The placement wo
 - **Fit.** Device and orbs shrink together, as far as needed and never larger than 1: the scale is the smallest of 1, (room between the top
    of the screen and the window) / (how far the orbs and their names reach above and below the device's middle), and (half the screen width
    − 8 px) / (how far they reach to the side). Measure the names; take the chosen one at its grown size.
-- **At most 6 orbs.** With 7 or more types the ring shows 5 types and a sixth orb, **More** ("1 of 2"), in the last place; tapping it turns
+- **At most 6 orbs** (decided). With 7 or more types the ring shows 5 types and a sixth orb, **More** ("1 of 2"), in the last place; tapping it turns
    the device and the next 5 types come out, laid out by the same rule for their own number with More again in the last place. Turning past
    the last page comes back to the first.
 - Measured with `node mockups/check-family.mjs` at 360×640, 390×844 and 412×915, every type chosen in turn: nothing touches (orbs, names,
    the seat lights, the window, the screen edge) for 3 to 7 types. Device and orbs shrink to 0.81 (3 types at 360×640; 1 on the larger
    phones), 0.91/1/1 with 4, 0.82/0.85/0.88 with 5, 0.79/0.82/0.84 with 6 and 0.78/0.82/0.84 with 7 (More); the names are then 11.8 to 13 px.
-   Placed on one ring, 7 doesn't fit at 360×640 (a name lands on an orb). **Recommended: at most 6 types**, so More is only a way out.
+   Placed on one ring, 7 doesn't fit at 360×640 (a name lands on an orb). **Decided by Norman 2026-12-16: at most 6 round the device, then
+   the More orb.**
 - For the build: each type in the list needs its label, icon, numbers of players (and which one it opens with), the line under it when
    chosen, starting life, its sides or teams (which seats share a side, for the seat lights' colour and the table), whether turn order
    balance applies, and whether it can be started yet. The order of the list is the order round the device. The app's `src/core/game-types.ts`
    has label, counts and life today; the rest is code in `Start.svelte`, `table-layout.ts` (`teamSides`) and `hasBalance`. A new type's rules
    at the table are still code.
 
+**The table without the turning ring** (decided by Norman 2026-12-16, "let's scrap the turning ring thing and just focus on the menu orbs").
+The device behind the End turn button used to turn, and its ring of arcs and three studs ran straight through the four orbs, so every stud
+slid under each orb and out again. At the table that ring and its studs are gone; the blue arc that points at whose turn it is stays, and
+the four orbs keep their own slowly turning rings. What holds the orbs instead is open, two ways in the mockup (point 3, "Joined to End turn"
+first, as the page starts):
+- **(a) Joined to the End turn orb** (start). Each orb is joined to the big blue button by a short dark grey bar, drawn from the button's
+   middle (from its middle line for the slim bar of 5 and 6) to the orb's, so only the 3 to 8 px between them show; an orb further out (2
+   players, and mana above menu with 3) is joined through the one before it. The button gets a dark grey ring of 5 px (Norman's idea).
+   A second look, "Joined, ring with a groove": a thin dark gap between the button and its ring, and a fine groove just inside the button's rim.
+- **(b) On a still ring.** A thin still ring (no studs) through the middles of the orbs next to the button, like beads, going straight on to
+   an orb further out; with the slim bar a straight line along each row line through the two orbs there.
+- Measured with `check-family.mjs` (orbs along the lines, at 360×640, 390×844 and 412×915, every turn): (a) in both looks covers nothing
+   with 2 to 6 players and Two-Headed Giant. (b) crosses something with 2, 3, 4 players and Two-Headed Giant: its ring runs through the
+   name of the player below the button with 2 and 3, and through a + with 4; only with 5 and 6 is it clear. A thin line, but the reason (a) starts.
+
 Still open:
-- **Table orbs against the device's turning rings** (Norman's note on 3, "along the lines"). The table's device behind the big button turns,
-   and its ring of arcs and three studs (radius 0.82 × the big button, its groove 0.92 ×) runs straight through the four orbs, whose middles
-   stand at 0.5 × + 30 px: at 390×844 the ring is at 107 px, the orbs reach from 74 to 118 px. So every stud slides under each orb and out
-   again, and the arcs pass between them. Picture: `table-lines-4.png` from `check-family.mjs`. Ways out:
-   - The orbs are the studs (recommended, smallest): on the table the device draws no studs or arcs of its own, only one still ring through
-     the orbs' middles, so they sit on it like beads and only their own rings turn. One line of CSS in the mockup.
-   - Orbs further out, beyond the groove (about 50 px more at 390×844): with 2 and 3 players they would then cover names and life, to be
-     measured again.
-   - A smaller ring is no way out: between the big button and the orbs there are only 8 px.
-   - Rings only at rest: the device stops with its studs between the orbs. Three studs can't all stand between four orbs, so one would still lie under an orb.
+- (a) or (b) for the table orbs; with (a), the grey ring alone or with the groove.
 
 Tried in desktop Chromium only (`node mockups/check-family.mjs [folder for pictures]`), not in Safari or on a real phone.
 
