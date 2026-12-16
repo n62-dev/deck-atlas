@@ -6,30 +6,47 @@
 
   /**
    * One row of the ranking: place, name, percentage and the record, "7 of 16". Below the line (no place) only the record. A deck has its
-   * art and its owner, in blue if it is yours; your own player row has a blue frame and "you". `onOpen` makes it a button: a deck opens
-   * its page. A player's row is plain until the player page (step 7c).
+   * art and its owner, in blue if it is yours; your own player row has a blue frame and "you". `onOpen` makes it a button that opens the
+   * page of the deck or the player. On a player's page the rows have no place column (`ranked` false), and a deck without games says so.
    */
-  const { row, pictures = null, onOpen }: { row: Standing; pictures?: CardArt[] | null; onOpen?: () => void } = $props()
+  const {
+    row,
+    pictures = null,
+    ranked = true,
+    onOpen,
+  }: { row: Standing; pictures?: CardArt[] | null; ranked?: boolean; onOpen?: () => void } = $props()
+  const player = $derived(ranked && !row.deck)
 </script>
 
 {#snippet inside()}
-  <i>{row.place ?? ''}</i>
+  {#if ranked}<i>{row.place ?? ''}</i>{/if}
   {#if pictures}<span class="art" aria-hidden="true"><CommanderArt {pictures} /></span>{/if}
   <span class="who">
     <b>{row.name}</b>
     {#if row.owner}<small>{row.owner}</small>{:else if row.mine}<small>you</small>{/if}
   </span>
   <span class="pct">{row.place !== null ? `${percent(row.rate)}%` : ''}</span>
-  <span class="rec">{row.wins} of {row.games}</span>
+  <span class="rec">{row.games ? `${row.wins} of ${row.games}` : 'No games'}</span>
 {/snippet}
 
 <li>
   {#if onOpen}
-    <button type="button" class="rank" class:art-row={pictures} class:me={row.mine} class:few={row.place === null} data-deck={row.id} onclick={onOpen}
-      >{@render inside()}</button
+    <button
+      type="button"
+      class="rank"
+      class:art-row={pictures}
+      class:unranked={!ranked}
+      class:me={row.mine}
+      class:player
+      class:few={ranked && row.place === null}
+      data-deck={row.deck ? row.id : undefined}
+      data-player={player ? row.id : undefined}
+      onclick={onOpen}>{@render inside()}</button
     >
   {:else}
-    <div class="rank" class:me={row.mine} class:player={!row.deck} class:few={row.place === null} data-player={row.id}>{@render inside()}</div>
+    <div class="rank" class:unranked={!ranked} class:me={row.mine} class:player class:few={ranked && row.place === null} data-player={player ? row.id : undefined}>
+      {@render inside()}
+    </div>
   {/if}
 </li>
 
@@ -53,6 +70,14 @@
   }
   .rank.art-row {
     grid-template-columns: 24px auto minmax(0, 1fr) 46px 72px;
+  }
+  .rank.unranked {
+    grid-template-columns: minmax(0, 1fr) 46px 72px;
+    padding-left: 14px;
+  }
+  .rank.unranked.art-row {
+    grid-template-columns: auto minmax(0, 1fr) 46px 72px;
+    padding-left: 10px;
   }
   .rank.few {
     min-height: 48px;
@@ -119,6 +144,12 @@
     }
     .rank.art-row {
       grid-template-columns: 20px auto minmax(0, 1fr) 40px 64px;
+    }
+    .rank.unranked {
+      grid-template-columns: minmax(0, 1fr) 40px 64px;
+    }
+    .rank.unranked.art-row {
+      grid-template-columns: auto minmax(0, 1fr) 40px 64px;
     }
   }
 </style>

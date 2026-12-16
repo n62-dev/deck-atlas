@@ -40,7 +40,7 @@
   let editingDeck = $state(false)
   /** The style is being entered, above the deck's form; back goes to the form. */
   let stylingDeck = $state(false)
-  /** Chronicle's inner screens: a deck's page opened from there in Atlas goes back there when it closes. */
+  /** Chronicle's inner screens: its pages, and a deck's page opened from there in Atlas, which goes back there when it closes. */
   const chronicle = new ChronicleScreens((to, deck) => ((area = to), (openDeck = deck ?? null)))
   /**
    * For the line about it at home. The query reads every game and runs again after every write, also every Wi-Fi message, so it is open only
@@ -141,7 +141,8 @@
 
   // Android's back button. Home is the atlas device (with the tab bar, the Battlefield tab), and a running game, whose end is a screen above
   // the table. From the start table back goes to the window for a new game, and from there home. A deck's style goes back to its form,
-  // the form to the deck's page or the list, and a deck's page to the list, or to Chronicle if it was opened there.
+  // the form to the deck's page or the list, and a deck's page to the list, or to Chronicle if it was opened there. A page in Chronicle
+  // (a player's) goes to the one below it, the last to the ranking.
   let exitHint = $state(false)
   $effect(() =>
     guardBack({
@@ -152,6 +153,7 @@
         else if (area === 'atlas' && stylingDeck) stylingDeck = false
         else if (area === 'atlas' && editingDeck) editingDeck = false
         else if (area === 'atlas' && openDeck !== null) openDeck = null
+        else if (area === 'chronicle' && chronicle.back()) return
         else if (area === 'battlefield' && !tabs && startSetup.current) chooseGame('home')
         else go(null)
       },
@@ -207,7 +209,7 @@
     {#if area === 'atlas'}
       <div class="area"><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} /></div>
     {:else if area === 'chronicle'}
-      <div class="area"><Chronicle onDeck={id => chronicle.openDeck(id)} /></div>
+      <div class="area"><Chronicle bind:pages={chronicle.pages} onDeck={id => chronicle.openDeck(id)} /></div>
     {:else if area === 'settings'}
       <div class="area">
         {#key joinLinks}

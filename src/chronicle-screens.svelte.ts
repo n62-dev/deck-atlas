@@ -1,11 +1,13 @@
+import type { ChroniclePage } from './features/chronicle/Chronicle.svelte'
 import type { Area } from './ui/areas'
 
 /**
- * Chronicle's inner screens, kept for App.svelte: a deck's page that Chronicle opened in Atlas goes back to Chronicle when it closes.
- * Features don't import each other, so the way from one area to the other and back goes through here. Going to an area any other way
- * forgets it.
+ * Chronicle's inner screens, kept for App.svelte: the pages above the ranking (a player's), newest last, and a deck's page that Chronicle
+ * opened in Atlas. Back closes the newest page; a deck's page goes back to Chronicle with its pages as they were. Features don't import
+ * each other, so the way from one area to the other and back goes through here. Going to an area any other way closes them.
  */
 export class ChronicleScreens {
+  pages = $state<ChroniclePage[]>([])
   /** The deck's page open in Atlas was opened from Chronicle. */
   deckOpen = $state(false)
 
@@ -28,8 +30,16 @@ export class ChronicleScreens {
     this.show('chronicle')
   }
 
+  /** Back in Chronicle: the newest page closes. false on the ranking, where back goes home. */
+  back(): boolean {
+    if (!this.pages.length) return false
+    this.pages = this.pages.slice(0, -1)
+    return true
+  }
+
   /** To another area, or home. */
   leave() {
+    this.pages = []
     this.deckOpen = false
   }
 }

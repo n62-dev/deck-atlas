@@ -299,7 +299,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     script on the made-up backup and compares every player's and own deck's games and wins with the old standings. A game counts for the year of its
     evening (`eveningOf` in `src/core/evening.ts`). Games in the switch comes with 7d, the "?" with its backlog task. Left: Norman compares the ranking
     with the old page on a phone, with the data the script moved over. Details in [docs/chronicle-design.md](docs/chronicle-design.md#built-in-step-7b).
-  - [ ] **7c. Player page:** total and place, table sizes, own and borrowed decks, Against.
+  - [x] **7c. Player page:** total and place, table sizes, own and borrowed decks, Against.
+    Built on 2026-12-17, tried in Chromium with a made-up group, also pressed with several fingers at once (`e2e/player-page.spec.ts`). Against
+    (`src/core/player-page.ts`) leaves draws out and has tests for Two-Headed Giant, draws and a merged player. A tap on an opponent opens
+    their page on top; back goes page by page to the ranking with its chips, and from a deck's page in Atlas back to the player's page.
+    Left: Norman tries it on a phone. Details in [docs/chronicle-design.md](docs/chronicle-design.md#built-in-step-7c).
   - [ ] **7d. Games:** the list by night, a game's page, changing the winning move and the note.
   - [ ] **7e. How games are won.** Decide with Norman first, from live games (see [BACKLOG.md](BACKLOG.md)). The "?" beside the ranking's heading
     follows once its backlog task is decided.

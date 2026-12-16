@@ -166,11 +166,31 @@ once (`e2e/chronicle.spec.ts`).
   Below "Fewer than 5 games" only the record, most games first. When nobody has 5 games: "Nobody has 5 games yet." (or "with this choice").
   A deck row has its commander art (the lookup of 6f).
 - **A deck** opens its page in Atlas, through `src/App.svelte` (`openDeckFrom`). Back, the page's own or Android's, returns to Chronicle;
-  so does deleting the deck there. A player's row is plain until the player page (7c).
+  so does deleting the deck there. A player's row opens the player page (7c).
 - Left out: Games in the switch (7d) and the "?" beside the heading (its backlog task).
 - **Checked against the old page:** `e2e/chronicle.spec.ts` runs `tools/move-old-data/run.mjs` on the made-up backup, opens its file on a
   phone, and compares every player's and every own deck's games and wins with `made-up-standings.json`, less the one draw, which the old page
   counted and the app leaves out.
+
+### Built in step 7c
+
+The player page, on 2026-12-17. Tried in Chromium with a made-up group, also player rows and Against pressed with several fingers at once
+(`e2e/player-page.spec.ts`).
+- **Where:** `playerPage` and `against` in `src/core/player-page.ts`, with tests (Two-Headed Giant, draws, a merged player); the screen is
+  `src/features/chronicle/PlayerPage.svelte`, which reads `readPlayerPage` from `src/db/standings.ts`. Its rows are `RankRow.svelte` without
+  the place column.
+- **As in the mockup:** the total with the place in the ranking of all games ("52%, at a table of 4 · 5 of 8 games, 1st place"; below 5 games
+  "1 of 3, games won. A place needs 5 games."; without games "No games yet."), a row per table size with the plain win rate there, own decks
+  most games first, also those without games ("No games"), borrowed decks with "Tobin's" under the name, and Against with the columns games,
+  the player's name and "they". Pages always count all games; the chips stay as they were for the ranking.
+- **Decided while building** (easy to change): Against leaves draws out, as the ranking does and as the mockup counted. An opponent seen in
+  one game twice, as two records merged later, counts once; a player is never their own opponent. A deleted own deck is listed only if it
+  has games. Ties in the lists go by name.
+- **The way back:** Chronicle's pages lie above the ranking, which keeps its place underneath. A tap on a player in the ranking opens their
+  page; a tap on an opponent in Against opens theirs on top, as in the mockup. Back, the page's own or Android's, closes the newest page, the
+  last one to the ranking with its chips. A deck opens its page in Atlas, and back from there returns to the player's page. Leaving
+  Chronicle another way (the way back, a tab) closes its pages. App.svelte keeps this in `src/chronicle-screens.svelte.ts`; step 7d's
+  game page can be one more kind of page there.
 
 ## List of games
 
