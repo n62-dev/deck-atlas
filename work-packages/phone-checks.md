@@ -59,4 +59,11 @@ becomes a fix.
   - Add a deck offline on one; change a different field of the same guest deck on each. After connecting both show the same.
   - With a game running on one phone, open the app on the other: the game doesn't stutter.
   - Leave the group on one phone and join again: it gets everything.
-- Then whatever the data rules, cleanup, device family and 7b–7d reports add.
+- **Data rules (a-1),** two phones:
+  - First, on phones with older test data: "That's not me", then pick your name again (old players count as not using the app).
+  - A wrong tap: A picks Wren; B, before they share, picks Wren too. Share, then "That's not me" on B: Wren's decks stay locked on B.
+    Pick Wren again on B: it says "already uses another phone"; "That's not me" again unlocks nothing.
+  - Give one of your decks to a guest on A, share. On B pick the guest and edit the deck; edit it on A too, share: B's edit wins.
+  - Leaving: with decks on the phone, the dialog suggests sending a file first. Installed app and a tab open, a game in one: the
+    other's Settings says you can leave once the game is over.
+- Then whatever the cleanup, device family and 7b–7d reports add.
