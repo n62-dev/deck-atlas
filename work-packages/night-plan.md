@@ -7,6 +7,9 @@ For the coordinator after a compaction: this file is the plan. `README.md` has t
 - **Pushes:** push `main` at the two night milestones, after 7d and after g-1 + 8a. Before each push: `npm test`, `npm run check`,
   `npm run build`, `git fetch`, then look at what goes along. Then watch CI (`gh run list -R n62-dev/deck-atlas`). Deploy only happens
   when CI is green. If CI fails, fix it and push again. This permission is only for this night's milestones.
+  If CI stays red (for example WebKit) after about an hour of trying: leave it red, never weaken CI, go on with the next packages and
+  explain at 06:00 (Norman, 23:15). No early push: the second push waits until 7d is done, even past 06:00 (Norman, 23:15).
+- **Stuck on a permission:** never get around it (no other tool, script or settings change). Skip that part, log it, go on.
 - **Decisions:** if it's easy to undo later (looks, wording, layout), pick the recommended option, log it below, and go on. If it changes
   stored data or can't easily be undone, park that part, go on with the next package, and log the question for 06:00.
 - **Agents:** one at a time, on Opus (memory `subagents-one-by-one-on-opus`). Check each result as usual: report, `git show --stat`, only
@@ -40,3 +43,4 @@ For the coordinator after a compaction: this file is the plan. `README.md` has t
 ## Log for Norman (newest last)
 
 - 2026-12-16 22:50: plan written. a-4 running.
+- 2026-12-16 23:15: Norman: if CI stays red, leave it red and go on; the second push only after 7d. Old `../deck-atlas` folder stays until the data move (memory note).
