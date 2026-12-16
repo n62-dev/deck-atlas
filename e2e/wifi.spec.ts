@@ -115,8 +115,8 @@ test('a deck added in Atlas reaches the other phone by itself, and so do its cha
 
   // Ben uses the app, so only he may change his deck.
   await row.click()
-  await expect(anna.getByRole('region', { name: 'Deck' }).getByRole('button', { name: 'Change the deck' })).toHaveCount(0)
-  await anna.getByRole('region', { name: 'Deck' }).getByRole('button', { name: 'Back' }).click()
+  await expect(anna.getByRole('region', { name: 'Deck', exact: true }).getByRole('button', { name: 'Change the deck' })).toHaveCount(0)
+  await anna.getByRole('region', { name: 'Deck', exact: true }).getByRole('button', { name: 'Back' }).click()
 
   await ben.locator('.deck', { hasText: 'Krenko' }).click()
   await ben.getByRole('button', { name: 'Change the deck' }).click()

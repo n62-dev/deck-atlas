@@ -38,7 +38,7 @@ async function backOnline(page: Page) {
 
 const rows = (page: Page) => page.locator('.found-decks .deck')
 const loaded = (where: ReturnType<Page['locator']>) => where.locator('.commander-art img.loaded')
-const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck' })
+const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
 const showMap = (page: Page) => page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click()
 const backgroundOf = (where: ReturnType<Page['locator']>) => where.locator('.commander-art').first().evaluate(art => getComputedStyle(art).backgroundImage)

@@ -7,7 +7,7 @@ import { phone } from './phones.js'
 
 const form = (page: Page) => page.getByRole('region', { name: /^(New deck|Change the deck)$/ })
 const style = (page: Page) => page.getByRole('region', { name: 'Style' })
-const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck' })
+const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const more = (page: Page, archetype: string) => style(page).getByRole('button', { name: `More ${archetype}` })
 const less = (page: Page, archetype: string) => style(page).getByRole('button', { name: `Less ${archetype}` })
 const share = (page: Page, archetype: string) => style(page).getByRole('status', { name: archetype, exact: true })
@@ -91,6 +91,7 @@ test('the deck page shows the small map; "Add the style" opens it first, and bac
   await style(page).getByRole('button', { name: 'Clear all four' }).click()
   await use(page).click()
   await form(page).getByRole('button', { name: 'Save' }).click()
+  await expect(form(page)).toBeHidden()
   await expect(deckPage(page)).toContainText('No style yet.')
 })
 

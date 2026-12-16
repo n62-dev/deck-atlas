@@ -12,7 +12,7 @@ const names = (page: Page) => page.locator('.deck-map .name')
 const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
 const which = (page: Page) => page.getByRole('group', { name: 'Which one?' })
 const hint = (page: Page) => page.getByText('Tap a dot to see its deck.')
-const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck' })
+const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 
 /** The middle of the dot of these decks ("decks/3"), on the screen. */
 async function dotOf(page: Page, decks: string) {

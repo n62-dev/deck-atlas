@@ -2,13 +2,14 @@ import { expect, type Browser, type BrowserContext, type Page } from '@playwrigh
 
 /**
  * A phone with Settings open. It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
- * answers for it with `page.route`, which goes before the context's routes.
+ * answers for it with `page.route`, which goes before the context's routes. Without the service worker: once it controls the page (after
+ * a reload), WebKit sends the page's requests past Playwright's routes, to the real Scryfall.
  */
 export async function phone(
   browser: Browser,
   relays = (context: BrowserContext) => context.routeWebSocket(/^wss:/, () => {})
 ): Promise<Page> {
-  const context = await browser.newContext({ acceptDownloads: true })
+  const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' })
   await relays(context)
   await context.route(/^https:\/\/(api|cards)\.scryfall\.(com|io)\//, route => route.abort('internetdisconnected'))
   const page = await context.newPage()

@@ -6,7 +6,7 @@ import { openTab, phone, startGroup } from './phones.js'
 /* Adding and changing a deck in Atlas. The phone's own player is Mira, who owns no deck in the made-up group. */
 
 const form = (page: Page) => page.getByRole('region', { name: /^(New deck|Change the deck)$/ })
-const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck' })
+const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const commander = (page: Page) => form(page).getByRole('textbox', { name: 'Commander', exact: true })
 const shortName = (page: Page) => form(page).getByRole('textbox', { name: /^Short name/ })
 const link = (page: Page) => form(page).getByRole('textbox', { name: /^Link to the deck list/ })

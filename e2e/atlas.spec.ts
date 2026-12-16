@@ -146,7 +146,7 @@ test('a group of 60 decks: every one listed, the chip rows scroll, nothing stick
   await expectNoPageOverflow(page)
 })
 
-const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck' })
+const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const openDeck = (page: Page, name: string) => page.locator('.deck', { hasText: name }).first().click()
 /** The players by name who use the app, and decks with their links, put into the made-up group. */
 const withChanges = (records: { id: string }[], usesApp: string[], links: Record<string, string> = {}) =>
