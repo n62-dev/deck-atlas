@@ -15,6 +15,7 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
    Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
 2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. Next is 5g (the app's look, art, OLED mode and the home screen) and the back button before it.
+   The work from here is in packages for one agent at a time, in [WORK-PACKAGES.md](WORK-PACKAGES.md).
 3. Still open from step 1: Norman installs the app on both phones.
 4. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
    share with each other, and see each other in the group made by the script.
