@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { appUpdate } from './app-update.svelte'
+  import { ChronicleScreens } from './chronicle-screens.svelte'
   import { countFor, GAME_TYPES, lineFor, MODES, teamsInColumns, type GameType } from './core/game-types'
   import { whenPlayed, type LastGame } from './core/last-game'
   import { amoledMode } from './core/preferences'
@@ -39,8 +40,8 @@
   let editingDeck = $state(false)
   /** The style is being entered, above the deck's form; back goes to the form. */
   let stylingDeck = $state(false)
-  /** A deck's page opened from Chronicle goes back there when it closes. */
-  let deckFrom = $state<Area | null>(null)
+  /** Chronicle's inner screens: a deck's page opened from there in Atlas goes back there when it closes. */
+  const chronicle = new ChronicleScreens((to, deck) => ((area = to), (openDeck = deck ?? null)))
   /**
    * For the line about it at home. The query reads every game and runs again after every write, also every Wi-Fi message, so it is open only
    * while home is shown (docs/scaling-review.md, finding 1).
@@ -58,16 +59,11 @@
     openDeck = null
     editingDeck = false
     stylingDeck = false
-    deckFrom = null
+    chronicle.leave()
     area = to ?? (tabs ? 'battlefield' : null)
   }
-  function openDeckFrom(from: Area, id: string) {
-    go('atlas')
-    openDeck = id
-    deckFrom = from
-  }
   $effect(() => {
-    if (openDeck === null && deckFrom) go(deckFrom)
+    if (openDeck === null) chronicle.deckClosed()
   })
   /** Battlefield, the device's core: the window for a new game first, unless there is no start screen to choose for. */
   function openBattlefield() {
@@ -211,7 +207,7 @@
     {#if area === 'atlas'}
       <div class="area"><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} /></div>
     {:else if area === 'chronicle'}
-      <div class="area"><Chronicle onDeck={id => openDeckFrom('chronicle', id)} /></div>
+      <div class="area"><Chronicle onDeck={id => chronicle.openDeck(id)} /></div>
     {:else if area === 'settings'}
       <div class="area">
         {#key joinLinks}
