@@ -25,6 +25,8 @@
     /** The sum of quick taps, while it is shown. */
     quick: number | null
     under: 'top' | 'left' | 'right' | null
+    /** Whether the border and the numbers light up as a player gets close to being out. */
+    warn: boolean
     /** Picks the lines on the gravestones; another game gets other ones. */
     graveSeed: number
     onLife: (delta: number) => void
@@ -36,12 +38,12 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, markers, active, choice, quick, under, graveSeed, onLife, onOpen, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, markers, active, choice, quick, under, warn, graveSeed, onLife, onOpen, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
   const place = $derived(places[index])
-  const warnings = $derived(warningsOf(seat))
+  const warnings = $derived(warn ? warningsOf(seat) : [])
   const worst = $derived(warnings[0])
   const asking = $derived(isAsking(seat))
   const why = $derived(reasonOf(seat))
@@ -100,13 +102,13 @@
               {:else}
                 <span class="cell" class:two={other.tax.length === 2} class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
                   {#each seat.damage[j] as hit, c (c)}
-                    <u class:is-yellow={hit >= 12} class:zero={hit === 0}>{hit}</u>
+                    <u class:is-yellow={warn && hit >= 12} class:zero={hit === 0}>{hit}</u>
                   {/each}
                 </span>
               {/if}
             {/each}
           </span>
-          <span class="poison" class:is-green={seat.poison > 6} class:zero={seat.poison === 0}><Droplet />{seat.poison}</span>
+          <span class="poison" class:is-green={warn && seat.poison > 6} class:zero={seat.poison === 0}><Droplet />{seat.poison}</span>
         </TapButton>
         <Marks side="count" {markers} {seat} {index} />
       </div>

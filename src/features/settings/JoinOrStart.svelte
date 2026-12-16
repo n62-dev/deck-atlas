@@ -31,7 +31,6 @@
 
 <form class="settings-form" onsubmit={join}>
   <label for="group-key">Join your group</label>
-  <p>Ask someone in the group for the key. It is in their Settings.</p>
   <div>
     <input id="group-key" bind:value={typedKey} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group key" />
     <button class="settings-button" disabled={!typedKey.trim()}>Join</button>
@@ -43,7 +42,6 @@
 
 <form class="settings-form" onsubmit={start}>
   <label for="first-name">Or start a new group</label>
-  <p>Only one person does this, once. Everyone else joins.</p>
   <div>
     <input id="first-name" bind:value={name} maxlength="40" autocomplete="off" placeholder="Your name" />
     <button class="settings-button" disabled={!name.trim()}>Start</button>

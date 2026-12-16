@@ -10,10 +10,7 @@
 </script>
 
 <h2>Share over the same Wi-Fi</h2>
-<p>
-  Phones of your group share by themselves while the app is open on both. They need the same Wi-Fi, with internet: they find each
-  other through public servers, which see your IP address but nothing of your group.
-</p>
+<p>Open the app on both phones, on the same Wi-Fi.</p>
 {#if nearby.phones}
   <p class="settings-message">Connected to {nearby.phones} {nearby.phones === 1 ? 'phone' : 'phones'}.</p>
 {:else}

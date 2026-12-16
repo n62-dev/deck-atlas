@@ -1,0 +1,97 @@
+import { expect, test, type Page } from '@playwright/test'
+import { discardGame, openStart, seatEveryone, startGame } from './helpers.js'
+import { openTab } from './phones.js'
+
+test.use({ serviceWorkers: 'block' })
+
+const tile = (page: Page, index: number) => page.locator(`[data-seat="${index}"]`)
+const toggle = (page: Page, name: string) => page.getByRole('switch', { name })
+
+test('the starting life and the number of players are the defaults of a new table', async ({ page }) => {
+  await openStart(page, 4)
+  await expect(page.getByRole('button', { name: /^Starting life 40/ })).toBeVisible()
+  await expect(tile(page, 3)).toBeVisible()
+
+  await openTab(page, 'Settings')
+  await page.getByRole('spinbutton', { name: 'Starting life' }).fill('30')
+  await page.getByRole('group', { name: 'Players' }).getByRole('button', { name: '3', exact: true }).click()
+  await openTab(page, 'Battlefield')
+
+  // The table nobody has started to fill in takes over the new defaults.
+  await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
+  await expect(tile(page, 2)).toBeVisible()
+  await expect(tile(page, 3)).toBeHidden()
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
+  await expect(tile(page, 3)).toBeHidden()
+})
+
+test('a starting life that makes no sense is not kept', async ({ page }) => {
+  await openStart(page, 4)
+  await openTab(page, 'Settings')
+  const field = page.getByRole('spinbutton', { name: 'Starting life' })
+  await field.fill('0')
+  await field.blur()
+  await expect(field).toHaveValue('40')
+})
+
+test('the table opens on the last game unless Settings says otherwise', async ({ page }) => {
+  await startGame(page, 3)
+  await discardGame(page)
+  await expect(tile(page, 0)).toContainText('Player 1')
+
+  await openTab(page, 'Settings')
+  await expect(toggle(page, 'Start on the last table')).toBeChecked()
+  await toggle(page, 'Start on the last table').click()
+  await page.reload()
+  await expect(tile(page, 0)).not.toContainText('Player 1')
+  await page.getByRole('button', { name: 'Last table' }).click()
+  await expect(tile(page, 0)).toContainText('Player 1')
+})
+
+test('warning colours can be switched off', async ({ page }) => {
+  await startGame(page, 3)
+  const glow = page.locator('[data-player-id="0"] .glow')
+  const lower = async (times: number) => {
+    for (let i = 0; i < times; i++) await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
+  }
+
+  await lower(30)
+  await expect(glow).toHaveClass(/\bon\b/)
+
+  // The tab bar is hidden while a game runs, so the setting changes between games.
+  await discardGame(page)
+  await openTab(page, 'Settings')
+  await toggle(page, 'Warning colours').click()
+  await openTab(page, 'Battlefield')
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await lower(30)
+  await expect(glow).not.toHaveClass(/\bon\b/)
+})
+
+test('the game timer is off until it is switched on', async ({ page }) => {
+  await openStart(page, 3)
+  await openTab(page, 'Settings')
+  await toggle(page, 'Game timer').click()
+  await openTab(page, 'Battlefield')
+  await seatEveryone(page, 3)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
+  // Nobody has started yet: no time is shown until the first turn.
+  await expect(page.locator('.middle .clock')).toBeHidden()
+  await page.locator('[data-player-id="0"] .name').click()
+  await page.locator('[data-player-id="1"] .name').click()
+  await expect(page.locator('.middle .clock')).toHaveText(/^0:0\d$/)
+})
+
+test('reduce motion is set on the page', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('html')).not.toHaveAttribute('data-reduce-motion', /.*/)
+  await openTab(page, 'Settings')
+  await toggle(page, 'Reduce motion').click()
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', '')
+  await page.reload()
+  await openTab(page, 'Settings')
+  await expect(toggle(page, 'Reduce motion')).toBeChecked()
+})

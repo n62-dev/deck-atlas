@@ -45,4 +45,4 @@
 .pw .pill { min-height:50px; padding:0 20px; border-radius:99px; background:var(--raised); font-weight:700; }
 .pw .pill.main { background:var(--strong); color:var(--on-strong); }
 
-@media (prefers-reduced-motion: reduce) { .pw { transition:none !important; } }
+[data-reduce-motion] .pw { transition:none !important; }

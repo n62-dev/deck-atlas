@@ -1,12 +1,13 @@
 <script lang="ts">
   import { Pencil } from '@lucide/svelte'
-  import { onDestroy } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
+  import { PLAYER_COUNTS, type Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
-    COUNTS, fresh, fromLast, isEmpty, isReady, resize, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
+    fresh, fromLast, isEmpty, isReady, resize, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
   } from './start'
   import './start.css'
   import StartTable from './StartTable.svelte'
@@ -15,20 +16,25 @@
     game: RunningGame
     players: PlayerRecord[]
     decks: DeckRecord[]
+    prefs: Preferences
   }
 
-  const { game, players, decks }: Props = $props()
+  const { game, players, decks, prefs }: Props = $props()
 
   const nameOf = (id: string | null) => players.find(player => player.id === id)?.name ?? ''
   const deckOf = (id: string | null) => decks.find(deck => deck.id === id)
 
-  /** The table the screen started with: the last game's, so people can switch decks, or an empty one. */
-  function opening(): Setup | null {
+  const emptyTable = () => fresh(prefs.players, prefs.startingLife)
+  /** The last game's table, so people can switch decks. */
+  function lastGame(): Setup | null {
     return game.lastTable ? fromLast(game.lastTable, players.map(player => player.id), decks.map(deck => deck.id)) : null
   }
-  const opened = opening()
-  let last = $state.raw<Setup | null>(opened)
-  let setup = $state.raw<Setup>(opened ?? fresh())
+  /** What the screen opens on: the last table, or an empty one if Settings says so. */
+  function opening(): Setup {
+    return (prefs.openLastTable && lastGame()) || emptyTable()
+  }
+  let last = $state.raw<Setup | null>(lastGame())
+  let setup = $state.raw<Setup>(opening())
   let open = $state.raw<Sheet | null>(null)
   let lit = $state<number | null>(null)
 
@@ -45,8 +51,14 @@
 
   function clear() {
     last = setup
-    setup = fresh()
+    setup = emptyTable()
   }
+
+  // Another default in Settings reaches a table nobody has started to fill in.
+  $effect(() => {
+    const fresher = emptyTable()
+    if (untrack(() => isEmpty(setup))) setup = fresher
+  })
 
   // Draws who goes first: the light runs round the table and slows down.
   let drawing: ReturnType<typeof setTimeout> | undefined
@@ -54,7 +66,7 @@
   function draw() {
     clearTimeout(drawing)
     const winner = Math.floor(Math.random() * count)
-    const quick = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const quick = document.documentElement.hasAttribute('data-reduce-motion')
     let left = quick ? 0 : count * 2 + winner
     let at = quick ? winner : 0
     setup = { ...setup, first: null }
@@ -96,7 +108,7 @@
   </div>
   <div class="row">
     <div class="box count grow" role="group" aria-label="Number of players">
-      {#each COUNTS as n (n)}
+      {#each PLAYER_COUNTS as n (n)}
         <button type="button" aria-pressed={n === count} onclick={() => (setup = resize(setup, n))}>{n}</button>
       {/each}
     </div>

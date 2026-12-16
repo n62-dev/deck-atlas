@@ -26,9 +26,8 @@
 
 <h2>Who are you?</h2>
 {#if players.length === 0}
-  <p>First get your group’s data: open the app on the same Wi-Fi as someone who has it, or open their file below.</p>
+  <p>Get the group’s data first: same Wi-Fi, or open a file.</p>
 {:else}
-  <p>Only you can change your decks then.</p>
   <div class="mt-3 flex flex-wrap gap-2">
     {#each players as player (player.id)}
       <button type="button" class="settings-button" onclick={() => choose(player)}>{player.name}</button>
@@ -51,7 +50,7 @@
   {@const player = asking}
   <ConfirmDialog
     title={`Are you ${player.name}?`}
-    message={`${player.name} already uses the app on another phone. This is right if you have a new phone.`}
+    message={`${player.name} already uses another phone. Only continue if this is their new phone.`}
     confirmLabel="That’s me"
     onCancel={() => (asking = null)}
     onConfirm={() => {

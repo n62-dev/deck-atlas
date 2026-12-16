@@ -1,9 +1,18 @@
 <script lang="ts">
   import licence from '../../../LICENSE?raw'
+  import type { Preferences } from '../../core/preferences'
+  import BattlefieldSettings from './BattlefieldSettings.svelte'
   import Group from './Group.svelte'
   import type { Nearby } from './SameWifi.svelte'
+  import Switch from './Switch.svelte'
 
-  const { nearby }: { nearby: Nearby } = $props()
+  interface Props {
+    nearby: Nearby
+    prefs: Preferences
+    onChange: (change: Partial<Preferences>) => void
+  }
+
+  const { nearby, prefs, onChange }: Props = $props()
 </script>
 
 <div class="h-full overflow-y-auto">
@@ -12,17 +21,23 @@
 
     <Group {nearby} />
 
+    <BattlefieldSettings {prefs} {onChange} />
+
+    <h2>Display</h2>
+    <Switch label="Reduce motion" checked={prefs.reduceMotion} onChange={reduceMotion => onChange({ reduceMotion })} />
+
     <h2>Credits</h2>
     <p>
-      The life counter started from
-      <a class="text-accent underline" href="https://github.com/slicedearth/forty-life" target="_blank" rel="noreferrer">
-        forty-life</a>
-      by slicedearth. Card data and art come from
+      Started from
+      <a class="text-accent underline" href="https://github.com/slicedearth/forty-life" target="_blank" rel="noreferrer">forty-life</a>
+      by slicedearth. Card data and art:
       <a class="text-accent underline" href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>.
     </p>
 
-    <h2>Licence</h2>
-    <p class="text-xs! leading-5! whitespace-pre-line">{licence}</p>
+    <details class="mt-7">
+      <summary class="cursor-pointer font-semibold text-white">Licence</summary>
+      <p class="text-xs! leading-5! whitespace-pre-line">{licence}</p>
+    </details>
   </div>
 </div>
 

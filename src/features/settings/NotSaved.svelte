@@ -5,5 +5,5 @@
 </script>
 
 {#if saving.failed}
-  <p role="alert" class="settings-problem">That couldn’t be saved, and nothing was changed. Try again, or close the app and open it again.</p>
+  <p role="alert" class="settings-problem">Couldn’t save. Nothing changed. Try again.</p>
 {/if}

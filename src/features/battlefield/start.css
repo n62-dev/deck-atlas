@@ -79,4 +79,4 @@
 .start .link { color:var(--strong); font-weight:600; min-height:44px; padding:0 4px; }
 .start .deck-form { display:flex; flex-direction:column; gap:2px; }
 .start .deck-form .go { flex:none; margin-top:16px; }
-@media (prefers-reduced-motion: reduce) { .start * { transition:none !important; } }
+[data-reduce-motion] .start * { transition:none !important; }

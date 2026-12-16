@@ -6,7 +6,6 @@ import { db } from '../../db/database'
 import { saveGame } from '../../db/finish-game'
 import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, type LastTable } from '../../db/running-game'
 import { readCommanders, readNames, type SeatIds } from '../../db/seating'
-import { requestHaptic } from './feedback'
 
 /** What the start screen hands over when the game starts. */
 export interface Start {
@@ -124,7 +123,6 @@ export class RunningGame {
     this.startedAt = Date.now()
     this.announcement = 'Game started over.'
     this.clearQuick()
-    requestHaptic(16)
   }
 
   /** Back to the start screen; nothing is saved. */
@@ -154,7 +152,6 @@ export class RunningGame {
       note: '',
     }
     this.announcement = winners.length > 1 ? 'The game is a draw.' : `${this.names[winners[0]]} wins.`
-    requestHaptic(40)
   }
 
   /** On the end screen: someone who won becomes someone who didn't, and the other way round. There is always a winner left. */
@@ -239,7 +236,6 @@ export class RunningGame {
     this.current = undo(this.current)
     this.clearQuick()
     this.announcement = 'Undid the latest change.'
-    requestHaptic()
   }
 
   /** Adds a change to the timeline. Returns whether it did anything: nothing goes below 0, and a counter can't be set to what it is. */
@@ -248,7 +244,6 @@ export class RunningGame {
     const next = change(this.current, { ...entry, at: Date.now() } as Entry)
     if (next === this.current) return false
     this.current = next
-    requestHaptic()
     const won = wonBy(next)
     if (won) this.over(won, true)
     return true

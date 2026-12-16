@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Preferences } from '../../core/preferences'
   import { db, live } from '../../db/database'
   import { readGroup } from '../../db/group'
   import { readDecks } from '../../db/seating'
@@ -10,10 +11,11 @@
 
   interface Props {
     game: RunningGame
+    prefs: Preferences
     onOpenSettings: () => void
   }
 
-  const { game, onOpenSettings }: Props = $props()
+  const { game, prefs, onOpenSettings }: Props = $props()
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
@@ -34,7 +36,7 @@
     {#if game.ending}
       <EndScreen {game} running={game.current} ending={game.ending} />
     {:else}
-      <Table {game} running={game.current} />
+      <Table {game} running={game.current} {prefs} />
     {/if}
   {/if}
 {:else if $group === null}
@@ -46,5 +48,5 @@
     <button type="button" class="mt-5 min-h-11 rounded-lg bg-accent px-5 text-sm font-bold text-black" onclick={onOpenSettings}>Open Settings</button>
   </div>
 {:else if $group && $decks}
-  <Start {game} players={$group.players} decks={$decks} />
+  <Start {game} players={$group.players} decks={$decks} {prefs} />
 {/if}

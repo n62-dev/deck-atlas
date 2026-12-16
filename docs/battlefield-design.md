@@ -28,7 +28,7 @@ The list of games, adding a game and the ranking are in Chronicle: [chronicle-de
 
 Agreed
 - All players look the same, no player colours. The app is always dark, also when the phone is set to light; white tiles are gone (changed 2026-12-15).
-- Commander art as the tile background is a setting, off by default.
+- Commander art as the tile background is a setting, off by default (switch comes with 5g).
 - Screens must not burn in. A friend's AMOLED screen was damaged by another life counter.
 
 - Against burn-in the screen must **not** dim, because the numbers have to stay readable. Shift the picture instead, so that
@@ -152,6 +152,11 @@ Decided while building the end of the game, 2026-12-16. The rest is as in "End o
 - Facts: length, turns (corrected here), longest turn (from one minute), biggest hit (from 5 life, in one change) and the commander that dealt the most damage. Only what there is to tell.
 - The end screen takes no taps for its first 0.4 seconds, so the tap that ended the game can't land on it.
 - Gravestones use placeholder lines in `src/features/battlefield/gravestone.ts` until the real ones (`mockups/gravestone-texts.md`) exist. The line depends on the game's start time, the seat and the turn, so it stays the same during the game.
+- **Settings** (2026-12-16), kept per phone and never shared (`src/db/preferences.ts`, `localStorage`). Battlefield: starting life (default 40), number of players (3 or 4), start on the last table (on),
+  warning colours (on) and game timer (off). Display: reduce motion. Warning colours switch off the border and the coloured numbers together; the limits (life below 15, poison above 6,
+  commander damage 12 or more) stay as they are. The life limit doesn't follow the starting life: in a 20-life game it lights up after 6 points lost, in a 40-life game after 26. Reduce motion sets `data-reduce-motion` on the page, as the phone's own setting does too. Still to come: game type and turn order balance (5f), commander art, OLED mode and the home screen (5g).
+- The game timer shows the time since the game started as a line on the big button, once someone has been chosen to start. It runs from `startedAt`, so a reload doesn't reset it.
+- Haptics are gone: the phone doesn't vibrate (Norman, 2026-12-16), and there is no setting. The screen stays on while a game runs, also without a setting.
 - Turn order balance is saved as off until 5f. Only 3 and 4 players can be started, so Duel (saved for 2 seats) can't be reached yet.
 
 ## Turn order balance

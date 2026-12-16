@@ -13,6 +13,7 @@ test('the four tabs open their screens and the start screen is kept', async ({ p
     await expect(page.getByRole('button', { name: 'Start game' })).toBeHidden()
     await expectNoPageOverflow(page)
   }
+  await page.getByText('Licence', { exact: true }).click()
   await expect(page.getByText('Copyright (c) 2026 slicedearth')).toBeVisible()
 
   await tabs.getByRole('button', { name: 'Battlefield' }).click()

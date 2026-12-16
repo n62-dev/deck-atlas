@@ -20,13 +20,11 @@
 
 {#if $group === null}
   <h2>Your group</h2>
-  <p>Everyone in a group has the same decks and games on their phone.</p>
   <JoinOrStart />
 {:else if $group}
   {@const { own, me, players } = $group}
   {#if own.me}
     <h2>You are {me?.name}</h2>
-    <p>Only you can change your decks.</p>
     <button type="button" class="settings-button mt-3" onclick={() => forgetting.run(() => forgetMe(db))}>That’s not me</button>
     <NotSaved saving={forgetting} />
   {:else}
@@ -37,7 +35,7 @@
   <ShareFile groupKey={own.key} />
 
   <h2>Group key</h2>
-  <p>Whoever has it can join, so only give it to your group.</p>
+  <p>Only share it with your group.</p>
   <details class="mt-2 text-sm text-white/70">
     <summary class="cursor-pointer py-2 text-accent">Show the key</summary>
     <code class="block py-2 text-base text-white select-text">{own.key}</code>
@@ -49,7 +47,7 @@
 {#if leaving}
   <ConfirmDialog
     title="Leave the group?"
-    message="All decks and games are deleted from this phone. The others keep theirs. Send a file first if nobody else has your newest changes."
+    message="Decks and games are deleted from this phone. The others keep theirs."
     confirmLabel="Leave"
     destructive
     onCancel={() => (leaving = false)}

@@ -1,3 +1,4 @@
+import { DEFAULT_PREFERENCES } from '../../core/preferences'
 import type { Direction } from '../../core/timeline'
 import type { LastTable } from '../../db/running-game'
 import { placesFor } from './table-layout'
@@ -24,14 +25,10 @@ export interface Setup {
   seats: Seat[]
 }
 
-export const STARTING_LIFE = 40
-/** The table is built for these so far (step 5f adds the others). */
-export const COUNTS = [3, 4]
-
 const emptySeat = (): Seat => ({ player: null, deck: null, again: false })
 
-export const fresh = (count = 4): Setup => ({
-  startingLife: STARTING_LIFE, planechase: false, first: null, direction: 'clockwise', seats: Array.from({ length: count }, emptySeat),
+export const fresh = (count = DEFAULT_PREFERENCES.players, startingLife = DEFAULT_PREFERENCES.startingLife): Setup => ({
+  startingLife, planechase: false, first: null, direction: 'clockwise', seats: Array.from({ length: count }, emptySeat),
 })
 
 /** The table of the last game, with whoever or whatever is gone left out. */

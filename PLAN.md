@@ -66,7 +66,7 @@ in the design; a setting swaps it for a bar with four tabs, which is also what t
 | **Atlas** | list of decks with commander art, search and filters; deck page (style, bracket, record, who else played it, link); triangle map |
 | **Battlefield** | the table: seat players and decks, play, end of game |
 | **Chronicle** | ranking of players and decks, player pages, list of games, add a game, how games are won |
-| **Settings** (far right) | group (key, join), who you are, save and open a file, sharing over Wi-Fi, game defaults, restoring deleted things, credits |
+| **Settings** (far right) | group (key, join), who you are, save and open a file, sharing over Wi-Fi, Battlefield defaults, reduce motion, credits (list below) |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
 description is the only reference. Don't go through the Lifetap app or reproduce its screens.
@@ -183,14 +183,14 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     "I win", Back to game, a reload on the end screen, Done twice, saving that fails); left: Norman tries it on a phone. Then the first game night, 3 or 4 players. There is no
     burn-in protection yet, so use a phone without an OLED screen. Nothing of forty-life's life counter is left except its commander search (`scryfall.ts`, used for new decks); its
     notice in `LICENSE` stays. The gravestone lines are placeholders until Norman has the real ones. Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5e).
-  - [ ] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance.
+  - [ ] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance. Settings gets the matching defaults (game type, turn order balance) and the player count offers the new numbers (`PLAYER_COUNTS` in `src/core/preferences.ts`).
   - [ ] **Back button (before 5g).** Android's back button must never leave the app by accident: it closes a dialog, goes back one screen inside an area,
     goes from an area to home, and on home (also in a running game) shows "Press back again to exit"; a second press within about 2 seconds leaves. One small
     module in `src/ui` next to `close-on-back.ts`, which overlays keep using. Home is "the first screen": the first tab now, the atlas device after 5g, so the
     module only asks "am I at home?". Chrome skips history entries made without a tap, so the guard entry is pushed after the first tap; Norman checks that on an Android phone.
     Done: back on each of those levels does what is listed, tested with simulated back presses (`e2e`), also with several fingers down.
   - [ ] **5g. Look:** the atlas device as home screen and its window for a new game, the first-start OLED question, AMOLED mode, commander art on
-    the tiles. Until then the tab bar is the only way around.
+    the tiles. Until then the tab bar is the only way around. Settings gets the switches for OLED mode, the home screen (atlas device or tab bar) and commander art.
 
   Done: a whole game night is recorded without Lifetap.
 - [ ] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md). Mockups first.

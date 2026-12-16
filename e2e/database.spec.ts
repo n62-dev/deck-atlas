@@ -19,13 +19,13 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await expect(anna.getByRole('alert')).toContainText('typo')
   await join(anna, key)
   // She can't add herself before she has the group's data, or there might be two of her.
-  await expect(anna.getByText('First get your group’s data')).toBeVisible()
+  await expect(anna.getByText('Get the group’s data first')).toBeVisible()
   await expect(anna.getByRole('button', { name: 'Add me' })).toBeHidden()
 
   await anna.getByLabel('File to open').setInputFiles(await savedFile(ben))
   await expect(anna.getByRole('status')).toHaveText('New: 1 player.')
   await anna.getByRole('button', { name: 'Ben', exact: true }).click()
-  await expect(anna.getByRole('dialog')).toContainText('Ben already uses the app')
+  await expect(anna.getByRole('dialog')).toContainText('Ben already uses another phone')
   await anna.getByRole('button', { name: 'Cancel' }).click()
   const nameField = anna.getByRole('textbox', { name: 'Not in the list?' })
   await nameField.fill('ben')
@@ -63,5 +63,5 @@ test('says so when something could not be saved', async ({ browser }) => {
   })
   await ben.getByRole('textbox', { name: 'Or start a new group' }).fill('Ben')
   await ben.getByRole('button', { name: 'Start', exact: true }).click()
-  await expect(ben.getByRole('alert')).toContainText('couldn’t be saved')
+  await expect(ben.getByRole('alert')).toContainText('Couldn’t save')
 })

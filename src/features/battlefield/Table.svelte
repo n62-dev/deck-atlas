@@ -1,7 +1,9 @@
 <script lang="ts">
   import { Menu } from '@lucide/svelte'
   import { onMount } from 'svelte'
+  import type { Preferences } from '../../core/preferences'
   import type { Running } from '../../core/running'
+  import { clockText } from './clock'
   import { ICONS } from './icons'
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
@@ -11,7 +13,7 @@
   import TapButton from './TapButton.svelte'
   import Tile from './Tile.svelte'
 
-  const { game, running }: { game: RunningGame; running: Running } = $props()
+  const { game, running, prefs }: { game: RunningGame; running: Running; prefs: Preferences } = $props()
 
   const table = $derived(running.table)
   const count = $derived(table.seats.length)
@@ -25,6 +27,15 @@
   /** The seat whose player window is open. */
   let opened = $state<number | null>(null)
   const SkyIcon = $derived(table.sky ? ICONS[table.sky] : null)
+  // The game timer, once a second.
+  let now = $state(Date.now())
+  $effect(() => {
+    if (!prefs.timer) return
+    now = Date.now()
+    const tick = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(tick)
+  })
+
   let hint = $state(false)
   let hintTimer: ReturnType<typeof setTimeout>
   function endTurn() {
@@ -79,6 +90,7 @@
       choice={choiceOf(i)}
       quick={game.quick?.seat === i ? game.quick.total : null}
       under={underStrip(places, i)}
+      warn={prefs.warnings}
       graveSeed={game.startedAt}
       onLife={delta => game.changeLife(i, delta)}
       onOpen={() => (opened = i)}
@@ -92,14 +104,14 @@
   <div class="strip" class:nobody bind:this={strip} role="toolbar" aria-label="Game controls">
     <TapButton aria-label="Menu" onTap={() => (menu = true)}><Menu /></TapButton>
     <TapButton class="middle" aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
-      <span class="label"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
+      <span class="label"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}<b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
     </TapButton>
     {#if hint}<span class="hint" role="status">Tap whoever starts, on their tile.</span>{/if}
   </div>
 </div>
 
 {#if opened !== null && opened < count}
-  <PlayerWindow {game} {running} index={opened} {places} onClose={() => (opened = null)} />
+  <PlayerWindow {game} {running} index={opened} {places} warn={prefs.warnings} onClose={() => (opened = null)} />
 {/if}
 
 {#if menu}

@@ -20,10 +20,12 @@
     /** The seat of the player whose window it is. */
     index: number
     places: Place[]
+    /** Whether numbers close to knocking someone out are coloured. */
+    warn: boolean
     onClose: () => void
   }
 
-  const { game, running, index, places, onClose }: Props = $props()
+  const { game, running, index, places, warn, onClose }: Props = $props()
 
   const table = $derived(running.table)
   const seat = $derived(table.seats[index])
@@ -127,7 +129,7 @@
                   {@const what = { kind: 'damage', from: j, commander } as Target}
                   {@const value = valueOf(what, seat)}
                   <TapButton aria-label="{titleOf(what)}, {value}" {...press(what)}>
-                    <b class:zero={value === 0} class:is-yellow={value >= 12}>{value}</b>
+                    <b class:zero={value === 0} class:is-yellow={warn && value >= 12}>{value}</b>
                     <small>{commanderLabel(j, commander)}</small>
                   </TapButton>
                 {/each}
@@ -160,7 +162,7 @@
             {@const Icon = iconOf(what)}
             {@const value = valueOf(what, seat)}
             <TapButton aria-label="{titleOf(what)}, {value}" {...press(what)}>
-              <span class="value"><Icon /><b class:zero={value === 0} class:is-green={what.kind === 'poison' && value > 6}>{value}</b></span>
+              <span class="value"><Icon /><b class:zero={value === 0} class:is-green={warn && what.kind === 'poison' && value > 6}>{value}</b></span>
               <small>{shortTitleOf(what)}</small>
             </TapButton>
           {/each}

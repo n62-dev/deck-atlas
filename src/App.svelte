@@ -6,10 +6,16 @@
   import Chronicle from './features/chronicle/Chronicle.svelte'
   import Settings from './features/settings/Settings.svelte'
   import { nearby } from './nearby.svelte'
+  import { preferences } from './preferences.svelte'
   import TabBar, { type Tab } from './ui/TabBar.svelte'
 
   const game = new RunningGame()
   let tab = $state<Tab>('battlefield')
+
+  // Read by the stylesheets, which have no other way to know the setting.
+  $effect(() => {
+    document.documentElement.toggleAttribute('data-reduce-motion', preferences.reducedMotion)
+  })
 </script>
 
 <main
@@ -19,14 +25,14 @@
   <div class="min-h-0 flex-1">
     <!-- Only hidden, so that a half-filled start screen survives a look at another tab. -->
     <div class="h-full" hidden={tab !== 'battlefield'}>
-      <Battlefield {game} onOpenSettings={() => (tab = 'settings')} />
+      <Battlefield {game} prefs={preferences.values} onOpenSettings={() => (tab = 'settings')} />
     </div>
     {#if tab === 'atlas'}
       <Atlas />
     {:else if tab === 'chronicle'}
       <Chronicle />
     {:else if tab === 'settings'}
-      <Settings {nearby} />
+      <Settings {nearby} prefs={preferences.values} onChange={change => preferences.set(change)} />
     {/if}
   </div>
 
