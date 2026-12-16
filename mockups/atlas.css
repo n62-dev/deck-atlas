@@ -1,5 +1,5 @@
 /* Mockup 7: the atlas as home screen */
-:root { --d:min(54vw, 29vh, 256px); --spring:cubic-bezier(.3, 1.5, .5, 1); }
+:root { --spring:cubic-bezier(.3, 1.5, .5, 1); }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body { height:100%; margin:0; overflow:hidden; }
 body { background:var(--bg); color:var(--text); font:16px/1.3 system-ui, sans-serif; overscroll-behavior:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
@@ -28,7 +28,7 @@ small { font-size:13px; font-weight:400; color:var(--soft); }
 .beam { left:50%; bottom:50%; width:2px; height:calc(var(--d) * .56); translate:-50% 0; transform-origin:50% 100%; rotate:var(--a); pointer-events:none; background:linear-gradient(#5b6069 9%, transparent 9%); transition:opacity .3s; } .choosing .beam { opacity:0; }
 
 /* Portals */
-.portal { --r:calc(var(--d) * .775); left:50%; top:50%; width:88px; translate:calc(-50% + var(--r) * sin(var(--a))) calc(-38px + var(--r) * -1 * cos(var(--a))); display:flex; flex-direction:column; align-items:center; white-space:nowrap; transition:translate .5s var(--spring), scale .5s var(--spring), opacity .3s; }
+.portal { --r:calc(var(--d) * .72); left:50%; top:50%; width:88px; translate:calc(-50% + var(--r) * sin(var(--a))) calc(-38px + var(--r) * -1 * cos(var(--a))); display:flex; flex-direction:column; align-items:center; white-space:nowrap; transition:translate .5s var(--spring), scale .5s var(--spring), opacity .3s; }
 .portal b { margin-top:7px; font-size:15px; } .portal small { font-size:12px; }
 .portal[data-go=atlas] { flex-direction:column-reverse; translate:-50% calc(-100% + 38px - var(--r)); } .portal[data-go=atlas] b { margin:0 0 7px; }
 .portal:active .ring { scale:.92; } .core:active { scale:.94; }

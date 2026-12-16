@@ -5,3 +5,5 @@
 .ring { width:76px; height:76px; border-radius:50%; display:grid; place-content:center; background:var(--raised); transition:scale .35s var(--spring); }
 .ring svg { width:27px; height:27px; color:var(--portal); }
 [data-amoled] .device i { border:1px solid var(--line); }
+/* The device's size on the home screen; its core, 54% of it, is also the big button on the table (middle-menu.css). */
+:root { --d:min(55vw, 31vh, 270px); }

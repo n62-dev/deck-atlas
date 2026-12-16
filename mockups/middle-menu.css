@@ -1,7 +1,7 @@
 /* Mockup 4: the strip of symbols in the middle of the table, with the big button that ends the turn, and the menu. */
-#strip { --size:112px; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; gap:3px; }
-#table.duel #strip { --size:100px; flex-direction:column; align-self:center; justify-self:center; margin:0; gap:9px; }
-@media (max-height:700px) { #strip { --size:98px; } #table.duel #strip { --size:84px; } }
+#table { --size:calc(var(--d) * .54); } #table.duel { --size:calc(var(--d) * .44); }
+#strip { position:relative; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; gap:3px; }
+#table.duel #strip { flex-direction:column; align-self:center; justify-self:center; margin:0; gap:9px; }
 #strip button { width:44px; height:44px; border-radius:50%; display:grid; place-content:center; color:var(--soft); background:var(--raised); touch-action:none; pointer-events:auto; }
 #strip button:active { filter:brightness(1.2); }
 #strip svg { width:22px; height:22px; }
@@ -16,7 +16,7 @@
 /* Tiles make room for the strip along the edge it covers. */
 .strip-top :is(.name, .bonus) { margin-top:22px; }
 .strip-left .minus span { left:max(9%, 34px); } .strip-right .plus span { right:max(9%, 34px); }
-.strip-left .marks.have { margin-left:5px; } .strip-right .marks.count { margin-right:5px; }
+.strip-left .marks.have { margin-left:calc(var(--size) / 2 - 52px); } .strip-right .marks.count { margin-right:calc(var(--size) / 2 - 52px); }
 /* The big button bulges 56px into the tile at the corner next to it, so scry and mana take the other corner. */
 .strip-left .bonus.scry { left:auto; right:5px; } .strip-right .bonus.mana { right:auto; left:5px; }
 
@@ -28,7 +28,20 @@
 .pw-panel p { margin:0; color:var(--soft); font-size:14px; max-width:46ch; }
 @container (max-height: 250px) {
   :is(.strip-left, .strip-right) .bonus { height:38px; min-width:38px; }
-  .strip-left .marks.have { margin-left:16px; width:24%; } .strip-right .marks.count { margin-right:16px; width:24%; }
+  .strip-left .marks.have { margin-left:calc(var(--size) / 2 - 40px); width:24%; } .strip-right .marks.count { margin-right:calc(var(--size) / 2 - 40px); width:24%; }
   .strip-left .minus span, .strip-right .plus span { top:36%; }
   :is(.left, .right).has-bonus .half span { top:44%; }       /* the − and + step down, so the scry or mana button stays clear */
 }
+
+/* The atlas device behind the big button, faint and turning slowly, as on the home screen. Not in AMOLED mode. */
+#strip .backdrop { position:absolute; left:50%; top:50%; z-index:-1; width:calc(var(--size) * 2.3); aspect-ratio:1; translate:-50% -50%; pointer-events:none; }
+#strip .backdrop .device { opacity:.5; }
+#strip .backdrop i { display:none; }
+#strip .backdrop .gear { width:100%; height:100%; animation:strip-turn 80s linear infinite reverse; }
+@keyframes strip-turn { to { transform:rotate(360deg); } }
+/* A bright arc on the outside points at whoever's turn it is, next to the light in their tile. It doesn't turn with the device. */
+#strip .turnmark { position:absolute; inset:0; width:100%; height:100%; stroke:var(--portal); stroke-width:3.2; filter:drop-shadow(0 0 3px var(--portal)); transition:rotate .6s cubic-bezier(.3, 1.2, .5, 1), opacity .4s; }
+#strip .turnmark circle { fill:var(--portal); stroke:none; }
+#strip.nobody .turnmark { opacity:0; }
+[data-amoled] #strip .backdrop { display:none; }
+@media (prefers-reduced-motion: reduce) { #strip .backdrop .gear { animation:none; } #strip .turnmark { transition:none; } }

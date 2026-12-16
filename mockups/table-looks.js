@@ -70,6 +70,7 @@ function afterShow() {
     worst ? el.style.setProperty('--glyph', { life: 'var(--redtext)', poison: 'var(--green)', commander: 'var(--yellow)' }[worst.kind]) : el.style.removeProperty('--glyph')
     $('.field', el).classList.toggle('nothing', !s.poison && !s.damage.flat().some(Boolean))
   }
+  pointTurnMark([...document.querySelectorAll('#table .seat.turn')], { x: mx, y: my })
   place()
 }
 
