@@ -45,4 +45,11 @@ becomes a fix.
     "Press back again to exit"? Also during a game.
   - iPhone: Settings, "Send a file" with a group that has some games: does the share menu open, or does it download?
   - iPhone: type a commander with an apostrophe in Atlas's search (the iPhone types a curly one): is the deck still found?
+- **Table rules (a-2):**
+  - A duel where the second player goes out on their own turn: the end screen shows that turn, not one more. Same for a 2HG team
+    conceding on its own turn.
+  - At 3 life take 5 commander damage, add 1, then correct the 5 away: life reads 4.
+  - Fairphone: the installed app and a Brave tab at atlas.n62.dev open at once. Change life in one, switch: the other shows it. Done in
+    one: the other goes back to the start and saves no second game. Also after one window sat in the background for a few minutes.
+  - The screen stays on through a whole game.
 - Then whatever the sharing, architecture, device family and 7b–7d reports add.
