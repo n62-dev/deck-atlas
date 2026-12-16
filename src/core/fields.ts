@@ -83,14 +83,14 @@ function isMix(value: unknown): boolean {
     && shares.reduce<number>((sum, share) => sum + (share as number), 0) === 100
 }
 
-/** Seats point at players and decks, and winners and the first seat at the seats. */
+/** Seats point at players and decks, and winners and the first seat at the seats. A game has a winning side or a draw, never neither. */
 function isResult(value: unknown): boolean {
   if (!isFields(value) || Object.keys(value).length !== 5) return false
   const { type, seats, winners, firstSeat, direction } = value
   if (!Array.isArray(seats) || seats.length < 2 || seats.length > 8 || !seats.every(isSeat)) return false
   const sides = new Set(seats.map(seat => seat.side))
   return oneOf(GAME_TYPES)(type) && sides.size > 1
-    && Array.isArray(winners) && winners.every((side, index) => sides.has(side) && (index === 0 || winners[index - 1] < side))
+    && Array.isArray(winners) && winners.length > 0 && winners.every((side, index) => sides.has(side) && (index === 0 || winners[index - 1] < side))
     && nothingOr(wholeWithin(0, seats.length - 1))(firstSeat) && nothingOr(oneOf(DIRECTIONS))(direction)
 }
 

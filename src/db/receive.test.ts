@@ -47,7 +47,7 @@ it('leaves out records it can’t use, and takes the rest', async () => {
     { ...result, type: 'chess' }, { ...result, extra: 1 }, { ...result, seats: result.seats.slice(0, 1) },
     { ...result, seats: [{ ...result.seats[0], player: null }, result.seats[1]] },
     { ...result, seats: [{ ...result.seats[0], deck: ids.ben }, result.seats[1]] },
-    { ...result, winners: [3] }, { ...result, winners: [1, 0] }, { ...result, firstSeat: 3 }, { ...result, direction: 'left' },
+    { ...result, winners: [] }, { ...result, winners: [3] }, { ...result, winners: [1, 0] }, { ...result, firstSeat: 3 }, { ...result, direction: 'left' },
   ]
   const wrong = [
     null, 'text', {}, { ...goodDeck, id: 'lists/x' }, { ...goodDeck, edits: null },

@@ -76,7 +76,7 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
 |---|---|---|
 | Result, one unit: `type` | Free-for-all, Duel, Two-Headed Giant (4 seats, teammates share a `side`) | Free-for-all, or Duel with 2 players |
 | – seats: `player`, `deck`, `side` | in clockwise order | in the old page's order |
-| – `winners`, as sides | one; several for a draw. Never none: saving refuses a game without a winner | the same; an old game without either stops the moving script |
+| – `winners`, as sides | one; several for a draw. Never none: saving refuses a game without a winner, and so does every phone it arrives on | the same; an old game without either stops the moving script |
 | – `firstSeat`, `direction` | yes | empty |
 | `playedAt` | when it started | its `startedAt` |
 | `note` | optional | optional |
@@ -141,6 +141,9 @@ small enough: 600 made-up games with long timelines are 1.5 MB compressed.
 - An import, which is a file or one message, is one database transaction: all of it or nothing.
 - Every record is checked when it arrives. One with a value this version doesn't allow is left out, and the app says how many and suggests
   updating. Fields it doesn't know are ignored. Both come back with the next exchange after an update.
+- A game without a winning side or a draw is refused that way too (`isResult` in `src/core/fields.ts`, Norman 2026-12-16), whether it comes from
+  another phone or from a file. Only that game is left out; the rest of the exchange is taken in, and sharing goes on as before. The app then says
+  that something couldn't be read and suggests updating, although an update won't bring that game: it can only be repaired in a saved file.
 - `FORMAT` is raised only when an older app would misunderstand the data. It then refuses the file and asks for the update.
 - **Scryfall data isn't shared.** Every phone looks up colours, picture and artist by the commander's name. Otherwise a phone that still has the
   old commander could fill in the wrong colours for everyone.
