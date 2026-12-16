@@ -49,7 +49,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 11b | fb-2-turn-order-balance.md: done, see the plan step "Turn order balance from one table" | 11a (both change the table) |
 | 11c | [fb-4-sync-delta.md](fb-4-sync-delta.md) | 11b |
 | 11d | [a-1-data-rules.md](a-1-data-rules.md): architecture pass, who uses the app, a deck's new owner, leaving a group | 11c (both change `src/db`) |
-| 11e | [a-2-table-rules.md](a-2-table-rules.md): architecture pass, turns, life below 0, the app open twice | 11b |
+| 11e | a-2-table-rules.md: done, see the plan step "Table rules from the architecture pass" | 11b |
 | 11f | [a-3-tests-and-small-fixes.md](a-3-tests-and-small-fixes.md): architecture pass | 11e (both change touch tests) |
 | 11f2 | [a-4-cleanup.md](a-4-cleanup.md): architecture pass, cleanups; afterwards push and watch CI (Norman, 2026-12-16) | 11f, 11c |
 | 11g | [fb-3-device-family.md](fb-3-device-family.md) | 11b (type orbs read the registry), the mockup's last commit (v7, approved) |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { factsOf, isEnding, moveTypeOf, placesOf, wonBy, type Ending } from './ending'
+import { endedIn, factsOf, isEnding, moveTypeOf, placesOf, wonBy, type Ending } from './ending'
 import { begin, change, undo, type Running } from './running'
 import type { Change, KnockOutHow } from './timeline'
 
@@ -49,6 +49,33 @@ describe('who has won', () => {
     const won = play([1, 1, 1], ...start, out(1), out(2))
     expect(wonBy(won)).toEqual([0])
     expect(wonBy(undo(won))).toBeNull()
+  })
+})
+
+describe('the turn in which the game ended', () => {
+  const turn = { kind: 'next-turn' } as const
+  const ended = (game: Running) => endedIn(game, wonBy(game)!)
+
+  it('is the turn of the last knock-out, also when the last player in turn order goes out on their own turn', () => {
+    // A duel: the second player goes out on their own turn 2, or in the first player's turn 2.
+    expect(ended(play([1, 1], ...start, turn, turn, turn, out(1, 'empty-library')))).toBe(2)
+    expect(ended(play([1, 1], ...start, turn, turn, out(1)))).toBe(2)
+    // Four players: two give up, then the last in turn order on their own turn 1.
+    expect(ended(play([1, 1, 1, 1], ...start, out(1, 'gave-up'), out(2, 'gave-up'), turn, out(3, 'gave-up')))).toBe(1)
+  })
+
+  it('is the turn the first of a draw went out in, though going out on one\'s own turn passed it on', () => {
+    // Seat 2 is last in turn 1 and wipes the board; the table taps seat 2 first, which passes the turn to seat 0 and turn 2.
+    const wipe = play([1, 1, 1], ...start, turn, turn, { kind: 'life', seat: 0, delta: -40 }, { kind: 'life', seat: 1, delta: -40 }, out(2), out(0))
+    expect(wipe.table.turn).toBe(2)
+    const draw = change(wipe, { ...out(1), at: 1e6 })
+    expect(wonBy(draw)).toEqual([0, 1, 2])
+    expect(ended(draw)).toBe(1)
+  })
+
+  it('is the turn on the table when someone says they won, and 1 before anyone was chosen to go first', () => {
+    expect(endedIn(play([1, 1, 1], ...start, turn, turn, turn), [1])).toBe(2)
+    expect(endedIn(play([1, 1, 1], out(1), out(2)), [0])).toBe(1)
   })
 })
 
@@ -170,6 +197,16 @@ describe('Two-Headed Giant', () => {
     expect(wonBy(giants(...start, out(1), { kind: 'back-in', seat: 2 }))).toBeNull()
     // Both teams out since the turn was last ended: a draw of all four.
     expect(wonBy(giants(...start, { kind: 'life', seat: 1, delta: -60 }, { kind: 'still-in', seat: 1 }, { kind: 'life', seat: 0, delta: -60 }, { kind: 'still-in', seat: 0 }, out(0), out(1)))).toEqual([0, 1, 2, 3])
+  })
+
+  it('ends in the turn the last team went out, also on its own turn', () => {
+    const turn = { kind: 'next-turn' } as const
+    // Seat 0 starts with Dov; Ben and Cleo go out on their own turn 2.
+    const own = giants(...start, turn, turn, turn, out(2))
+    expect(own.table.turn).toBe(2)
+    expect(endedIn(own, wonBy(own)!)).toBe(2)
+    const theirs = giants(...start, turn, turn, out(1))
+    expect(endedIn(theirs, wonBy(theirs)!)).toBe(2)
   })
 
   it('gives a team one place for both players, and shares second place with the team that was still in', () => {

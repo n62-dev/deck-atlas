@@ -220,6 +220,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     (version 3 is upgraded), Two-Headed Giant's starting life and commander damage (team total by default) are settings, and Settings has a fold with the table.
     Built and tried in Chromium, also every first player and both directions at 3 to 6 players (`e2e/table-fit.spec.ts`); left: Norman tries it on a phone.
     Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-turn-order-balance-from-one-table-game-modes-as-data-2026-12-16).
+  - [x] **Table rules from the architecture pass** (a-2, 2026-12-16), as Norman decided: the number of turns is the turn in which the game ended (going out on
+    one's own turn passes the turn only while more than one side is left), life gained from below 0 and then commander damage corrected ends as if the damage
+    had never been dealt (3 life, 5 damage, +1, the 5 corrected: 4), the draw after going out on one's own turn stays as it was (the doc now says so), and the
+    app open twice on one phone: a window takes over the running game another window changed, or lets it go once it was saved there, so a game is saved once.
+    The screen's wake lock is asked for once per game. Tried in Chromium with two pages of one browser (`e2e/two-windows.spec.ts`); left: Norman tries it on a
+    phone. Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-table-rules-from-the-architecture-pass-2026-12-16).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

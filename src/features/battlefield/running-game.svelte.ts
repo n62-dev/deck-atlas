@@ -1,5 +1,5 @@
 import { firstNameOf } from '../../core/deck-names'
-import { isDraw, moveTypeOf, wonBy, type Ending } from '../../core/ending'
+import { endedIn, isDraw, moveTypeOf, wonBy, type Ending } from '../../core/ending'
 import { GAME_TYPES, setupFor, type Choices, type GameType } from '../../core/game-types'
 import { BONUSES, type Bonus } from '../../core/turn-order'
 import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
@@ -7,7 +7,7 @@ import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
 import { db } from '../../db/database'
 import { saveGame } from '../../db/finish-game'
-import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, type LastTable } from '../../db/running-game'
+import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, watchRunningGame, type LastTable, type SavedGame } from '../../db/running-game'
 import { readCommanders, readNames, type SeatIds } from '../../db/seating'
 
 /** What the start screen hands over when the game starts: the mode and the choices for its rules (`setupFor`), and who sits where. */
@@ -56,16 +56,21 @@ export class RunningGame {
   constructor() {
     this.lastTable = loadLastTable()
     const saved = loadRunningGame()
-    if (!saved) {
-      this.ready = true
-      return
-    }
+    if (saved) this.load(saved)
+    else this.ready = true
+    watchRunningGame(() => this.takeOver())
+  }
+
+  private load(saved: SavedGame): void {
+    const sameSeats = JSON.stringify(saved.seats) === JSON.stringify(this.seats)
     this.current = saved.running
     this.type = saved.type
     this.seats = saved.seats
     this.planechase = saved.planechase
     this.startedAt = saved.startedAt
     this.ending = saved.ending
+    if (sameSeats) return
+    this.ready = false
     // Without the names the game still runs, with "Player 1" and so on.
     void Promise.all([readNames(db, saved.seats), readCommanders(db, saved.seats)]).then(
       ([names, commanders]) => {
@@ -74,6 +79,17 @@ export class RunningGame {
       },
       () => {}
     ).finally(() => (this.ready = true))
+  }
+
+  /**
+   * The app is open twice on this phone, and the other window changed the running game: take it over as it is there, or let it go once it
+   * was saved or discarded there, so a game is saved once and neither window undoes the other's changes.
+   */
+  private takeOver(): void {
+    const saved = loadRunningGame()
+    if (saved) this.load(saved)
+    else this.drop()
+    this.lastTable = loadLastTable()
   }
 
   /** The seat, or with teams (Two-Headed Giant) its whole team: "Anna + Dov". */
@@ -145,6 +161,10 @@ export class RunningGame {
   /** Back to the start screen; nothing is saved. */
   discard(): void {
     clearRunningGame()
+    this.drop()
+  }
+
+  private drop(): void {
     this.current = null
     this.ending = null
     this.announcement = ''
@@ -163,7 +183,7 @@ export class RunningGame {
       winners,
       byTable,
       endedAt: Date.now(),
-      turns: Math.max(1, this.current.table.turn),
+      turns: endedIn(this.current, winners),
       move: '',
       moveType: byTable && !isDraw(this.current.table, winners) ? moveTypeOf(this.current) : null,
       note: '',

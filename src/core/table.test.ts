@@ -75,6 +75,33 @@ describe('commander damage', () => {
     expect(g.running.table.seats[1].life).toBe(-3)
   })
 
+  it('gives back no more than was taken once life was gained from below 0: as if the damage had never been dealt', () => {
+    const lifeOf = (...changes: Change[]) => {
+      const g = game()
+      g.do({ kind: 'life', seat: 1, delta: -37 }, ...changes)
+      return g.running.table.seats[1].life
+    }
+    const hit = (delta: number): Change => ({ kind: 'commander-damage', seat: 1, from: 0, commander: 0, delta })
+    const gain = (delta: number): Change => ({ kind: 'life', seat: 1, delta })
+    // 3 life, 5 commander damage (-2, shown 0), +1 counts up from 0, the 5 corrected away: 3 + 1.
+    expect(lifeOf(hit(5), gain(1), hit(-5))).toBe(4)
+    expect(lifeOf(hit(5), gain(1), hit(-2), hit(-3))).toBe(4)
+    expect(lifeOf(hit(5), gain(1), hit(-1), hit(-4))).toBe(4)
+    // Without the gain, or with the correction before it.
+    expect(lifeOf(hit(5), hit(-5))).toBe(3)
+    expect(lifeOf(hit(5), hit(-5), gain(1))).toBe(4)
+    // Lost again by hand, or more damage after the gain, or a second gain from below 0.
+    expect(lifeOf(hit(5), gain(3), gain(-3), hit(-5))).toBe(3)
+    expect(lifeOf(hit(5), gain(1), hit(5), hit(-10))).toBe(4)
+    expect(lifeOf(hit(5), gain(1), hit(4), gain(1), hit(-9))).toBe(5)
+    // Another commander's damage, corrected while the gain forgave what the first one took.
+    const g = game()
+    g.do({ kind: 'life', seat: 1, delta: -37 }, { kind: 'commander-damage', seat: 1, from: 2, commander: 0, delta: 2 }, hit(5), gain(1))
+    expect(g.do({ kind: 'commander-damage', seat: 1, from: 2, commander: 0, delta: -2 }).table.seats[1].life).toBe(1)
+    expect(g.do(hit(-5)).table.seats[1].life).toBe(4)
+    expect(resume(g.running.setup, g.running.timeline)).toEqual(g.running)
+  })
+
   it('counts each commander on its own, and not from oneself', () => {
     const g = game()
     g.do(
@@ -159,6 +186,23 @@ describe('turns', () => {
     expect(g.running.table.seats[3].out?.turn).toBe(1)
   })
 
+  it('stay in the turn in which the last but one side went out, also on its own turn', () => {
+    // A duel: the second player goes out on their own turn 2.
+    const duel = game([1, 1])
+    duel.do({ kind: 'first', seat: 0, ...north }, { kind: 'next-turn' }, { kind: 'next-turn' }, { kind: 'next-turn' }, { kind: 'knock-out', seat: 1, how: 'empty-library' })
+    expect(duel.running.table).toMatchObject({ active: 1, turn: 2 })
+    expect(duel.running.table.seats[1].out?.turn).toBe(2)
+    // Four players: the last in turn order goes out on their own turn 1 after two others gave up.
+    const four = game()
+    four.do({ kind: 'first', seat: 0, ...north }, { kind: 'knock-out', seat: 1, how: 'gave-up' }, { kind: 'knock-out', seat: 2, how: 'gave-up' }, { kind: 'next-turn' })
+    expect(four.running.table).toMatchObject({ active: 3, turn: 1 })
+    four.do({ kind: 'knock-out', seat: 3, how: 'gave-up' })
+    expect(four.running.table).toMatchObject({ active: 3, turn: 1 })
+    // Back in, the game goes on in the same turn.
+    four.do({ kind: 'back-in', seat: 3 }, { kind: 'next-turn' })
+    expect(four.running.table).toMatchObject({ active: 0, turn: 2 })
+  })
+
   it('stay with the last one who is in', () => {
     const g = game([1, 1])
     g.do({ kind: 'first', seat: 0, ...north }, { kind: 'knock-out', seat: 1, how: 'life' }, { kind: 'next-turn' })
@@ -212,6 +256,14 @@ describe('knock-outs', () => {
     expect(isAsking(g.running.table.seats[0])).toBe(true)
     g.do({ kind: 'still-in', seat: 0 }, { kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 1 })
     expect(isAsking(g.running.table.seats[0])).toBe(true)
+
+    // At 21 from one commander with life to spare: "Still in", then one more from it asks again.
+    const h = game()
+    h.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: COMMANDER_DAMAGE_LIMIT }, { kind: 'still-in', seat: 0 })
+    expect(isAsking(h.running.table.seats[0])).toBe(false)
+    h.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 1 })
+    expect(h.running.table.seats[0].life).toBe(18)
+    expect(isAsking(h.running.table.seats[0])).toBe(true)
   })
 
   it('ask again after a recovery', () => {
@@ -506,11 +558,13 @@ describe('Two-Headed Giant', () => {
     expect(g.running.table.turn).toBe(2)
   })
 
-  it('goes out together, and the turn passes if it was theirs', () => {
+  it('goes out together, and on its own turn keeps it: the game ended in that turn', () => {
     const g = giants()
-    g.do({ kind: 'first', seat: 0, direction: 'clockwise' }, { kind: 'knock-out', seat: 3, how: 'gave-up' })
+    g.do({ kind: 'first', seat: 0, direction: 'clockwise' }, { kind: 'next-turn' }, { kind: 'next-turn' }, { kind: 'knock-out', seat: 3, how: 'gave-up' })
     expect(g.running.table.seats.map(seat => seat.out?.how ?? null)).toEqual(['gave-up', null, null, 'gave-up'])
-    expect(isActive(g.running.table, 1)).toBe(true)
+    expect(isActive(g.running.table, 0)).toBe(true)
+    expect(g.running.table).toMatchObject({ turn: 2 })
+    expect(g.running.table.seats[0].out?.turn).toBe(2)
     g.do({ kind: 'back-in', seat: 0 })
     expect(g.running.table.seats.map(seat => seat.out)).toEqual([null, null, null, null])
   })

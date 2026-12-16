@@ -486,6 +486,28 @@ Decided while building (work package fb-2, with `docs/scaling-review.md` finding
 - The window for a new game says what the switch gives at this table ("House rule: 3rd scry 2 · 4th 1 mana").
 - `e2e/table-fit.spec.ts` tries every first player and both directions at 3 to 6 players with the new table (scry 2 is wider than scry 1).
 
+### Built: table rules from the architecture pass (2026-12-16)
+
+Norman's decisions on the findings of the architecture pass, built in work package a-2:
+- **The number of turns is the turn in which the game ended.** Going out on one's own turn passes the turn on only while more than one side is left
+  (`apply` in `src/core/table.ts`); before, the last player in turn order who went out on their own turn counted a turn that nobody played. A draw that the
+  table found ended in the turn its first player went out (`endedIn` in `src/core/ending.ts`): a board wipe is tapped one player at a time, and if the
+  player whose turn it is is tapped first, the turn passes in between. Tested with a duel, 4 players and Two-Headed Giant (`table.test.ts`, `ending.test.ts`).
+- **Life gained from below 0, then commander damage corrected:** as if the damage had never been dealt. At 3 life, 5 commander damage (−2, shown 0), +1
+  by hand (1, counting up from 0), the 5 corrected away gives **4**, not 6. The seat keeps what a gain forgave below 0 (`forgiven`), and a correction gives
+  back that much less. The orders are tested: the correction in parts, before the gain, after a loss by hand, after more damage, after a second gain, and
+  another commander's damage corrected first.
+- **Out on their own turn, then a draw in the next turn:** the code stays as it was. Whoever went out on their own turn draws with those who go out in the
+  turn their going out passed to, as long as nobody ended a turn with the big button in between: the table can't tell it from a board wipe tapped one player
+  at a time, whose player was tapped first, and that is the commoner case. "Change result" on the end screen puts the rarer one right.
+- **The app open twice on one phone** (the installed app and a browser tab share their storage): a window whose running game another window changed takes it
+  over as it is there, and lets it go once it was saved or discarded there (`watchRunningGame` in `src/db/running-game.ts`, the browser's `storage` event,
+  which only the other windows get). So a game is saved once, and neither window writes over the other's changes. `e2e/two-windows.spec.ts` plays with
+  two pages of one browser. Browsers hold the event for a window frozen in the background until it wakes; Norman tries that on the Fairphone.
+- **The screen stays on** from the start of a game to its end; the lock is no longer let go and asked for again on every change (`Battlefield.svelte`).
+- "Out?" again after more commander damage, with life to spare, has its test; a second commander found only from its tax already had one
+  (`game-types.test.ts`).
+
 ## Game table
 
 Agreed
@@ -514,7 +536,8 @@ Agreed with the mockup
   tapping. "Still in" asks again only when it gets worse, or after a recovery. Whoever is out goes dark, with the turn and
   the reason, and can come back in.
 - **Life stops at 0.** What commander damage takes beyond that is remembered, so a correction or undo gives back the right
-  amount.
+  amount. Gaining life by hand counts up from 0; a correction after that gives back as if the damage had never been dealt (3 life, 5 commander damage,
+  +1, the 5 corrected away: 4).
 - **Partners:** two numbers in one place of the small field. All places have the same size, so every player's field looks alike.
 - **Two-Headed Giant:** teammates share life, take their turn together and go out together. Either of them ends the turn, and
   there is no direction to choose. Commander damage is counted per player.
@@ -567,12 +590,13 @@ Agreed
 ## End of game
 
 Agreed
-- When only one side is left, the game is over without asking the winner: the clock stops and the turns are recorded.
+- When only one side is left, the game is over without asking the winner: the clock stops and the turns are recorded, up to the turn in which it ended.
 - Someone can also win while others are still in: "I win" in the player window, next to K.O., with a confirmation.
 - The winner writes the winning move as text. A type (poison, commander damage ...) is wanted if it can be made to work.
 - An optional description of the game.
 - Final places are saved for the statistics: first out is last.
-- A draw counts for those still in. Whoever went out before did not draw. The ranking leaves draws out.
+- A draw counts for those still in. Whoever went out before the turn was last ended with the big button did not draw; someone who went out on their own
+  turn, which passed the turn on by itself, draws with those who go out next, because a board wipe is tapped one player at a time. The ranking leaves draws out.
 - The end screen shows decks, the move and some facts about the game.
 - **How it was won:** the cause is saved per player who went out, as the table already does, so different causes are no
   problem. The optional type only describes the final move. It is filled in when the last knock-out was poison, commander
@@ -580,8 +604,8 @@ Agreed
 - **Saving:** closing the app loses nothing, also on this screen. **Done** stores the game and shares it (changed 2026-12-15); until then "Back to
   game", the winner and the number of turns can be corrected. After Done only the winning move and the description can change.
 - **Back to game** takes back the ending, including the knock-out that caused it.
-- If the last player is being asked "Out?" too, the game waits for the answer. If they go out, everyone who went out during
-  that turn draws.
+- If the last player is being asked "Out?" too, the game waits for the answer. If they go out, everyone who went out since
+  the turn was last ended with the big button draws.
 - Whoever was still in when someone won shares second place. In Two-Headed Giant places are per team.
 - **Change result:** tap who won; more than one means a draw. The menu's "End game" also asks who won, or a draw.
 - Facts: length, turns (can be corrected), longest turn, biggest hit, most commander damage. Only what there is to tell.

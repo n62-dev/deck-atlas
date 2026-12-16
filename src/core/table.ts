@@ -47,6 +47,8 @@ export interface SeatState {
    * forgets it and counts up from 0.
    */
   life: number
+  /** What gaining life forgot below 0. A correction of commander damage gives back that much less: 3 life, 5 damage, +1, the 5 taken back: 4. */
+  forgiven: number
   poison: number
   /** Poison that knocks this player out: 10, or 15 for a team in Two-Headed Giant. */
   poisonLimit: number
@@ -89,6 +91,7 @@ export function startTable({
   return {
     seats: commanders.map(count => ({
       life: startingLife,
+      forgiven: 0,
       poison: 0,
       poisonLimit,
       damage: commanders.map(partners => Array<number>(partners).fill(0)),
@@ -268,16 +271,21 @@ const nextTurn = (table: Table): Table => (hasTeams(table) ? nextTeam(table) : n
 export function apply(table: Table, entry: Entry): Table {
   switch (entry.kind) {
     case 'life':
-      return changeTeam(table, entry.seat, seat => ({ ...seat, life: shownLife(seat) + entry.delta }))
+      return changeTeam(table, entry.seat, seat => ({ ...seat, life: shownLife(seat) + entry.delta, forgiven: seat.forgiven + shownLife(seat) - seat.life }))
     case 'poison':
       return changeTeam(table, entry.seat, seat => ({ ...seat, poison: seat.poison + entry.delta }))
     case 'commander-damage':
-      // The life it takes is the team's. The damage is the player's own, or with a team total the team's.
-      return changeTeam(table, entry.seat, (seat, i) => ({
-        ...seat,
-        life: seat.life - entry.delta,
-        damage: i !== entry.seat && table.commanderDamage !== 'team' ? seat.damage : seat.damage.map((row, from) => (from === entry.from ? row.map((hit, c) => (c === entry.commander ? hit + entry.delta : hit)) : row)),
-      }))
+      // The life it takes is the team's. The damage is the player's own, or with a team total the team's. A correction gives back less
+      // by what gaining life already forgave.
+      return changeTeam(table, entry.seat, (seat, i) => {
+        const kept = Math.min(seat.forgiven, Math.max(0, -entry.delta))
+        return {
+          ...seat,
+          life: seat.life - entry.delta - kept,
+          forgiven: seat.forgiven - kept,
+          damage: i !== entry.seat && table.commanderDamage !== 'team' ? seat.damage : seat.damage.map((row, from) => (from === entry.from ? row.map((hit, c) => (c === entry.commander ? hit + entry.delta : hit)) : row)),
+        }
+      })
     case 'commander-tax':
       return changeSeat(table, entry.seat, seat => ({ ...seat, tax: seat.tax.map((tax, i) => (i === entry.commander ? tax + entry.delta : tax)) }))
     case 'first':
@@ -285,8 +293,10 @@ export function apply(table: Table, entry: Entry): Table {
     case 'next-turn':
       return nextTurn(table)
     case 'knock-out': {
+      // Out on their own turn passes it on, but only while more than one side is left: otherwise the game ended in this turn.
       const after = changeTeam(table, entry.seat, seat => ({ ...seat, out: { turn: table.turn, how: entry.how } }))
-      return table.active !== null && sameSide(table, table.active, entry.seat) && after.seats.some(seat => !seat.out) ? nextTurn(after) : after
+      const left = new Set(after.sides.filter((_, seat) => !after.seats[seat].out))
+      return table.active !== null && sameSide(table, table.active, entry.seat) && left.size > 1 ? nextTurn(after) : after
     }
     case 'scry':
     case 'bonus-mana':

@@ -49,6 +49,15 @@ export function wonBy({ table, timeline }: Running): number[] | null {
   return table.seats.flatMap((_, seat) => (lastOut(table, timeline, seat) > since ? [seat] : []))
 }
 
+/**
+ * The turn in which the game ended, at least 1. A draw that the table found ended in the turn its first player went out: a board wipe is
+ * tapped one player at a time, and going out on one's own turn may have passed the turn in between.
+ */
+export function endedIn({ table }: Running, winners: number[]): number {
+  const outs = winners.flatMap(seat => table.seats[seat].out?.turn ?? [])
+  return Math.max(1, outs.length === winners.length ? Math.min(...outs) : table.turn)
+}
+
 /** When the seat, or its teammate who went out with it, last went out: an index in the timeline, or -1. */
 const lastOut = (table: Running['table'], timeline: Running['timeline'], seat: number): number =>
   timeline.findLastIndex(entry => entry.kind === 'knock-out' && sameSide(table, entry.seat, seat))

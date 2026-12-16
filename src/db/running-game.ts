@@ -99,6 +99,18 @@ export function clearRunningGame(storage: StorageRemover = localStorage): void {
   }
 }
 
+/**
+ * Calls back when another window of the app on this phone (the installed app and a browser tab share `localStorage`) changed the running
+ * game or removed it: saved it, discarded it, or started another. The browser tells only the other windows, never the one that wrote.
+ */
+export function watchRunningGame(changed: () => void, target: Pick<Window, 'addEventListener' | 'removeEventListener'> = window): () => void {
+  const listener = (event: StorageEvent) => {
+    if (event.key === RUNNING_GAME_KEY || event.key === null) changed()
+  }
+  target.addEventListener('storage', listener)
+  return () => target.removeEventListener('storage', listener)
+}
+
 /** The table of the latest game that started: what "Last table" brings back. Who goes first is open again. */
 export interface LastTable {
   seats: SeatIds[]

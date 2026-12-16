@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { setupFor } from '../core/game-types'
 import { begin, change, undo } from '../core/running'
 import {
-  clearRunningGame, LAST_TABLE_KEY, loadLastTable, loadRunningGame, RUNNING_GAME_KEY, saveLastTable, saveRunningGame,
+  clearRunningGame, LAST_TABLE_KEY, loadLastTable, loadRunningGame, RUNNING_GAME_KEY, saveLastTable, saveRunningGame, watchRunningGame,
 } from './running-game'
 
 function fakeStorage(items: Record<string, string> = {}) {
@@ -135,6 +135,23 @@ describe('the running game on this phone', () => {
   it('does not fail when the phone refuses to store', () => {
     const refusing = { setItem: () => { throw new Error('full') } }
     expect(saveRunningGame({ type: 'free-for-all', running: played(), seats: SEATS, planechase: true, startedAt: 5, ending: null }, refusing)).toBe(false)
+  })
+})
+
+describe('the running game changed in another window', () => {
+  it('is told for the running game and for storage cleared, and no more once the watch is stopped', () => {
+    const target = new EventTarget()
+    let told = 0
+    const stop = watchRunningGame(() => told++, target)
+    const changed = (key: string | null) => target.dispatchEvent(Object.assign(new Event('storage'), { key }))
+    changed(RUNNING_GAME_KEY)
+    changed(null)
+    changed(LAST_TABLE_KEY)
+    changed('deck-atlas-preferences')
+    expect(told).toBe(2)
+    stop()
+    changed(RUNNING_GAME_KEY)
+    expect(told).toBe(2)
   })
 })
 

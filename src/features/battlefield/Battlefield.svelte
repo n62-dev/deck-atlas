@@ -28,8 +28,10 @@
   $effect(() => {
     if (game.running) game.save()
   })
+  // Only whether a game runs, not every change of it: the lock is asked for once a game starts and let go once it ends.
+  const running = $derived(game.running)
   $effect(() => {
-    if (game.running) return keepScreenOn()
+    if (running) return keepScreenOn()
   })
 </script>
 
