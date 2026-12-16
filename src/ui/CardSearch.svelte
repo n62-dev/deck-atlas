@@ -5,6 +5,8 @@
 
   interface Props {
     selected: CommanderCard | null
+    /** A name to start with when no card is selected, such as the commander of a deck being changed. */
+    text?: string
     search: (query: string, signal: AbortSignal) => Promise<CommanderCard[]>
     label: string
     placeholder: string
@@ -18,12 +20,12 @@
     onText?: (text: string) => void
   }
 
-  const { selected, search, label, placeholder, clearLabel, emptyText, badge, onPick, onClear, onText }: Props = $props()
+  const { selected, text = '', search, label, placeholder, clearLabel, emptyText, badge, onPick, onClear, onText }: Props = $props()
 
   const TYPING_PAUSE_MS = 300
 
-  // Follows the selected card, and can be typed over.
-  let query = $derived(selected?.name ?? '')
+  // Follows the selected card or the name given, and can be typed over.
+  let query = $derived(selected?.name ?? text)
   let suggestions = $state<CommanderCard[]>([])
   let status = $state<'idle' | 'loading' | 'empty' | 'error'>('idle')
   let typingPause: ReturnType<typeof setTimeout>

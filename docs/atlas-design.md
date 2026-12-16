@@ -8,7 +8,7 @@ Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 | Deck list with search and filters | `mockups/3-atlas.html`, Atlas portal; `decks.js`, `decks.css` | approved 2026-12-16, built in 6a |
 | Triangle map and the card of the chosen deck | `mockups/deck-map.js`, the Map view of `decks.js` | approved 2026-12-16 |
 | Deck page | `mockups/deck-page.js`, opens from a deck | approved 2026-12-16, built in 6b |
-| Adding and changing a deck | `mockups/deck-edit.js`, "+ Deck" | approved 2026-12-16 |
+| Adding and changing a deck | `mockups/deck-edit.js`, "+ Deck" | approved 2026-12-16, built in 6c |
 | Entering the style | `mockups/deck-style.js`, from the form | approved 2026-12-16 |
 | The made-up group: normal, empty, many (60 decks), long names | `mockups/example-group.js`, purple **mockup** tab | for trying only |
 
@@ -98,6 +98,35 @@ The deck page, on 2026-12-16. Tried in Chromium with a made-up group, also rows 
   Without such games: "No games yet.", or "Wren hasn't played it yet." when others have.
 - **A merged deck** opens as the deck it was merged into, with the games of both. **A deleted deck** keeps its page and its games, with
   "This deck was deleted. Its games still count." and without "Change the deck". Neither is in the list; links from Chronicle can lead there.
+
+### Built in step 6c
+
+Adding, changing and deleting a deck, on 2026-12-16. Tried in Chromium with a made-up group, also "+ Deck", the bracket chips and "Add the
+deck" pressed with several fingers at once (`e2e/deck-form.spec.ts`), and between two simulated phones over Wi-Fi (`e2e/wifi.spec.ts`) and in
+the database (`src/db/deck-form.test.ts`).
+- **Where:** the rules are `src/core/deck-form.ts`: `sameDeck` (the same owner and commander), `deckLink`, `deckValues` and `changes`. The
+  database side is `src/db/deck-form.ts` (`readDeckForm`, `saveDeck`, `deleteDeck`). The screen is `src/features/atlas/DeckForm.svelte` with `deck-form.css`. The
+  commander fields with Scryfall's suggestions are `src/ui/CommanderFields.svelte`, which Battlefield's new-deck form (`src/ui/NewDeck.svelte`)
+  uses too; `NewDeck.svelte`, `CardSearch.svelte` and `scryfall.ts` moved from Battlefield to `src/ui` for that. `ui` may now use `core`.
+- **An inner screen** above the list ("+ Deck", "Add the first deck") or above the deck's page ("Change the deck"). Its Back says "Cancel" or
+  "Deck"; Android's back button does the same, without saving. `App.svelte` knows it is open (`editingDeck`). The form is a snapshot of
+  the moment it opened.
+- **Adding:** the commander field has the keyboard at once. The keyboard's Enter adds the deck too. Afterwards the list is shown with "Added
+  Krenko" low on the screen for a moment; a new deck has no style yet, so it is in the folded group. Without a "Who are you?" answer the form asks
+  whose deck it is from the start. "+ Someone new" adds a player as at the table, and refuses a name that is in the list.
+- **The same deck:** the commander is compared without case, accents, kinds of apostrophe and extra spaces; an owner who was merged into
+  someone counts as that one, and deleted or merged decks don't count. Changing a deck never asks.
+- **The short name** follows the commanders until it is typed in; changing a deck leaves it as it was. Emptied, the deck goes by its commander.
+- **The link** gets `https://` in front when it was typed without; something that is no web address ("my deck") can't be saved. The browser's
+  own check of web addresses is off, since it would refuse "moxfield.com/…".
+- **Saving a change** stores only the fields that differ, so a field someone else changed meanwhile keeps their value. A new commander keeps the
+  deck, its id and its games.
+- **Delete** is at the end of "Change the deck" and asks first ("Its games still count."). It sets `deletedAt`; the list and the duplicate
+  check leave the deck out, its page and games stay (see "Built in step 6b"). Afterwards the list is shown with "Deleted".
+- The second commander's link keeps Battlefield's wording, "Has two commanders (partner, background …)", and Scryfall's suggestions are the
+  list under the field as at the table, not the mockup's chips.
+- Not yet: the style's row in the form (6d) and "Add the style" on the deck page; the new deck isn't marked in the list (the mockup marks it
+  for the map, 6e).
 
 ## Triangle map
 

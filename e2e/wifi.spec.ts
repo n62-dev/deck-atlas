@@ -90,3 +90,42 @@ test('a game that is saved with Done reaches the other phone by itself', async (
   await expect.poll(async () => (await savedGames(anna)).length, { timeout: 20_000 }).toBe(1)
   expect((await savedGames(anna))[0]).toMatchObject({ result: { winners: [0] } })
 })
+
+test('a deck added in Atlas reaches the other phone by itself, and so do its change and its deletion', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const relay = new FakeRelay()
+  const relays = relay.serve.bind(relay)
+  const ben = await phone(browser, relays)
+  const key = await startGroup(ben, 'Ben')
+  const anna = await phone(browser, relays)
+  await join(anna, key)
+  await expect(anna.getByText('Connected to 1 phone.')).toBeVisible({ timeout: 20_000 })
+  await ben.route('https://api.scryfall.com/**', route => route.abort('internetdisconnected'))
+
+  await openTab(ben, 'Atlas')
+  await ben.getByRole('button', { name: 'Add the first deck' }).click()
+  const form = ben.getByRole('region', { name: /^(New deck|Change the deck)$/ })
+  await form.getByRole('textbox', { name: 'Commander', exact: true }).fill('Krenko, Mob Boss')
+  await form.getByRole('group', { name: 'Bracket' }).getByRole('button', { name: '3' }).click()
+  await form.getByRole('button', { name: 'Add the deck' }).click()
+
+  await openTab(anna, 'Atlas')
+  const row = anna.locator('.deck', { hasText: 'Krenko' })
+  await expect(row).toContainText('Ben · No style yet · B3', { timeout: 20_000 })
+
+  // Ben uses the app, so only he may change his deck.
+  await row.click()
+  await expect(anna.getByRole('region', { name: 'Deck' }).getByRole('button', { name: 'Change the deck' })).toHaveCount(0)
+  await anna.getByRole('region', { name: 'Deck' }).getByRole('button', { name: 'Back' }).click()
+
+  await ben.locator('.deck', { hasText: 'Krenko' }).click()
+  await ben.getByRole('button', { name: 'Change the deck' }).click()
+  await form.getByRole('group', { name: 'Bracket' }).getByRole('button', { name: '4' }).click()
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(row).toContainText('Ben · No style yet · B4', { timeout: 20_000 })
+
+  await ben.getByRole('button', { name: 'Change the deck' }).click()
+  await form.getByRole('button', { name: 'Delete this deck' }).click()
+  await form.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(anna.getByRole('heading', { name: 'No decks yet' })).toBeVisible({ timeout: 20_000 })
+})

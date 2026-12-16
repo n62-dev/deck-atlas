@@ -7,7 +7,7 @@
   import { readDeckPage } from '../../db/deck-list'
 
   /** A deck's page, over the list: style, bracket, record, who else played it, the link. See "Deck page" in docs/atlas-design.md. */
-  const { id, onBack }: { id: string; onBack: () => void } = $props()
+  const { id, onBack, onChange }: { id: string; onBack: () => void; onChange: () => void } = $props()
 
   // undefined until it has been read, null if this phone doesn't have the deck.
   const page = live(() => readDeckPage(db, id))
@@ -32,8 +32,7 @@
       {#if deck.deletedAt !== null}<p class="soft">This deck was deleted. Its games still count.</p>{/if}
       {#if mayChange || deck.deckUrl}
         <div class="actions">
-          <!-- The form comes in step 6c. -->
-          {#if mayChange}<button type="button" class="btn" disabled>Change the deck</button>{/if}
+          {#if mayChange}<button type="button" class="btn" onclick={onChange}>Change the deck</button>{/if}
           {#if deck.deckUrl}<a class="btn" href={deck.deckUrl} target="_blank" rel="noreferrer">Deck list ↗</a>{/if}
         </div>
       {/if}

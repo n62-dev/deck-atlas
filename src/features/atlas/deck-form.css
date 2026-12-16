@@ -1,0 +1,32 @@
+/* Atlas's form for a deck (DeckForm.svelte), an inner screen above the list or the deck's page. */
+.atlas-deck-form { position:absolute; inset:0; z-index:2; overflow-y:auto; overscroll-behavior:contain; background:var(--color-bg); color:var(--text); animation:atlas-deck-form-in .22s ease-out; }
+@keyframes atlas-deck-form-in { from { opacity:0; translate:0 18px; } }
+.atlas-deck-form .inner { max-width:620px; margin:0 auto; padding:16px 18px 32px; }
+.atlas-deck-form .top { display:flex; align-items:center; gap:8px; margin:0 0 6px -10px; }
+.atlas-deck-form .back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal); font-weight:600; }
+.atlas-deck-form h2 { min-width:0; margin:0; font-size:20px; font-weight:700; }
+.atlas-deck-form form { display:flex; flex-direction:column; align-items:stretch; }
+.atlas-deck-form .label { display:block; margin:18px 2px 7px; color:var(--soft); font-size:14px; font-weight:600; }
+.atlas-deck-form .label small { font-weight:400; }
+/* The commander fields (CardSearch) look like the others. */
+.atlas-deck-form .field, .atlas-deck-form .search input { display:block; width:100%; min-height:48px; padding:0 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); font-size:16px; }
+.atlas-deck-form .field::placeholder { color:var(--soft); }
+.atlas-deck-form .field:focus-visible, .atlas-deck-form .search input:focus-visible { outline:2px solid var(--portal); }
+.atlas-deck-form .new-name { margin-top:8px; }
+.atlas-deck-form .link { align-self:flex-start; min-height:44px; margin-top:6px; padding:0 4px; border:0; background:none; color:var(--portal); font-size:15px; font-weight:600; }
+.atlas-deck-form .chips { display:flex; flex-wrap:wrap; gap:6px; }
+.atlas-deck-form .chip { min-width:44px; max-width:100%; min-height:40px; padding:0 14px; overflow:hidden; border:0; border-radius:99px; background:var(--tile); color:var(--soft); font-size:15px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.atlas-deck-form .chip[aria-pressed='true'] { background:var(--strong); color:var(--on-strong); }
+.atlas-deck-form .dup { display:flex; flex-direction:column; gap:8px; margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:18px; background:var(--tile); }
+.atlas-deck-form .inner > .dup { margin-top:26px; }
+.atlas-deck-form .dup b { overflow-wrap:anywhere; }
+.atlas-deck-form .dup p { margin:0; color:var(--soft); }
+.atlas-deck-form .anyway { min-height:44px; border:0; background:none; color:var(--soft); font-size:15px; font-weight:500; }
+.atlas-deck-form .btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 18px; border:0; border-radius:14px; background:var(--raised); color:var(--text); font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+.atlas-deck-form .btn:disabled { opacity:.38; }
+.atlas-deck-form .primary { background:var(--strong); color:var(--on-strong); font-weight:700; }
+.atlas-deck-form .danger { background:none; color:#ff7b72; }
+.atlas-deck-form .quiet { background:none; color:var(--soft); }
+.atlas-deck-form .save { margin-top:26px; }
+.atlas-deck-form .delete { width:100%; margin-top:26px; }
+.atlas-deck-form .problem { margin:8px 2px 0; color:#ff7b72; font-size:14px; }

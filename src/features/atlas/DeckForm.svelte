@@ -1,0 +1,180 @@
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import { ChevronLeft } from '@lucide/svelte'
+  import { deckLink, deckValues, sameDeck } from '../../core/deck-form'
+  import { deckName, shortNameOf } from '../../core/deck-names'
+  import { db } from '../../db/database'
+  import { deleteDeck, saveDeck, type DeckFormData } from '../../db/deck-form'
+  import { addPlayer } from '../../db/seating'
+  import CommanderFields from '../../ui/CommanderFields.svelte'
+  import { focusFirst } from '../../ui/focus'
+  import './deck-form.css'
+
+  /**
+   * Adding a deck, or changing `data.deck`. Only the commander and the owner are needed; the rest can follow. See "Adding a deck" in
+   * docs/atlas-design.md. `onOpen` shows the deck that this one would duplicate.
+   */
+  interface Props {
+    data: DeckFormData
+    onClose: () => void
+    onOpen: (id: string) => void
+    onSaved: (message: string) => void
+    onDeleted: () => void
+  }
+  const { data, onClose, onOpen, onSaved, onDeleted }: Props = $props()
+  // The form is a snapshot of when it opened.
+  const { me, players, decks, deck } = untrack(() => data)
+
+  let commander = $state(deck?.commander ?? '')
+  let second = $state(deck?.secondCommander ?? '')
+  let wantsSecond = $state(!!deck?.secondCommander)
+  let owner = $state<string | null>(deck?.player ?? me)
+  let pickOwner = $state(false)
+  let newPlayer = $state(false)
+  let newName = $state('')
+  // A new deck's short name follows the commanders until it is typed over.
+  let label = $state(deck?.label ?? '')
+  let labelTouched = $state(deck !== null)
+  let bracket = $state(deck?.bracket ?? null)
+  let link = $state(deck?.deckUrl ?? '')
+  /** The deck that was confirmed to be a different one: "add it anyway". */
+  let anyway = $state<string | null>(null)
+  let deleting = $state(false)
+  let saving = $state(false)
+  let problem = $state(false)
+  /** Someone new who was already saved, in case the deck itself failed. */
+  let added: string | null = null
+
+  const secondName = $derived(wantsSecond ? second.trim() : '')
+  const shownLabel = $derived(labelTouched ? label : shortNameOf(commander.trim(), secondName))
+  const asked = $derived(pickOwner || newPlayer || owner === null || owner !== me)
+  const known = $derived(players.some(player => player.name.toLowerCase() === newName.trim().toLowerCase()))
+  const found = $derived(deck || newPlayer || owner === null ? null : sameDeck(decks, players, owner, commander))
+  const duplicate = $derived(found && found.id !== anyway ? found : null)
+  const ownerName = $derived(players.find(player => player.id === owner)?.name ?? '')
+  const linkOk = $derived(deckLink(link) !== null)
+  const valid = $derived(commander.trim() !== '' && linkOk && (newPlayer ? newName.trim() !== '' && !known : owner !== null))
+
+  const focusIfNew = (node: HTMLElement) => {
+    if (!deck) focusFirst(node)
+  }
+
+  async function save() {
+    if (!valid || duplicate || saving) return
+    saving = true
+    problem = false
+    try {
+      const player = newPlayer ? (added ??= await addPlayer(db, newName.trim())) : owner!
+      const values = deckValues({ player, commander, secondCommander: secondName, label: shownLabel, bracket, link })
+      await saveDeck(db, values, deck)
+      onSaved(deck ? 'Saved' : `Added ${deckName(values)}`)
+    } catch (error) {
+      console.error(error)
+      problem = true
+    } finally {
+      saving = false
+    }
+  }
+
+  async function remove() {
+    problem = false
+    try {
+      await deleteDeck(db, deck!.id)
+      onDeleted()
+    } catch (error) {
+      console.error(error)
+      problem = true
+    }
+  }
+</script>
+
+<section class="atlas-deck-form" aria-label={deck ? 'Change the deck' : 'New deck'}>
+  <div class="inner">
+    <div class="top">
+      <button type="button" class="back" onclick={onClose}><ChevronLeft size={22} aria-hidden="true" />{deck ? 'Deck' : 'Cancel'}</button>
+      <h2>{deck ? 'Change the deck' : 'New deck'}</h2>
+    </div>
+
+    <!-- novalidate: the browser would refuse a link without https://, which the form adds itself. -->
+    <form novalidate use:focusIfNew onsubmit={event => { event.preventDefault(); void save() }}>
+      <CommanderFields bind:commander bind:second bind:wantsSecond />
+
+      {#if asked}
+        <span class="label">Whose deck is it?</span>
+        <div class="chips" role="group" aria-label="Whose deck is it?">
+          {#each players as player (player.id)}
+            <button type="button" class="chip" aria-pressed={!newPlayer && owner === player.id} onclick={() => { newPlayer = false; owner = player.id }}>{player.name}</button>
+          {/each}
+          <button type="button" class="chip" aria-pressed={newPlayer} onclick={() => (newPlayer = true)}>+ Someone new</button>
+        </div>
+        {#if newPlayer}
+          <!-- svelte-ignore a11y_autofocus -->
+          <input class="field new-name" bind:value={newName} maxlength="40" autocomplete="off" placeholder="Their name" aria-label="Their name" autofocus />
+          {#if known}<p class="problem" role="alert">This name is already in the list. Choose it there.</p>{/if}
+        {/if}
+      {:else}
+        <button type="button" class="link" onclick={() => (pickOwner = true)}>+ A deck for someone else</button>
+      {/if}
+
+      {#if duplicate}
+        {@const yours = owner === me}
+        <div class="dup" role="status">
+          <b>{yours ? 'You already have' : `${ownerName} already has`} this deck.</b>
+          <button type="button" class="btn primary" onclick={() => onOpen(duplicate.id)}>Open {yours ? 'your' : `${ownerName}’s`} {deckName(duplicate)}</button>
+          <button type="button" class="anyway" onclick={() => (anyway = duplicate.id)}>It’s a different deck, add it anyway</button>
+        </div>
+      {/if}
+
+      <label class="label" for="deck-label">Short name <small>(shown in lists and at the table)</small></label>
+      <input
+        id="deck-label"
+        class="field"
+        value={shownLabel}
+        oninput={event => { label = event.currentTarget.value; labelTouched = true }}
+        maxlength="40"
+        autocomplete="off"
+      />
+
+      <span class="label">Bracket <small>(optional)</small></span>
+      <div class="chips" role="group" aria-label="Bracket">
+        {#each [1, 2, 3, 4, 5] as n (n)}
+          <button type="button" class="chip" aria-pressed={bracket === n} onclick={() => (bracket = bracket === n ? null : n)}>{n}</button>
+        {/each}
+      </div>
+
+      <label class="label" for="deck-link">Link to the deck list <small>(optional)</small></label>
+      <input
+        id="deck-link"
+        class="field"
+        type="url"
+        inputmode="url"
+        autocapitalize="off"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Moxfield, Archidekt or similar"
+        bind:value={link}
+      />
+      {#if !linkOk}<p class="problem" role="alert">That isn’t a web address.</p>{/if}
+
+      <!-- The style comes here in step 6d. -->
+
+      {#if !duplicate}
+        <button class="btn primary save" disabled={!valid || saving}>{deck ? 'Save' : 'Add the deck'}</button>
+      {/if}
+      {#if problem}<p class="problem" role="alert">That couldn’t be saved. Try again.</p>{/if}
+    </form>
+
+    {#if deck}
+      {#if deleting}
+        <div class="dup">
+          <b>Delete this deck?</b>
+          <p>Its games still count.</p>
+          <button type="button" class="btn danger" onclick={remove}>Delete</button>
+          <button type="button" class="btn quiet" onclick={() => (deleting = false)}>Keep it</button>
+        </div>
+      {:else}
+        <button type="button" class="btn danger delete" onclick={() => (deleting = true)}>Delete this deck</button>
+      {/if}
+    {/if}
+  </div>
+</section>

@@ -63,4 +63,4 @@ export function findDecks(decks: ListedDeck[], { text, player, style }: DeckFilt
 }
 
 /** Lower case and without accents, so "jotun" finds "Jötun". */
-const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+export const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

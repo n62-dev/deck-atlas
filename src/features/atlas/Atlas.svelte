@@ -2,15 +2,18 @@
   import { deckOwners, findDecks, isFiltered, NO_FILTER, type DeckFilter } from '../../core/deck-list'
   import { ARCHETYPES, archetypeName } from '../../core/styles'
   import { db, live } from '../../db/database'
+  import { readDeckForm } from '../../db/deck-form'
   import { readDeckList } from '../../db/deck-list'
+  import DeckForm from './DeckForm.svelte'
   import DeckPage from './DeckPage.svelte'
   import DeckRow from './DeckRow.svelte'
 
   /**
    * Atlas's first screen: the group's decks, with search and chips. See "Search and filters" in docs/atlas-design.md. `openDeck` is the
-   * deck whose page is open over the list, which keeps its search, chips and scroll place underneath.
+   * deck whose page is open over the list, which keeps its search, chips and scroll place underneath. `editing` opens the form above
+   * them: for the open deck, or for a new one.
    */
-  let { openDeck = $bindable(null) }: { openDeck?: string | null } = $props()
+  let { openDeck = $bindable(null), editing = $bindable(false) }: { openDeck?: string | null; editing?: boolean } = $props()
 
   // undefined until it has been read.
   const decks = live(() => readDeckList(db))
@@ -21,18 +24,34 @@
   const styled = $derived(found.filter(({ deck }) => deck.mix))
   const unstyled = $derived(found.filter(({ deck }) => !deck.mix))
   const clear = () => (filter = { ...NO_FILTER })
+
+  /** A short message after saving, low on the screen. */
+  let message = $state('')
+  let hide: ReturnType<typeof setTimeout>
+  function done(text: string) {
+    editing = false
+    message = text
+    clearTimeout(hide)
+    hide = setTimeout(() => (message = ''), 2600)
+  }
 </script>
 
 <div class="atlas">
-  <div class="list" inert={openDeck !== null}>
+  <div class="list" inert={openDeck !== null || editing}>
     <div class="page">
-      <h1>Atlas</h1>
-      <p class="count">{all.length ? `${all.length} ${all.length === 1 ? 'deck' : 'decks'}` : 'The decks of your group'}</p>
+      <div class="head">
+        <div>
+          <h1>Atlas</h1>
+          <p class="count">{all.length ? `${all.length} ${all.length === 1 ? 'deck' : 'decks'}` : 'The decks of your group'}</p>
+        </div>
+        {#if all.length}<button type="button" class="add" onclick={() => (editing = true)}>+ Deck</button>{/if}
+      </div>
 
       {#if $decks && !all.length}
         <div class="empty">
           <h2>No decks yet</h2>
-          <p>Decks added at the game table in Battlefield show up here.</p>
+          <p>A commander and an owner are enough to add one. Style, bracket and link can follow whenever you know them.</p>
+          <button type="button" class="add" onclick={() => (editing = true)}>Add the first deck</button>
         </div>
       {:else if $decks}
         <div class="controls">
@@ -94,10 +113,24 @@
     </div>
   </div>
   {#if openDeck !== null}
-    {#key openDeck}
-      <DeckPage id={openDeck} onBack={() => (openDeck = null)} />
-    {/key}
+    <div inert={editing}>
+      {#key openDeck}
+        <DeckPage id={openDeck} onBack={() => (openDeck = null)} onChange={() => (editing = true)} />
+      {/key}
+    </div>
   {/if}
+  {#if editing}
+    {#await readDeckForm(db, openDeck) then data}
+      <DeckForm
+        {data}
+        onClose={() => (editing = false)}
+        onOpen={id => { editing = false; openDeck = id }}
+        onSaved={done}
+        onDeleted={() => { openDeck = null; done('Deleted') }}
+      />
+    {/await}
+  {/if}
+  {#if message}<p class="message" role="status">{message}</p>{/if}
 </div>
 
 <style>
@@ -114,6 +147,44 @@
     max-width: 620px;
     margin: 0 auto;
     padding: 22px 18px 24px;
+  }
+  .head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .add {
+    flex: none;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--strong);
+    color: var(--on-strong);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .empty .add {
+    margin-top: 16px;
+  }
+  .message {
+    position: absolute;
+    z-index: 3;
+    bottom: 24px;
+    left: 50%;
+    max-width: min(90%, 420px);
+    margin: 0;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: var(--raised);
+    box-shadow: 0 4px 18px #0008;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    translate: -50% 0;
+    overflow-wrap: anywhere;
+    pointer-events: none;
   }
   h1 {
     margin: 0;
