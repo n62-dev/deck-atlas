@@ -44,3 +44,4 @@ For the coordinator after a compaction: this file is the plan. `README.md` has t
 
 - 2026-12-16 22:50: plan written. a-4 running.
 - 2026-12-16 23:15: Norman: if CI stays red, leave it red and go on; the second push only after 7d. Old `../deck-atlas` folder stays until the data move (memory note).
+- 2026-12-16 23:20: a-4 done in 8 commits (721 tests, check, build pass; own files only). Phone checks added. Pushing (Norman's extra milestone).

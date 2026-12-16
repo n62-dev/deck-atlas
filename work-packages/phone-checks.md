@@ -66,4 +66,11 @@ becomes a fix.
   - Give one of your decks to a guest on A, share. On B pick the guest and edit the deck; edit it on A too, share: B's edit wins.
   - Leaving: with decks on the phone, the dialog suggests sending a file first. Installed app and a tab open, a game in one: the
     other's Settings says you can leave once the game is over.
-- Then whatever the cleanup, device family and 7b–7d reports add.
+- **Cleanup (a-4):**
+  - Choose who goes first on the start screen and start: Undo is greyed out ("Nothing has happened yet").
+  - Set your own starting life (e.g. 60 in free-for-all), switch to Two-Headed Giant and back: it stays 60. Type 0: it becomes 1.
+  - At 5 life with 16 commander damage from one commander, add 5 more: "Out?" says "21 commander damage", and the end screen
+    prefills commander damage.
+  - Deck form: a "Partner—Survivors" commander (Abby) or a Friends forever one offers only its own kind as second commander.
+  - After a push that changes only docs, no "A new version is available".
+- Then whatever the device family and 7b–7d reports add.
