@@ -88,7 +88,7 @@ Measured with `node mockups/measure-burn-in.mjs`: a simulated 2-hour game with 6
 
 So whoever wrongly answers "No" has no protection at all. For whoever builds it: in AMOLED mode the sum of quick taps ("+1") floats beside the number and can lie over the other half, so it must not catch taps.
 Trading places inside a tile after each turn was tried and made no difference. "Spotlight", a second AMOLED mode that darkens every tile but
-the active one (`mockups/spotlight.*`), was tried and dropped on 2026-12-16.
+the active one, was tried and dropped on 2026-12-16 (its mockup was removed; it is in git history, commit 1d55513).
 `node mockups/check-looks.mjs` checks that nothing overlaps while it wanders. The first two rows are from before the
 approved look was replaced. Tested in desktop Chromium only, not on a real phone. The last four rows are the same game in the built app,
 measured on 2026-12-16 with `npm run build && node tools/measure-burn-in.mjs` (390×800, names "Player 1" and so on).
