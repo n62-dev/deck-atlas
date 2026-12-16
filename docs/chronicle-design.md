@@ -154,6 +154,7 @@ Step 3b built two rules that have changed since, so the code and [data-and-sync.
 - `ranking` in `src/core/ranking.ts`: order and places as in "Order and places" above.
 - A game without a winner: `resultsOf` handles "undecided", and data-and-sync.md says `winners` is empty "if nobody knows". From now on a saved game has
   one winning side or a draw; saving refuses an empty `winners`. Battlefield's end of game already always ends with a winner or a draw.
+  An old game that is neither a draw nor has a winner stops the moving script, which names it; Norman fixes it on the old page (2026-12-16).
 - Adding a game afterwards moved to Later (below), so the "Added afterwards" column in data-and-sync.md describes something that isn't built.
   Games from the old page look the same: no timeline, no places.
 

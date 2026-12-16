@@ -1,0 +1,55 @@
+# Work packages
+
+For a coordinator that gives one package at a time to an agent, in the order below. [PLAN.md](../PLAN.md) stays the place where a step is
+ticked; a package file only holds what its agent needs to start, and is deleted when its part is ticked. Written 2026-12-16; Norman's
+answers to the open questions are already in the packages.
+
+## How to start an agent
+
+The prompt is one line, so neither the coordinator nor the agent loads the other packages:
+
+```text
+Read work-packages/every-agent.md, then do the work package in work-packages/<file>.
+```
+
+## Rules for the coordinator
+
+- **One package at a time, in order.** Before starting one, check that what it needs is ticked in `PLAN.md`, and run `git status`: if
+  another session has uncommitted changes in files the package touches, wait or ask Norman.
+- **Norman is not in the agent's conversation.** An agent that meets a decision that is his stops and reports it. Ask him, write the answer
+  into the package file (and the design doc), and start the agent again.
+- **After each package:** read the report and `git show --stat` of its commits, check that it committed only its own files, and run
+  `npm test` once more. Ask Norman before pushing. Before a push run `git fetch` and look at what else would go along; after it, check CI with
+  `gh run list -R n62-dev/deck-atlas` (the iPhone tests only run there).
+- **Phone checks** can't be done by agents. Collect what Norman should try from each report and give it to him as one list.
+
+## Order
+
+| # | File | Needs |
+|---|---|---|
+| 1 | [a-back-button.md](a-back-button.md) | nothing open |
+| 2 | [5g-1-home.md](5g-1-home.md) | 1 |
+| 3 | [5g-2-amoled.md](5g-2-amoled.md) | 2 |
+| 4 | [5g-3-art.md](5g-3-art.md) | 3 |
+| – | Norman: the first game night, which is step 5's "done" | 4 or earlier |
+| 5 | [6a-deck-list.md](6a-deck-list.md) | 2 (Atlas is reached through the device) |
+| 6 | [6b-deck-page.md](6b-deck-page.md) | 5 |
+| 7 | [6c-adding-a-deck.md](6c-adding-a-deck.md) | 6, 4 |
+| 8 | [6d-style.md](6d-style.md) | 7 |
+| 9 | [6e-triangle-map.md](6e-triangle-map.md) | 8 (geometry in `core`) |
+| 10 | [6f-art.md](6f-art.md) | 9, 4 |
+| 11 | [7a-ranking-rules.md](7a-ranking-rules.md) | nothing; may run beside any package |
+| 12 | [7b-ranking.md](7b-ranking.md) | 11, 2, and 6 for the link to a deck page |
+| 13 | [7c-player-page.md](7c-player-page.md) | 12 |
+| 14 | [7d-games.md](7d-games.md) | 13 |
+
+Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
+One at a time is safer.
+
+## Not ready for an agent yet
+
+- **7e. How games are won:** Norman decides what it shows once there are live games (BACKLOG.md). Then a package like 7d.
+- **Step 8. Moving in.** The QR code is done. **Restoring deleted things** isn't designed (which things, where, who may): a design talk with
+  Norman first. **The "unofficial fan content" notice:** check Wizards' Fan Content Policy, then Norman approves the text. **Moving day** is
+  Norman's: last backup on the old page, publish, join with the key, make the old page read-only; after it an agent deletes
+  `tools/move-old-data/` and its tests.

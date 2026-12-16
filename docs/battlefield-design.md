@@ -29,6 +29,8 @@ The list of games, adding a game and the ranking are in Chronicle: [chronicle-de
 Agreed
 - All players look the same, no player colours. The app is always dark, also when the phone is set to light; white tiles are gone (changed 2026-12-15).
 - Commander art as the tile background is a setting, off by default (switch comes with 5g).
+- No art while AMOLED mode is on, even with the art switch on: a still picture would burn in. Two partner commanders share the tile side by side,
+  half each (Norman, 2026-12-16).
 - Screens must not burn in. A friend's AMOLED screen was damaged by another life counter.
 
 - Against burn-in the screen must **not** dim, because the numbers have to stay readable. Shift the picture instead, so that
@@ -80,7 +82,8 @@ Measured with `node mockups/measure-burn-in.mjs`: a simulated 2-hour game with 6
 | AMOLED mode | 88 (none with 4 or 5 players) | 35 |
 
 So whoever wrongly answers "No" has no protection at all. For whoever builds it: in AMOLED mode the sum of quick taps ("+1") floats beside the number and can lie over the other half, so it must not catch taps.
-Trading places inside a tile after each turn was tried and made no difference.
+Trading places inside a tile after each turn was tried and made no difference. "Spotlight", a second AMOLED mode that darkens every tile but
+the active one (`mockups/spotlight.*`), was tried and dropped on 2026-12-16.
 `node mockups/check-looks.mjs` checks that nothing overlaps while it wanders. The first two rows are from before the
 approved look was replaced. Tested in desktop Chromium only, not on a real phone.
 
