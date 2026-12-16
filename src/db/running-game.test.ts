@@ -63,6 +63,21 @@ describe('the running game on this phone', () => {
     expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(odd) }))).toBeNull()
   })
 
+  it('keeps the teams of Two-Headed Giant, and refuses sides that do not fit the table', () => {
+    const storage = fakeStorage()
+    let running = begin({ startingLife: 60, commanders: [1, 1, 1, 1], turnOrderBalance: false, sides: [0, 1, 1, 0] })
+    running = change(running, { kind: 'first', seat: 1, direction: 'clockwise', at: 1 })
+    running = change(running, { kind: 'life', seat: 0, delta: -5, at: 2 })
+    saveRunningGame({ running, seats: [...SEATS, SEATS[0]], planechase: false, startedAt: 5, ending: null }, storage)
+    const reloaded = loadRunningGame(storage)!
+    expect(reloaded.running.setup.sides).toEqual([0, 1, 1, 0])
+    expect(reloaded.running.table.seats.map(seat => seat.life)).toEqual([55, 60, 60, 55])
+    const four = { version: 3, setup: { startingLife: 60, commanders: [1, 1, 1, 1] }, seats: [...SEATS, SEATS[0]], planechase: false, timeline: [], startedAt: 1, ending: null }
+    for (const sides of [[0, 1], [0, 1, 1, 'x'], 'teams']) {
+      expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify({ ...four, setup: { ...four.setup, sides } }) }))).toBeNull()
+    }
+  })
+
   it('is gone once cleared, and when there never was one', () => {
     const storage = fakeStorage()
     expect(loadRunningGame(storage)).toBeNull()

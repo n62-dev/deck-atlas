@@ -1,12 +1,12 @@
 import { WINNING_MOVE_TYPES } from './records'
 import type { Running } from './running'
-import { apply, isAsking, startTable } from './table'
+import { apply, isAsking, sameSide, startTable, teamOf } from './table'
 import { isFields, oneOf, wholeWithin } from './values'
 
 /**
  * The end of a game: who has won, final places and a few facts, all worked out from the table and its timeline. What the people at the
  * table decide at the end (the winners, the winning move, a description) is an `Ending`; it is kept with the running game until Done.
- * Free-for-all and Duel, where every seat is a side; Two-Headed Giant comes with step 5f.
+ * Free-for-all and Duel, where every seat is a side, and Two-Headed Giant, where a team wins, draws or goes out as one.
  */
 
 export type WinningMoveType = (typeof WINNING_MOVE_TYPES)[number]
@@ -38,17 +38,23 @@ export function isEnding(value: unknown, seats: number): value is Ending {
 }
 
 /**
- * Who has won without anyone saying so, or null while the game goes on. One player left in wins, unless the table is still asking
- * them "Out?": they may go out too. Then everyone who went out since the turn was last ended with the button draws, because a board
- * wipe is tapped one player at a time. Whoever went out before did not draw.
+ * Who has won without anyone saying so, or null while the game goes on. One side left in wins, unless the table is still asking one of its
+ * players "Out?": they may go out too. Then everyone who went out since the turn was last ended with the button draws, because a board
+ * wipe is tapped one player at a time. Whoever went out before did not draw. A team goes out as one, so it draws as one.
  */
 export function wonBy({ table, timeline }: Running): number[] | null {
   const left = table.seats.flatMap((seat, i) => (seat.out ? [] : [i]))
-  if (left.length === 1) return isAsking(table.seats[left[0]]) ? null : left
-  if (left.length > 0) return null
+  if (left.length > 0) return left.every(seat => sameSide(table, seat, left[0])) && !left.some(seat => isAsking(table.seats[seat])) ? left : null
   const since = timeline.findLastIndex(entry => entry.kind === 'next-turn')
-  return table.seats.flatMap((_, seat) => (timeline.findLastIndex(entry => entry.kind === 'knock-out' && entry.seat === seat) > since ? [seat] : []))
+  return table.seats.flatMap((_, seat) => (lastOut(table, timeline, seat) > since ? [seat] : []))
 }
+
+/** When the seat, or its teammate who went out with it, last went out: an index in the timeline, or -1. */
+const lastOut = (table: Running['table'], timeline: Running['timeline'], seat: number): number =>
+  timeline.findLastIndex(entry => entry.kind === 'knock-out' && sameSide(table, entry.seat, seat))
+
+/** Winners from more than one side are a draw; a team that wins is one winner, though it is two seats. */
+export const isDraw = (table: Running['table'], winners: number[]): boolean => new Set(winners.map(seat => table.sides[seat])).size > 1
 
 /** What the last knock-out says for certain about the winning move. 0 life can be anything, so it stays open. */
 export function moveTypeOf({ timeline }: Running): WinningMoveType | null {
@@ -64,12 +70,22 @@ export interface Place {
   won: boolean
 }
 
-/** The first to go out is last. Whoever was still in when someone won shares second place. Best first, in seat order within a place. */
+/**
+ * The first to go out is last. Whoever was still in when someone won shares second place. Best first, in seat order within a place. A team
+ * has one place for both of its players.
+ */
 export function placesOf({ table, timeline }: Running, winners: number[]): Place[] {
-  const rank = (seat: number) => (winners.includes(seat) ? Infinity : table.seats[seat].out ? timeline.findLastIndex(entry => entry.kind === 'knock-out' && entry.seat === seat) : Number.MAX_SAFE_INTEGER)
+  const rank = (seat: number) => (winners.includes(seat) ? Infinity : table.seats[seat].out ? lastOut(table, timeline, seat) : Number.MAX_SAFE_INTEGER)
   const ranks = table.seats.map((_, seat) => rank(seat))
+  // One seat per side stands for it, so teammates don't push each other down.
+  const sides = table.seats.flatMap((_, seat) => (teamOf(table, seat)[0] === seat ? [seat] : []))
   return ranks
-    .map((own, seat) => ({ seat, place: 1 + ranks.filter(other => other > own).length, shared: ranks.filter(other => other === own).length > 1, won: winners.includes(seat) }))
+    .map((own, seat) => ({
+      seat,
+      place: 1 + sides.filter(side => ranks[side] > own).length,
+      shared: sides.filter(side => ranks[side] === own).length > 1,
+      won: winners.includes(seat),
+    }))
     .sort((a, b) => a.place - b.place || a.seat - b.seat)
 }
 

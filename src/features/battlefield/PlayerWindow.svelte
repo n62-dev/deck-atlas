@@ -1,7 +1,7 @@
 <script lang="ts">
   import { X } from '@lucide/svelte'
   import type { Running } from '../../core/running'
-  import { isAsking, limitsReached, shownLife } from '../../core/table'
+  import { isAsking, limitsReached, sameSide, shownLife, teamOf } from '../../core/table'
   import { MARKERS, type Change, type KnockOutHow } from '../../core/timeline'
   import Overlay from '../../ui/Overlay.svelte'
   import { HOW, reasonOf } from './changes'
@@ -30,6 +30,10 @@
   const table = $derived(running.table)
   const seat = $derived(table.seats[index])
   const name = $derived(game.names[index] ?? `Player ${index + 1}`)
+  /** Who goes out or wins together with this player: their team, or just them. */
+  const together = $derived(game.teamName(index))
+  const team = $derived(teamOf(table, index))
+  const teams = $derived(team.length > 1)
   const side = $derived(places[index].side)
   const partners = $derived(seat.tax.length === 2)
   const asking = $derived(isAsking(seat))
@@ -89,7 +93,7 @@
         </div>
       {:else if panel === 'out'}
         <div class="panel">
-          <h3>How is {name} out?</h3>
+          <h3>How is {together} out?</h3>
           <div class="row">
             {#each hows as how (how)}
               <TapButton class="pill" onTap={() => knockOut(how)}>{capital(HOW[how])}</TapButton>
@@ -99,11 +103,11 @@
         </div>
       {:else if panel === 'win'}
         <div class="panel">
-          <h3>{name} wins the game?</h3>
+          <h3>{together} {teams ? 'win' : 'wins'} the game?</h3>
           <small>The game ends for everyone.</small>
           <div class="row">
             <TapButton class="pill" onTap={() => (panel = null)}>Not yet</TapButton>
-            <TapButton class="pill main" onTap={() => { game.endGame([index]); onClose() }}>Yes, I won</TapButton>
+            <TapButton class="pill main" onTap={() => { game.endGame(team); onClose() }}>{teams ? 'Yes, we won' : 'Yes, I won'}</TapButton>
           </div>
         </div>
       {:else if target}
@@ -123,6 +127,8 @@
           {#each table.seats as other, j (j)}
             {#if j === index}
               <div class="me" style:grid-area={miniArea(places, index, j)}><b>{shownLife(seat)}</b><small>me</small></div>
+            {:else if sameSide(table, j, index)}
+              <div class="me" style:grid-area={miniArea(places, index, j)}><b>{shownLife(other)}</b><small>{game.names[j] ?? `Player ${j + 1}`}, same team</small></div>
             {:else}
               <div class="place" class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
                 {#each other.tax as _, commander (commander)}
@@ -167,7 +173,7 @@
             </TapButton>
           {/each}
           <TapButton onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
-          <TapButton class={partners ? 'full' : ''} onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>I win</small></TapButton>
+          <TapButton class={partners ? 'full' : ''} onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>{teams ? 'We win' : 'I win'}</small></TapButton>
         </div>
       {/if}
     </div>

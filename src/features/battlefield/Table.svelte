@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import type { Preferences } from '../../core/preferences'
   import type { Running } from '../../core/running'
-  import { bonusesLeft } from '../../core/table'
+  import { bonusesLeft, isActive } from '../../core/table'
   import { clockText } from './clock'
   import { ICONS } from './icons'
   import PlayerWindow from './PlayerWindow.svelte'
@@ -87,7 +87,8 @@
       names={game.names}
       seats={table.seats}
       markers={table.markers}
-      active={table.active === i}
+      active={isActive(table, i)}
+      sides={table.sides}
       choice={choiceOf(i)}
       bonuses={bonusesLeft(table, i)}
       quick={game.quick?.seat === i ? game.quick.total : null}

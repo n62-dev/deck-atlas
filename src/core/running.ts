@@ -1,4 +1,4 @@
-import { apply, fit, startTable, type Table, type TableSetup } from './table'
+import { apply, fit, hasTeams, startTable, type Table, type TableSetup } from './table'
 import type { Entry } from './timeline'
 import { canonical } from './values'
 
@@ -61,10 +61,10 @@ export function turnsOf({ setup, timeline }: Running): number[] {
   })
 }
 
-/** Right after someone was chosen to go first, the table asks who is second; that fixes the direction. Not with 2 players. */
+/** Right after someone was chosen to go first, the table asks who is second; that fixes the direction. Not with 2 players, nor with teams: they take turns as teams. */
 export function isChoosingSecond({ table, timeline }: Running): boolean {
   const firsts = timeline.flatMap((entry, index) => (entry.kind === 'first' ? [{ index, seat: entry.seat }] : []))
   const [last, before] = [firsts.at(-1), firsts.at(-2)]
-  return table.seats.length > 2 && last !== undefined && !timeline.slice(last.index).some(entry => entry.kind === 'next-turn')
+  return table.seats.length > 2 && !hasTeams(table) && last !== undefined && !timeline.slice(last.index).some(entry => entry.kind === 'next-turn')
     && before?.seat !== last.seat
 }

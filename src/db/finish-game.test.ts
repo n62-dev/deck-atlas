@@ -84,6 +84,19 @@ describe('saving a finished game', () => {
     expect((await phone.games.get(id))!.result.type).toBe('duel')
   })
 
+  it('saves Two-Headed Giant with the teammates on the same side, and the winning side', async () => {
+    const { phone, seats } = await aTable()
+    const four = [...seats, seats[0]]
+    let running = begin({ startingLife: 60, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0] })
+    const entries: Change[] = [{ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'life', seat: 2, delta: -60 }]
+    entries.forEach((entry, at) => { running = change(running, { ...entry, at: 1000 + at } as never) })
+    const id = await saveGame(phone, { running, seats: four, planechase: false, startedAt: 1, ending: { winners: [0, 3], byTable: false, endedAt: 2, turns: 2, move: '', moveType: null, note: '' } })
+    const game = (await phone.games.get(id))!
+    expect(game.result).toMatchObject({ type: 'two-headed-giant', winners: [0], firstSeat: 1 })
+    expect(game.result.seats.map(seat => seat.side)).toEqual([0, 1, 1, 0])
+    expect(game.startingLife).toBe(60)
+  })
+
   it('refuses a game that is not right, and then stores nothing', async () => {
     const { phone, seats, running, ending } = await aTable()
     await expect(saveGame(phone, { running, seats: [seats[0], { ...seats[1], deck: 'players/oops' }, seats[2]], planechase: false, startedAt: 1, ending })).rejects.toThrow()

@@ -74,7 +74,7 @@ nothing marks it, and no statistic needs to ask.
 
 | Field | Live game | Added afterwards |
 |---|---|---|
-| Result, one unit: `type` | Free-for-all, Duel, Two-Headed Giant | Free-for-all, or Duel with 2 players |
+| Result, one unit: `type` | Free-for-all, Duel, Two-Headed Giant (4 seats, teammates share a `side`) | Free-for-all, or Duel with 2 players |
 | – seats: `player`, `deck`, `side` | in clockwise order | in any order |
 | – `winners`, as sides | one; several for a draw; none if nobody knows | the same |
 | – `firstSeat`, `direction` | yes | empty |
@@ -119,7 +119,7 @@ nothing marks it, and no statistic needs to ask.
 
   Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount;
   gaining life by hand counts up from 0. Scry and bonus mana
-  (turn order balance) came with 5f and are kept with a finished game; more kinds can still come with their step. (The end of the game is no entry: it is an `Ending` kept beside the timeline until Done.) A received game's timeline must be made of
+  (turn order balance) came with 5f and are kept with a finished game. The running game's setup also keeps `turnOrderBalance` and, for Two-Headed Giant, `sides` (a side for each seat; both optional, so a game kept before 5f still loads); more kinds can still come with their step. (The end of the game is no entry: it is an `Ending` kept beside the timeline until Done.) A received game's timeline must be made of
   valid entries (`isEntry`).
 
   To replay a finished game, use `setupOf` in `src/core/table.ts`: it takes the number of commanders from the timeline, because the deck may have changed since.

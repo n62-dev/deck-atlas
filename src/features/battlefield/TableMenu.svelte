@@ -1,6 +1,7 @@
 <script lang="ts">
   import { X, FlipHorizontal2 } from '@lucide/svelte'
   import { turnsOf, type Running } from '../../core/running'
+  import { teamOf } from '../../core/table'
   import Overlay from '../../ui/Overlay.svelte'
   import { describe } from './changes'
   import type { RunningGame } from './running-game.svelte'
@@ -32,7 +33,9 @@
   )
   /** Who could have won: everyone who is still in. */
   const stillIn = $derived(running.table.seats.flatMap((seat, i) => (seat.out ? [] : [i])))
-  const who = $derived(running.table.active === null ? '' : game.names[running.table.active])
+  const who = $derived(running.table.active === null ? '' : game.teamName(running.table.active))
+  /** Who could have won as one: a seat, or a team once. */
+  const sidesIn = $derived(stillIn.filter(seat => teamOf(running.table, seat)[0] === seat))
 </script>
 
 <Overlay {onClose}>
@@ -67,13 +70,13 @@
         <h2>Who won?</h2>
         <p>The game ends for everyone. You can still change the result on the next screen.</p>
         <div class="row">
-          {#each stillIn as seat (seat)}
-            <TapButton onTap={() => { game.endGame([seat]); onClose() }}>{game.names[seat] ?? `Player ${seat + 1}`}</TapButton>
+          {#each sidesIn as seat (seat)}
+            <TapButton onTap={() => { game.endGame(teamOf(running.table, seat).filter(mate => stillIn.includes(mate))); onClose() }}>{game.teamName(seat)}</TapButton>
           {/each}
         </div>
         <div class="row">
           <TapButton onTap={() => (page = 'menu')}>Keep playing</TapButton>
-          {#if stillIn.length > 1}
+          {#if sidesIn.length > 1}
             <TapButton onTap={() => { game.endGame(stillIn); onClose() }}>Draw for everyone still in</TapButton>
           {/if}
         </div>

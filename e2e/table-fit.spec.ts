@@ -84,6 +84,25 @@ for (const count of [2, 3, 4, 5, 6]) {
   })
 }
 
+test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a small phone to a big one', async ({ page }) => {
+  await startGame(page, 4)
+  await page.evaluate(() => {
+    const key = 'deck-atlas-running-game'
+    const game = JSON.parse(localStorage.getItem(key)!)
+    game.setup.sides = [0, 1, 1, 0]
+    game.setup.startingLife = 60
+    game.timeline = [{ at: 1, kind: 'first', seat: 0, direction: 'clockwise' }]
+    localStorage.setItem(key, JSON.stringify(game))
+  })
+  await page.reload()
+  await expect(page.locator('[data-player-id="3"]')).toHaveClass(/turn/)
+  for (const size of SIZES) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(150)
+    await expectFits(page, `Two-Headed Giant at ${size.width}x${size.height}`)
+  }
+})
+
 /** The game on the table with turn order balance on, `first` going first and the turns going `direction`, as after a reload. */
 async function balanceOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise') {
   await page.evaluate(([first, direction]) => {

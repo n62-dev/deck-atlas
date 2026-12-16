@@ -122,7 +122,7 @@ Agreed later
 
 Decided while building the start screen, 2026-12-15. The rest of the screen is as above.
 - A phone that is in no group yet doesn't show the table: a short text says to start or join the group first, with a button that opens Settings (Norman's answer).
-- Only Free-for-all with 3 or 4 players can be set up so far; 2, 5 and 6 players, Duel and Two-Headed Giant come in 5f (see "Built in step 5f").
+- (Until 5f only Free-for-all with 3 or 4 players could be set up; see "Built in step 5f".)
 - The decks to choose from are the player's own, then "Borrow a deck"; a deck that is already seated elsewhere is greyed out. There is no "Choose later".
 - A new player must have a name that isn't in the group yet; if it is, the app says so.
 - The screen opens with the table of the latest game that started, marked "same as last game". **Clear table** empties it and **Last table** brings it back. Both go back to 4 seats, 40 life and no Planechase, as in the mockup.
@@ -138,7 +138,7 @@ Decided while building the player window, 2026-12-16. The rest is as in "Player 
   choice closes the window.
 - Partners are named by their first name ("Thrasios"); with one commander the player's name stands there.
 - Counters, markers, ascend and day or night are timeline entries, so undo and reload treat them like everything else; they are left out when the game is saved (see "Games" in [data-and-sync.md](data-and-sync.md#games)).
-- **I win** came with 5e (see below). Two-Headed Giant's shared poison comes with 5f.
+- **I win** came with 5e (see below). Two-Headed Giant's shared poison came with 5f.
 - A finger that went down inside a window and slides off beside it no longer closes it; only a tap beside it does (`src/ui/Overlay.svelte`).
 - A keyboard can add with Enter but can't hold, so it can't open the correction. Not solved.
 
@@ -161,7 +161,7 @@ Decided while building the end of the game, 2026-12-16. The rest is as in "End o
 
 ### Built in step 5f
 
-Decided while building 2, 5 and 6 players and Duel, 2026-12-16. More follows under Turn order balance and Two-Headed Giant as they are built.
+Decided while building 2, 5 and 6 players, Duel, turn order balance and Two-Headed Giant, 2026-12-16.
 - **Type of game** is a button with a list (`Sheets.svelte`); the numbers 2 to 6 are always there. Two players are a Duel, and a Duel with more is a Free-for-all (`typeFor` in `src/core/game-types.ts`). The type is kept with "Last table".
 - **Starting life** follows the type (40 for both so far) unless somebody chose their own. Settings keeps 40 as "the usual life of the type", so a type with another life starts with its own.
 - **Duel layout:** one player at the top, turned to face down, and one at the bottom, both as wide as the table; the strip lies across the middle. Two tiles side by side were too narrow for life, name and the small field (the number disappeared on a 360 px phone). The window and the menu turn to either side (`top` in `src/features/battlefield/table-layout.ts`). There is no arrow: two players have no direction.
@@ -171,6 +171,10 @@ Decided while building 2, 5 and 6 players and Duel, 2026-12-16. More follows und
 - **At the table** (`bonusesLeft` in `src/core/table.ts`): once somebody was chosen to go first, the 3rd player has a "Scry 1" button in a top corner of their tile, and the last player (from 4 players) a mana button. The scry is there for the first round and goes when it is tapped or when that player's first turn has ended; it lights up on their own turn. The mana stays until it is tapped. Both are entries in the timeline (`scry`, `bonus-mana`), so Undo and a reload treat them like everything else, and a finished game keeps them. Someone who is out has neither.
 - The corner is the one away from the big button (`strip-left` and `strip-right` in `table.css`); on short tiles the scry loses its word and the − and + step down. `e2e/table-fit.spec.ts` tries every first player and both directions at 3 to 6 players.
 - **Checked on a small phone:** `e2e/table-fit.spec.ts` goes through 2 to 6 players at 360×620, 360×640, 375×667, 390×800 and 412×915 and checks that every name, number, small field and sign is inside its tile and is covered by neither the big button nor the menu button, and that gravestones, the window and the menu stay on the screen.
+- **Two-Headed Giant** (`teams` in `src/core/table.ts`): always 4 players and 60 life, so the count buttons other than 4 are greyed out; choosing it makes the table 4 seats and choosing another type brings the usual number of players back. The teams are the two columns, seats 0 and 3 on the left and 1 and 2 on the right (`teamSides` in `table-layout.ts`); they are saved as `side` (teammates have the same side) and the game's `winners` are sides. The start screen calls them "Team A" and "Team B"; "goes first" lights both teammates and there is no direction.
+- **At the table:** teammates share life, poison (limit 15) and the question "Out?"; either can tap, and the answer is for both. Commander damage is counted per player, on the player that took it, but the life it takes is the team's; a teammate is not an opponent, so there is no commander damage from them (the window shows "same team" and the shared life). The turn is the team's: both tiles light up and "End turn" passes to the other team, counting a turn when the first team is up again. A knock-out is a team's knock-out, and the team that is out loses together. The small field shows "team" for the teammate's place.
+- **End:** when one team is left, both players win; the player window has "We win" for the team, and the end screen shows places per team ("Player 1 + Player 4"), with "Change result" choosing teams. A draw is every player whose team went out since the turn was last ended. The ranking already counts two sides with a whole win for both winners.
+- `e2e/two-headed-giant.spec.ts` plays it through; `table-fit.spec.ts` has the teams at the five phone sizes.
 
 ## Turn order balance
 
@@ -239,7 +243,7 @@ Agreed with the mockup
 - **On the tile:** monarch, initiative, ascend and tax show left of the small field, energy, experience, treasure and rad to
   the right, only once used. On short tiles they sit above the field. Day or night shows in the middle button.
 - **K.O.** asks how: gave up, empty library, card effect, other, plus the limit that was reached, if any.
-- **Two-Headed Giant:** the team shares poison as well as life.
+- **Two-Headed Giant:** the team shares poison as well as life (limit 15).
 - Undo also takes back the counters that aren't saved with the game.
 
 ## Middle strip and menu

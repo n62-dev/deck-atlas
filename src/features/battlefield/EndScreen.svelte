@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { factsOf, MOVE_LENGTH, NOTE_LENGTH, placesOf, type Ending } from '../../core/ending'
+  import { factsOf, isDraw, MOVE_LENGTH, NOTE_LENGTH, placesOf, type Ending } from '../../core/ending'
   import type { Running } from '../../core/running'
-  import { shownLife } from '../../core/table'
+  import { shownLife, teamOf } from '../../core/table'
   import { db, live } from '../../db/database'
   import { readDeckNames } from '../../db/seating'
   import { HOW } from './changes'
@@ -23,10 +23,19 @@
   const nameOf = (seat: number) => game.names[seat] ?? `Player ${seat + 1}`
   const deckOf = (seat: number) => $deckNames?.[seat] ?? ''
 
-  const draw = $derived(ending.winners.length > 1)
-  const places = $derived(placesOf(running, ending.winners))
+  const table = $derived(running.table)
+  /** A seat on its own, or with teams (Two-Headed Giant) its whole team. */
+  const unit = (seat: number) => teamOf(table, seat)
+  const unitName = (seat: number) => unit(seat).map(nameOf).join(' + ')
+  const unitDecks = (seat: number) => unit(seat).map(deckOf).filter(Boolean).join(' · ')
+  /** Only the first seat of a team stands for it. */
+  const firstOfUnit = (seat: number) => unit(seat)[0] === seat
+
+  const draw = $derived(isDraw(table, ending.winners))
+  const teams = $derived(table.seats.some((_, seat) => unit(seat).length > 1))
+  const places = $derived(placesOf(running, ending.winners).filter(({ seat }) => firstOfUnit(seat)))
   const facts = $derived(factsOf(running, ending.endedAt))
-  const winners = $derived(listOf(ending.winners.map(nameOf)))
+  const winners = $derived(listOf(draw ? ending.winners.filter(firstOfUnit).map(unitName) : ending.winners.map(nameOf)))
   const lines = $derived(
     [
       facts.longestTurn && ['Longest turn', nameOf(facts.longestTurn.seat), duration(facts.longestTurn.ms)],
@@ -48,14 +57,16 @@
 <div class="end" class:shield role="region" aria-label="End of the game">
   <div class="page">
     <header>
-      <h1>{draw ? 'Draw' : `${winners} wins`}</h1>
+      <h1>{draw ? 'Draw' : `${winners} ${teams ? 'win' : 'wins'}`}</h1>
       <p>{draw ? winners : ending.winners.map(deckOf).filter(Boolean).join(' · ')}</p>
       {#if changing}
         <div class="change">
           <p>Tap who won. More than one means a draw.</p>
           <div class="chips">
-            {#each running.table.seats as _, seat (seat)}
-              <button type="button" aria-pressed={ending.winners.includes(seat)} onclick={() => game.toggleWinner(seat)}>{nameOf(seat)}</button>
+            {#each table.seats as _, seat (seat)}
+              {#if firstOfUnit(seat)}
+                <button type="button" aria-pressed={ending.winners.includes(seat)} onclick={() => game.toggleWinner(seat)}>{unitName(seat)}</button>
+              {/if}
             {/each}
           </div>
           <button type="button" class="link" onclick={() => (changing = false)}>Close</button>
@@ -84,13 +95,13 @@
     <h2>Places</h2>
     <ol class="places">
       {#each places as { seat, place, shared, won } (seat)}
-        {@const out = running.table.seats[seat].out}
+        {@const out = table.seats[seat].out}
         <li class:top={won}>
           <b>{won && draw ? '=' : ordinal(place)}</b>
-          <span><strong>{nameOf(seat)}</strong><small>{deckOf(seat)}</small></span>
+          <span><strong>{unitName(seat)}</strong><small>{unitDecks(seat)}</small></span>
           <em>
             {#if won}
-              {draw ? 'draw' : `${shownLife(running.table.seats[seat])} life left`}
+              {draw ? 'draw' : `${shownLife(table.seats[seat])} life left`}
             {:else if out}
               {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{HOW[out.how]}<br />turn {out.turn}
             {:else}

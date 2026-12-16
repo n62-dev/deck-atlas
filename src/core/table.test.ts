@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { begin, change, isChoosingSecond, resume, turnsOf, undo, type Running } from './running'
-import { bonusesLeft, COMMANDER_DAMAGE_LIMIT, isAsking, limitsReached, setupOf, shownLife, worstDamage } from './table'
+import { bonusesLeft, COMMANDER_DAMAGE_LIMIT, isActive, isAsking, limitsReached, setupOf, shownLife, startTable, worstDamage } from './table'
 import type { Entry } from './timeline'
 
 type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
@@ -511,5 +511,99 @@ describe('turn order balance', () => {
   it('is kept in a finished game, whose setup says whether the rule was on', () => {
     expect(setupOf(40, 4, [], true).turnOrderBalance).toBe(true)
     expect(setupOf(40, 4, []).turnOrderBalance).toBe(false)
+  })
+})
+
+describe('Two-Headed Giant', () => {
+  /** Anna and Dov (seats 0 and 3) against Ben and Cleo (seats 1 and 2), 60 life each team. */
+  function giants() {
+    const holder = { running: begin({ startingLife: 60, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0] }), do: (..._: Change[]) => holder.running }
+    holder.do = (...changes) => {
+      for (const next of changes) holder.running = change(holder.running, { ...next, at: holder.running.timeline.length } as Entry)
+      return holder.running
+    }
+    return holder
+  }
+  const lives = (g: ReturnType<typeof giants>) => g.running.table.seats.map(seat => seat.life)
+
+  it('shares life and poison within a team, and nothing else', () => {
+    const g = giants()
+    g.do({ kind: 'life', seat: 0, delta: -5 }, { kind: 'life', seat: 2, delta: 3 }, { kind: 'poison', seat: 3, delta: 4 }, { kind: 'counter', seat: 1, counter: 'energy', delta: 2 }, { kind: 'commander-tax', seat: 0, commander: 0, delta: 2 })
+    expect(lives(g)).toEqual([55, 63, 63, 55])
+    expect(g.running.table.seats.map(seat => seat.poison)).toEqual([4, 0, 0, 4])
+    expect(g.running.table.seats.map(seat => seat.counters.energy)).toEqual([0, 2, 0, 0])
+    expect(g.running.table.seats.map(seat => seat.tax[0])).toEqual([2, 0, 0, 0])
+  })
+
+  it('takes a change back for the whole team with one undo', () => {
+    const g = giants()
+    g.do({ kind: 'life', seat: 0, delta: -5 }, { kind: 'poison', seat: 3, delta: 2 })
+    const livesOf = (running: Running) => running.table.seats.map(seat => seat.life)
+    expect(livesOf(undo(g.running))).toEqual([55, 60, 60, 55])
+    expect(undo(g.running).table.seats.map(seat => seat.poison)).toEqual([0, 0, 0, 0])
+    expect(livesOf(undo(undo(g.running)))).toEqual([60, 60, 60, 60])
+  })
+
+  it('counts commander damage for the player who took it, and takes the life from the team', () => {
+    const g = giants()
+    g.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 7 })
+    const { seats } = g.running.table
+    expect(seats.map(seat => seat.life)).toEqual([53, 60, 60, 53])
+    expect(seats.map(seat => seat.damage[1][0])).toEqual([7, 0, 0, 0])
+    // Not from a teammate's commander, who isn't an opponent.
+    expect(g.do({ kind: 'commander-damage', seat: 0, from: 3, commander: 0, delta: 2 }).timeline).toHaveLength(1)
+    // Correcting it gives the life back to both.
+    g.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: -7 })
+    expect(lives(g)).toEqual([60, 60, 60, 60])
+  })
+
+  it('asks "Out?" for 15 poison, not 10, on both tiles, and for the commander damage of one player on theirs', () => {
+    const g = giants()
+    g.do({ kind: 'poison', seat: 1, delta: 10 })
+    expect(g.running.table.seats.map(isAsking)).toEqual([false, false, false, false])
+    g.do({ kind: 'poison', seat: 1, delta: 5 })
+    expect(g.running.table.seats.map(isAsking)).toEqual([false, true, true, false])
+    expect(limitsReached(g.running.table.seats[1])).toEqual(['poison'])
+    g.do({ kind: 'still-in', seat: 2 })
+    expect(g.running.table.seats.map(isAsking)).toEqual([false, false, false, false])
+
+    const hit = giants()
+    hit.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: COMMANDER_DAMAGE_LIMIT })
+    // 21 from one commander is lethal for that player; the team still has 39 life.
+    expect(hit.running.table.seats.map(isAsking)).toEqual([true, false, false, false])
+    expect(lives(hit)).toEqual([39, 60, 60, 39])
+  })
+
+  it('takes its turn together: the other team is next, and the turn counts up when it comes back to the team that started', () => {
+    const g = giants()
+    g.do({ kind: 'first', seat: 2, direction: 'clockwise' })
+    expect([0, 1, 2, 3].map(seat => isActive(g.running.table, seat))).toEqual([false, true, true, false])
+    expect(isChoosingSecond(g.running)).toBe(false)
+    g.do({ kind: 'next-turn' })
+    expect([0, 1, 2, 3].map(seat => isActive(g.running.table, seat))).toEqual([true, false, false, true])
+    expect([g.running.table.active, g.running.table.turn]).toEqual([0, 1])
+    g.do({ kind: 'next-turn' })
+    expect([0, 1, 2, 3].map(seat => isActive(g.running.table, seat))).toEqual([false, true, true, false])
+    expect(g.running.table.turn).toBe(2)
+  })
+
+  it('goes out together, and the turn passes if it was theirs', () => {
+    const g = giants()
+    g.do({ kind: 'first', seat: 0, direction: 'clockwise' }, { kind: 'knock-out', seat: 3, how: 'gave-up' })
+    expect(g.running.table.seats.map(seat => seat.out?.how ?? null)).toEqual(['gave-up', null, null, 'gave-up'])
+    expect(isActive(g.running.table, 1)).toBe(true)
+    g.do({ kind: 'back-in', seat: 0 })
+    expect(g.running.table.seats.map(seat => seat.out)).toEqual([null, null, null, null])
+  })
+
+  it('has no direction question and no turn order balance in its entries', () => {
+    const g = giants()
+    expect(g.do({ kind: 'scry', seat: 2 }).timeline).toEqual([])
+  })
+
+  it('is replayed from a finished game with its sides', () => {
+    expect(setupOf(60, 4, [], false, [0, 1, 1, 0]).sides).toEqual([0, 1, 1, 0])
+    expect(startTable(setupOf(60, 4, [], false, [0, 1, 1, 0])).seats[0].poisonLimit).toBe(15)
+    expect(startTable(setupOf(40, 4, [])).seats[0].poisonLimit).toBe(10)
   })
 })

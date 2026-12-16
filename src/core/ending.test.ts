@@ -148,3 +148,36 @@ describe('an ending kept on the phone', () => {
     expect(isEnding(null, 3)).toBe(false)
   })
 })
+
+describe('Two-Headed Giant', () => {
+  /** Anna and Dov (seats 0 and 3) against Ben and Cleo (seats 1 and 2). */
+  function giants(...changes: (Change | [number, Change])[]): Running {
+    let running = begin({ startingLife: 60, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0] })
+    let at = 0
+    for (const next of changes) {
+      const [wait, entry] = Array.isArray(next) ? next : [10_000, next]
+      at += wait
+      running = change(running, { ...entry, at } as never)
+    }
+    return running
+  }
+
+  it('is won by the team that is left, without asking, and drawn by both when both go out in one turn', () => {
+    expect(wonBy(giants(...start))).toBeNull()
+    expect(wonBy(giants(...start, out(1)))).toEqual([0, 3])
+    expect(wonBy(giants(...start, out(2)))).toEqual([0, 3])
+    expect(wonBy(giants(...start, { kind: 'poison', seat: 1, delta: 15 }))).toBeNull() // asked "Out?"
+    expect(wonBy(giants(...start, out(1), { kind: 'back-in', seat: 2 }))).toBeNull()
+    // Both teams out since the turn was last ended: a draw of all four.
+    expect(wonBy(giants(...start, { kind: 'life', seat: 1, delta: -60 }, { kind: 'still-in', seat: 1 }, { kind: 'life', seat: 0, delta: -60 }, { kind: 'still-in', seat: 0 }, out(0), out(1)))).toEqual([0, 1, 2, 3])
+  })
+
+  it('gives a team one place for both players, and shares second place with the team that was still in', () => {
+    const won = giants(...start, out(1))
+    expect(placesOf(won, [0, 3]).map(({ seat, place, shared, won }) => [seat, place, shared, won])).toEqual([
+      [0, 1, false, true], [3, 1, false, true], [1, 2, false, false], [2, 2, false, false],
+    ])
+    expect(placesOf(giants(...start), [0, 3]).map(({ seat, place, shared }) => [seat, place, shared])).toEqual([[0, 1, false], [3, 1, false], [1, 2, false], [2, 2, false]])
+    expect(placesOf(giants(...start), [0, 1, 2, 3]).map(({ place, shared }) => [place, shared])).toEqual([[1, true], [1, true], [1, true], [1, true]])
+  })
+})

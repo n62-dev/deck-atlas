@@ -96,6 +96,19 @@ describe('the table before the game', () => {
     expect(resize({ ...seated(4), startingLife: 30 }, 2).startingLife).toBe(30)
   })
 
+  it('makes Two-Headed Giant four players with 60 life, and keeps it at four', () => {
+    const giants = retype(seated(4), 'two-headed-giant')
+    expect(giants).toMatchObject({ type: 'two-headed-giant', startingLife: 60 })
+    expect(giants.seats).toHaveLength(4)
+    expect(retype(seated(6), 'two-headed-giant').seats).toHaveLength(4)
+    expect(retype(seated(2), 'two-headed-giant').seats).toHaveLength(4)
+    for (const count of [2, 3, 5, 6]) expect(resize(giants, count)).toBe(giants)
+    expect(retype(giants, 'free-for-all')).toMatchObject({ type: 'free-for-all', startingLife: 40 })
+    expect(retype(giants, 'duel')).toMatchObject({ type: 'duel', startingLife: 40 })
+    expect(retype({ ...seated(4), startingLife: 30 }, 'two-headed-giant').startingLife).toBe(30)
+    expect(freshFrom({ ...DEFAULT_PREFERENCES, gameType: 'two-headed-giant' })).toMatchObject({ type: 'two-headed-giant', startingLife: 60 })
+  })
+
   it('opens an empty table as Settings asks for', () => {
     expect(freshFrom(DEFAULT_PREFERENCES)).toMatchObject({ type: 'free-for-all', startingLife: 40, seats: expect.arrayContaining([]) })
     expect(freshFrom(DEFAULT_PREFERENCES).seats).toHaveLength(4)

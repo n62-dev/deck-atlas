@@ -18,6 +18,8 @@
     places: Place[]
     names: string[]
     seats: SeatState[]
+    /** Per seat, its side: a teammate (Two-Headed Giant) isn't an opponent. */
+    sides: number[]
     /** Who is the monarch and who has the initiative. */
     markers: Record<Marker, number | null>
     /** This player's turn. */
@@ -43,7 +45,7 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, markers, active, choice, bonuses, quick, under, warn, graveSeed, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, warn, graveSeed, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -113,6 +115,8 @@
             {#each seats as other, j (j)}
               {#if j === index}
                 <span class="cell me" style:grid-area={miniArea(places, index, j)}>me</span>
+              {:else if sides[j] === sides[index]}
+                <span class="cell me" style:grid-area={miniArea(places, index, j)}>team</span>
               {:else}
                 <span class="cell" class:two={other.tax.length === 2} class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
                   {#each seat.damage[j] as hit, c (c)}

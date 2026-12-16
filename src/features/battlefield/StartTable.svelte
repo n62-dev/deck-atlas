@@ -9,6 +9,8 @@
     setup: Setup
     /** Turn order balance is on for this table. */
     balance: boolean
+    /** Two-Headed Giant: seats on the same long side are a team, which goes first together and has no direction. */
+    teams: boolean
     nameOf: (player: string | null) => string
     /** The deck of a seat in words. */
     deckLine: (seat: Seat) => string
@@ -20,11 +22,14 @@
     onReverse: () => void
   }
 
-  const { setup, balance, nameOf, deckLine, lit, onSeat, onSwap, onDraw, onReverse }: Props = $props()
+  const { setup, balance, teams, nameOf, deckLine, lit, onSeat, onSwap, onDraw, onReverse }: Props = $props()
 
   const count = $derived(setup.seats.length)
   const places = $derived(placesFor(count))
   const second = $derived(setup.first === null ? null : (setup.first + (setup.direction === 'clockwise' ? 1 : -1) + count) % count)
+
+  /** Whether these two seats are on the same side of the table. */
+  const mates = (a: number, b: number) => places[a].side === places[b].side
 
   let table: HTMLDivElement
   let drawTop = $state(0)
@@ -43,7 +48,7 @@
     const perSide = Math.floor(count / 2)
     const top = count !== 3 && perSide === 2 ? sideTiles[0].offsetHeight + 3 : bottom / 2
     drawTop = top
-    if (setup.first === null || second === null || count < 3) return
+    if (setup.first === null || second === null || count < 3 || teams) return
 
     const middle = (tile: HTMLElement) => ({ x: tile.offsetLeft + tile.offsetWidth / 2, y: tile.offsetTop + tile.offsetHeight / 2 })
     const [a, b] = [middle(seat(setup.first)), middle(seat(second))]
@@ -58,7 +63,7 @@
     return () => watch.disconnect()
   })
   $effect(() => {
-    void [count, setup.first, setup.direction]
+    void [count, setup.first, setup.direction, teams]
     place()
   })
 
@@ -105,17 +110,18 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="board" class:dense={count >= 5} bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
   {#each setup.seats as seat, i (i)}
-    {@const at = setup.first === null ? null : turnPosition(i, setup.first, setup.direction, count)}
+    {@const at = setup.first === null ? null : teams ? (mates(i, setup.first) ? 0 : null) : turnPosition(i, setup.first, setup.direction, count)}
     <button
       type="button"
       class="seat {places[i].side}"
-      class:lit={lit === i}
+      class:lit={lit === i || (teams && lit !== null && mates(i, lit))}
       data-seat={i}
       aria-label={seat.player ? `${nameOf(seat.player)}, ${seat.deck ? deckLine(seat) : 'no deck yet'}. Change` : `Seat ${i + 1}, empty. Choose a player`}
       style:grid-area={gridArea(places[i])}
       onclick={() => !justDragged && onSeat(i)}
     >
       <span class="face">
+        {#if teams}<span class="small">Team {places[i].side === 'left' ? 'A' : 'B'}</span>{/if}
         {#if seat.player}
           <span class="name">{nameOf(seat.player)}</span>
           <span class="deck">{seat.deck ? deckLine(seat) : 'Choose a deck'}</span>
@@ -129,7 +135,7 @@
   {/each}
 
   <button type="button" class="draw" style:top="{drawTop}px" aria-label="Draw who goes first" onclick={onDraw}><Dices size={20} />first?</button>
-  {#if setup.first !== null && count >= 3}
+  {#if setup.first !== null && count >= 3 && !teams}
     <button
       type="button"
       class="arrow"

@@ -1,5 +1,6 @@
 import type { Ending } from '../core/ending'
 import type { Running } from '../core/running'
+import { hasTeams } from '../core/table'
 import { recorded } from '../core/timeline'
 import type { Database } from './database'
 import { create } from './edit'
@@ -17,15 +18,16 @@ export interface FinishedGame {
 
 /**
  * Saves the game, and it is shared from then on. A game is final once it is saved, apart from its winning move and description, so this
- * is the only time its other fields are written. Free-for-all and Duel: every seat is a side. Returns the game's id.
+ * is the only time its other fields are written. Free-for-all and Duel: every seat is a side; Two-Headed Giant: teammates share one, and
+ * the winners are sides. Returns the game's id.
  */
 export function saveGame(db: Database, { running, seats, planechase, startedAt, ending }: FinishedGame): Promise<string> {
   const { table, setup, timeline } = running
   return create(db, 'games', {
     result: {
-      type: seats.length === 2 ? 'duel' : 'free-for-all',
-      seats: seats.map(({ player, deck }, side) => ({ player, deck, side })),
-      winners: ending.winners,
+      type: hasTeams(table) ? 'two-headed-giant' : seats.length === 2 ? 'duel' : 'free-for-all',
+      seats: seats.map(({ player, deck }, seat) => ({ player, deck, side: table.sides[seat] })),
+      winners: [...new Set(ending.winners.map(seat => table.sides[seat]))].sort((a, b) => a - b),
       firstSeat: table.first,
       direction: table.direction,
     },

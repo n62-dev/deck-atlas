@@ -1,8 +1,8 @@
-import { moveTypeOf, wonBy, type Ending } from '../../core/ending'
+import { isDraw, moveTypeOf, wonBy, type Ending } from '../../core/ending'
 import type { StartType } from '../../core/game-types'
 import type { Bonus } from '../../core/turn-order'
 import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
-import { limitsReached, shownLife } from '../../core/table'
+import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
 import { db } from '../../db/database'
 import { saveGame } from '../../db/finish-game'
@@ -23,6 +23,8 @@ export interface Start {
   startingLife: number
   /** Turn order balance is on; only for a Free-for-all. */
   turnOrderBalance: boolean
+  /** Per seat, its side, for Two-Headed Giant; otherwise left out. */
+  sides?: number[]
   planechase: boolean
   /** Chosen on the start screen, or null: then the table asks. */
   first: { seat: number; direction: Direction } | null
@@ -77,6 +79,17 @@ export class RunningGame {
     ).finally(() => (this.ready = true))
   }
 
+  /** The seat, or with teams (Two-Headed Giant) its whole team: "Anna + Dov". */
+  teamName(seat: number): string {
+    const seats = this.current ? teamOf(this.current.table, seat) : [seat]
+    return seats.map(mate => this.names[mate] ?? `Player ${mate + 1}`).join(' + ')
+  }
+
+  /** Two-Headed Giant: seats share a side. */
+  get teams(): boolean {
+    return this.current !== null && hasTeams(this.current.table)
+  }
+
   /** Whose commander it is: the player, or with a partner the commander. */
   commanderLabel(from: number, commander: number): string {
     const owner = this.names[from] ?? `Player ${from + 1}`
@@ -100,7 +113,7 @@ export class RunningGame {
     if (this.current) saveRunningGame({ running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
   }
 
-  start({ seats, names, commanders, commanderNames, type, startingLife, turnOrderBalance, planechase, first }: Start): void {
+  start({ seats, names, commanders, commanderNames, type, startingLife, turnOrderBalance, sides, planechase, first }: Start): void {
     this.lastTable = { seats, type, startingLife, planechase }
     saveLastTable(this.lastTable)
     this.seats = seats
@@ -109,7 +122,7 @@ export class RunningGame {
     this.planechase = planechase
     this.startedAt = Date.now()
     this.ending = null
-    let running = begin({ startingLife, commanders, turnOrderBalance })
+    let running = begin({ startingLife, commanders, turnOrderBalance, sides })
     // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again.
     if (first) {
       for (const direction of ['clockwise', first.direction] as const) {
@@ -153,17 +166,19 @@ export class RunningGame {
       endedAt: Date.now(),
       turns: Math.max(1, this.current.table.turn),
       move: '',
-      moveType: byTable && winners.length === 1 ? moveTypeOf(this.current) : null,
+      moveType: byTable && !isDraw(this.current.table, winners) ? moveTypeOf(this.current) : null,
       note: '',
     }
-    this.announcement = winners.length > 1 ? 'The game is a draw.' : `${this.names[winners[0]]} wins.`
+    this.announcement = isDraw(this.current.table, winners) ? 'The game is a draw.' : `${this.teamName(winners[0])} ${this.teams ? 'win' : 'wins'}.`
   }
 
   /** On the end screen: someone who won becomes someone who didn't, and the other way round. There is always a winner left. */
   toggleWinner(seat: number): void {
     if (!this.ending) return
     const { winners } = this.ending
-    const next = winners.includes(seat) ? winners.filter(other => other !== seat) : [...winners, seat].sort((a, b) => a - b)
+    // A team wins, draws and loses as one.
+    const team = teamOf(this.current!.table, seat)
+    const next = winners.includes(seat) ? winners.filter(other => !team.includes(other)) : [...winners, ...team].sort((a, b) => a - b)
     if (next.length > 0) this.ending = { ...this.ending, winners: next }
   }
 

@@ -1,4 +1,4 @@
-import { countFor, lifeFor, TYPES, typeFor, type StartType } from '../../core/game-types'
+import { canHave, countFor, lifeFor, TYPES, typeFor, type StartType } from '../../core/game-types'
 import { DEFAULT_PREFERENCES, type Preferences } from '../../core/preferences'
 import type { Direction } from '../../core/timeline'
 import type { LastTable } from '../../db/running-game'
@@ -72,6 +72,7 @@ export function lastOf(setup: Setup): LastTable | null {
  * and whoever doesn't fit is left out. Two players are a duel, and a duel with more is a free-for-all.
  */
 export function resize(setup: Setup, count: number): Setup {
+  if (!canHave(setup.type, count)) return setup
   return withLife(resized(setup, count), typeFor(setup.type, count))
 }
 

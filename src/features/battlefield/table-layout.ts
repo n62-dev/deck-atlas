@@ -59,3 +59,6 @@ export function miniArea(places: Place[], seat: number, other: number): string {
   const column = view === 'left' ? row : depth + 1 - row
   return side === 'bottom' ? `1 / ${column} / span 2 / auto` : `${side === view ? 2 : 1} / ${column}`
 }
+
+/** Two-Headed Giant: teammates sit on the same long side, so the left column is one team (side 0) and the right column the other (side 1). */
+export const teamSides = (count: number): number[] => placesFor(count).map(place => (place.side === 'left' ? 0 : 1))

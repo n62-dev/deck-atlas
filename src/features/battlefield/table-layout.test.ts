@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FACING, gridArea, miniArea, placesFor, rowsFor, underStrip } from './table-layout'
+import { FACING, gridArea, miniArea, placesFor, rowsFor, teamSides, underStrip } from './table-layout'
 
 const text = (count: number) => placesFor(count).map(({ side, row }) => `${side}${row}`)
 
@@ -54,6 +54,12 @@ describe('table layout', () => {
     expect(miniArea(places, 0, 0)).toBe('2 / 1')
     expect(miniArea(places, 0, 3)).toBe('2 / 2')
     expect(miniArea(places, 0, 1)).toBe('1 / 1')
+  })
+})
+
+describe('Two-Headed Giant', () => {
+  it('seats a team on each long side', () => {
+    expect(teamSides(4)).toEqual([0, 1, 1, 0])
   })
 })
 

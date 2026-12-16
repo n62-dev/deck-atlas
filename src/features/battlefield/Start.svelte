@@ -2,7 +2,7 @@
   import { ChevronDown, Pencil } from '@lucide/svelte'
   import { onDestroy, untrack } from 'svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
-  import { hasBalance, PLAYER_COUNTS, TYPES } from '../../core/game-types'
+  import { canHave, hasBalance, PLAYER_COUNTS, TYPES } from '../../core/game-types'
   import type { Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import type { RunningGame } from './running-game.svelte'
@@ -11,6 +11,7 @@
     freshFrom, fromLast, isEmpty, isReady, resize, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
   } from './start'
   import './start.css'
+  import { teamSides } from './table-layout'
   import StartTable from './StartTable.svelte'
 
   interface Props {
@@ -43,6 +44,7 @@
   const count = $derived(setup.seats.length)
   const ready = $derived(isReady(setup))
   const nobody = $derived(isEmpty(setup))
+  const teams = $derived(setup.type === 'two-headed-giant')
   const balance = $derived(hasBalance(setup.type, prefs.turnOrderBalance))
 
   /** "Atraxa", or "Atraxa (Wren's)" for a borrowed deck. */
@@ -99,8 +101,9 @@
       type: setup.type,
       startingLife: setup.startingLife,
       turnOrderBalance: balance,
+      sides: teams ? teamSides(count) : undefined,
       planechase: setup.planechase,
-      first: setup.first === null ? null : { seat: setup.first, direction: setup.direction },
+      first: setup.first === null ? null : { seat: setup.first, direction: teams ? 'clockwise' : setup.direction },
     })
   }
 </script>
@@ -116,7 +119,7 @@
   <div class="row">
     <div class="box count grow" role="group" aria-label="Number of players">
       {#each PLAYER_COUNTS as n (n)}
-        <button type="button" aria-pressed={n === count} onclick={() => (setup = resize(setup, n))}>{n}</button>
+        <button type="button" aria-pressed={n === count} disabled={!canHave(setup.type, n)} onclick={() => (setup = resize(setup, n))}>{n}</button>
       {/each}
     </div>
     <button type="button" class="box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>
@@ -127,6 +130,7 @@
   <StartTable
     {setup}
     {balance}
+    {teams}
     {nameOf}
     {deckLine}
     {lit}

@@ -12,11 +12,12 @@ export interface TypeInfo {
 }
 
 /** A type that can be started. */
-export type StartType = Exclude<GameType, 'two-headed-giant'>
+export type StartType = GameType
 
 export const TYPES: Record<StartType, TypeInfo> = {
   'free-for-all': { label: 'Free-for-all', counts: [3, 4, 5, 6], life: 40, text: '3 to 6 players' },
   duel: { label: 'Duel', counts: [2], life: 40, text: '2 players' },
+  'two-headed-giant': { label: 'Two-Headed Giant', counts: [4], life: 60, text: '4 players, each team shares 60 life' },
 }
 export const START_TYPES = Object.keys(TYPES) as StartType[]
 export const isStartType = (value: unknown): value is StartType => typeof value === 'string' && Object.hasOwn(TYPES, value)
@@ -42,3 +43,6 @@ export function countFor(type: StartType, wanted: number): number {
 
 /** Turn order balance is a house rule for Free-for-all only. */
 export const hasBalance = (type: StartType, wanted: boolean): boolean => wanted && type === 'free-for-all'
+
+/** Whether a table of this type can have this many players: two are a duel, and Two-Headed Giant is four, two teams of two. */
+export const canHave = (type: StartType, count: number): boolean => type !== 'two-headed-giant' || count === 4
