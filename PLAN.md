@@ -14,7 +14,7 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
    Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
-2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. Next is 5g (the app's look, art, OLED mode and the home screen) and the back button before it.
+2. **Step 5f (other games) is built.** Steps 5c to 5f are built and Norman tries them on a phone, then the first game night. The back button is built. Next is 5g (the app's look, art, OLED mode and the home screen).
    The work from here is in packages for one agent at a time, in [work-packages/](work-packages/README.md).
 3. Still open from step 1: Norman installs the app on both phones.
 4. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
@@ -186,11 +186,16 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     burn-in protection yet, so use a phone without an OLED screen. Nothing of forty-life's life counter is left except its commander search (`scryfall.ts`, used for new decks); its
     notice in `LICENSE` stays. The gravestone lines are placeholders until Norman has the real ones. Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5e).
   - [x] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance. Settings gets the matching defaults (game type, turn order balance) and the player count offers the new numbers. Done on 2026-12-16 in three parts: tables for 2 to 6 players and Duel (the Duel is top and bottom, as in the design session's working mockup), turn order balance (scry and mana entries), Two-Headed Giant (`teams` in `src/core/table.ts`). Checked on five phone sizes by `e2e/table-fit.spec.ts`; Norman tries it on a phone. Afterwards 5 and 6 players got the slim atlas device (a long End turn bar between the tiles). Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5f).
-  - [ ] **Back button (before 5g).** Android's back button must never leave the app by accident: it closes a dialog, goes back one screen inside an area (on the end screen
-    it does what "Back to game" does, Norman 2026-12-16), goes from an area to home, and on home (also in a running game) shows "Press back again to exit"; a second press within about 2 seconds leaves. One small
-    module in `src/ui` next to `close-on-back.ts`, which overlays keep using. Home is "the first screen": the first tab now, the atlas device after 5g, so the
-    module only asks "am I at home?". Chrome skips history entries made without a tap, so the guard entry is pushed after the first tap; Norman checks that on an Android phone.
-    Done: back on each of those levels does what is listed, tested with simulated back presses (`e2e`), also with several fingers down.
+  - [x] **Back button (before 5g).** Built on 2026-12-16; left: Norman tries it on an Android phone, since Chrome's handling of history entries can't be
+    fully tested here. Android's back button (and Safari's swipe back) never leaves the app by accident. What back does, first match wins:
+    an overlay is open (sheet, menu, player window, dialog, QR scanner): it closes, and the scanner's camera goes off. In an area that is not home
+    (Atlas, Chronicle, Settings): home. On an inner screen, today only Battlefield's end screen: what "Back to game" does (Norman 2026-12-16). At home (the
+    Battlefield tab, also during a game): "Press back again to exit" for 2 seconds; a second press in that time leaves, a tap or the end of the 2 seconds puts the guard back.
+    `src/ui/back-button.ts` keeps one guard entry on top of the history, pushed after the first tap (on pointerup, when a touch counts as a tap for the browser)
+    and without the address's #, so a join link never returns; a step back onto an address with a # is a link being opened, no back press. Home is "the first screen":
+    `App.svelte` answers "am I at home?", so 5g changes only that answer. Overlays add no entries: Chrome closes them through CloseWatcher, other browsers step back
+    in the history and `close-on-back.ts` closes the newest. The message is a tap-through pill low on the screen, above the tab bar or, in a game, between the big numbers
+    and the small fields. Tested with simulated back presses (`e2e/back-button.spec.ts`), also with several fingers down and during a hold.
   - [ ] **5g. Look:** the atlas device as home screen and its window for a new game, the first-start OLED question, AMOLED mode, commander art on
     the tiles. Until then the tab bar is the only way around. Settings gets the switches for OLED mode, the home screen (atlas device or tab bar) and commander art.
     In three parts (2026-12-16), briefs in [work-packages/](work-packages/README.md):

@@ -140,6 +140,17 @@ test('the back button closes the scanner', async ({ browser, browserName }) => {
   expect(await cameraStopped(anna)).toBe(true)
 })
 
+test('a step back in the history closes the scanner too, without leaving Settings', async ({ browser }) => {
+  // Firefox has no CloseWatcher, and Safari's swipe back is such a step too.
+  const anna = await scanningPhone(browser, otherCode)
+  await scanButton(anna).click()
+  await expect(scanner(anna).getByRole('status')).toHaveText('That isn’t a Deck Atlas key.', { timeout: 10_000 })
+  await anna.goBack()
+  await expect(scanner(anna)).toBeHidden()
+  expect(await cameraStopped(anna)).toBe(true)
+  await expect(keyField(anna)).toBeVisible()
+})
+
 test('a link with the key fills in the field, leaves the address and doesn’t join by itself', async ({ browser }) => {
   const ben = await groupPhone(browser)
   const anna = await scanningPhone(browser, 'none', `/#join=${ben.key.replaceAll(' ', '')}`)

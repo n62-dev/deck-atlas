@@ -33,7 +33,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 
 | # | File | Needs |
 |---|---|---|
-| 1 | [a-back-button.md](a-back-button.md) | nothing open |
+| 1 | a-back-button.md: done, see the plan step "Back button" | nothing open |
 | 2 | [5g-1-home.md](5g-1-home.md) | 1 |
 | 3 | [5g-2-amoled.md](5g-2-amoled.md) | 2 |
 | 4 | [5g-3-art.md](5g-3-art.md) | 3 |
