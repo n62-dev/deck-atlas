@@ -45,6 +45,8 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 9 | 6e-triangle-map.md: done, see the plan step 6e | 8 (geometry in `core`) |
 | 10 | 6f-art.md: done, see the plan step 6f | 9, 4 |
 | 11 | 7a-ranking-rules.md: done, see the plan step 7a | nothing; may run beside any package |
+| 11a | [fb-1-table-fixes.md](fb-1-table-fixes.md): Norman's feedback, after the CI speed-up (it changes the touch tests) | nothing open |
+| 11b | [fb-2-turn-order-balance.md](fb-2-turn-order-balance.md) | 11a (both change the table) |
 | 12 | [7b-ranking.md](7b-ranking.md) | 11, 2, and 6 for the link to a deck page |
 | 13 | [7c-player-page.md](7c-player-page.md) | 12 |
 | 14 | [7d-games.md](7d-games.md) | 13 |

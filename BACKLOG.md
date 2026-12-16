@@ -43,7 +43,7 @@ stores only the group key, no name. It has to scale: one person may be in severa
 first: where the name is typed in, whether the moving script sets it, who may change it, and how a phone with several groups shows
 and switches them. Norman is thinking about it; wait for him.
 
-## Turn order balance for more players
+## Turn order balance, changed by the players
 
-Norman, 2026-12-16: the turn order balance needs an extension to scale properly. A big task. Norman will provide a table for the
-scaling; wait for it before starting.
+Norman, 2026-12-16: later the group may edit the turn order balance table themselves. The table built in
+`work-packages/fb-2-turn-order-balance.md` is made so it can become the input for that.
