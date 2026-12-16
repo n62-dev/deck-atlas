@@ -1,13 +1,10 @@
 import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { limitsReached, shownLife } from '../../core/table'
-import type { Direction, Entry, KnockOutHow } from '../../core/timeline'
+import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
 import { db } from '../../db/database'
 import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, type LastTable } from '../../db/running-game'
-import { readNames, type SeatIds } from '../../db/seating'
+import { readCommanders, readNames, type SeatIds } from '../../db/seating'
 import { requestHaptic } from './feedback'
-
-/** What a screen asks for; the time is added here. */
-type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
 
 /** What the start screen hands over when the game starts. */
 export interface Start {
@@ -17,6 +14,8 @@ export interface Start {
   names: string[]
   /** Per seat: 1 commander, or 2. */
   commanders: number[]
+  /** Per seat: the names of those commanders. */
+  commanderNames: string[][]
   startingLife: number
   planechase: boolean
   /** Chosen on the start screen, or null: then the table asks. */
@@ -31,6 +30,8 @@ export class RunningGame {
   planechase = $state(false)
   /** The names of the players, one per seat. They come from the database, so after a reload they are there a moment later. */
   names = $state.raw<string[]>([])
+  /** The commanders of each seat's deck by name, to tell partners apart. */
+  commanderNames = $state.raw<string[][]>([])
   /** Whether the game can be shown: the names have been looked up. */
   ready = $state(false)
   /** The table of the latest game that started. */
@@ -52,8 +53,11 @@ export class RunningGame {
     this.seats = saved.seats
     this.planechase = saved.planechase
     // Without the names the game still runs, with "Player 1" and so on.
-    void readNames(db, saved.seats).then(
-      names => (this.names = names.map((name, i) => name || `Player ${i + 1}`)),
+    void Promise.all([readNames(db, saved.seats), readCommanders(db, saved.seats)]).then(
+      ([names, commanders]) => {
+        this.names = names.map((name, i) => name || `Player ${i + 1}`)
+        this.commanderNames = commanders
+      },
       () => {}
     ).finally(() => (this.ready = true))
   }
@@ -75,11 +79,12 @@ export class RunningGame {
     if (this.current) saveRunningGame({ running: this.current, seats: this.seats, planechase: this.planechase })
   }
 
-  start({ seats, names, commanders, startingLife, planechase, first }: Start): void {
+  start({ seats, names, commanders, commanderNames, startingLife, planechase, first }: Start): void {
     this.lastTable = { seats, startingLife, planechase }
     saveLastTable(this.lastTable)
     this.seats = seats
     this.names = names
+    this.commanderNames = commanderNames
     this.planechase = planechase
     let running = begin({ startingLife, commanders })
     // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again.
@@ -111,7 +116,7 @@ export class RunningGame {
   }
 
   changeLife(seat: number, delta: number): void {
-    if (!this.do({ kind: 'life', seat, delta }) || !this.current) return
+    if (!this.enter({ kind: 'life', seat, delta }) || !this.current) return
     const last = this.current.timeline.at(-1)
     if (last?.kind !== 'life') return
     this.quick = { seat, total: last.delta }
@@ -122,17 +127,17 @@ export class RunningGame {
   }
 
   endTurn(): void {
-    if (this.do({ kind: 'next-turn' }) && this.current?.table.active !== null) {
+    if (this.enter({ kind: 'next-turn' }) && this.current?.table.active !== null) {
       this.announcement = `${this.names[this.current!.table.active!]}'s turn.`
     }
   }
 
   chooseFirst(seat: number, direction: Direction = 'clockwise'): void {
-    this.do({ kind: 'first', seat, direction })
+    this.enter({ kind: 'first', seat, direction })
   }
 
   knockOut(seat: number, how: KnockOutHow): void {
-    this.do({ kind: 'knock-out', seat, how })
+    this.enter({ kind: 'knock-out', seat, how })
   }
 
   /** "Out" in answer to "Out?": out because of the limit that was reached. */
@@ -142,11 +147,11 @@ export class RunningGame {
   }
 
   stillIn(seat: number): void {
-    this.do({ kind: 'still-in', seat })
+    this.enter({ kind: 'still-in', seat })
   }
 
   backIn(seat: number): void {
-    this.do({ kind: 'back-in', seat })
+    this.enter({ kind: 'back-in', seat })
   }
 
   undo(): void {
@@ -157,8 +162,8 @@ export class RunningGame {
     requestHaptic()
   }
 
-  /** Whether the change did anything. */
-  private do(entry: Change): boolean {
+  /** Adds a change to the timeline. Returns whether it did anything: nothing goes below 0, and a counter can't be set to what it is. */
+  enter(entry: Change): boolean {
     if (!this.current) return false
     const next = change(this.current, { ...entry, at: Date.now() } as Entry)
     if (next === this.current) return false

@@ -252,6 +252,10 @@ describe('undo', () => {
     { kind: 'next-turn' },
     { kind: 'back-in', seat: 3 },
     { kind: 'commander-damage', seat: 2, from: 0, commander: 0, delta: -5 },
+    { kind: 'counter', seat: 0, counter: 'energy', delta: 3 },
+    { kind: 'marker', marker: 'monarch', seat: 2 },
+    { kind: 'ascend', seat: 1, on: true },
+    { kind: 'day-night', to: 'day' },
     { kind: 'next-turn' },
   ]
 
@@ -319,6 +323,53 @@ describe('setupOf', () => {
   })
 })
 
+describe('aids for the table', () => {
+  it('count counters up from 0 and never below, each on its own', () => {
+    const g = game()
+    g.do({ kind: 'counter', seat: 0, counter: 'energy', delta: 4 }, { kind: 'counter', seat: 0, counter: 'rad', delta: 1 }, { kind: 'counter', seat: 1, counter: 'energy', delta: -1 })
+    expect(g.running.table.seats.map(seat => seat.counters)).toEqual([
+      { energy: 4, experience: 0, treasure: 0, rad: 1 }, { energy: 0, experience: 0, treasure: 0, rad: 0 },
+      { energy: 0, experience: 0, treasure: 0, rad: 0 }, { energy: 0, experience: 0, treasure: 0, rad: 0 },
+    ])
+    g.do({ kind: 'counter', seat: 0, counter: 'energy', delta: -9 })
+    expect(g.running.timeline.at(-1)).toMatchObject({ delta: -4 })
+    expect(g.running.table.seats[0].counters.energy).toBe(0)
+  })
+
+  it('give the monarch and the initiative to one player at a time, and take them away', () => {
+    const g = game()
+    g.do({ kind: 'marker', marker: 'monarch', seat: 1 }, { kind: 'marker', marker: 'initiative', seat: 1 }, { kind: 'marker', marker: 'monarch', seat: 3 })
+    expect(g.running.table.markers).toEqual({ monarch: 3, initiative: 1 })
+    g.do({ kind: 'marker', marker: 'monarch', seat: null })
+    expect(g.running.table.markers).toEqual({ monarch: null, initiative: 1 })
+    // Nothing changes, so there is no entry; and a seat that isn't there can't have it.
+    const length = g.running.timeline.length
+    g.do({ kind: 'marker', marker: 'monarch', seat: null }, { kind: 'marker', marker: 'initiative', seat: 1 }, { kind: 'marker', marker: 'monarch', seat: 4 })
+    expect(g.running.timeline).toHaveLength(length)
+  })
+
+  it('switch ascend per player, and day and night for everyone', () => {
+    const g = game()
+    g.do({ kind: 'ascend', seat: 2, on: true }, { kind: 'day-night', to: 'day' }, { kind: 'day-night', to: 'night' })
+    expect(g.running.table.seats.map(seat => seat.ascend)).toEqual([false, false, true, false])
+    expect(g.running.table.sky).toBe('night')
+    g.do({ kind: 'ascend', seat: 2, on: true }, { kind: 'day-night', to: 'night' }, { kind: 'day-night', to: null }, { kind: 'ascend', seat: 2, on: false })
+    expect(g.running.table.sky).toBeNull()
+    expect(g.running.table.seats[2].ascend).toBe(false)
+    expect(g.running.timeline.map(entry => entry.kind)).toEqual(['ascend', 'day-night', 'day-night', 'day-night', 'ascend'])
+  })
+
+  it('are taken back by undo and come back after a reload', () => {
+    const g = game()
+    g.do({ kind: 'counter', seat: 1, counter: 'treasure', delta: 2 }, { kind: 'marker', marker: 'initiative', seat: 0 }, { kind: 'day-night', to: 'night' })
+    expect(resume(g.running.setup, g.running.timeline)).toEqual(g.running)
+    const [one, two, three] = [undo(g.running), undo(undo(g.running)), undo(undo(undo(g.running)))]
+    expect(one.table.sky).toBeNull()
+    expect(two.table.markers.initiative).toBeNull()
+    expect(three.table.seats[1].counters.treasure).toBe(0)
+  })
+})
+
 describe('quick taps', () => {
   /** Taps with their own times, in milliseconds. */
   const tap = (seat: number, delta: number, at: number): Entry => ({ at, kind: 'life', seat, delta })
@@ -332,6 +383,22 @@ describe('quick taps', () => {
     expect(running.table.seats.map(seat => seat.life)).toEqual([32, 40])
     expect(undo(undo(undo(running))).table.seats[0].life).toBe(33)
     expect(resume(running.setup, running.timeline)).toEqual(running)
+  })
+
+  it('also count for poison, commander damage, tax and counters, each of its own', () => {
+    let running = begin({ startingLife: 40, commanders: [1, 2] })
+    const taps: Entry[] = [
+      { at: 0, kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 1 },
+      { at: 100, kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 1 },
+      { at: 200, kind: 'commander-damage', seat: 0, from: 1, commander: 1, delta: 1 },
+      { at: 300, kind: 'poison', seat: 0, delta: 1 }, { at: 400, kind: 'poison', seat: 0, delta: 1 },
+      { at: 500, kind: 'commander-tax', seat: 1, commander: 1, delta: 2 }, { at: 600, kind: 'commander-tax', seat: 1, commander: 1, delta: 2 },
+      { at: 700, kind: 'counter', seat: 0, counter: 'energy', delta: 1 }, { at: 800, kind: 'counter', seat: 0, counter: 'energy', delta: 1 },
+      { at: 900, kind: 'counter', seat: 0, counter: 'rad', delta: 1 }, { at: 1000, kind: 'counter', seat: 0, counter: 'energy', delta: -1 },
+    ]
+    for (const entry of taps) running = change(running, entry)
+    expect(running.timeline.map(entry => 'delta' in entry && entry.delta)).toEqual([2, 1, 2, 4, 2, 1, -1])
+    expect(running.table.seats[0]).toMatchObject({ life: 37, poison: 2 })
   })
 
   it('stay apart when a pause was long enough', () => {

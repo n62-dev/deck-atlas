@@ -17,6 +17,13 @@ describe('changes in words', () => {
     [{ at, kind: 'knock-out', seat: 0, how: 'life' }, 'Wren is out, 0 life'],
     [{ at, kind: 'back-in', seat: 0 }, 'Wren is back in'],
     [{ at, kind: 'still-in', seat: 1 }, 'Tobin is still in'],
+    [{ at, kind: 'counter', seat: 1, counter: 'energy', delta: 2 }, 'Tobin: +2 energy'],
+    [{ at, kind: 'marker', marker: 'monarch', seat: 0 }, 'Monarch: Wren'],
+    [{ at, kind: 'marker', marker: 'initiative', seat: null }, 'Initiative: nobody'],
+    [{ at, kind: 'ascend', seat: 0, on: true }, 'Wren: ascend'],
+    [{ at, kind: 'ascend', seat: 0, on: false }, 'Wren: ascend removed'],
+    [{ at, kind: 'day-night', to: 'night' }, 'It becomes night'],
+    [{ at, kind: 'day-night', to: null }, 'No day or night'],
   ])('%j', (entry, text) => {
     expect(words(entry, names)).toBe(text)
   })

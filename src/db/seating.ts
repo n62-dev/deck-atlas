@@ -1,5 +1,5 @@
 import { listed, mergeFinder } from '../core/merged-into'
-import { shortNameOf } from '../core/deck-names'
+import { commanderNamesOf, shortNameOf } from '../core/deck-names'
 import type { DeckRecord } from '../core/records'
 import type { Database } from './database'
 import { create } from './edit'
@@ -23,6 +23,16 @@ export async function readNames(db: Database, seats: SeatIds[]): Promise<string[
   const all = await db.players.toArray()
   const find = mergeFinder(all)
   return seats.map(({ player }) => all.find(other => other.id === find(player))?.name ?? '')
+}
+
+/** The commanders of the decks in these seats, first names only ("Thrasios" for "Thrasios, Triton Hero"): one or two per seat, none if the deck is gone. */
+export async function readCommanders(db: Database, seats: SeatIds[]): Promise<string[][]> {
+  const all = await db.decks.toArray()
+  const find = mergeFinder(all)
+  return seats.map(({ deck }) => {
+    const found = all.find(other => other.id === find(deck))
+    return found ? commanderNamesOf(found) : []
+  })
 }
 
 /** Someone new or a guest. Returns the id. */

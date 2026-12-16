@@ -1,0 +1,210 @@
+import { expect, test, type Page } from '@playwright/test'
+import { startGame } from './helpers.js'
+
+const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
+const tile = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"]`)
+const field = (page: Page, seat: number) => tile(page, seat).getByRole('button', { name: /^Commander damage, poison and counters/ })
+const dialogOf = (page: Page, name: string) => page.getByRole('dialog', { name })
+const number = (page: Page, name: RegExp | string) => page.getByRole('button', { name })
+const close = (page: Page) => page.getByRole('button', { name: 'Close' }).click()
+
+/** Holds the mouse on a button until it has been held long enough. */
+async function hold(page: Page, name: RegExp | string) {
+  const box = (await number(page, name).boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(700)
+  await page.mouse.up()
+}
+
+test('a tap on an opponent adds commander damage and lowers life, and Undo takes it back', async ({ page }) => {
+  await startGame(page, 4)
+  await field(page, 0).click()
+  const dialog = dialogOf(page, 'Player 1')
+  await expect(dialog).toBeVisible()
+
+  await number(page, /^Commander damage from Player 2,/).click()
+  await number(page, /^Commander damage from Player 2,/).click()
+  await number(page, /^Commander damage from Player 3,/).click()
+  await expect(number(page, /^Commander damage from Player 2, 2$/)).toBeVisible()
+  await close(page)
+  await expect(dialog).toBeHidden()
+  await expect(life(page, 0)).toHaveText('37')
+  await expect(field(page, 0)).toContainText('2')
+
+  // Two quick taps are one change for Undo.
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(page.getByRole('dialog', { name: 'Menu' }).getByText('Player 1: +1 commander damage from Player 3').first()).toBeVisible()
+  const undo = page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: /^Undo/ })
+  await undo.click()
+  await expect(life(page, 0)).toHaveText('38')
+  await undo.click()
+  await expect(life(page, 0)).toHaveText('40')
+})
+
+test('holding a number opens the correction, which can go down but not below 0', async ({ page }) => {
+  await startGame(page, 4)
+  await field(page, 1).click()
+  await number(page, /^Poison,/).click()
+  await hold(page, /^Poison,/)
+  const value = page.locator('[data-panel-value]')
+  await expect(dialogOf(page, 'Player 2').getByRole('heading', { name: 'Poison' })).toBeVisible()
+  await expect(value).toHaveText('1')
+
+  await number(page, 'More').click()
+  await expect(value).toHaveText('2')
+  await number(page, 'Less').click()
+  await number(page, 'Less').click()
+  await number(page, 'Less').click()
+  await expect(value).toHaveText('0')
+  await number(page, 'More').click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(number(page, /^Poison, 1$/)).toBeVisible()
+  await close(page)
+  await expect(field(page, 1)).toContainText('1')
+})
+
+test('commander tax goes up by 2, and a hold on a correction counts in fives', async ({ page }) => {
+  await startGame(page, 3)
+  await field(page, 2).click()
+  await number(page, /^Commander tax,/).click()
+  await expect(number(page, /^Commander tax, 2$/)).toBeVisible()
+  await hold(page, /^Commander tax,/)
+  const more = number(page, 'More')
+  const box = (await more.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(1000)
+  await page.mouse.up()
+  const shown = Number(await page.locator('[data-panel-value]').textContent())
+  expect(shown).toBeGreaterThanOrEqual(12)
+  expect((shown - 2) % 10).toBe(0)
+})
+
+test('monarch and initiative belong to one player at a time, show on the tile and survive a reload', async ({ page }) => {
+  await startGame(page, 4)
+  await field(page, 0).click()
+  await number(page, /^Monarch/).click()
+  await number(page, /^Energy,/).click()
+  await number(page, /^Energy,/).click()
+  await number(page, /^Ascend/).click()
+  await close(page)
+  await expect(tile(page, 0).locator('.marks.have svg')).toHaveCount(2)
+  await expect(tile(page, 0).locator('.marks.count')).toContainText('2')
+
+  await field(page, 1).click()
+  await expect(number(page, /^Monarch/)).toContainText('Player 1')
+  await number(page, /^Monarch/).click()
+  await close(page)
+  await expect(tile(page, 0).locator('.marks.have svg')).toHaveCount(1)
+  await expect(tile(page, 1).locator('.marks.have svg')).toHaveCount(1)
+
+  await page.reload()
+  await expect(tile(page, 1).locator('.marks.have svg')).toHaveCount(1)
+  await expect(tile(page, 0).locator('.marks.count')).toContainText('2')
+  await field(page, 1).click()
+  await expect(number(page, /^Monarch/)).toHaveAttribute('aria-pressed', 'true')
+  await close(page)
+
+  // Undo takes back the counters too.
+  await page.getByRole('button', { name: 'Menu' }).click()
+  const undo = page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: /^Undo/ })
+  await undo.click()
+  await expect(tile(page, 0).locator('.marks.have svg')).toHaveCount(2)
+  await undo.click()
+  await undo.click()
+  await undo.click()
+  await expect(tile(page, 0).locator('.marks.count')).toHaveCount(1)
+  await expect(tile(page, 0).locator('.marks.count span')).toHaveCount(0)
+})
+
+test('day and night switch with a tap and go away with a hold, shown in the middle button', async ({ page }) => {
+  await startGame(page, 4)
+  const middle = page.getByRole('toolbar', { name: 'Game controls' }).locator('.middle svg')
+  await expect(middle).toHaveCount(0)
+  await field(page, 3).click()
+  await number(page, /^Day\/night/).click()
+  await close(page)
+  await expect(middle).toHaveCount(1)
+
+  await field(page, 3).click()
+  await number(page, /^Day$/).click()
+  await expect(number(page, /^Night$/)).toBeVisible()
+  await hold(page, /^Night$/)
+  await expect(number(page, /^Day\/night/)).toBeVisible()
+  await close(page)
+  await expect(middle).toHaveCount(0)
+})
+
+test('10 poison asks "Out?" in the window too, and K.O. asks how', async ({ page }) => {
+  await startGame(page, 4)
+  await field(page, 2).click()
+  await hold(page, /^Poison,/)
+  const more = number(page, 'More')
+  const box = (await more.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await expect(dialogOf(page, 'Player 3').getByText('10 poison. Out?')).toBeVisible({ timeout: 10_000 })
+  await page.mouse.up()
+  await page.waitForTimeout(700)
+  await dialogOf(page, 'Player 3').getByRole('button', { name: 'Still in' }).click()
+  await expect(dialogOf(page, 'Player 3').getByText('Out?')).toBeHidden()
+  await close(page)
+
+  await field(page, 2).click()
+  await number(page, 'K.O.').click()
+  await expect(dialogOf(page, 'Player 3').getByRole('button', { name: 'Poison', exact: true })).toBeVisible()
+  await dialogOf(page, 'Player 3').getByRole('button', { name: 'Card effect' }).click()
+  await expect(dialogOf(page, 'Player 3')).toBeHidden()
+  await expect(tile(page, 2).getByText(/out in turn 0, card effect/)).toBeVisible()
+})
+
+test('several fingers at once in the window count once each', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await startGame(page, 4)
+  await field(page, 0).click()
+  const centre = async (name: RegExp | string, id: number) => {
+    const box = (await number(page, name).boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, id }
+  }
+  const one = await centre(/^Commander damage from Player 2,/, 1)
+  const two = await centre(/^Energy,/, 2)
+  const three = await centre(/^Treasure,/, 3)
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchEnd', touchPoints: (typeof one)[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+
+  await touch('touchStart', [one])
+  await touch('touchStart', [one, two])
+  await touch('touchStart', [one, two, three])
+  await touch('touchEnd', [two])
+  await touch('touchEnd', [one])
+  await touch('touchEnd', [three])
+  await expect(number(page, /^Commander damage from Player 2, 1$/)).toBeVisible()
+  await expect(number(page, /^Energy, 1$/)).toBeVisible()
+  await expect(number(page, /^Treasure, 1$/)).toBeVisible()
+
+  // One finger holds and opens the correction, while another taps in it; lifting the first one adds nothing.
+  await touch('touchStart', [one])
+  await expect(dialogOf(page, 'Player 1').getByRole('heading', { name: 'Commander damage from Player 2' })).toBeVisible()
+  const more = await centre('More', 4)
+  await touch('touchStart', [one, more])
+  await touch('touchEnd', [more])
+  await touch('touchEnd', [one])
+  await page.waitForTimeout(800)
+  await expect(page.locator('[data-panel-value]')).toHaveText('2')
+  await expect(life(page, 0)).not.toHaveText('40')
+})
+
+test('a finger that slides off the window does not close it', async ({ page }) => {
+  await startGame(page, 4)
+  await field(page, 0).click()
+  const box = (await number(page, /^Energy,/).boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(3, 3)
+  await page.mouse.up()
+  await expect(dialogOf(page, 'Player 1')).toBeVisible()
+  // A tap beside it closes it.
+  await page.mouse.click(3, 3)
+  await expect(dialogOf(page, 'Player 1')).toBeHidden()
+})

@@ -106,10 +106,18 @@ nothing marks it, and no statistic needs to ask.
   | `knock-out` | `seat`, `how` | `how`: `life`, `commander-damage`, `poison`, `empty-library`, `gave-up`, `card-effect`, `other`; the turn comes from the replay. If it was their turn, it passes as with `next-turn` |
   | `back-in` | `seat` | an out player is in again |
   | `still-in` | `seat` | the answer to "Out?"; running game only, left out when the game is saved (`recorded` in `src/core/timeline.ts`) |
+  | `counter` | `seat`, `counter` (`energy`, `experience`, `treasure`, `rad`), `delta` | running game only, as `still-in` |
+  | `marker` | `marker` (`monarch`, `initiative`), `seat` or null | who has it from now on, null for nobody; running game only |
+  | `ascend` | `seat`, `on` | running game only |
+  | `day-night` | `to` (`day`, `night` or null) | for the whole table; running game only |
+
+  The last five rows are **aids** (`AIDS` in `src/core/timeline.ts`): they survive a reload and undo takes them back, but a finished game doesn't keep
+  them (`recorded`). Quick taps on the same number, within 1.8 seconds and the same way, are one entry (`change` in `src/core/running.ts`), for life as well as
+  poison, commander damage, tax and counters.
 
   Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount;
   gaining life by hand counts up from 0. More kinds
-  come with their step: counters and the winner's choice in 5d and 5e, scry and bonus mana in 5f. A received game's timeline must be made of
+  come with their step: the winner's choice in 5e, scry and bonus mana in 5f. A received game's timeline must be made of
   valid entries (`isEntry`).
 
   To replay a finished game, use `setupOf` in `src/core/table.ts`: it takes the number of commanders from the timeline, because the deck may have changed since.

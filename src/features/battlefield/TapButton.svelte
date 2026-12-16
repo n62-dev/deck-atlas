@@ -5,10 +5,12 @@
 
   interface Props extends HTMLButtonAttributes {
     onTap: () => void
+    /** Called once when the finger stays down; then lifting it is no tap. */
+    onHold?: () => void
     children?: Snippet
   }
 
-  const { onTap, children, ...attributes }: Props = $props()
+  const { onTap, onHold, children, ...attributes }: Props = $props()
 
   // Acts when the finger is lifted, not on the browser's `click`: in Chromium a click went missing after a finger slid off a tile,
   // and with several people touching the screen at once.
@@ -19,7 +21,7 @@
     if (event.button !== 0) return
     const button = event.currentTarget as HTMLElement
     if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId)
-    presses.start(event.pointerId, onTap)
+    presses.start(event.pointerId, onTap, onHold, false)
   }
 </script>
 

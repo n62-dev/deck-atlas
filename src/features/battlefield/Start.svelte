@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Pencil } from '@lucide/svelte'
   import { onDestroy } from 'svelte'
-  import { deckName } from '../../core/deck-names'
+  import { commanderNamesOf, deckName } from '../../core/deck-names'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
@@ -80,6 +80,7 @@
       seats,
       names: seats.map(seat => nameOf(seat.player)),
       commanders: seats.map(seat => (deckOf(seat.deck)?.secondCommander ? 2 : 1)),
+      commanderNames: seats.map(seat => { const deck = deckOf(seat.deck); return deck ? commanderNamesOf(deck) : [] }),
       startingLife: setup.startingLife,
       planechase: setup.planechase,
       first: setup.first === null ? null : { seat: setup.first, direction: setup.direction },

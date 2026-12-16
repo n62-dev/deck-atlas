@@ -1,7 +1,8 @@
 import { apply, fit, startTable, type Table, type TableSetup } from './table'
 import type { Entry } from './timeline'
+import { canonical } from './values'
 
-/** Taps on the same side of the same life total within this many milliseconds are one change, also for undo. */
+/** Taps on the same side of the same number within this many milliseconds are one change, also for undo. */
 export const QUICK_TAPS = 1800
 
 /** A game that is running: what it started with, what happened, and the table that comes out of it. */
@@ -26,14 +27,20 @@ export function resume(setup: TableSetup, timeline: Entry[]): Running {
 
 export const begin = (setup: TableSetup): Running => resume(setup, [])
 
+/** Whether both change the same number the same way: life, poison, commander damage or tax, or a counter of the same player, up or down. */
+function sameNumber(a: Entry, b: Entry): boolean {
+  if (!('delta' in a) || !('delta' in b) || Math.sign(a.delta) !== Math.sign(b.delta)) return false
+  const [{ at: _a, delta: _x, ...first }, { at: _b, delta: _y, ...second }] = [a, b]
+  return canonical(first) === canonical(second)
+}
+
 /** Adds a change, cut to fit. If it would change nothing, there is no entry and the game stays as it is. */
 export function change(running: Running, entry: Entry): Running {
   const next = fit(running.table, entry)
   if (!next) return running
   const table = apply(running.table, next)
   const last = running.timeline.at(-1)
-  if (last?.kind === 'life' && next.kind === 'life' && last.seat === next.seat && Math.sign(last.delta) === Math.sign(next.delta)
-    && next.at - last.at < QUICK_TAPS && Math.abs(last.delta + next.delta) <= 9999) {
+  if (last && 'delta' in last && 'delta' in next && sameNumber(last, next) && next.at - last.at < QUICK_TAPS && Math.abs(last.delta + next.delta) <= 9999) {
     return { ...running, timeline: [...running.timeline.slice(0, -1), { ...next, delta: last.delta + next.delta }], table }
   }
   return { ...running, timeline: [...running.timeline, next], table }

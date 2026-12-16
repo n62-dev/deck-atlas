@@ -1,4 +1,4 @@
-import type { Direction, Entry, KnockOutHow } from './timeline'
+import { COUNTERS, type Counter, type Direction, type Entry, type KnockOutHow, type Marker, type Sky } from './timeline'
 
 /**
  * The game on the table, worked out from its timeline: life, damage, turns and knock-outs. Nothing is kept besides the setup and the
@@ -47,6 +47,9 @@ export interface SeatState {
   damage: number[][]
   /** Per own commander, in mana. */
   tax: number[]
+  /** Aids for the table, not saved with the game (`recorded` in timeline.ts). */
+  counters: Record<Counter, number>
+  ascend: boolean
   out: { turn: number; how: KnockOutHow } | null
   /** Set by "Still in": no question until it gets worse, or after a recovery. */
   ignored: Level | null
@@ -60,6 +63,10 @@ export interface Table {
   direction: Direction | null
   /** 0 until someone is chosen, then 1, and one more whenever the turn comes round to `first`. */
   turn: number
+  /** Who is the monarch, and who has the initiative: a seat, or null. Not saved with the game. */
+  markers: Record<Marker, number | null>
+  /** Day or night for the whole table, or null as long as neither has come up. Not saved with the game. */
+  sky: Sky | null
 }
 
 export function startTable({ startingLife, commanders }: TableSetup): Table {
@@ -69,6 +76,8 @@ export function startTable({ startingLife, commanders }: TableSetup): Table {
       poison: 0,
       damage: commanders.map(partners => Array<number>(partners).fill(0)),
       tax: Array<number>(count).fill(0),
+      counters: Object.fromEntries(COUNTERS.map(counter => [counter, 0])) as Record<Counter, number>,
+      ascend: false,
       out: null,
       ignored: null,
     })),
@@ -76,6 +85,8 @@ export function startTable({ startingLife, commanders }: TableSetup): Table {
     active: null,
     direction: null,
     turn: 0,
+    markers: { monarch: null, initiative: null },
+    sky: null,
   }
 }
 
@@ -115,8 +126,8 @@ function fitted(current: number, delta: number): number {
 
 /** The same entry with its delta cut to fit this table, or null if it would change nothing. Used for every entry that comes in. */
 export function fit(table: Table, entry: Entry): Entry | null {
-  const seat = 'seat' in entry ? table.seats[entry.seat] : undefined
-  if ('seat' in entry && !seat) return null
+  const seat = 'seat' in entry && entry.seat !== null ? table.seats[entry.seat] : undefined
+  if ('seat' in entry && entry.seat !== null && !seat) return null
   const sized = (delta: number) => (delta === 0 ? null : { ...entry, delta })
 
   switch (entry.kind) {
@@ -142,6 +153,14 @@ export function fit(table: Table, entry: Entry): Entry | null {
       return seat!.out ? entry : null
     case 'still-in':
       return isAsking(seat!) ? entry : null
+    case 'counter':
+      return sized(fitted(seat!.counters[entry.counter], entry.delta))
+    case 'marker':
+      return table.markers[entry.marker] === entry.seat ? null : entry
+    case 'ascend':
+      return seat!.ascend === entry.on ? null : entry
+    case 'day-night':
+      return table.sky === entry.to ? null : entry
   }
 }
 
@@ -194,5 +213,13 @@ export function apply(table: Table, entry: Entry): Table {
       return changeSeat(table, entry.seat, seat => ({ ...seat, out: null, ignored: levelOf(seat) }))
     case 'still-in':
       return changeSeat(table, entry.seat, seat => ({ ...seat, ignored: levelOf(seat) }))
+    case 'counter':
+      return changeSeat(table, entry.seat, seat => ({ ...seat, counters: { ...seat.counters, [entry.counter]: seat.counters[entry.counter] + entry.delta } }))
+    case 'marker':
+      return { ...table, markers: { ...table.markers, [entry.marker]: entry.seat } }
+    case 'ascend':
+      return changeSeat(table, entry.seat, seat => ({ ...seat, ascend: entry.on }))
+    case 'day-night':
+      return { ...table, sky: entry.to }
   }
 }

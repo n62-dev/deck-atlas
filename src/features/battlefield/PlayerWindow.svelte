@@ -1,0 +1,167 @@
+<script lang="ts">
+  import { X } from '@lucide/svelte'
+  import type { Running } from '../../core/running'
+  import { isAsking, limitsReached, shownLife } from '../../core/table'
+  import { MARKERS, type Change, type KnockOutHow } from '../../core/timeline'
+  import Overlay from '../../ui/Overlay.svelte'
+  import { HOW, reasonOf } from './changes'
+  import HoldButton from './HoldButton.svelte'
+  import { ICONS } from './icons'
+  import { COUNTER_TARGETS, entryFor, stepOf, valueOf, type Target } from './player-window'
+  import './player-window.css'
+  import type { RunningGame } from './running-game.svelte'
+  import { FACING, miniArea, type Place } from './table-layout'
+  import TapButton from './TapButton.svelte'
+  import { waitAtFirst } from './waiting.svelte'
+
+  interface Props {
+    game: RunningGame
+    running: Running
+    /** The seat of the player whose window it is. */
+    index: number
+    places: Place[]
+    onClose: () => void
+  }
+
+  const { game, running, index, places, onClose }: Props = $props()
+
+  const table = $derived(running.table)
+  const seat = $derived(table.seats[index])
+  const name = $derived(game.names[index] ?? `Player ${index + 1}`)
+  const side = $derived(places[index].side)
+  const partners = $derived(seat.tax.length === 2)
+  const asking = $derived(isAsking(seat))
+  const wait = waitAtFirst(() => asking)
+
+  /** Showing one number up close, for correcting it, or the question how someone is out; otherwise the whole window. */
+  let panel = $state<Target | 'out' | null>(null)
+  const target = $derived(panel !== null && panel !== 'out' ? panel : null)
+
+  const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
+  /** Whose commander it is: the player, or with a partner the commander. */
+  function commanderLabel(from: number, commander: number): string {
+    const owner = game.names[from] ?? `Player ${from + 1}`
+    return table.seats[from].tax.length === 2 ? (game.commanderNames[from]?.[commander] ?? `${owner} ${commander + 1}`) : owner
+  }
+  function titleOf(what: Target): string {
+    if (what.kind === 'damage') return `Commander damage from ${commanderLabel(what.from, what.commander)}`
+    if (what.kind === 'tax') return partners ? `Commander tax for ${commanderLabel(index, what.commander)}` : 'Commander tax'
+    return capital(what.kind === 'counter' ? what.counter : what.kind)
+  }
+  const shortTitleOf = (what: Target) => (what.kind === 'tax' ? (partners ? `Tax ${commanderLabel(index, what.commander)}` : 'Tax') : titleOf(what))
+  const add = (what: Target, delta: number) => game.enter(entryFor(what, index, delta))
+  /** A tap adds one step, holding opens the correction. */
+  const press = (what: Target) => ({ onTap: () => add(what, stepOf(what)), onHold: () => (panel = what) })
+
+  function toggle(marker: (typeof MARKERS)[number]) {
+    game.enter({ kind: 'marker', marker, seat: table.markers[marker] === index ? null : index })
+  }
+  const change = (entry: Change) => game.enter(entry)
+  function knockOut(how: KnockOutHow) {
+    game.knockOut(index, how)
+    onClose()
+  }
+
+  /** How someone can be out: a limit they reached, or something they or the table decided. */
+  const hows: KnockOutHow[] = $derived([...limitsReached(seat), 'gave-up', 'empty-library', 'card-effect', 'other'])
+  /** Poison and tax come after the counters; a partner has a tax of its own. */
+  const numbers: Target[] = $derived([...COUNTER_TARGETS, { kind: 'poison' }, ...seat.tax.map((_, commander): Target => ({ kind: 'tax', commander }))])
+  const iconOf = (what: Target) => ICONS[what.kind === 'counter' ? what.counter : what.kind === 'damage' ? 'out' : what.kind]
+  const SkyIcon = $derived(ICONS[table.sky ?? 'day'])
+  const holder = (marker: (typeof MARKERS)[number]) => (table.markers[marker] === null ? null : (game.names[table.markers[marker]!] ?? ''))
+</script>
+
+<Overlay {onClose}>
+  <div class="pw {side}" style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label={name}>
+    <div class="head">
+      <h2>{name}</h2>
+      <p>{panel === null && !asking ? 'Tap adds, hold to correct' : ''}</p>
+      <TapButton class="round" aria-label="Close" onTap={onClose}><X /></TapButton>
+    </div>
+
+    <div class="body">
+      {#if asking}
+        <!-- A limit was reached: asked right here too, not only on the tile underneath. -->
+        <div class="panel">
+          <h3>{reasonOf(seat)}. Out?</h3>
+          <div class="row" class:early={wait.early}>
+            <TapButton class="pill" onTap={wait.unlessEarly(() => game.stillIn(index))}>Still in</TapButton>
+            <TapButton class="pill main" onTap={wait.unlessEarly(() => { game.knockOutAtLimit(index); onClose() })}>Out</TapButton>
+          </div>
+        </div>
+      {:else if panel === 'out'}
+        <div class="panel">
+          <h3>How is {name} out?</h3>
+          <div class="row">
+            {#each hows as how (how)}
+              <TapButton class="pill" onTap={() => knockOut(how)}>{capital(HOW[how])}</TapButton>
+            {/each}
+          </div>
+          <TapButton class="pill" onTap={() => (panel = null)}>Still in</TapButton>
+        </div>
+      {:else if target}
+        <div class="panel">
+          <h3>{titleOf(target)}</h3>
+          <div class="row">
+            <HoldButton class="step" aria-label="Less" onPress={amount => add(target, -amount * stepOf(target))}>−</HoldButton>
+            <b data-panel-value>{valueOf(target, seat)}</b>
+            <HoldButton class="step" aria-label="More" onPress={amount => add(target, amount * stepOf(target))}>+</HoldButton>
+          </div>
+          <small>{target.kind === 'damage' ? `${shownLife(seat)} life left` : target.kind === 'tax' ? 'extra mana to cast it next time' : ''}</small>
+          <TapButton class="pill main" onTap={() => (panel = null)}>Done</TapButton>
+        </div>
+      {:else}
+        <!-- The table as this player sees it, with "me" in their own place. -->
+        <div class="field">
+          {#each table.seats as other, j (j)}
+            {#if j === index}
+              <div class="me" style:grid-area={miniArea(places, index, j)}><b>{shownLife(seat)}</b><small>me</small></div>
+            {:else}
+              <div class="place" class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
+                {#each other.tax as _, commander (commander)}
+                  {@const what = { kind: 'damage', from: j, commander } as Target}
+                  {@const value = valueOf(what, seat)}
+                  <TapButton aria-label="{titleOf(what)}, {value}" {...press(what)}>
+                    <b class:zero={value === 0} class:is-yellow={value >= 12}>{value}</b>
+                    <small>{commanderLabel(j, commander)}</small>
+                  </TapButton>
+                {/each}
+              </div>
+            {/if}
+          {/each}
+        </div>
+
+        <div class="counters">
+          {#each MARKERS as marker (marker)}
+            {@const Icon = ICONS[marker]}
+            {@const who = holder(marker)}
+            <TapButton class={table.markers[marker] === index ? 'on' : ''} aria-pressed={table.markers[marker] === index} onTap={() => toggle(marker)}>
+              <span class="value"><Icon /></span><small>{capital(marker)}</small>{#if who && table.markers[marker] !== index}<i>{who}</i>{/if}
+            </TapButton>
+          {/each}
+          <TapButton class={seat.ascend ? 'on' : ''} aria-pressed={seat.ascend} onTap={() => change({ kind: 'ascend', seat: index, on: !seat.ascend })}>
+            <span class="value"><ICONS.ascend /></span><small>Ascend</small>
+          </TapButton>
+          <TapButton
+            class={table.sky ? 'on' : ''}
+            aria-pressed={table.sky !== null}
+            onTap={() => change({ kind: 'day-night', to: table.sky === 'day' ? 'night' : 'day' })}
+            onHold={() => change({ kind: 'day-night', to: null })}
+          >
+            <span class="value"><SkyIcon /></span><small>{table.sky ? capital(table.sky) : 'Day/night'}</small>
+          </TapButton>
+
+          {#each numbers as what (JSON.stringify(what))}
+            {@const Icon = iconOf(what)}
+            {@const value = valueOf(what, seat)}
+            <TapButton aria-label="{titleOf(what)}, {value}" {...press(what)}>
+              <span class="value"><Icon /><b class:zero={value === 0} class:is-green={what.kind === 'poison' && value > 6}>{value}</b></span>
+              <small>{shortTitleOf(what)}</small>
+            </TapButton>
+          {/each}
+          <TapButton class={partners ? '' : 'wide'} onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
+        </div>
+      {/if}
+    </div>
+  </div>
+</Overlay>

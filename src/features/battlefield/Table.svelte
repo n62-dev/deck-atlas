@@ -2,6 +2,8 @@
   import { Menu } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import type { Running } from '../../core/running'
+  import { ICONS } from './icons'
+  import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
   import { FACING, placesFor, rowsFor, underStrip } from './table-layout'
   import TableMenu from './TableMenu.svelte'
@@ -20,6 +22,9 @@
   const facing = $derived(table.active === null ? 0 : FACING[places[table.active].side])
 
   let menu = $state(false)
+  /** The seat whose player window is open. */
+  let opened = $state<number | null>(null)
+  const SkyIcon = $derived(table.sky ? ICONS[table.sky] : null)
   let hint = $state(false)
   let hintTimer: ReturnType<typeof setTimeout>
   function endTurn() {
@@ -69,11 +74,13 @@
       {places}
       names={game.names}
       seats={table.seats}
+      markers={table.markers}
       active={table.active === i}
       choice={choiceOf(i)}
       quick={game.quick?.seat === i ? game.quick.total : null}
       under={underStrip(places, i)}
       onLife={delta => game.changeLife(i, delta)}
+      onOpen={() => (opened = i)}
       onChoose={() => choose(i)}
       onOut={() => game.knockOutAtLimit(i)}
       onStillIn={() => game.stillIn(i)}
@@ -84,11 +91,15 @@
   <div class="strip" class:nobody bind:this={strip} role="toolbar" aria-label="Game controls">
     <TapButton aria-label="Menu" onTap={() => (menu = true)}><Menu /></TapButton>
     <TapButton class="middle" aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
-      <span class="label"><span class="turn">Turn {table.turn}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
+      <span class="label"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
     </TapButton>
     {#if hint}<span class="hint" role="status">Tap whoever starts, on their tile.</span>{/if}
   </div>
 </div>
+
+{#if opened !== null && opened < count}
+  <PlayerWindow {game} {running} index={opened} {places} onClose={() => (opened = null)} />
+{/if}
 
 {#if menu}
   <TableMenu {game} {running} {places} onClose={() => (menu = false)} />

@@ -14,7 +14,7 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
    Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
-2. **Next: step 5d,** the player window. Step 5c is built (the start screen with players and decks from the database); Norman tries it on a phone.
+2. **Next: step 5e,** the end of the game. Steps 5c (start screen) and 5d (player window) are built; Norman tries them on a phone.
 3. Still open from step 1: Norman installs the app on both phones.
 4. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
    share with each other, and see each other in the group made by the script.
@@ -172,12 +172,13 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     back the latest entry, without a limit and also after a reload. Done on 2026-12-15: `src/core/timeline.ts`, `src/core/table.ts`,
     `src/db/running-game.ts`; the entries are in [docs/data-and-sync.md](docs/data-and-sync.md#games). Two-Headed Giant (teams) is left for 5f.
   - [x] **5b. Table** for 3 and 4 players: tiles, life, warnings, "End turn", the menu. Built on 2026-12-15, tried in Chromium with several fingers
-    at once; left: Norman tries it on a phone, at [atlas.n62.dev](https://atlas.n62.dev). Poison and commander damage can't be entered until 5d.
+    at once; left: Norman tries it on a phone, at [atlas.n62.dev](https://atlas.n62.dev).
   - [x] **5c. Start:** seats with players and decks from the database, adding a new one right there, who goes first and the direction. Built on 2026-12-15, tried in Chromium
     (`e2e/start.spec.ts`); left: Norman tries it on a phone. It replaces the old start screen and the saved pod; "Last table" brings back the latest game's seats and decks.
     Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5c).
-  - [ ] **5d. Player window:** commander damage, counters (monarch, initiative, ascend, day/night, energy, experience, treasure, rad: not saved),
-    knock-outs.
+  - [x] **5d. Player window:** commander damage, counters (monarch, initiative, ascend, day/night, energy, experience, treasure, rad: not saved),
+    knock-outs. Built on 2026-12-16, tried in Chromium with several fingers at once (`e2e/player-window.spec.ts`); left: Norman tries it on a phone. "I win" is part of 5e.
+    Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5d).
   - [ ] **5e. End of game:** winner or draw, winning move, places, gravestones, Done. Then the first game night, 3 or 4 players. There is no
     burn-in protection yet, so use a phone without an OLED screen. Delete whatever is still left of forty-life's life counter by then; its
     notice in `LICENSE` stays.

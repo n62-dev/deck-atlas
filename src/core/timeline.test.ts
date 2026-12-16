@@ -13,6 +13,12 @@ const ENTRIES: unknown[] = [
   { at, kind: 'knock-out', seat: 0, how: 'commander-damage' },
   { at, kind: 'back-in', seat: 0 },
   { at, kind: 'still-in', seat: 0 },
+  { at, kind: 'counter', seat: 1, counter: 'experience', delta: 2 },
+  { at, kind: 'marker', marker: 'monarch', seat: 2 },
+  { at, kind: 'marker', marker: 'initiative', seat: null },
+  { at, kind: 'ascend', seat: 0, on: true },
+  { at, kind: 'day-night', to: 'night' },
+  { at, kind: 'day-night', to: null },
 ]
 
 describe('timeline entries', () => {
@@ -25,6 +31,11 @@ describe('timeline entries', () => {
     ['a list', []],
     ['no kind', { at, seat: 0 }],
     ['an unknown kind', { at, kind: 'monarch', seat: 0 }],
+    ['a counter that is not one', { at, kind: 'counter', seat: 0, counter: 'mana', delta: 1 }],
+    ['a marker that is not one', { at, kind: 'marker', marker: 'crown', seat: 0 }],
+    ['a marker for a seat that does not exist', { at, kind: 'marker', marker: 'monarch', seat: 8 }],
+    ['ascend that is not on or off', { at, kind: 'ascend', seat: 0, on: 'yes' }],
+    ['a time of day that is not one', { at, kind: 'day-night', to: 'dusk' }],
     ['a kind from the prototype', { at, kind: 'constructor' }],
     ['no time', { kind: 'next-turn' }],
     ['a time that is not a whole number', { at: 1.5, kind: 'next-turn' }],
@@ -42,10 +53,10 @@ describe('timeline entries', () => {
     expect(isEntry(entry)).toBe(false)
   })
 
-  it('keep everything but "Still in" for a finished game', () => {
+  it('keep everything but the aids for a finished game', () => {
     const kept = recorded(ENTRIES as Entry[])
-    expect(kept).toHaveLength(ENTRIES.length - 1)
-    expect(kept.some(entry => entry.kind === 'still-in')).toBe(false)
+    expect(kept.map(entry => entry.kind)).toEqual(
+      ['life', 'poison', 'commander-damage', 'commander-tax', 'first', 'next-turn', 'knock-out', 'back-in'])
   })
 
   it('are all a received game may have in its timeline', () => {

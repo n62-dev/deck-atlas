@@ -1,17 +1,22 @@
 <script lang="ts">
   import { Droplet } from '@lucide/svelte'
-  import { isAsking, limitsReached, shownLife, type SeatState } from '../../core/table'
+  import { isAsking, shownLife, type SeatState } from '../../core/table'
+  import type { Marker } from '../../core/timeline'
   import { warningsOf } from '../../core/warnings'
-  import { HOW } from './changes'
+  import { HOW, reasonOf } from './changes'
   import HoldButton from './HoldButton.svelte'
+  import Marks from './Marks.svelte'
   import { miniArea, type Place } from './table-layout'
   import TapButton from './TapButton.svelte'
+  import { waitAtFirst } from './waiting.svelte'
 
   interface Props {
     index: number
     places: Place[]
     names: string[]
     seats: SeatState[]
+    /** Who is the monarch and who has the initiative. */
+    markers: Record<Marker, number | null>
     /** This player's turn. */
     active: boolean
     /** Nobody was chosen yet ("starts"), or the table asks who is second. */
@@ -20,13 +25,15 @@
     quick: number | null
     under: 'top' | 'left' | 'right' | null
     onLife: (delta: number) => void
+    /** Opens the player window. */
+    onOpen: () => void
     onChoose: () => void
     onOut: () => void
     onStillIn: () => void
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, active, choice, quick, under, onLife, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, markers, active, choice, quick, under, onLife, onOpen, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -34,21 +41,10 @@
   const warnings = $derived(warningsOf(seat))
   const worst = $derived(warnings[0])
   const asking = $derived(isAsking(seat))
-  const why = $derived.by(() => {
-    const how = limitsReached(seat)[0]
-    return how === 'life' ? `${seat.life} life` : how === 'poison' ? `${seat.poison} poison` : how ? `${Math.max(0, ...seat.damage.flat())} commander damage` : ''
-  })
+  const why = $derived(reasonOf(seat))
   const signed = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
 
-  // "Out?" appears while someone may still be tapping, so its buttons wait a moment.
-  let early = $state(false)
-  $effect(() => {
-    if (!asking) return
-    early = true
-    const timer = setTimeout(() => (early = false), 600)
-    return () => clearTimeout(timer)
-  })
-  const unlessEarly = (action: () => void) => () => { if (!early) action() }
+  const wait = waitAtFirst(() => asking)
 
   const WARN_COLORS = { life: 'var(--red)', poison: 'var(--green)', 'commander-damage': 'var(--yellow)' }
 </script>
@@ -72,11 +68,11 @@
         <TapButton onTap={onBackIn}>Back in</TapButton>
       </div>
     {:else if asking}
-      <div class="ask" class:early>
+      <div class="ask" class:early={wait.early}>
         <p>{why}. Out?</p>
         <div>
-          <TapButton class="yes" onTap={unlessEarly(onOut)}>Out</TapButton>
-          <TapButton onTap={unlessEarly(onStillIn)}>Still in</TapButton>
+          <TapButton class="yes" onTap={wait.unlessEarly(onOut)}>Out</TapButton>
+          <TapButton onTap={wait.unlessEarly(onStillIn)}>Still in</TapButton>
         </div>
       </div>
     {/if}
@@ -94,21 +90,25 @@
       {:else}
         <div class="name" class:active data-player-name-box><b data-player-name>{name}</b></div>
       {/if}
-      <div class="field" aria-label="Commander damage and poison for {name}">
-        <span class="mini">
-          {#each seats as other, j (j)}
-            {#if j === index}
-              <span class="cell me" style:grid-area={miniArea(places, index, j)}>me</span>
-            {:else}
-              <span class="cell" class:two={other.tax.length === 2} class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
-                {#each seat.damage[j] as hit, c (c)}
-                  <u class:is-yellow={hit >= 12} class:zero={hit === 0}>{hit}</u>
-                {/each}
-              </span>
-            {/if}
-          {/each}
-        </span>
-        <span class="poison" class:is-green={seat.poison > 6} class:zero={seat.poison === 0}><Droplet />{seat.poison}</span>
+      <div class="bar">
+        <Marks side="have" {markers} {seat} {index} />
+        <TapButton class="field" aria-label="Commander damage, poison and counters for {name}" onTap={onOpen}>
+          <span class="mini">
+            {#each seats as other, j (j)}
+              {#if j === index}
+                <span class="cell me" style:grid-area={miniArea(places, index, j)}>me</span>
+              {:else}
+                <span class="cell" class:two={other.tax.length === 2} class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
+                  {#each seat.damage[j] as hit, c (c)}
+                    <u class:is-yellow={hit >= 12} class:zero={hit === 0}>{hit}</u>
+                  {/each}
+                </span>
+              {/if}
+            {/each}
+          </span>
+          <span class="poison" class:is-green={seat.poison > 6} class:zero={seat.poison === 0}><Droplet />{seat.poison}</span>
+        </TapButton>
+        <Marks side="count" {markers} {seat} {index} />
       </div>
     {/if}
   </div>

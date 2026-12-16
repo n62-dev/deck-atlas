@@ -45,8 +45,21 @@
 .table .name.may-start { pointer-events:auto; color:var(--text); }
 .table .strip-left .minus span { left:max(9%, 34px); } .table .strip-right .plus span { right:max(9%, 34px); }
 
-/* The small field: the table as this player sees it, plus poison. */
-.table .field { position:absolute; bottom:5px; left:50%; transform:translateX(-50%); display:flex; align-items:stretch; padding:4px; border-radius:11px; background:var(--raised); min-height:48px; z-index:1; pointer-events:none; }
+/* The bottom of a tile: the small field in the middle, the table as this player sees it plus poison, and whatever is in use beside it.
+   The whole field is the button that opens the player window. */
+.table .bar { position:absolute; left:0; right:0; bottom:5px; z-index:1; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; }
+.table .field { flex:none; display:flex; align-items:stretch; padding:4px; border-radius:11px; background:var(--raised); min-height:48px; pointer-events:auto; border:0; touch-action:none; }
+.table .marks { flex:1 1 0; min-width:0; display:flex; flex-wrap:wrap-reverse; align-items:flex-end; gap:3px 6px; padding:0 8px 2px; font-size:12px; font-weight:700; line-height:1; }
+.table .marks.count { justify-content:flex-end; }
+.table .marks span { display:flex; align-items:center; gap:2px; } .table .marks svg { width:16px; height:16px; }
+/* Short tiles (6 players on a small phone) have no room beside the small field, so there it goes above it. */
+@container (max-height: 250px) {
+  .table :is(.left, .right) .bar { display:block; }
+  .table :is(.left, .right) .field { position:absolute; bottom:0; left:50%; transform:translateX(-50%); }
+  .table :is(.left, .right) .marks { position:absolute; bottom:51px; width:31%; padding:0; gap:2px 4px; font-size:11px; }
+  .table :is(.left, .right) .marks.have { left:8px; } .table :is(.left, .right) .marks.count { right:8px; }
+  .table :is(.left, .right) .marks svg { width:13px; height:13px; }
+}
 .table .mini { display:grid; gap:2px; grid-auto-columns:28px; grid-auto-rows:19px; }
 .table.partners .mini { grid-auto-columns:37px; }
 .table .cell { border-radius:5px; background:var(--tile); display:flex; align-items:center; justify-content:center; gap:3px; font-size:13px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
@@ -77,7 +90,7 @@
 .table .strip .middle { width:var(--size); height:var(--size); margin:0 1px; color:var(--on-strong); background:var(--strong); transition:background .3s; }
 .table .middle .label { display:flex; flex-direction:column; align-items:center; gap:3px; line-height:1.1; rotate:var(--face, 0deg); transition:rotate .5s cubic-bezier(.3, 1.2, .5, 1); }
 .table .middle b { font-size:calc(var(--size) * .155); font-weight:750; }
-.table .middle .turn { font-size:13px; font-weight:600; opacity:.75; }
+.table .middle .turn { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; opacity:.75; } .table .middle .turn svg { width:15px; height:15px; }
 .table .strip.nobody .middle { color:var(--text); background:var(--raised); } .table .strip.nobody .turn { display:none; }
 .table .strip .hint { position:absolute; top:100%; margin-top:8px; padding:8px 14px; border-radius:10px; background:var(--raised); font-size:14px; white-space:nowrap; }
 

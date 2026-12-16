@@ -24,6 +24,10 @@ function played() {
     { kind: 'next-turn' },
     { kind: 'poison', seat: 0, delta: 10 },
     { kind: 'still-in', seat: 0 },
+    { kind: 'counter', seat: 2, counter: 'treasure', delta: 3 },
+    { kind: 'marker', marker: 'monarch', seat: 1 },
+    { kind: 'ascend', seat: 2, on: true },
+    { kind: 'day-night', to: 'night' },
   ] as const
   entries.forEach((entry, at) => { running = change(running, { ...entry, at }) })
   return running
@@ -37,7 +41,9 @@ describe('the running game on this phone', () => {
 
     const reloaded = loadRunningGame(storage)
     expect(reloaded).toEqual({ running: before, seats: SEATS, planechase: true })
-    expect(undo(undo(reloaded!.running)).table.seats[0].poison).toBe(0)
+    expect(reloaded!.running.table).toMatchObject({ markers: { monarch: 1 }, sky: 'night' })
+    expect(reloaded!.running.table.seats[2]).toMatchObject({ counters: { treasure: 3 }, ascend: true })
+    expect(undo(undo(undo(undo(undo(undo(reloaded!.running)))))).table.seats[0].poison).toBe(0)
     expect(undo(reloaded!.running).timeline).toHaveLength(before.timeline.length - 1)
   })
 

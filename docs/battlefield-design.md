@@ -128,6 +128,20 @@ Decided while building the start screen, 2026-12-15. The rest of the screen is a
 - The screen opens with the table of the latest game that started, marked "same as last game". **Clear table** empties it and **Last table** brings it back. Both go back to 4 seats, 40 life and no Planechase, as in the mockup.
 - Choosing who goes first and the direction here is the same as choosing at the table: the game starts with those entries, so the table doesn't ask again. Without a choice the table asks, as before.
 
+### Built in step 5d
+
+Decided while building the player window, 2026-12-16. The rest is as in "Player window" above and `mockups/player-window.js`.
+- The small field on a tile is the button that opens the window. Monarch, initiative, ascend and tax stand left of it, energy, experience, treasure and rad right of it (`Marks.svelte`).
+- Every number follows one rule: a tap adds, holding opens the correction (once, not again and again), and in the correction a tap changes by one (tax by 2), holding
+  by five. Quick taps on the same number are one change for Undo, for every number and not only life.
+- "Out?" is asked inside the window too, replacing what it shows; "Still in" goes back to where it was. K.O. offers the limits that were reached, then gave up, empty library, card effect and other; every
+  choice closes the window.
+- Partners are named by their first name ("Thrasios"); with one commander the player's name stands there.
+- Counters, markers, ascend and day or night are timeline entries, so undo and reload treat them like everything else; they are left out when the game is saved (see "Games" in [data-and-sync.md](data-and-sync.md#games)).
+- **I win** isn't there yet (step 5e); K.O. is wider to fill its row. Two-Headed Giant's shared poison comes with 5f.
+- A finger that went down inside a window and slides off beside it no longer closes it; only a tap beside it does (`src/ui/Overlay.svelte`).
+- A keyboard can add with Enter but can't hold, so it can't open the correction. Not solved.
+
 ## Turn order balance
 
 Agreed

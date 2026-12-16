@@ -30,6 +30,17 @@ describe('PressTracker', () => {
     expect(tap).not.toHaveBeenCalled()
   })
 
+  it('holds only once when it should not repeat, and still adds no tap', () => {
+    const tracker = new PressTracker()
+    const tap = vi.fn()
+    const hold = vi.fn()
+    tracker.start(1, tap, hold, false)
+    vi.advanceTimersByTime(HOLD_DELAY + HOLD_INTERVAL * 5)
+    tracker.end(1)
+    expect(hold).toHaveBeenCalledTimes(1)
+    expect(tap).not.toHaveBeenCalled()
+  })
+
   it('does nothing after sliding off or when everything is cancelled', () => {
     const tracker = new PressTracker()
     const tap = vi.fn()

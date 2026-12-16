@@ -1,3 +1,4 @@
+import { limitsReached, shownLife, worstDamage, type SeatState } from '../../core/table'
 import type { Entry, KnockOutHow } from '../../core/timeline'
 
 const SIGNED = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
@@ -34,5 +35,21 @@ export function describe(entry: Entry, names: string[]): string {
       return `${who(entry.seat)} is back in`
     case 'still-in':
       return `${who(entry.seat)} is still in`
+    case 'counter':
+      return `${who(entry.seat)}: ${SIGNED(entry.delta)} ${entry.counter}`
+    case 'marker':
+      return `${entry.marker[0].toUpperCase()}${entry.marker.slice(1)}: ${entry.seat === null ? 'nobody' : who(entry.seat)}`
+    case 'ascend':
+      return `${who(entry.seat)}: ascend${entry.on ? '' : ' removed'}`
+    case 'day-night':
+      return entry.to ? `It becomes ${entry.to}` : 'No day or night'
   }
+}
+
+/** The limit a player has reached, for the question "Out?": "0 life", "10 poison" or "21 commander damage". */
+export function reasonOf(seat: SeatState): string {
+  const how = limitsReached(seat)[0]
+  if (how === 'life') return `${shownLife(seat)} life`
+  if (how === 'poison') return `${seat.poison} poison`
+  return how ? `${worstDamage(seat)} commander damage` : ''
 }

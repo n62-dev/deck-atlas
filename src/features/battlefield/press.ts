@@ -17,14 +17,15 @@ interface Press {
 export class PressTracker {
   private presses = new Map<number, Press>()
 
-  start(pointerId: number, onTap: () => void, onHold?: () => void): void {
+  /** `onHold` is called again and again while held, unless `repeat` is false: then once. */
+  start(pointerId: number, onTap: () => void, onHold?: () => void, repeat = true): void {
     this.cancel(pointerId)
     const press: Press = { onTap, held: false }
     if (onHold) {
       press.timeout = setTimeout(() => {
         press.held = true
         onHold()
-        press.interval = setInterval(onHold, HOLD_INTERVAL)
+        if (repeat) press.interval = setInterval(onHold, HOLD_INTERVAL)
       }, HOLD_DELAY)
     }
     this.presses.set(pointerId, press)

@@ -8,6 +8,14 @@ import { isFields, oneOf, wholeWithin } from './values'
 
 export type Direction = (typeof DIRECTIONS)[number]
 
+/** Counters a player keeps for themselves, besides poison and commander tax. */
+export const COUNTERS = ['energy', 'experience', 'treasure', 'rad'] as const
+export type Counter = (typeof COUNTERS)[number]
+/** What belongs to one player at a time. */
+export const MARKERS = ['monarch', 'initiative'] as const
+export type Marker = (typeof MARKERS)[number]
+export type Sky = 'day' | 'night'
+
 /** How someone went out: the three limits, or something they or the table decided. */
 export const KNOCK_OUT_HOWS = ['life', 'commander-damage', 'poison', 'empty-library', 'gave-up', 'card-effect', 'other'] as const
 export type KnockOutHow = (typeof KNOCK_OUT_HOWS)[number]
@@ -27,12 +35,22 @@ export type Entry = { at: number } & (
   | { kind: 'back-in'; seat: number }
   /** The answer "Still in" to the question "Out?"; only an aid for the table. */
   | { kind: 'still-in'; seat: number }
+  /** Aids for the table that a finished game doesn't keep (`AIDS`). */
+  | { kind: 'counter'; seat: number; counter: Counter; delta: number }
+  /** `seat` is the player who has the marker from now on, or null: nobody. */
+  | { kind: 'marker'; marker: Marker; seat: number | null }
+  | { kind: 'ascend'; seat: number; on: boolean }
+  /** For the whole table; null: neither. */
+  | { kind: 'day-night'; to: Sky | null }
 )
 export type Kind = Entry['kind']
+/** What a screen asks for: an entry without its time. */
+export type Change = Entry extends infer E ? (E extends Entry ? Omit<E, 'at'> : never) : never
 
 const SEAT = wholeWithin(0, 7)
 const COMMANDER = wholeWithin(0, 1)
 const DELTA = wholeWithin(-9999, 9999)
+const NOBODY_OR_SEAT = (value: unknown) => value === null || SEAT(value)
 
 /** The fields of each kind besides `kind` and `at`. */
 const SHAPES: Record<Kind, Record<string, (value: unknown) => boolean>> = {
@@ -45,6 +63,10 @@ const SHAPES: Record<Kind, Record<string, (value: unknown) => boolean>> = {
   'knock-out': { seat: SEAT, how: oneOf(KNOCK_OUT_HOWS) },
   'back-in': { seat: SEAT },
   'still-in': { seat: SEAT },
+  counter: { seat: SEAT, counter: oneOf(COUNTERS), delta: DELTA },
+  marker: { marker: oneOf(MARKERS), seat: NOBODY_OR_SEAT },
+  ascend: { seat: SEAT, on: value => typeof value === 'boolean' },
+  'day-night': { to: value => value === null || value === 'day' || value === 'night' },
 }
 
 /** For entries from outside: the store, or another phone's game. */
@@ -57,7 +79,10 @@ export function isEntry(value: unknown): value is Entry {
     && names.every(name => Object.hasOwn(shape, name) && shape[name](value[name]))
 }
 
-/** What a finished game keeps. "Still in" is left out; nobody needs it afterwards. */
+/** Only an aid while the game runs: "Still in", and the counters, markers and day or night. They still survive a reload and undo takes them back. */
+const AIDS: Kind[] = ['still-in', 'counter', 'marker', 'ascend', 'day-night']
+
+/** What a finished game keeps: everything but the aids. */
 export function recorded(timeline: Entry[]): Entry[] {
-  return timeline.filter(entry => entry.kind !== 'still-in')
+  return timeline.filter(entry => !AIDS.includes(entry.kind))
 }
