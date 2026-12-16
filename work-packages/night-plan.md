@@ -59,3 +59,6 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
   later"; the type orbs appear and leave without flying back into the device; the way back is labelled "Back to the start screen" /
   "Back to the atlas" while the new-game window is open; "More" shows only past 6 built types. Size note: src/ui/Home.svelte is 372
   lines, src/App.svelte 306 (over the ~300 rule): a split for later.
+- 2026-12-17 00:55: 7b done in 75b2757 (own files; 748 tests, check, build, Chromium e2e pass; checked against the old page's
+  standings with the made-up backup: 5 players and 8 decks match). Choices kept, easy to undo: view and chips stay while the app runs;
+  draws counted in "N games on M nights". 7c started, told to move Chronicle's navigation out of App.svelte (317 lines) first.

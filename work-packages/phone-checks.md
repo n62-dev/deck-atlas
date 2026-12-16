@@ -81,4 +81,10 @@ becomes a fix.
   - Table, 2–6 players and Two-Headed Giant: orbs, bars and the blue mark on every turn (slim bar at 5 and 6: corners). Tap the orbs
     while other fingers rest on the tiles: no turn ends. Planechase orb on and off.
   - AMOLED: the orbs come back only after the first tap. Reduce motion: nothing turns or flies.
-- Then whatever the 7b–7d reports add.
+- **Chronicle ranking (7b):**
+  - Switch Players and Decks; tap the chips with several fingers at once.
+  - Tap a deck, come back with the page's Back, Android's back button and the iPhone's swipe back: Chronicle, with the same choice.
+  - Your own row and your decks are marked once "Who are you?" is answered. Year chips appear only with games from two years.
+  - With the file made from the real backup (moving-day test): Players, "All tables": each "X of Y" equals the old page's wins and
+    games minus draws they were in; the same under Decks for each owner's own decks. Places and percentages are new.
+- Then whatever the 7c and 7d reports add.
