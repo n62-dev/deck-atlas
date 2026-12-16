@@ -1,3 +1,4 @@
+import { isEnding, type Ending } from '../core/ending'
 import { kindOf } from '../core/fields'
 import { resume, type Running } from '../core/running'
 import type { TableSetup } from '../core/table'
@@ -7,12 +8,13 @@ import type { SeatIds } from './seating'
 /**
  * The game on the table, kept on this phone only so that closing the app loses nothing. It is the setup, who sits where with which deck,
  * and the timeline; the table is worked out from them again (core/table.ts). Names aren't kept: every player and deck is a record
- * (`readNames`). The group's database only gets the game on Done.
+ * (`readNames`). Once the game is over, what the table decided at the end is kept too, so a reload on the end screen loses nothing. The
+ * group's database only gets the game on Done.
  */
 
 export const RUNNING_GAME_KEY = 'deck-atlas-running-game'
 export const LAST_TABLE_KEY = 'deck-atlas-last-table'
-const VERSION = 2
+const VERSION = 3
 
 type StorageReader = Pick<Storage, 'getItem'>
 type StorageWriter = Pick<Storage, 'setItem'>
@@ -37,24 +39,29 @@ export interface SavedGame {
   /** One per seat, clockwise. */
   seats: SeatIds[]
   planechase: boolean
+  /** When the game started. */
+  startedAt: number
+  /** Set once the game is over; "Back to game" clears it again. */
+  ending: Ending | null
 }
 
 export function loadRunningGame(storage: StorageReader = localStorage): SavedGame | null {
   try {
     const saved: unknown = JSON.parse(storage.getItem(RUNNING_GAME_KEY) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
-    const { version, setup, seats, planechase, timeline } = saved as Record<string, unknown>
+    const { version, setup, seats, planechase, timeline, startedAt, ending } = saved as Record<string, unknown>
     if (version !== VERSION || !isSetup(setup) || !isSeats(seats, setup.commanders.length)) return null
     if (typeof planechase !== 'boolean' || !Array.isArray(timeline) || !timeline.every(isEntry)) return null
-    return { running: resume(setup, timeline), seats, planechase }
+    if (!Number.isInteger(startedAt) || !(ending === null || isEnding(ending, seats.length))) return null
+    return { running: resume(setup, timeline), seats, planechase, startedAt: startedAt as number, ending }
   } catch {
     return null
   }
 }
 
-export function saveRunningGame({ running: { setup, timeline }, seats, planechase }: SavedGame, storage: StorageWriter = localStorage): boolean {
+export function saveRunningGame({ running: { setup, timeline }, seats, planechase, startedAt, ending }: SavedGame, storage: StorageWriter = localStorage): boolean {
   try {
-    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, setup, seats, planechase, timeline }))
+    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, setup, seats, planechase, timeline, startedAt, ending }))
     return true
   } catch {
     return false

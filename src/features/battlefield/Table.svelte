@@ -79,6 +79,7 @@
       choice={choiceOf(i)}
       quick={game.quick?.seat === i ? game.quick.total : null}
       under={underStrip(places, i)}
+      graveSeed={game.startedAt}
       onLife={delta => game.changeLife(i, delta)}
       onOpen={() => (opened = i)}
       onChoose={() => choose(i)}

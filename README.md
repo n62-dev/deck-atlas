@@ -6,7 +6,7 @@ An installable web app for a Commander group: a life counter that records your g
 statistics that follow. No accounts and no server that holds data: phones in a group share by sending a
 file, or directly on the same Wi-Fi.
 
-**Status: early.** The life counter works, and a group can share by file and over Wi-Fi. Decks and recorded games have no screens yet. The road ahead is in [PLAN.md](PLAN.md), the data design in
+**Status: early.** The life counter works and records a game to the end, and a group can share by file and over Wi-Fi. Decks and the list of games have no screens yet. The road ahead is in [PLAN.md](PLAN.md), the data design in
 [docs/data-and-sync.md](docs/data-and-sync.md), and tasks for later in [BACKLOG.md](BACKLOG.md).
 
 ## What others can see

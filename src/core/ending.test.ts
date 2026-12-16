@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest'
+import { factsOf, isEnding, moveTypeOf, placesOf, wonBy, type Ending } from './ending'
+import { begin, change, undo, type Running } from './running'
+import type { Change, KnockOutHow } from './timeline'
+
+/** A game of `commanders.length` seats at 40 life; every change is made 10 seconds after the one before, from time 0. */
+function play(commanders: number[], ...changes: (Change | [number, Change])[]): Running {
+  let running = begin({ startingLife: 40, commanders })
+  let at = 0
+  for (const next of changes) {
+    const [wait, entry] = Array.isArray(next) ? next : [10_000, next]
+    at += wait
+    running = change(running, { ...entry, at } as never)
+  }
+  return running
+}
+
+const start = [{ kind: 'first', seat: 0, direction: 'clockwise' }, { kind: 'first', seat: 0, direction: 'clockwise' }] as const
+const out = (seat: number, how: KnockOutHow = 'life'): Change => ({ kind: 'knock-out', seat, how })
+
+describe('who has won', () => {
+  it('is nobody while two or more are in, and the last one left once the others are out', () => {
+    const game = play([1, 1, 1, 1], ...start, out(1), out(3))
+    expect(wonBy(game)).toBeNull()
+    expect(wonBy(change(game, { ...out(2), at: 1 }))).toEqual([0])
+  })
+
+  it('waits while the last player is being asked "Out?", and then goes by the answer', () => {
+    const asked = play([1, 1, 1], ...start, out(1), { kind: 'life', seat: 2, delta: -40 }, { kind: 'life', seat: 0, delta: -40 })
+    expect(wonBy(asked)).toBeNull()
+    const waiting = change(asked, { ...out(0), at: 1e6 })
+    expect(wonBy(waiting)).toBeNull()
+    expect(wonBy(change(waiting, { kind: 'still-in', seat: 2, at: 1e6 }))).toEqual([2])
+    expect(wonBy(change(waiting, { ...out(2), at: 1e6 }))).toEqual([0, 1, 2])
+  })
+
+  it('is a draw of everyone who went out since the turn was last ended, when nobody is left', () => {
+    let game = play([1, 1, 1, 1], ...start, out(1), { kind: 'next-turn' }, { kind: 'life', seat: 2, delta: -40 }, { kind: 'life', seat: 3, delta: -40 }, { kind: 'life', seat: 0, delta: -40 })
+    expect(wonBy(game)).toBeNull()
+    // Seat 2 is on turn, so going out passes the turn on; that doesn't split the wipe.
+    for (const seat of [2, 3, 0]) {
+      expect(wonBy(game)).toBeNull()
+      game = change(game, { ...out(seat), at: 1e6 })
+    }
+    expect(wonBy(game)).toEqual([0, 2, 3])
+  })
+
+  it('is nobody again after Back to game takes the knock-out back', () => {
+    const won = play([1, 1, 1], ...start, out(1), out(2))
+    expect(wonBy(won)).toEqual([0])
+    expect(wonBy(undo(won))).toBeNull()
+  })
+})
+
+describe('the winning move', () => {
+  it('is guessed only from a knock-out that says for certain how it happened', () => {
+    expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'poison')))).toBe('poison')
+    expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'commander-damage')))).toBe('commander-damage')
+    expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'empty-library')))).toBe('empty-library')
+    expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'gave-up')))).toBe('gave-up')
+    expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'life')))).toBeNull()
+    expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'card-effect')))).toBeNull()
+    expect(moveTypeOf(play([1, 1, 1], ...start))).toBeNull()
+  })
+
+  it('looks at the last knock-out', () => {
+    expect(moveTypeOf(play([1, 1, 1, 1], ...start, out(1, 'poison'), out(2, 'life')))).toBeNull()
+  })
+})
+
+describe('final places', () => {
+  it('put the winner first and the first out last', () => {
+    const game = play([1, 1, 1, 1], ...start, out(2), out(1), out(3))
+    expect(placesOf(game, [0])).toEqual([
+      { seat: 0, place: 1, shared: false, won: true },
+      { seat: 3, place: 2, shared: false, won: false },
+      { seat: 1, place: 3, shared: false, won: false },
+      { seat: 2, place: 4, shared: false, won: false },
+    ])
+  })
+
+  it('share second place among those still in when someone said they won', () => {
+    const game = play([1, 1, 1, 1], ...start, out(2))
+    expect(placesOf(game, [1]).map(({ seat, place, shared }) => [seat, place, shared])).toEqual([
+      [1, 1, false], [0, 2, true], [3, 2, true], [2, 4, false],
+    ])
+  })
+
+  it('share first place in a draw, and leave out whoever went out before', () => {
+    const game = play([1, 1, 1, 1], ...start, out(2))
+    expect(placesOf(game, [0, 1]).map(({ seat, place, shared, won }) => [seat, place, shared, won])).toEqual([
+      [0, 1, true, true], [1, 1, true, true], [3, 3, false, false], [2, 4, false, false],
+    ])
+  })
+
+  it('count someone who came back in as still in', () => {
+    const game = play([1, 1, 1], ...start, out(1), { kind: 'back-in', seat: 1 })
+    expect(placesOf(game, [0]).map(({ seat, place, shared }) => [seat, place, shared])).toEqual([[0, 1, false], [1, 2, true], [2, 2, true]])
+  })
+})
+
+describe('facts', () => {
+  const minute = 60_000
+
+  it('tell the longest turn, from the one that took a minute or more', () => {
+    const game = play([1, 1, 1], ...start, [20_000, { kind: 'next-turn' }], [2 * minute, { kind: 'next-turn' }], [10_000, { kind: 'next-turn' }])
+    expect(factsOf(game, game.timeline.at(-1)!.at + 5_000).longestTurn).toEqual({ seat: 1, ms: 2 * minute })
+  })
+
+  it('count the last turn up to the end of the game', () => {
+    const game = play([1, 1, 1], ...start, [10_000, { kind: 'next-turn' }])
+    expect(factsOf(game, 30_000 + 3 * minute).longestTurn).toEqual({ seat: 1, ms: 3 * minute })
+    expect(factsOf(game, 30_000 + 59_000).longestTurn).toBeNull()
+  })
+
+  it('tell the biggest hit, from 5 up, by life or by commander damage', () => {
+    const game = play([1, 1, 1], ...start, { kind: 'life', seat: 1, delta: -4 }, { kind: 'life', seat: 2, delta: -7 }, [3_000_000, { kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 9 }])
+    expect(factsOf(game, 1e9).biggestHit).toEqual({ seat: 0, amount: 9 })
+    expect(factsOf(play([1, 1, 1], ...start, { kind: 'life', seat: 1, delta: -4 }, { kind: 'life', seat: 2, delta: 8 }), 1e9).biggestHit).toBeNull()
+  })
+
+  it('tell which commander dealt the most damage in all, partners apart', () => {
+    const game = play([1, 2, 1], ...start,
+      { kind: 'commander-damage', seat: 0, from: 1, commander: 1, delta: 4 },
+      { kind: 'commander-damage', seat: 2, from: 1, commander: 1, delta: 3 },
+      { kind: 'commander-damage', seat: 2, from: 0, commander: 0, delta: 6 })
+    expect(factsOf(game, 1e9).mostDamage).toEqual({ from: 1, commander: 1, total: 7 })
+    expect(factsOf(play([1, 1, 1], ...start), 1e9).mostDamage).toBeNull()
+  })
+})
+
+describe('an ending kept on the phone', () => {
+  const ending: Ending = { winners: [1], byTable: true, endedAt: 5, turns: 7, move: 'Ten Shocks', moveType: 'combo', note: '' }
+
+  it('is accepted when it makes sense for the seats', () => {
+    expect(isEnding(ending, 3)).toBe(true)
+    expect(isEnding({ ...ending, winners: [0, 2], moveType: null }, 3)).toBe(true)
+  })
+
+  it('is refused otherwise', () => {
+    expect(isEnding({ ...ending, winners: [3] }, 3)).toBe(false)
+    expect(isEnding({ ...ending, winners: [] }, 3)).toBe(false)
+    expect(isEnding({ ...ending, winners: [2, 1] }, 3)).toBe(false)
+    expect(isEnding({ ...ending, turns: 0 }, 3)).toBe(false)
+    expect(isEnding({ ...ending, moveType: 'cheating' }, 3)).toBe(false)
+    expect(isEnding({ ...ending, move: 'x'.repeat(201) }, 3)).toBe(false)
+    expect(isEnding({ ...ending, extra: 1 }, 3)).toBe(false)
+    expect(isEnding(null, 3)).toBe(false)
+  })
+})

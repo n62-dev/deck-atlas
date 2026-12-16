@@ -24,12 +24,14 @@
   })
   const flip = () => (side = sides[(sides.indexOf(side) + 1) % sides.length])
 
-  let page = $state<'menu' | 'start-over' | 'discard'>('menu')
+  let page = $state<'menu' | 'start-over' | 'discard' | 'end'>('menu')
   const last = $derived(running.timeline.at(-1))
   const turns = $derived(turnsOf(running))
   const log = $derived(
     running.timeline.map((entry, i) => ({ text: describe(entry, game.names), turn: turns[i] })).reverse()
   )
+  /** Who could have won: everyone who is still in. */
+  const stillIn = $derived(running.table.seats.flatMap((seat, i) => (seat.out ? [] : [i])))
   const who = $derived(running.table.active === null ? '' : game.names[running.table.active])
 </script>
 
@@ -46,6 +48,7 @@
         <TapButton class="item" disabled={!last} onTap={() => game.undo()}>
           Undo<small>{last ? describe(last, game.names) : 'Nothing has happened yet'}</small>
         </TapButton>
+        <TapButton class="item" onTap={() => (page = 'end')}>End game<small>Say who won, or that it is a draw</small></TapButton>
         <TapButton class="item" onTap={() => (page = 'start-over')}>Start over<small>Same players, nothing is saved</small></TapButton>
         <TapButton class="item" onTap={() => (page = 'discard')}>Discard game<small>Back to the start screen without saving</small></TapButton>
       </div>
@@ -58,6 +61,22 @@
           {#if i === 0 || log[i - 1].turn !== item.turn}<h3>{item.turn === 0 ? 'Before the first turn' : `Turn ${item.turn}`}</h3>{/if}
           <p>{item.text}</p>
         {/each}
+      </div>
+    {:else if page === 'end'}
+      <div class="ask-panel">
+        <h2>Who won?</h2>
+        <p>The game ends for everyone. You can still change the result on the next screen.</p>
+        <div class="row">
+          {#each stillIn as seat (seat)}
+            <TapButton onTap={() => { game.endGame([seat]); onClose() }}>{game.names[seat] ?? `Player ${seat + 1}`}</TapButton>
+          {/each}
+        </div>
+        <div class="row">
+          <TapButton onTap={() => (page = 'menu')}>Keep playing</TapButton>
+          {#if stillIn.length > 1}
+            <TapButton onTap={() => { game.endGame(stillIn); onClose() }}>Draw for everyone still in</TapButton>
+          {/if}
+        </div>
       </div>
     {:else}
       <div class="ask-panel">

@@ -14,7 +14,7 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 
 1. **The script that moves the old data over (step 4e) is done.** On 2026-12-15 Norman ran it with the real backup, opened its file on the
    Fairphone ("New: 16 games, 20 decks, 5 players") and joined with the key on the iPhone. Sharing by file and over the same Wi-Fi are built and can be tried in Settings.
-2. **Next: step 5e,** the end of the game. Steps 5c (start screen) and 5d (player window) are built; Norman tries them on a phone.
+2. **Step 5e (end of game) is built.** Steps 5c, 5d and 5e are built and Norman tries them on a phone, then the first game night (3 or 4 players). Next is 5f.
 3. Still open from step 1: Norman installs the app on both phones.
 4. Still open from step 4: sending and opening a file on real phones, and whether an iPhone reconnects after it was locked. Android and iPhone do
    share with each other, and see each other in the group made by the script.
@@ -179,9 +179,10 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   - [x] **5d. Player window:** commander damage, counters (monarch, initiative, ascend, day/night, energy, experience, treasure, rad: not saved),
     knock-outs. Built on 2026-12-16, tried in Chromium with several fingers at once (`e2e/player-window.spec.ts`); left: Norman tries it on a phone. "I win" is part of 5e.
     Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5d).
-  - [ ] **5e. End of game:** winner or draw, winning move, places, gravestones, Done. Then the first game night, 3 or 4 players. There is no
-    burn-in protection yet, so use a phone without an OLED screen. Delete whatever is still left of forty-life's life counter by then; its
-    notice in `LICENSE` stays.
+  - [x] **5e. End of game:** winner or draw, winning move, places, gravestones, Done. Built on 2026-12-16 and played whole in Chromium (`e2e/end-game.spec.ts`: a game of four, a draw,
+    "I win", Back to game, a reload on the end screen, Done twice, saving that fails); left: Norman tries it on a phone. Then the first game night, 3 or 4 players. There is no
+    burn-in protection yet, so use a phone without an OLED screen. Nothing of forty-life's life counter is left except its commander search (`scryfall.ts`, used for new decks); its
+    notice in `LICENSE` stays. The gravestone lines are placeholders until Norman has the real ones. Details in [docs/battlefield-design.md](docs/battlefield-design.md#built-in-step-5e).
   - [ ] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance.
   - [ ] **Back button (before 5g).** Android's back button must never leave the app by accident: it closes a dialog, goes back one screen inside an area,
     goes from an area to home, and on home (also in a running game) shows "Press back again to exit"; a second press within about 2 seconds leaves. One small

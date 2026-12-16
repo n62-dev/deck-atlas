@@ -114,3 +114,27 @@ export async function expectNoPageOverflow(page: Page): Promise<void> {
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
   expect(dimensions.documentHeight).toBeLessThanOrEqual(dimensions.viewportHeight)
 }
+
+/** The games in this phone's database, as stored. */
+export async function savedGames(page: Page): Promise<Record<string, any>[]> {
+  return page.evaluate(async () => {
+    const idb = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('deck-atlas')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const games = await new Promise<Record<string, unknown>[]>(resolve => {
+      const request = idb.transaction('games').objectStore('games').getAll()
+      request.onsuccess = () => resolve(request.result)
+    })
+    idb.close()
+    return games
+  })
+}
+
+/** Opens the window of the player in `seat` and puts them out the way `how` says ("Gave up", "Empty library", "Card effect", "Other"). */
+export async function knockOut(page: Page, seat: number, how: string): Promise<void> {
+  await page.locator(`[data-player-id="${seat}"]`).getByRole('button', { name: /^Commander damage, poison and counters/ }).click()
+  await page.getByRole('button', { name: 'K.O.' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: how, exact: true }).click()
+}

@@ -37,10 +37,10 @@ describe('the running game on this phone', () => {
   it('comes back after a reload with everything it had, and can be undone', () => {
     const storage = fakeStorage()
     const before = played()
-    expect(saveRunningGame({ running: before, seats: SEATS, planechase: true }, storage)).toBe(true)
+    expect(saveRunningGame({ running: before, seats: SEATS, planechase: true, startedAt: 5, ending: null }, storage)).toBe(true)
 
     const reloaded = loadRunningGame(storage)
-    expect(reloaded).toEqual({ running: before, seats: SEATS, planechase: true })
+    expect(reloaded).toEqual({ running: before, seats: SEATS, planechase: true, startedAt: 5, ending: null })
     expect(reloaded!.running.table).toMatchObject({ markers: { monarch: 1 }, sky: 'night' })
     expect(reloaded!.running.table.seats[2]).toMatchObject({ counters: { treasure: 3 }, ascend: true })
     expect(undo(undo(undo(undo(undo(undo(reloaded!.running)))))).table.seats[0].poison).toBe(0)
@@ -50,12 +50,13 @@ describe('the running game on this phone', () => {
   it('is gone once cleared, and when there never was one', () => {
     const storage = fakeStorage()
     expect(loadRunningGame(storage)).toBeNull()
-    saveRunningGame({ running: played(), seats: SEATS, planechase: true }, storage)
+    saveRunningGame({ running: played(), seats: SEATS, planechase: true, startedAt: 5, ending: null }, storage)
     clearRunningGame(storage)
     expect(loadRunningGame(storage)).toBeNull()
   })
 
-  const ok = { version: 2, setup: { startingLife: 40, commanders: [1, 1] }, seats: SEATS.slice(0, 2), planechase: false, timeline: [] }
+  const ending = { winners: [1], byTable: true, endedAt: 9, turns: 4, move: 'Ten Shocks', moveType: 'combo', note: 'Close one' }
+  const ok = { version: 3, setup: { startingLife: 40, commanders: [1, 1] }, seats: SEATS.slice(0, 2), planechase: false, timeline: [], startedAt: 1, ending: null }
   it.each([
     ['text that is not JSON', 'oops'],
     ['another version', { ...ok, version: 1 }],
@@ -67,18 +68,28 @@ describe('the running game on this phone', () => {
     ['a deck that is not a deck', { ...ok, seats: [SEATS[0], { player: 'players/b', deck: 'players/b' }] }],
     ['no word on Planechase', { ...ok, planechase: undefined }],
     ['an entry that is not one', { ...ok, timeline: [{ kind: 'life' }] }],
+    ['no start time', { ...ok, startedAt: undefined }],
+    ['winners that are not seated', { ...ok, ending: { ...ending, winners: [2] } }],
+    ['an ending without a note', { ...ok, ending: { ...ending, note: undefined } }],
   ])('is not taken from %s', (_, saved) => {
     const text = typeof saved === 'string' ? saved : JSON.stringify(saved)
     expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: text }))).toBeNull()
   })
 
   it('takes a game that is right', () => {
-    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(ok) }))).toMatchObject({ seats: SEATS.slice(0, 2), planechase: false })
+    expect(loadRunningGame(fakeStorage({ [RUNNING_GAME_KEY]: JSON.stringify(ok) }))).toMatchObject({ seats: SEATS.slice(0, 2), planechase: false, startedAt: 1, ending: null })
+  })
+
+  it('keeps what the table decided at the end, typed text included', () => {
+    const storage = fakeStorage()
+    const over = { running: played(), seats: SEATS, planechase: false, startedAt: 5, ending: { ...ending, winners: [0, 2], moveType: null, note: 'Ünïcode, “quotes” and\nlines' } as never }
+    saveRunningGame(over, storage)
+    expect(loadRunningGame(storage)).toEqual(over)
   })
 
   it('does not fail when the phone refuses to store', () => {
     const refusing = { setItem: () => { throw new Error('full') } }
-    expect(saveRunningGame({ running: played(), seats: SEATS, planechase: true }, refusing)).toBe(false)
+    expect(saveRunningGame({ running: played(), seats: SEATS, planechase: true, startedAt: 5, ending: null }, refusing)).toBe(false)
   })
 })
 

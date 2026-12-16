@@ -87,7 +87,7 @@ test('0 life asks "Out?", and whoever is out can come back in', async ({ page })
   // The buttons ignore taps for a moment, because someone may still be tapping.
   await page.waitForTimeout(700)
   await tile.getByRole('button', { name: 'Out', exact: true }).click()
-  await expect(tile.getByText(/out in turn 0, 0 life/)).toBeVisible()
+  await expect(tile.getByRole('group', { name: /out in turn 0, 0 life/ })).toBeVisible()
 
   await tile.getByRole('button', { name: 'Back in' }).click()
   await expect(life(page, 0)).toHaveText('0')

@@ -1,4 +1,4 @@
-import { Building2, CirclePlus, Crown, DoorOpen, Droplet, Gem, Moon, Radiation, Skull, Star, Sun, Zap } from '@lucide/svelte'
+import { Building2, CirclePlus, Crown, DoorOpen, Droplet, Gem, Moon, Radiation, Skull, Star, Sun, Trophy, Zap } from '@lucide/svelte'
 
 /** The symbols of the player window, also used on the tiles. */
 export const ICONS = {
@@ -14,4 +14,5 @@ export const ICONS = {
   day: Sun,
   night: Moon,
   out: Skull,
+  win: Trophy,
 }

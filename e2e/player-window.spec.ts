@@ -156,7 +156,7 @@ test('10 poison asks "Out?" in the window too, and K.O. asks how', async ({ page
   await expect(dialogOf(page, 'Player 3').getByRole('button', { name: 'Poison', exact: true })).toBeVisible()
   await dialogOf(page, 'Player 3').getByRole('button', { name: 'Card effect' }).click()
   await expect(dialogOf(page, 'Player 3')).toBeHidden()
-  await expect(tile(page, 2).getByText(/out in turn 0, card effect/)).toBeVisible()
+  await expect(tile(page, 2).getByRole('group', { name: /out in turn 0, card effect/ })).toBeVisible()
 })
 
 test('several fingers at once in the window count once each', async ({ page, browserName }) => {

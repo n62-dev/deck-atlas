@@ -1,5 +1,5 @@
 import { listed, mergeFinder } from '../core/merged-into'
-import { commanderNamesOf, shortNameOf } from '../core/deck-names'
+import { commanderNamesOf, deckName, shortNameOf } from '../core/deck-names'
 import type { DeckRecord } from '../core/records'
 import type { Database } from './database'
 import { create } from './edit'
@@ -32,6 +32,16 @@ export async function readCommanders(db: Database, seats: SeatIds[]): Promise<st
   return seats.map(({ deck }) => {
     const found = all.find(other => other.id === find(deck))
     return found ? commanderNamesOf(found) : []
+  })
+}
+
+/** What the decks in these seats are called, as the lists show them; empty if the deck is gone. */
+export async function readDeckNames(db: Database, seats: SeatIds[]): Promise<string[]> {
+  const all = await db.decks.toArray()
+  const find = mergeFinder(all)
+  return seats.map(({ deck }) => {
+    const found = all.find(other => other.id === find(deck))
+    return found ? deckName(found) : ''
   })
 }
 

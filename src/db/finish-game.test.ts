@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import type { Ending } from '../core/ending'
+import { resultsOf } from '../core/ranking'
+import { begin, change } from '../core/running'
+import type { Change } from '../core/timeline'
+import { edit } from './edit'
+import { saveGame } from './finish-game'
+import { startGroup } from './group'
+import { addDeck, addPlayer } from './seating'
+import { aPhone, send } from './test-phones'
+
+/** Ben's phone, with three players who each have a deck, and a game in which Gorge (seat 2) won while Anna was still in. */
+async function aTable() {
+  const phone = aPhone()
+  await startGroup(phone, 'key', 'Ben')
+  const ben = (await phone.getOwn())!.me!
+  const [anna, gorge] = [await addPlayer(phone, 'Anna'), await addPlayer(phone, 'Gorge')]
+  const seats = await Promise.all([ben, anna, gorge].map(async player => ({ player, deck: await addDeck(phone, player, `Commander of ${player}`, '') })))
+
+  let running = begin({ startingLife: 40, commanders: [1, 1, 1] })
+  const entries: Change[] = [
+    { kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'first', seat: 1, direction: 'counterclockwise' },
+    { kind: 'life', seat: 0, delta: -12 }, { kind: 'counter', seat: 0, counter: 'treasure', delta: 2 }, { kind: 'marker', marker: 'monarch', seat: 2 },
+    { kind: 'still-in', seat: 0 }, { kind: 'knock-out', seat: 0, how: 'gave-up' },
+  ]
+  entries.forEach((entry, at) => { running = change(running, { ...entry, at: 1000 + at } as never) })
+  const ending: Ending = { winners: [2], byTable: false, endedAt: 9000, turns: 6, move: '  Ten Shocks  ', moveType: 'combo', note: '' }
+  return { phone, seats, running, ending, ids: { ben, anna, gorge } }
+}
+
+describe('saving a finished game', () => {
+  it('stores what the table knows, without the aids and with the text trimmed', async () => {
+    const { phone, seats, running, ending } = await aTable()
+    const id = await saveGame(phone, { running, seats, planechase: true, startedAt: 500, ending })
+
+    const game = (await phone.games.get(id))!
+    expect(game).toMatchObject({
+      result: { type: 'free-for-all', seats: seats.map((seat, side) => ({ ...seat, side })), winners: [2], firstSeat: 1, direction: 'counterclockwise' },
+      playedAt: 500, endedAt: 9000, turns: 6, startingLife: 40, planechase: true, turnOrderBalance: false,
+      winningMove: 'Ten Shocks', winningMoveType: 'combo', note: '', deletedAt: null,
+    })
+    // "Still in", the treasure and the monarch only helped at the table.
+    expect(game.timeline!.map(entry => entry.kind)).toEqual(['first', 'first', 'life', 'knock-out'])
+  })
+
+  it('counts for the winner in the ranking, and a draw for nobody', async () => {
+    const { phone, seats, running, ending, ids } = await aTable()
+    const won = await saveGame(phone, { running, seats, planechase: false, startedAt: 500, ending })
+    await saveGame(phone, { running, seats, planechase: false, startedAt: 600, ending: { ...ending, winners: [1, 2] } })
+
+    const results = resultsOf(await phone.games.toArray(), await phone.players.toArray(), await phone.decks.toArray())
+    expect(results.filter(result => result.won).map(result => [result.game, result.player])).toEqual([[won, ids.gorge]])
+  })
+
+  it('is shared with the group, and afterwards only the winning move and the description can change', async () => {
+    const { phone, seats, running, ending } = await aTable()
+    const other = aPhone()
+    const id = await saveGame(phone, { running, seats, planechase: false, startedAt: 500, ending })
+    await send(phone, other)
+    expect(await other.games.get(id)).toMatchObject({ winningMove: 'Ten Shocks', result: { winners: [2] } })
+
+    await edit<'games'>(phone, id, { winningMove: 'Eleven Shocks', note: 'Close one' })
+    expect(await phone.games.get(id)).toMatchObject({ winningMove: 'Eleven Shocks', note: 'Close one' })
+    await expect(edit(phone, id, { turns: 3 } as never)).rejects.toThrow('final')
+  })
+
+  it('is a Duel with two players', async () => {
+    const { phone, seats } = await aTable()
+    const running = begin({ startingLife: 20, commanders: [1, 1] })
+    const id = await saveGame(phone, { running, seats: seats.slice(0, 2), planechase: false, startedAt: 1, ending: { winners: [0], byTable: true, endedAt: 2, turns: 1, move: '', moveType: null, note: '' } })
+    expect((await phone.games.get(id))!.result.type).toBe('duel')
+  })
+
+  it('refuses a game that is not right, and then stores nothing', async () => {
+    const { phone, seats, running, ending } = await aTable()
+    await expect(saveGame(phone, { running, seats: [seats[0], { ...seats[1], deck: 'players/oops' }, seats[2]], planechase: false, startedAt: 1, ending })).rejects.toThrow()
+    expect(await phone.games.count()).toBe(0)
+  })
+})

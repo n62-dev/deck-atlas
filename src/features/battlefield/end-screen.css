@@ -1,0 +1,46 @@
+/* The end of the game, from mockups/end-game.css. Full screen and upright, because the winner types here and the keyboard is always upright. */
+.end { --bg:#16181b; --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22; --red:#ff7b72;
+  position:fixed; inset:0; z-index:60; background:var(--bg); color:var(--text); font:16px/1.25 system-ui, sans-serif; overflow-y:auto; overscroll-behavior:contain; animation:end-in .3s; }
+@keyframes end-in { from { opacity:0; } }
+/* The tap that ended the game must not land on this screen too. */
+.end.shield { pointer-events:none; }
+.end svg { width:1.25em; height:1.25em; flex:none; }
+.end button { color:inherit; }
+.end button:focus-visible, .end :is(input, textarea):focus-visible { outline:2px solid var(--strong); outline-offset:-1px; }
+.end .page { max-width:520px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 26px) 16px 20px; }
+.end header { text-align:center; margin-bottom:22px; }
+.end h1 { margin:0; font-size:36px; line-height:1.1; font-weight:800; text-wrap:balance; overflow-wrap:anywhere; }
+.end header p { margin:6px 0 0; color:var(--soft); }
+.end .link { min-height:44px; padding:0 14px; color:var(--soft); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+.end .change { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:16px; }
+.end .change p { margin:0 0 10px; font-size:14px; } .end .change .chips { justify-content:center; }
+
+.end .label { display:block; font-weight:700; margin:0 2px 8px; } .end .label small { font-weight:400; color:var(--soft); }
+.end :is(input, textarea) { width:100%; border-radius:12px; border:1px solid var(--soft); background:var(--tile); color:inherit; font:inherit; padding:13px 14px; user-select:text; -webkit-user-select:text; resize:vertical; }
+.end :is(input, textarea)::placeholder { color:var(--soft); opacity:.8; }
+.end .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.end .chips button { min-height:44px; padding:0 14px; border-radius:99px; background:var(--raised); font-size:14px; font-weight:600; border:0; }
+.end .chips [aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
+
+.end h2 { font-size:17px; margin:28px 2px 8px; }
+.end .places { list-style:none; margin:0; padding:0; }
+.end .places li { display:flex; align-items:center; gap:12px; min-height:58px; padding:8px 2px; border-top:1px solid var(--line); }
+.end .places li > b { width:36px; font-size:17px; color:var(--soft); flex:none; text-align:center; }
+.end .places .top > b { color:var(--text); }
+.end .places span { flex:1; min-width:0; } .end .places strong, .end .places small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.end .places strong { font-size:16px; } .end .places small { color:var(--soft); font-size:13px; }
+.end .places em { font-style:normal; font-size:13px; color:var(--soft); text-align:right; flex:none; max-width:42%; }
+.end .places em svg { width:15px; height:15px; vertical-align:-2px; margin-right:4px; }
+
+.end .facts { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:28px; }
+.end .facts > div { border-radius:12px; background:var(--raised); padding:10px 14px; min-height:74px; display:flex; flex-direction:column; justify-content:center; min-width:0; }
+.end .facts small { color:var(--soft); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .end .facts b { font-size:20px; font-variant-numeric:tabular-nums; }
+.end .facts .turns span { display:flex; align-items:center; justify-content:space-between; margin:0 -8px; }
+.end .facts .turns button { width:44px; height:44px; border-radius:50%; background:var(--tile); font-size:22px; border:0; }
+
+.end footer { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+  padding:10px max(16px, 50vw - 244px) calc(env(safe-area-inset-bottom) + 10px); }
+.end footer button { min-height:52px; padding:0 18px; border-radius:14px; background:var(--raised); font-weight:700; border:0; }
+.end footer .main { background:var(--strong); color:var(--on-strong); padding:0 34px; }
+.end footer button:disabled { opacity:.5; }
+.end footer [role=alert] { flex:1 0 100%; margin:0; color:var(--red); font-size:14px; }

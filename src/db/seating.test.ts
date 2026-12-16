@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { mayEdit } from '../core/permission'
-import { addDeck, addPlayer, readCommanders, readDecks, readNames } from './seating'
+import { addDeck, addPlayer, readCommanders, readDeckNames, readDecks, readNames } from './seating'
 import { startGroup } from './group'
 import { aPhone } from './test-phones'
 
@@ -57,4 +57,16 @@ it('finds the commanders in the seats by first name, also after the deck was mer
   expect(await readCommanders(phone, [seat(pair), seat(twice), seat(single), seat('decks/unknown')])).toEqual([
     ['Thrasios', 'Tymna the Weaver'], ['Thrasios', 'Tymna the Weaver'], ['Atraxa'], [],
   ])
+})
+
+it('finds the names of the decks in the seats, also after the deck was merged, and an empty name for a deck that is gone', async () => {
+  const phone = aPhone()
+  await startGroup(phone, 'key', 'Ben')
+  const ben = (await phone.getOwn())!.me!
+  const kept = await addDeck(phone, ben, 'Thrasios, Triton Hero', 'Tymna the Weaver')
+  const twice = await addDeck(phone, ben, 'Thrasios', 'Tymna')
+  await phone.decks.update(twice, { mergedInto: kept })
+  const seat = (deck: string) => ({ player: ben, deck })
+
+  expect(await readDeckNames(phone, [seat(kept), seat(twice), seat('decks/unknown')])).toEqual(['Thrasios + Tymna the Weaver', 'Thrasios + Tymna the Weaver', ''])
 })

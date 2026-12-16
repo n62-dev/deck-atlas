@@ -1,7 +1,9 @@
+import { moveTypeOf, wonBy, type Ending } from '../../core/ending'
 import { begin, change, isChoosingSecond, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { limitsReached, shownLife } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
 import { db } from '../../db/database'
+import { saveGame } from '../../db/finish-game'
 import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, type LastTable } from '../../db/running-game'
 import { readCommanders, readNames, type SeatIds } from '../../db/seating'
 import { requestHaptic } from './feedback'
@@ -36,6 +38,13 @@ export class RunningGame {
   ready = $state(false)
   /** The table of the latest game that started. */
   lastTable = $state.raw<LastTable | null>(null)
+  /** When the game started. */
+  startedAt = 0
+  /** Set once the game is over, until Done saves it. "Back to game" clears it again. */
+  ending = $state.raw<Ending | null>(null)
+  /** Done is saving the game, or couldn't. */
+  saving = $state(false)
+  saveFailed = $state(false)
   /** The latest change in words, for screen readers. */
   announcement = $state('')
   /** The sum of quick taps still shown on a tile. */
@@ -52,6 +61,8 @@ export class RunningGame {
     this.current = saved.running
     this.seats = saved.seats
     this.planechase = saved.planechase
+    this.startedAt = saved.startedAt
+    this.ending = saved.ending
     // Without the names the game still runs, with "Player 1" and so on.
     void Promise.all([readNames(db, saved.seats), readCommanders(db, saved.seats)]).then(
       ([names, commanders]) => {
@@ -60,6 +71,12 @@ export class RunningGame {
       },
       () => {}
     ).finally(() => (this.ready = true))
+  }
+
+  /** Whose commander it is: the player, or with a partner the commander. */
+  commanderLabel(from: number, commander: number): string {
+    const owner = this.names[from] ?? `Player ${from + 1}`
+    return this.current?.table.seats[from]?.tax.length === 2 ? (this.commanderNames[from]?.[commander] ?? `${owner} ${commander + 1}`) : owner
   }
 
   get running(): boolean {
@@ -76,7 +93,7 @@ export class RunningGame {
   }
 
   save(): void {
-    if (this.current) saveRunningGame({ running: this.current, seats: this.seats, planechase: this.planechase })
+    if (this.current) saveRunningGame({ running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
   }
 
   start({ seats, names, commanders, commanderNames, startingLife, planechase, first }: Start): void {
@@ -86,6 +103,8 @@ export class RunningGame {
     this.names = names
     this.commanderNames = commanderNames
     this.planechase = planechase
+    this.startedAt = Date.now()
+    this.ending = null
     let running = begin({ startingLife, commanders })
     // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again.
     if (first) {
@@ -102,6 +121,7 @@ export class RunningGame {
   startOver(): void {
     if (!this.current) return
     this.current = begin(this.current.setup)
+    this.startedAt = Date.now()
     this.announcement = 'Game started over.'
     this.clearQuick()
     requestHaptic(16)
@@ -111,8 +131,68 @@ export class RunningGame {
   discard(): void {
     clearRunningGame()
     this.current = null
+    this.ending = null
     this.announcement = ''
     this.clearQuick()
+  }
+
+  /** Someone won, or the table says the game is a draw. Seats, lowest first; several seats are a draw. */
+  endGame(winners: number[]): void {
+    this.over(winners, false)
+  }
+
+  private over(winners: number[], byTable: boolean): void {
+    if (!this.current || this.ending) return
+    this.saveFailed = false
+    this.ending = {
+      winners,
+      byTable,
+      endedAt: Date.now(),
+      turns: Math.max(1, this.current.table.turn),
+      move: '',
+      moveType: byTable && winners.length === 1 ? moveTypeOf(this.current) : null,
+      note: '',
+    }
+    this.announcement = winners.length > 1 ? 'The game is a draw.' : `${this.names[winners[0]]} wins.`
+    requestHaptic(40)
+  }
+
+  /** On the end screen: someone who won becomes someone who didn't, and the other way round. There is always a winner left. */
+  toggleWinner(seat: number): void {
+    if (!this.ending) return
+    const { winners } = this.ending
+    const next = winners.includes(seat) ? winners.filter(other => other !== seat) : [...winners, seat].sort((a, b) => a - b)
+    if (next.length > 0) this.ending = { ...this.ending, winners: next }
+  }
+
+  /** On the end screen: the winning move, its type, the description or the number of turns. */
+  describeEnding(changes: Partial<Pick<Ending, 'move' | 'moveType' | 'note' | 'turns'>>): void {
+    if (this.ending) this.ending = { ...this.ending, ...changes, turns: Math.min(Math.max(changes.turns ?? this.ending.turns, 1), 999) }
+  }
+
+  /** Takes the ending back, and with it the change that caused it, if the table ended the game by itself. */
+  backToGame(): void {
+    const ending = this.ending
+    if (!ending || this.saving) return
+    this.ending = null
+    this.saveFailed = false
+    if (ending.byTable) this.undo()
+  }
+
+  /** Done: saves the game, which shares it, and goes back to the start screen. Tapped twice, it saves once. If it fails the game stays. */
+  async finish(): Promise<void> {
+    if (!this.current || !this.ending || this.saving) return
+    this.saving = true
+    this.saveFailed = false
+    try {
+      await saveGame(db, { running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
+      this.discard()
+    } catch (error) {
+      console.error('The game could not be saved', error)
+      this.saveFailed = true
+    } finally {
+      this.saving = false
+    }
   }
 
   changeLife(seat: number, delta: number): void {
@@ -164,11 +244,13 @@ export class RunningGame {
 
   /** Adds a change to the timeline. Returns whether it did anything: nothing goes below 0, and a counter can't be set to what it is. */
   enter(entry: Change): boolean {
-    if (!this.current) return false
+    if (!this.current || this.ending) return false
     const next = change(this.current, { ...entry, at: Date.now() } as Entry)
     if (next === this.current) return false
     this.current = next
     requestHaptic()
+    const won = wonBy(next)
+    if (won) this.over(won, true)
     return true
   }
 

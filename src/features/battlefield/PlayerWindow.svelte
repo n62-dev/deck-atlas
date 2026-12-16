@@ -33,16 +33,12 @@
   const asking = $derived(isAsking(seat))
   const wait = waitAtFirst(() => asking)
 
-  /** Showing one number up close, for correcting it, or the question how someone is out; otherwise the whole window. */
-  let panel = $state<Target | 'out' | null>(null)
-  const target = $derived(panel !== null && panel !== 'out' ? panel : null)
+  /** Showing one number up close, for correcting it, or the question how someone is out, or whether they won; otherwise the whole window. */
+  let panel = $state<Target | 'out' | 'win' | null>(null)
+  const target = $derived(panel !== null && panel !== 'out' && panel !== 'win' ? panel : null)
 
   const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
-  /** Whose commander it is: the player, or with a partner the commander. */
-  function commanderLabel(from: number, commander: number): string {
-    const owner = game.names[from] ?? `Player ${from + 1}`
-    return table.seats[from].tax.length === 2 ? (game.commanderNames[from]?.[commander] ?? `${owner} ${commander + 1}`) : owner
-  }
+  const commanderLabel = (from: number, commander: number) => game.commanderLabel(from, commander)
   function titleOf(what: Target): string {
     if (what.kind === 'damage') return `Commander damage from ${commanderLabel(what.from, what.commander)}`
     if (what.kind === 'tax') return partners ? `Commander tax for ${commanderLabel(index, what.commander)}` : 'Commander tax'
@@ -98,6 +94,15 @@
             {/each}
           </div>
           <TapButton class="pill" onTap={() => (panel = null)}>Still in</TapButton>
+        </div>
+      {:else if panel === 'win'}
+        <div class="panel">
+          <h3>{name} wins the game?</h3>
+          <small>The game ends for everyone.</small>
+          <div class="row">
+            <TapButton class="pill" onTap={() => (panel = null)}>Not yet</TapButton>
+            <TapButton class="pill main" onTap={() => { game.endGame([index]); onClose() }}>Yes, I won</TapButton>
+          </div>
         </div>
       {:else if target}
         <div class="panel">
@@ -159,7 +164,8 @@
               <small>{shortTitleOf(what)}</small>
             </TapButton>
           {/each}
-          <TapButton class={partners ? '' : 'wide'} onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
+          <TapButton onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
+          <TapButton class={partners ? 'full' : ''} onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>I win</small></TapButton>
         </div>
       {/if}
     </div>

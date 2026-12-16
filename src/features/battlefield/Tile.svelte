@@ -3,7 +3,8 @@
   import { isAsking, shownLife, type SeatState } from '../../core/table'
   import type { Marker } from '../../core/timeline'
   import { warningsOf } from '../../core/warnings'
-  import { HOW, reasonOf } from './changes'
+  import { reasonOf } from './changes'
+  import Gravestone from './Gravestone.svelte'
   import HoldButton from './HoldButton.svelte'
   import Marks from './Marks.svelte'
   import { miniArea, type Place } from './table-layout'
@@ -24,6 +25,8 @@
     /** The sum of quick taps, while it is shown. */
     quick: number | null
     under: 'top' | 'left' | 'right' | null
+    /** Picks the lines on the gravestones; another game gets other ones. */
+    graveSeed: number
     onLife: (delta: number) => void
     /** Opens the player window. */
     onOpen: () => void
@@ -33,7 +36,7 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, markers, active, choice, quick, under, onLife, onOpen, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, markers, active, choice, quick, under, graveSeed, onLife, onOpen, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -63,10 +66,7 @@
   <div class="glow" class:on={!seat.out && warnings.length > 0} style:--warn={worst && WARN_COLORS[worst.kind]} style:--danger={worst?.danger ?? 0}></div>
   <div class="face">
     {#if seat.out}
-      <div class="gone">
-        <p>{name}<br />out in turn {seat.out.turn}, {HOW[seat.out.how]}</p>
-        <TapButton onTap={onBackIn}>Back in</TapButton>
-      </div>
+      <Gravestone {name} out={seat.out} seed={graveSeed + index + seat.out.turn} onBackIn={onBackIn} />
     {:else if asking}
       <div class="ask" class:early={wait.early}>
         <p>{why}. Out?</p>

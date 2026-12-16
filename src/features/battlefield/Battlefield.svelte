@@ -3,6 +3,7 @@
   import { readGroup } from '../../db/group'
   import { readDecks } from '../../db/seating'
   import type { RunningGame } from './running-game.svelte'
+  import EndScreen from './EndScreen.svelte'
   import Start from './Start.svelte'
   import Table from './Table.svelte'
   import { keepScreenOn } from './wake-lock'
@@ -30,7 +31,11 @@
 
 {#if game.current}
   {#if game.ready}
-    <Table {game} running={game.current} />
+    {#if game.ending}
+      <EndScreen {game} running={game.current} ending={game.ending} />
+    {:else}
+      <Table {game} running={game.current} />
+    {/if}
   {/if}
 {:else if $group === null}
   <div class="flex h-full flex-col items-center justify-center px-6 text-center">

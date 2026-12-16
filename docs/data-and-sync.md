@@ -117,13 +117,14 @@ nothing marks it, and no statistic needs to ask.
 
   Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount;
   gaining life by hand counts up from 0. More kinds
-  come with their step: the winner's choice in 5e, scry and bonus mana in 5f. A received game's timeline must be made of
+  come with their step: scry and bonus mana in 5f. (The end of the game is no entry: it is an `Ending` kept beside the timeline until Done.) A received game's timeline must be made of
   valid entries (`isEntry`).
 
   To replay a finished game, use `setupOf` in `src/core/table.ts`: it takes the number of commanders from the timeline, because the deck may have changed since.
 - **While the game runs** it is only on that phone: the setup, who sits where with which deck (the ids of a player and a deck per seat, no names) and the timeline in
   `localStorage` (`src/db/running-game.ts`), so a reload loses nothing. The names on the table are looked up in the database (`readNames` in `src/db/seating.ts`). The same
   file keeps the table of the latest game that started, for "Last table" on the start screen.
+  Once the game is over, the same place keeps its `Ending` (`src/core/ending.ts`: winners, winning move and its type, description, number of turns) and `startedAt`, which becomes `playedAt`, so a reload on the end screen loses nothing. **Done** saves the game with `saveGame` (`src/db/finish-game.ts`, which uses `create`) and then clears the running game. If saving fails the game stays and the screen says so.
 - Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
   per commander.
 - How the ranking counts games is in [chronicle-design.md](chronicle-design.md).

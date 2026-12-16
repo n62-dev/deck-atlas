@@ -138,9 +138,21 @@ Decided while building the player window, 2026-12-16. The rest is as in "Player 
   choice closes the window.
 - Partners are named by their first name ("Thrasios"); with one commander the player's name stands there.
 - Counters, markers, ascend and day or night are timeline entries, so undo and reload treat them like everything else; they are left out when the game is saved (see "Games" in [data-and-sync.md](data-and-sync.md#games)).
-- **I win** isn't there yet (step 5e); K.O. is wider to fill its row. Two-Headed Giant's shared poison comes with 5f.
+- **I win** came with 5e (see below). Two-Headed Giant's shared poison comes with 5f.
 - A finger that went down inside a window and slides off beside it no longer closes it; only a tap beside it does (`src/ui/Overlay.svelte`).
 - A keyboard can add with Enter but can't hold, so it can't open the correction. Not solved.
+
+### Built in step 5e
+
+Decided while building the end of the game, 2026-12-16. The rest is as in "End of game" and "Gravestones" above and `mockups/end-game.js`.
+- The game ends by itself after the change that leaves one player in (unless that player is being asked "Out?"), and as a draw if nobody is left. The draw is everyone who went out since the turn was last ended with the big button, because a board wipe is tapped one player at a time (`wonBy` in `src/core/ending.ts`). Rare case: if the last player answers "Out" only after the turn was ended, they alone come out as the winner; "Change result" puts it right.
+- "I win" sits in the player window next to K.O., with a confirmation (with partners it has a row of its own). The menu has "End game": who won, or a draw for everyone still in.
+- The end screen replaces the table and is kept with the running game, so a reload on it loses nothing. "Back to game" takes the ending back, and the latest change too if the table ended the game by itself. **Done** saves the game once, however often it is tapped; if saving fails the screen says so and nothing is lost.
+- The winning move's type is filled in by itself from the last knock-out (poison, commander damage, empty library, gave up); otherwise empty.
+- Facts: length, turns (corrected here), longest turn (from one minute), biggest hit (from 5 life, in one change) and the commander that dealt the most damage. Only what there is to tell.
+- The end screen takes no taps for its first 0.4 seconds, so the tap that ended the game can't land on it.
+- Gravestones use placeholder lines in `src/features/battlefield/gravestone.ts` until the real ones (`mockups/gravestone-texts.md`) exist. The line depends on the game's start time, the seat and the turn, so it stays the same during the game.
+- Turn order balance is saved as off until 5f. Only 3 and 4 players can be started, so Duel (saved for 2 seats) can't be reached yet.
 
 ## Turn order balance
 

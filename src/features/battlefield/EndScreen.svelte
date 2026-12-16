@@ -1,0 +1,138 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { factsOf, MOVE_LENGTH, NOTE_LENGTH, placesOf, type Ending } from '../../core/ending'
+  import type { Running } from '../../core/running'
+  import { shownLife } from '../../core/table'
+  import { db, live } from '../../db/database'
+  import { readDeckNames } from '../../db/seating'
+  import { HOW } from './changes'
+  import { duration, listOf, MOVE_TYPES, ordinal } from './end'
+  import './end-screen.css'
+  import { GRAVES } from './gravestone'
+  import type { RunningGame } from './running-game.svelte'
+
+  interface Props {
+    game: RunningGame
+    running: Running
+    ending: Ending
+  }
+
+  const { game, running, ending }: Props = $props()
+
+  const deckNames = live(() => readDeckNames(db, game.seats))
+  const nameOf = (seat: number) => game.names[seat] ?? `Player ${seat + 1}`
+  const deckOf = (seat: number) => $deckNames?.[seat] ?? ''
+
+  const draw = $derived(ending.winners.length > 1)
+  const places = $derived(placesOf(running, ending.winners))
+  const facts = $derived(factsOf(running, ending.endedAt))
+  const winners = $derived(listOf(ending.winners.map(nameOf)))
+  const lines = $derived(
+    [
+      facts.longestTurn && ['Longest turn', nameOf(facts.longestTurn.seat), duration(facts.longestTurn.ms)],
+      facts.biggestHit && ['Biggest hit', nameOf(facts.biggestHit.seat), `−${facts.biggestHit.amount}`],
+      facts.mostDamage && ['Commander damage dealt', game.commanderLabel(facts.mostDamage.from, facts.mostDamage.commander), `${facts.mostDamage.total}`],
+    ].filter(Boolean) as [string, string, string][]
+  )
+
+  let changing = $state(false)
+
+  // The tap that ended the game must not land on this screen too.
+  let shield = $state(true)
+  onMount(() => {
+    const timer = setTimeout(() => (shield = false), 400)
+    return () => clearTimeout(timer)
+  })
+</script>
+
+<div class="end" class:shield role="region" aria-label="End of the game">
+  <div class="page">
+    <header>
+      <h1>{draw ? 'Draw' : `${winners} wins`}</h1>
+      <p>{draw ? winners : ending.winners.map(deckOf).filter(Boolean).join(' · ')}</p>
+      {#if changing}
+        <div class="change">
+          <p>Tap who won. More than one means a draw.</p>
+          <div class="chips">
+            {#each running.table.seats as _, seat (seat)}
+              <button type="button" aria-pressed={ending.winners.includes(seat)} onclick={() => game.toggleWinner(seat)}>{nameOf(seat)}</button>
+            {/each}
+          </div>
+          <button type="button" class="link" onclick={() => (changing = false)}>Close</button>
+        </div>
+      {:else}
+        <button type="button" class="link" onclick={() => (changing = true)}>Change result</button>
+      {/if}
+    </header>
+
+    <label class="label" for="end-move">{draw ? 'How did it end?' : `${winners}, what was the winning move?`}</label>
+    <input
+      id="end-move"
+      maxlength={MOVE_LENGTH}
+      autocomplete="off"
+      enterkeyhint="done"
+      placeholder="10 copies of Lightning Strike"
+      value={ending.move}
+      oninput={event => game.describeEnding({ move: event.currentTarget.value })}
+    />
+    <div class="chips" role="group" aria-label="Type of the final move, optional">
+      {#each MOVE_TYPES as [type, label] (type)}
+        <button type="button" aria-pressed={type === ending.moveType} onclick={() => game.describeEnding({ moveType: type === ending.moveType ? null : type })}>{label}</button>
+      {/each}
+    </div>
+
+    <h2>Places</h2>
+    <ol class="places">
+      {#each places as { seat, place, shared, won } (seat)}
+        {@const out = running.table.seats[seat].out}
+        <li class:top={won}>
+          <b>{won && draw ? '=' : ordinal(place)}</b>
+          <span><strong>{nameOf(seat)}</strong><small>{deckOf(seat)}</small></span>
+          <em>
+            {#if won}
+              {draw ? 'draw' : `${shownLife(running.table.seats[seat])} life left`}
+            {:else if out}
+              {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{HOW[out.how]}<br />turn {out.turn}
+            {:else}
+              still in{shared ? ', shared place' : ''}
+            {/if}
+          </em>
+        </li>
+      {/each}
+    </ol>
+
+    <h2>The game</h2>
+    <div class="facts">
+      <div><small>Length</small><b>{duration(ending.endedAt - game.startedAt)}</b></div>
+      <div class="turns">
+        <small>Turns</small>
+        <span>
+          <button type="button" aria-label="One turn less" onclick={() => game.describeEnding({ turns: ending.turns - 1 })}>−</button>
+          <b>{ending.turns}</b>
+          <button type="button" aria-label="One turn more" onclick={() => game.describeEnding({ turns: ending.turns + 1 })}>+</button>
+        </span>
+      </div>
+      {#each lines as [title, who, value] (title)}
+        <div><small>{title}</small><b>{value}</b><small>{who}</small></div>
+      {/each}
+    </div>
+
+    <label class="label" for="end-note">Description <small>optional</small></label>
+    <textarea
+      id="end-note"
+      rows="3"
+      maxlength={NOTE_LENGTH}
+      placeholder="What made this game worth remembering?"
+      value={ending.note}
+      oninput={event => game.describeEnding({ note: event.currentTarget.value })}
+    ></textarea>
+  </div>
+
+  <footer>
+    {#if game.saveFailed}
+      <p role="alert">The game could not be saved. It is still here, so try Done again.</p>
+    {/if}
+    <button type="button" disabled={game.saving} onclick={() => game.backToGame()}>Back to game</button>
+    <button type="button" class="main" disabled={game.saving} onclick={() => game.finish()}>{game.saving ? 'Saving…' : 'Done'}</button>
+  </footer>
+</div>
