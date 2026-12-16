@@ -62,3 +62,6 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
 - 2026-12-17 00:55: 7b done in 75b2757 (own files; 748 tests, check, build, Chromium e2e pass; checked against the old page's
   standings with the made-up backup: 5 players and 8 decks match). Choices kept, easy to undo: view and chips stay while the app runs;
   draws counted in "N games on M nights". 7c started, told to move Chronicle's navigation out of App.svelte (317 lines) first.
+- 2026-12-17 01:15: 7c done in ae003c0 (Chronicle's navigation out of App.svelte) and 670d3af (player page); own files; 765 tests,
+  check, build pass. Kept as built, easy to undo, for Norman at 07:00: Against leaves draws out (one line to change); tapping an
+  opponent stacks pages as in the mockup (back closes one at a time). 7d started.

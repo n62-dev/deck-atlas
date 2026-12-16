@@ -87,4 +87,10 @@ becomes a fix.
   - Your own row and your decks are marked once "Who are you?" is answered. Year chips appear only with games from two years.
   - With the file made from the real backup (moving-day test): Players, "All tables": each "X of Y" equals the old page's wins and
     games minus draws they were in; the same under Decks for each owner's own decks. Places and percentages are new.
-- Then whatever the 7c and 7d reports add.
+- **Player page (7c):**
+  - Chronicle → tap a player: total and place, table sizes, own and borrowed decks, Against; compare with the old page using the
+    moved data (Against leaves draws out, like the ranking).
+  - Tap an opponent in Against, then back page by page (Android's button, iPhone swipe) to the ranking: the chips are as you left them.
+  - On a player page tap a deck: back from Atlas returns to the player page.
+  - Press two player rows, and two Against rows, with several fingers at once: only one page opens.
+- Then whatever the 7d report adds.
