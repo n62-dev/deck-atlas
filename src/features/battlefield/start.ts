@@ -20,6 +20,8 @@ export interface Seat {
 export interface Setup {
   type: GameType
   startingLife: number
+  /** The life was chosen by hand, so it stays when the mode changes; otherwise it is the mode's (`lifeOf`). */
+  ownLife: boolean
   planechase: boolean
   /** A seat, or null while nobody was chosen. */
   first: number | null
@@ -34,7 +36,7 @@ export const fresh = (
   type: GameType = typeFor(DEFAULT_PREFERENCES.gameType, count),
   startingLife = lifeOf(DEFAULT_PREFERENCES, type),
 ): Setup => ({
-  type, startingLife, planechase: false, first: null, direction: 'clockwise', seats: Array.from({ length: count }, emptySeat),
+  type, startingLife, ownLife: false, planechase: false, first: null, direction: 'clockwise', seats: Array.from({ length: count }, emptySeat),
 })
 
 /** An empty table as Settings asks for it: its mode, its number of players and its life. */
@@ -43,13 +45,17 @@ export function freshFrom(prefs: Preferences): Setup {
 }
 
 /** The table of the last game, with whoever or whatever is gone left out. */
-export function fromLast(last: LastTable, players: string[], decks: string[]): Setup {
+export function fromLast(last: LastTable, players: string[], decks: string[], prefs = DEFAULT_PREFERENCES): Setup {
   const seats = last.seats.map(({ player, deck }): Seat => {
     if (!players.includes(player)) return emptySeat()
     return { player, deck: decks.includes(deck) ? deck : null, again: decks.includes(deck) }
   })
-  return { ...fresh(seats.length, last.type, last.startingLife), planechase: last.planechase, seats }
+  return { ...fresh(seats.length, last.type, last.startingLife), ownLife: last.startingLife !== lifeOf(prefs, last.type), planechase: last.planechase, seats }
 }
+
+/** A starting life chosen by hand. The mode's own life is no choice of one's own: it goes on following the mode. */
+export const chooseLife = (setup: Setup, startingLife: number, prefs = DEFAULT_PREFERENCES): Setup =>
+  ({ ...setup, startingLife, ownLife: startingLife !== lifeOf(prefs, setup.type) })
 
 export const isEmpty = (setup: Setup): boolean => setup.seats.every(seat => seat.player === null)
 
@@ -83,8 +89,7 @@ export function retype(setup: Setup, type: GameType, prefs = DEFAULT_PREFERENCES
 
 /** The same table with this mode; its life changes with it (`lifeOf`) unless somebody chose their own. */
 function withLife(setup: Setup, type: GameType, prefs: Preferences): Setup {
-  const own = setup.startingLife !== lifeOf(prefs, setup.type)
-  return { ...setup, type, startingLife: own ? setup.startingLife : lifeOf(prefs, type) }
+  return { ...setup, type, startingLife: setup.ownLife ? setup.startingLife : lifeOf(prefs, type) }
 }
 
 function resized(setup: Setup, count: number): Setup {

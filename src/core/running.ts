@@ -46,6 +46,13 @@ export function change(running: Running, entry: Entry): Running {
   return { ...running, timeline: [...running.timeline, next], table }
 }
 
+/**
+ * Whether Undo has something to take back. Who goes first, chosen on the start screen, is written at the moment the game started: that is
+ * not a change at the table, so Undo leaves it.
+ */
+export const canUndo = ({ timeline }: Running, startedAt: number): boolean =>
+  timeline.some(entry => !(entry.kind === 'first' && entry.at === startedAt))
+
 /** Takes back the latest entry, as often as asked. */
 export function undo(running: Running): Running {
   return running.timeline.length === 0 ? running : resume(running.setup, running.timeline.slice(0, -1))

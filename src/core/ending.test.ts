@@ -77,6 +77,12 @@ describe('the turn in which the game ended', () => {
     expect(endedIn(play([1, 1, 1], ...start, turn, turn, turn), [1])).toBe(2)
     expect(endedIn(play([1, 1, 1], out(1), out(2)), [0])).toBe(1)
   })
+
+  it('stops at 999 turns, the most a game can record', () => {
+    const long = play([1, 1], ...start, ...Array<Change>(1998).fill(turn))
+    expect(long.table.turn).toBe(1000)
+    expect(endedIn(long, [0])).toBe(999)
+  })
 })
 
 describe('the winning move', () => {

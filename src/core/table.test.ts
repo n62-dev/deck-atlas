@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { begin, change, isChoosingSecond, resume, secondChoices, turnsOf, undo, type Running } from './running'
+import { begin, canUndo, change, isChoosingSecond, resume, secondChoices, turnsOf, undo, type Running } from './running'
 import { COMMANDER_DAMAGE_LIMIT, isActive, isAsking, limitsReached, shownLife, startTable, worstDamage, type CommanderDamage } from './table'
 import type { Entry } from './timeline'
 
@@ -228,6 +228,17 @@ describe('knock-outs', () => {
     expect(worstDamage(g.running.table.seats[3])).toBe(COMMANDER_DAMAGE_LIMIT)
   })
 
+  it('give commander damage or poison before life when one hit reached both', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 0, delta: -19 }, { kind: 'commander-damage', seat: 0, from: 2, commander: 0, delta: 16 })
+    expect(limitsReached(g.running.table.seats[0])).toEqual([])
+    g.do({ kind: 'commander-damage', seat: 0, from: 2, commander: 0, delta: 5 })
+    expect(g.running.table.seats[0].life).toBe(0)
+    expect(limitsReached(g.running.table.seats[0])).toEqual(['commander-damage', 'life'])
+    g.do({ kind: 'poison', seat: 0, delta: 10 })
+    expect(limitsReached(g.running.table.seats[0])).toEqual(['poison', 'commander-damage', 'life'])
+  })
+
   it('keep the turn and the reason, and are asked no more', () => {
     const g = game()
     g.do({ kind: 'first', seat: 0, ...north }, { kind: 'next-turn' }, { kind: 'knock-out', seat: 0, how: 'gave-up' })
@@ -347,6 +358,22 @@ describe('undo', () => {
     g.running = undo(undo(g.running))
     g.do({ kind: 'next-turn' })
     expect(g.running.table.active).toBe(1)
+  })
+
+  it('leaves who goes first when it was chosen on the start screen, as the game started', () => {
+    const startedAt = 1_000
+    let running = begin({ startingLife: 40, commanders: [1, 1, 1] })
+    expect(canUndo(running, startedAt)).toBe(false)
+    for (const direction of ['clockwise', 'counterclockwise'] as const) running = change(running, { kind: 'first', seat: 1, direction, at: startedAt })
+    expect(canUndo(running, startedAt)).toBe(false)
+    expect(isChoosingSecond(running)).toBe(false)
+
+    running = change(running, { kind: 'life', seat: 0, delta: -1, at: startedAt + 5_000 })
+    expect(canUndo(running, startedAt)).toBe(true)
+    expect(canUndo(undo(running), startedAt)).toBe(false)
+    // Chosen at the table, it is a change like any other.
+    const atTheTable = change(begin(running.setup), { kind: 'first', seat: 1, direction: 'clockwise', at: startedAt + 1 })
+    expect(canUndo(atTheTable, startedAt)).toBe(true)
   })
 })
 

@@ -156,12 +156,15 @@ export const worstDamage = (seat: SeatState): number => Math.max(0, ...seat.dama
 
 const levelOf = (seat: SeatState): Level => ({ life: seat.life, poison: seat.poison, damage: worstDamage(seat) })
 
-/** The limits this seat has reached; knocking out for one of them gives it as the reason. */
+/**
+ * The limits this seat has reached; knocking out for one of them gives it as the reason. The most telling comes first, for "Out": a commander's
+ * 21st point that also took the last life is a commander-damage kill, and 0 life alone can be anything.
+ */
 export function limitsReached(seat: SeatState): KnockOutHow[] {
   return [
-    ...(seat.life <= 0 ? ['life' as const] : []),
-    ...(worstDamage(seat) >= COMMANDER_DAMAGE_LIMIT ? ['commander-damage' as const] : []),
     ...(seat.poison >= seat.poisonLimit ? ['poison' as const] : []),
+    ...(worstDamage(seat) >= COMMANDER_DAMAGE_LIMIT ? ['commander-damage' as const] : []),
+    ...(seat.life <= 0 ? ['life' as const] : []),
   ]
 }
 

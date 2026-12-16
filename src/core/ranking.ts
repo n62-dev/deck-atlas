@@ -34,8 +34,8 @@ export interface Row {
 
 const ENOUGH_GAMES = 5
 
-/** A rate as the whole percentage shown, which places compare too. */
-export const percent = (rate: number): number => Math.round(rate * 100)
+/** A rate as the whole percentage shown, which places compare too. A half goes up: 0.575 * 100 is 57.49999… in floating point, so whole numbers first. */
+export const percent = (rate: number): number => Math.round(Math.round(rate * 1e6) / 1e4)
 
 /**
  * The only place that knows which games count: not deleted ones or draws. Merged players and decks count as the one they were merged

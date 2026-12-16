@@ -1,3 +1,4 @@
+import { MAX_TURNS } from './fields'
 import { WINNING_MOVE_TYPES } from './records'
 import type { Running } from './running'
 import { apply, isAsking, sameSide, startTable, teamOf } from './table'
@@ -32,7 +33,7 @@ export function isEnding(value: unknown, seats: number): value is Ending {
   if (!isFields(value) || Object.keys(value).length !== 7) return false
   const { winners, byTable, endedAt, turns, move, moveType, note } = value
   return Array.isArray(winners) && winners.length > 0 && winners.every((seat, i) => wholeWithin(0, seats - 1)(seat) && (i === 0 || winners[i - 1] < seat))
-    && typeof byTable === 'boolean' && wholeWithin(0, Number.MAX_SAFE_INTEGER)(endedAt) && wholeWithin(1, 999)(turns)
+    && typeof byTable === 'boolean' && wholeWithin(0, Number.MAX_SAFE_INTEGER)(endedAt) && wholeWithin(1, MAX_TURNS)(turns)
     && typeof move === 'string' && move.length <= MOVE_LENGTH && (moveType === null || oneOf(WINNING_MOVE_TYPES)(moveType))
     && typeof note === 'string' && note.length <= NOTE_LENGTH
 }
@@ -55,8 +56,11 @@ export function wonBy({ table, timeline }: Running): number[] | null {
  */
 export function endedIn({ table }: Running, winners: number[]): number {
   const outs = winners.flatMap(seat => table.seats[seat].out?.turn ?? [])
-  return Math.max(1, outs.length === winners.length ? Math.min(...outs) : table.turn)
+  return turnsWithin(outs.length === winners.length ? Math.min(...outs) : table.turn)
 }
+
+/** A number of turns a game can record: from 1 to 999. */
+export const turnsWithin = (turns: number): number => Math.min(Math.max(turns, 1), MAX_TURNS)
 
 /** When the seat, or its teammate who went out with it, last went out: an index in the timeline, or -1. */
 const lastOut = (table: Running['table'], timeline: Running['timeline'], seat: number): number =>

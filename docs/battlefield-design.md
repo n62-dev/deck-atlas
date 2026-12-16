@@ -278,7 +278,7 @@ Decided while building the end of the game, 2026-12-16. The rest is as in "End o
 
 Decided while building 2, 5 and 6 players, Duel, turn order balance and Two-Headed Giant, 2026-12-16.
 - **Type of game** is a button with a list (`Sheets.svelte`); the numbers 2 to 6 are always there. Two players are a Duel, and a Duel with more is a Free-for-all (`typeFor` in `src/core/game-types.ts`). The type is kept with "Last table".
-- **Starting life** follows the type (40 for both so far) unless somebody chose their own. Settings keeps 40 as "the usual life of the type", so a type with another life starts with its own.
+- **Starting life** follows the type (40 for both so far) unless somebody chose their own: a life chosen by hand stays through any change of type and back, also when it is another type's usual life (a-4, 2026-12-16). Choosing the type's usual life is no own choice. Typed, it is kept whole and from 1 to 999: 0 and less become 1, nothing typed keeps the life it had. Settings keeps 40 as "the usual life of the type", so a type with another life starts with its own.
 - **Duel layout:** one player at the top, turned to face down, and one at the bottom, both as wide as the table; the strip lies across the middle. Two tiles side by side were too narrow for life, name and the small field (the number disappeared on a 360 px phone). The window and the menu turn to either side (`top` in `src/features/battlefield/table-layout.ts`). There is no arrow: two players have no direction.
 - **5 players:** the player at the short end gets a full row like the others (the mockup's three-quarter row cut the number off behind the small field, which is three rows deep there). With 3 the row stays shorter.
 - **5 and 6 players have the slim atlas device** (`slimDevice` in `table-layout.ts`, no setting), from `mockups/slim-device.js`. The big button is an upright bar on the line
@@ -541,7 +541,7 @@ Agreed with the mockup
 - **Partners:** two numbers in one place of the small field. All places have the same size, so every player's field looks alike.
 - **Two-Headed Giant:** teammates share life, take their turn together and go out together. Either of them ends the turn, and
   there is no direction to choose. Commander damage is counted per player.
-- **Undo** takes back the latest change of the whole table, as often as needed, including turns and knock-outs.
+- **Undo** takes back the latest change of the whole table, as often as needed, including turns and knock-outs. Who goes first, chosen on the start screen, is no change at the table: right after such a start Undo has nothing to take back (a-4).
 
 For whoever builds it: react to each finger being lifted, not to the browser's `click`, on every button of the table. In
 Chromium a click went missing after a finger slid off a tile, so "end turn" was lost.
@@ -600,7 +600,9 @@ Agreed
 - The end screen shows decks, the move and some facts about the game.
 - **How it was won:** the cause is saved per player who went out, as the table already does, so different causes are no
   problem. The optional type only describes the final move. It is filled in when the last knock-out was poison, commander
-  damage, an empty library or giving up. 0 life can be several things, so there it stays empty.
+  damage, an empty library or giving up. 0 life can be several things, so there it stays empty. A hit that reached two limits at once, such as a
+  commander's 21st point that also took the last life, goes out for the more telling one: poison, then commander damage, then life (a-4). The number of
+  turns stops at 999, the most a game can record.
 - **Saving:** closing the app loses nothing, also on this screen. **Done** stores the game and shares it (changed 2026-12-15); until then "Back to
   game", the winner and the number of turns can be corrected. After Done only the winning move and the description can change.
 - **Back to game** takes back the ending, including the knock-out that caused it.

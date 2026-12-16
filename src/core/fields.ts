@@ -9,6 +9,9 @@ import {
 
 /** The fields of each kind of record: which values are allowed, and the default. */
 
+/** The most turns a game can record. */
+export const MAX_TURNS = 999
+
 export interface Records {
   players: PlayerRecord
   decks: DeckRecord
@@ -58,7 +61,7 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     winningMove: { allows: textUpTo(200), empty: '' },
     winningMoveType: { allows: nothingOr(oneOf(WINNING_MOVE_TYPES)), empty: null },
     endedAt: { allows: nothingOr(isTime), empty: null },
-    turns: { allows: nothingOr(wholeWithin(1, 999)), empty: null },
+    turns: { allows: nothingOr(wholeWithin(1, MAX_TURNS)), empty: null },
     startingLife: { allows: nothingOr(wholeWithin(1, 9999)), empty: null },
     planechase: { allows: nothingOr(isYesOrNo), empty: null },
     turnOrderBalance: { allows: nothingOr(isYesOrNo), empty: null },

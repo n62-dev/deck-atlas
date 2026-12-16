@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deckRanking, pick, ranking, resultsOf, winRate, type Result } from './ranking'
+import { deckRanking, percent, pick, ranking, resultsOf, winRate, type Result } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
 const player = (id: string, rest: Partial<PlayerRecord> = {}) => ({ id, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
@@ -174,5 +174,12 @@ describe('special cases', () => {
     const all = resultsOf([game(['ada:regent', 'brik'], [0])], [player('ada', { deletedAt: 1 })], [deck('regent', 'ada', { deletedAt: 1 })])
     expect(records(all)).toEqual({ ada: [1, 1], brik: [1, 0] })
     expect(all[0]).toMatchObject({ deck: 'regent', owner: 'ada' })
+  })
+})
+
+describe('percent', () => {
+  it('rounds a half up, also where floating point falls just below it', () => {
+    expect([1 / 8, 23 / 40, 29 / 200, 57 / 200, 7 / 40].map(percent)).toEqual([13, 58, 15, 29, 18])
+    expect([0, 1 / 3, 0.574999, 1].map(percent)).toEqual([0, 33, 57, 100])
   })
 })

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { deckName } from '../../core/deck-names'
+  import type { Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import { db } from '../../db/database'
   import { addDeck, addPlayer } from '../../db/seating'
@@ -8,7 +9,7 @@
   import LifeSheet from './LifeSheet.svelte'
   import Sheet from './Sheet.svelte'
   import {
-    clearSeat, playedAt, seatDeck, seatPlayer, setFirst, swap, type Setup, type Sheet as Open,
+    chooseLife, clearSeat, playedAt, seatDeck, seatPlayer, setFirst, swap, type Setup, type Sheet as Open,
   } from './start'
 
   interface Props {
@@ -16,11 +17,12 @@
     setup: Setup
     players: PlayerRecord[]
     decks: DeckRecord[]
+    prefs: Preferences
     onSetup: (setup: Setup) => void
     onOpen: (open: Open | null) => void
   }
 
-  const { open, setup, players, decks, onSetup, onOpen }: Props = $props()
+  const { open, setup, players, decks, prefs, onSetup, onOpen }: Props = $props()
 
   const count = $derived(setup.seats.length)
   const close = () => onOpen(null)
@@ -87,7 +89,7 @@
 {/snippet}
 
 {#if open.kind === 'life'}
-  <LifeSheet life={setup.startingLife} {count} onChange={startingLife => onSetup({ ...setup, startingLife })} onClose={close} />
+  <LifeSheet life={setup.startingLife} {count} onChange={life => onSetup(chooseLife(setup, life, prefs))} onClose={close} />
 {:else if open.kind === 'player'}
   {@const seat = open.seat}
   <Sheet title="Who sits here?" {seat} {count} onClose={close}>

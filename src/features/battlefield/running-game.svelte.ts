@@ -1,8 +1,8 @@
 import { firstNameOf } from '../../core/deck-names'
-import { endedIn, isDraw, moveTypeOf, wonBy, type Ending } from '../../core/ending'
+import { endedIn, isDraw, moveTypeOf, turnsWithin, wonBy, type Ending } from '../../core/ending'
 import { GAME_TYPES, setupFor, type Choices, type GameType } from '../../core/game-types'
 import { BONUSES, type Bonus } from '../../core/turn-order'
-import { begin, change, QUICK_TAPS, undo, type Running } from '../../core/running'
+import { begin, canUndo, change, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
 import { db } from '../../db/database'
@@ -115,10 +115,9 @@ export class RunningGame {
   }
 
   get canUndo(): boolean {
-    return (this.current?.timeline.length ?? 0) > 0
+    return this.current !== null && canUndo(this.current, this.startedAt)
   }
 
-  /** The table asks who is second, now that the first player was chosen. */
   save(): void {
     if (this.current) saveRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
   }
@@ -134,10 +133,10 @@ export class RunningGame {
     this.startedAt = Date.now()
     this.ending = null
     let running = begin(setupFor(type, choices))
-    // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again.
+    // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again. Written at the start, Undo leaves them.
     if (first) {
       for (const direction of ['clockwise', first.direction] as const) {
-        running = change(running, { kind: 'first', seat: first.seat, direction, at: Date.now() })
+        running = change(running, { kind: 'first', seat: first.seat, direction, at: this.startedAt })
       }
     }
     this.current = running
@@ -199,7 +198,7 @@ export class RunningGame {
 
   /** On the end screen: the winning move, its type, the description or the number of turns. */
   describeEnding(changes: Partial<Pick<Ending, 'move' | 'moveType' | 'note' | 'turns'>>): void {
-    if (this.ending) this.ending = { ...this.ending, ...changes, turns: Math.min(Math.max(changes.turns ?? this.ending.turns, 1), 999) }
+    if (this.ending) this.ending = { ...this.ending, ...changes, turns: turnsWithin(changes.turns ?? this.ending.turns) }
   }
 
   /** Takes the ending back, and with it the change that caused it, if the table ended the game by itself. */
@@ -228,14 +227,16 @@ export class RunningGame {
   }
 
   changeLife(seat: number, delta: number): void {
-    if (!this.enter({ kind: 'life', seat, delta }) || !this.current) return
+    const before = this.current && shownLife(this.current.table.seats[seat])
+    if (!this.enter({ kind: 'life', seat, delta }) || !this.current || before === null) return
     const last = this.current.timeline.at(-1)
     if (last?.kind !== 'life') return
     this.quick = { seat, total: last.delta }
     clearTimeout(this.quickTimer)
     this.quickTimer = setTimeout(() => (this.quick = null), QUICK_TAPS)
-    const gained = last.delta > 0
-    this.announcement = `${this.names[seat]} ${gained ? 'gained' : 'lost'} ${Math.abs(delta)} life. ${shownLife(this.current.table.seats[seat])} life remaining.`
+    // What really changed, which near 0 can be less than what was asked; with Two-Headed Giant the team's life.
+    const after = shownLife(this.current.table.seats[seat])
+    this.announcement = `${this.teamName(seat)} ${after > before ? 'gained' : 'lost'} ${Math.abs(after - before)} life. ${after} life remaining.`
   }
 
   endTurn(): void {

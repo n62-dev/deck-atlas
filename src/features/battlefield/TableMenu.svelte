@@ -48,8 +48,8 @@
 
     {#if page === 'menu'}
       <div class="items">
-        <TapButton class="item" disabled={!last} onTap={() => game.undo()}>
-          Undo<small>{last ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing has happened yet'}</small>
+        <TapButton class="item" disabled={!game.canUndo} onTap={() => game.undo()}>
+          Undo<small>{last && game.canUndo ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing has happened yet'}</small>
         </TapButton>
         <TapButton class="item" onTap={() => (page = 'end')}>End game<small>Say who won, or that it is a draw</small></TapButton>
         <TapButton class="item" onTap={() => (page = 'start-over')}>Start over<small>Same players, nothing is saved</small></TapButton>

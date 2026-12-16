@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../core/preferences'
-import { clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
+import { chooseLife, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -92,8 +92,17 @@ describe('the table before the game', () => {
     expect(retype(seated(4), 'duel')).toMatchObject({ type: 'duel', startingLife: 40 })
     expect(who(retype(seated(4), 'duel'))).toEqual(['a', 'b'])
     expect(retype(retype(seated(2), 'free-for-all'), 'free-for-all').seats).toHaveLength(4)
-    expect(retype({ ...seated(4), startingLife: 30 }, 'duel').startingLife).toBe(30)
-    expect(resize({ ...seated(4), startingLife: 30 }, 2).startingLife).toBe(30)
+    expect(retype(chooseLife(seated(4), 30), 'duel').startingLife).toBe(30)
+    expect(resize(chooseLife(seated(4), 30), 2).startingLife).toBe(30)
+  })
+
+  it('keeps a life chosen by hand when the type changes and back, also one that is another type\'s usual life', () => {
+    const own = chooseLife(seated(4), 60)
+    expect(retype(retype(own, 'two-headed-giant'), 'free-for-all').startingLife).toBe(60)
+    const usual = chooseLife(retype(seated(4), 'duel'), 40)
+    expect(retype(usual, 'two-headed-giant').startingLife).toBe(60)
+    const last = fromLast({ ...lastOf(seated())!, startingLife: 60 }, ['a', 'b', 'c', 'd'], ['deck-a', 'deck-b', 'deck-c', 'deck-d'])
+    expect(retype(retype(last, 'two-headed-giant'), 'free-for-all').startingLife).toBe(60)
   })
 
   it('makes Two-Headed Giant four players with 60 life, and keeps it at four', () => {
@@ -105,7 +114,7 @@ describe('the table before the game', () => {
     for (const count of [2, 3, 5, 6]) expect(resize(giants, count)).toBe(giants)
     expect(retype(giants, 'free-for-all')).toMatchObject({ type: 'free-for-all', startingLife: 40 })
     expect(retype(giants, 'duel')).toMatchObject({ type: 'duel', startingLife: 40 })
-    expect(retype({ ...seated(4), startingLife: 30 }, 'two-headed-giant').startingLife).toBe(30)
+    expect(retype(chooseLife(seated(4), 30), 'two-headed-giant').startingLife).toBe(30)
     expect(freshFrom({ ...DEFAULT_PREFERENCES, gameType: 'two-headed-giant' })).toMatchObject({ type: 'two-headed-giant', startingLife: 60 })
   })
 

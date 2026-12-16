@@ -34,7 +34,7 @@
   const emptyTable = () => freshFrom(prefs)
   /** The last game's table, so people can switch decks. */
   function lastGame(): Setup | null {
-    return game.lastTable ? fromLast(game.lastTable, players.map(player => player.id), decks.map(deck => deck.id)) : null
+    return game.lastTable ? fromLast(game.lastTable, players.map(player => player.id), decks.map(deck => deck.id), prefs) : null
   }
   /** What the screen opens on: the last table, or an empty one if Settings says so. */
   function opening(): Setup {
@@ -154,6 +154,6 @@
   </div>
 
   {#if open}
-    <Sheets {open} {setup} {players} {decks} onSetup={set} onOpen={next => (open = next)} />
+    <Sheets {open} {setup} {players} {decks} {prefs} onSetup={set} onOpen={next => (open = next)} />
   {/if}
 </div>
