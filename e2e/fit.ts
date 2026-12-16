@@ -39,6 +39,8 @@ async function measure(page: Page) {
         ...[...tile.querySelectorAll('.field')].map(el => ({ what: 'field', box: box(el.getBoundingClientRect()) })),
         ...[...tile.querySelectorAll('.half span')].map(el => ({ what: 'sign', box: box(el.getBoundingClientRect()) })),
         ...[...tile.querySelectorAll('.bonus')].map(el => ({ what: 'bonus', box: box(el.getBoundingClientRect()) })),
+        // Who painted the commander art. Its own box, since a cut name's letters run on beyond it.
+        ...[...tile.querySelectorAll('.artist')].map(el => ({ what: 'artist', box: box(el.getBoundingClientRect()) })),
       ],
     }))
     const buttons = [...document.querySelectorAll('.table .strip button')].map(el => {
@@ -76,7 +78,9 @@ export async function expectFits(page: Page, label: string) {
       buttons.forEach(button => reach(button, box) < -1 && problems.push(`seat ${i}: ${what} is under a button`))
     }
     const named = (what: string) => things.filter(thing => thing.what === what && thing.box.width > 0)
-    for (const [a, b] of [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field']] as const) {
+    const pairs = [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field'],
+      ...(['name', 'name pill', 'life', 'field', 'sign', 'bonus'] as const).map(other => ['artist', other] as const)] as const
+    for (const [a, b] of pairs) {
       for (const first of named(a === 'pill' ? 'name pill' : a)) for (const second of named(b)) {
         if (overlap(first.box, second.box)) problems.push(`seat ${i}: ${a} and ${b} overlap`)
       }

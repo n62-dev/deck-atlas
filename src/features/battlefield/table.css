@@ -63,7 +63,7 @@
 /* The bottom of a tile: the small field in the middle, the table as this player sees it plus poison, and whatever is in use beside it.
    The whole field is the button that opens the player window. */
 .table .bar { position:absolute; left:0; right:0; bottom:5px; z-index:1; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; }
-.table .field { flex:none; display:flex; align-items:stretch; padding:4px; border-radius:11px; background:var(--raised); min-height:48px; pointer-events:auto; border:0; touch-action:none; }
+.table .field { position:relative; flex:none; display:flex; align-items:stretch; padding:4px; border-radius:11px; background:var(--raised); min-height:48px; pointer-events:auto; border:0; touch-action:none; }
 .table .marks { flex:1 1 0; min-width:0; display:flex; flex-wrap:wrap-reverse; align-items:flex-end; gap:3px 6px; padding:0 8px 2px; font-size:12px; font-weight:700; line-height:1; }
 .table .marks.count { justify-content:flex-end; }
 .table .marks span { display:flex; align-items:center; gap:2px; } .table .marks svg { width:16px; height:16px; }
@@ -75,6 +75,9 @@
   .table :is(.left, .right) .marks.have { left:8px; } .table :is(.left, .right) .marks.count { right:8px; }
   .table :is(.left, .right) .marks svg { width:13px; height:13px; }
 }
+/* Who painted the commander art: tiny and faint, just above the small field, and never wider than the room between − and +. */
+.table .artist { position:absolute; bottom:calc(100% + 1px); left:50%; translate:-50% 0; max-width:calc(var(--w) * .82 - 44px); overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; font-size:9px; line-height:10px; font-weight:500; color:var(--soft); opacity:.75; pointer-events:none; }
 .table .mini { display:grid; gap:2px; grid-auto-columns:28px; grid-auto-rows:19px; }
 .table.partners .mini { grid-auto-columns:37px; }
 .table .cell { border-radius:5px; background:var(--tile); display:flex; align-items:center; justify-content:center; gap:3px; font-size:13px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }

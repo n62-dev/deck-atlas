@@ -283,12 +283,19 @@ Decided while building commander art on the tiles, 2026-12-16. The rest is as in
   half each, as the player sees them. Darkened by 60% black as in the mockup (`2-game.html`), and the tile's text has a dark shadow, so that life
   and name stay readable on any picture. The light of the big button still falls on it. With 5 and 6 players the art lies on the tile's back,
   so the slim device's lines still pass over it. **Who is out** has a plain tile under the gravestone.
-- **The artist** is named in the player's window, under "Tap adds, hold to correct": "Art by … from Scryfall. ™ & © Wizards of the Coast", both
-  artists with partners. Scryfall asks that the artist and the source of an art crop can be found in the same interface; the tile itself has no
-  room for it.
-- Tests: `src/ui/card-art.test.ts` (without network) and `e2e/art.spec.ts` with Scryfall faked: off by default and nothing asked, the switch,
-  one request for the table and none after a reload, the artist, partners half each, out, 6 players, several fingers at once, offline and back
-  online, a picture that can't load, and AMOLED mode.
+- **The artist** is on the tile itself (Norman, 2026-12-16; Scryfall's guidelines want the artist on the same screen as the picture): a tiny,
+  faint line, "Art by …", both artists with partners ("Art by A & B"), turned to face its player like the picture. The tile's edge itself holds
+  the small field, so the line stands just above it, in the middle (inside the field's button in `Tile.svelte`, but outside its box and catching
+  no taps: a tap there counts for the half of the tile under it). It is never wider than the room between − and +, and a name that doesn't fit
+  ends in "…". It shows only for pictures that have loaded (`shownArt` in `Art.svelte`), so a plain tile names nobody, and with 5 and 6 players,
+  whose art lies on the tile's back, it is on the tile all the same. `e2e/table-fit.spec.ts` now runs with art and checks that the line covers
+  no life, name, small field, − or +, scry or mana, and lies under no button in the middle, at all its sizes for 2 to 6 players and
+  Two-Headed Giant. The longer credit stays in the player's window, under "Tap adds, hold to correct": "Art by … from Scryfall. ™ & © Wizards
+  of the Coast".
+- Tests: `src/ui/card-art.test.ts` (without network) and `e2e/art.spec.ts` with Scryfall faked (`e2e/table-art.ts`, shared with
+  `table-fit.spec.ts`): off by default and nothing asked, the switch, one request for the table and none after a reload, the artist in the window
+  and on the tile, partners half each, out, 6 players, several fingers at once (also one on the artist's line), offline and back online, a
+  picture that can't load, and AMOLED mode.
 
 ## Turn order balance
 

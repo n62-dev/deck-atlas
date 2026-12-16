@@ -1,36 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openTab } from './phones.js'
 import { openStart, seatEveryone, startGame } from './helpers.js'
+import { fakeScryfall, preferences } from './table-art.js'
 
 test.use({ serviceWorkers: 'block' })
 
-/** A picture of 1 pixel, for every art crop. */
-const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
-
-/** Scryfall, faked: it knows every commander of the test decks ("Commander 1" and so on, and "Partner One"), painted by "Artist of …". */
-async function fakeScryfall(page: Page) {
-  const asked: string[][] = []
-  await page.route('https://api.scryfall.com/**', async route => {
-    const names = (route.request().postDataJSON().identifiers as { name: string }[]).map(id => id.name)
-    asked.push(names)
-    const data = names.map(name => ({
-      name,
-      artist: `Artist of ${name}`,
-      image_uris: { art_crop: `https://cards.scryfall.io/art_crop/front/a/b/${encodeURIComponent(name)}.jpg?1` },
-    }))
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ object: 'list', not_found: [], data }) })
-  })
-  await page.route('https://cards.scryfall.io/**', route => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }))
-  return asked
-}
-
 const pictures = (page: Page) => page.locator('.table .art img.loaded')
-const preferences = (values: object) => ({
-  storageState: {
-    cookies: [],
-    origins: [{ origin: 'http://127.0.0.1:4174', localStorage: [{ name: 'deck-atlas-preferences', value: JSON.stringify(values) }] }],
-  },
-})
 
 test('art is off at first: the tiles stay plain and Scryfall is never asked', async ({ page }) => {
   const asked = await fakeScryfall(page)
@@ -93,6 +68,9 @@ test.describe('with art switched on', () => {
     expect(halves).toHaveLength(2)
     // Side by side as the player sees them, so on the screen they split the tile along its length, whichever way it is turned.
     for (const half of halves) expect(Math.abs(half.width * half.height - (tile.width * tile.height) / 2)).toBeLessThan(tile.width * tile.height * 0.03)
+    // A tiny line on the tile names both artists, as Scryfall wants them on the same screen as the picture.
+    await expect(page.locator('[data-player-id="0"] .artist')).toHaveText('Art by Artist of commander 1 & Artist of partner one')
+    await expect(page.locator('[data-player-id="1"] .artist')).toHaveText('Art by Artist of commander 2')
 
     await page.getByRole('button', { name: 'Commander damage, poison and counters for Player 1' }).click()
     const window = page.getByRole('dialog', { name: 'Player 1' })
@@ -100,10 +78,11 @@ test.describe('with art switched on', () => {
     await window.getByRole('button', { name: 'K.O.' }).click()
     await window.getByRole('button', { name: 'Gave up' }).click()
     await expect(page.locator('[data-player-id="0"] .art')).toHaveCount(0)
+    await expect(page.locator('[data-player-id="0"] .artist')).toHaveCount(0)
     await expect(pictures(page)).toHaveCount(2)
   })
 
-  test('several fingers at once on tiles with art count once each: the picture catches no touches', async ({ page, browserName }) => {
+  test('several fingers at once on tiles with art count once each: the picture and the artist catch no touches', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
     await fakeScryfall(page)
     await startGame(page, 4)
@@ -116,17 +95,31 @@ test.describe('with art switched on', () => {
     const one = await finger("Decrease Player 1's life", 1)
     const two = await finger("Decrease Player 2's life", 2)
     const three = await finger("Increase Player 2's life", 3)
+    // One on Player 3's artist line: it counts for the half of the tile under it.
+    const line = (await page.locator('[data-player-id="2"] .artist').boundingBox())!
+    const four = { x: line.x + line.width / 2, y: line.y + line.height / 2, id: 4 }
     const client = await page.context().newCDPSession(page)
     const touch = (type: 'touchStart' | 'touchEnd', touchPoints: (typeof one)[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
 
     await touch('touchStart', [one])
     await touch('touchStart', [one, two])
     await touch('touchStart', [one, two, three])
+    await touch('touchStart', [one, two, three, four])
     await touch('touchEnd', [two])
     await touch('touchEnd', [one])
+    await touch('touchEnd', [four])
     await touch('touchEnd', [three])
     await expect(life(0)).toHaveText('39')
     await expect(life(1)).toHaveText('40')
+    await expect(life(2)).toHaveText(/^(39|41)$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    // A tap on the line alone counts for the half under it, and opens no window.
+    const before = Number(await life(3).textContent())
+    const fourth = (await page.locator('[data-player-id="3"] .artist').boundingBox())!
+    await page.touchscreen.tap(fourth.x + fourth.width / 2, fourth.y + fourth.height / 2)
+    await expect(life(3)).not.toHaveText(String(before))
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('6 players: the art lies on the tiles\' backs, behind the slim device', async ({ page }) => {
@@ -134,6 +127,8 @@ test.describe('with art switched on', () => {
     await startGame(page, 6)
     await expect(page.locator('.table .tile-back .art img.loaded')).toHaveCount(6)
     await expect(page.locator('.table .seat .art')).toHaveCount(0)
+    // The artist is on the tile itself, facing its player.
+    await expect(page.locator('.table .seat .artist')).toHaveCount(6)
     await expect(page.locator('.table .seat.has-art')).toHaveCount(6)
   })
 
@@ -163,6 +158,7 @@ test.describe('with art switched on', () => {
     await startGame(page, 4)
     await expect(page.locator('.table .art img')).toHaveCount(0)
     await expect(page.locator('.table .art .pictures:has(.loaded)')).toHaveCount(0)
+    await expect(page.locator('.table .artist')).toHaveCount(0)
   })
 })
 
@@ -175,6 +171,7 @@ test.describe('with art switched on and an OLED screen', () => {
     await expect(page.locator('.table .seat')).toHaveCount(4)
     await page.waitForTimeout(300)
     await expect(page.locator('.table .art')).toHaveCount(0)
+    await expect(page.locator('.table .artist')).toHaveCount(0)
     expect(asked).toEqual([])
   })
 })

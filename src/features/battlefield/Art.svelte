@@ -1,3 +1,10 @@
+<script module lang="ts">
+  import { SvelteSet } from 'svelte/reactivity'
+
+  /** The pictures that have loaded on this table, by address: a tile names their artists (Tile.svelte). */
+  export const shownArt = new SvelteSet<string>()
+</script>
+
 <script lang="ts">
   import type { CardArt } from '../../ui/card-art'
 
@@ -19,7 +26,10 @@
           src={picture.url}
           alt=""
           class:loaded={loaded.includes(picture.url)}
-          onload={() => (loaded = [...loaded, picture.url])}
+          onload={() => {
+            loaded = [...loaded, picture.url]
+            shownArt.add(picture.url)
+          }}
           onerror={() => (failed = [...failed, picture.url])}
         />
       {/if}

@@ -1,13 +1,19 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectFits, SIZES, wideFont } from './fit.js'
 import { knockOut, startGame } from './helpers.js'
+import { fakeScryfall, preferences } from './table-art.js'
 
-test.use({ serviceWorkers: 'block' })
-test.beforeEach(({ page }) => wideFont(page))
+// With commander art, so the line with its artist has to fit as well.
+test.use({ serviceWorkers: 'block', ...preferences({ oled: false, commanderArt: true }) })
+test.beforeEach(async ({ page }) => {
+  await wideFont(page)
+  await fakeScryfall(page)
+})
 
 for (const count of [2, 3, 4, 5, 6]) {
   test(`${count} players: nothing is cut off or covered, from a small phone to a big one`, async ({ page }) => {
     await startGame(page, count)
+    await expect(page.locator('.table .seat .artist')).toHaveCount(count)
     for (const size of SIZES) {
       await page.setViewportSize(size)
       await page.waitForTimeout(150)
@@ -35,6 +41,7 @@ test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a sma
   })
   await page.reload()
   await expect(page.locator('[data-player-id="3"]')).toHaveClass(/turn/)
+  await expect(page.locator('.table .seat .artist')).toHaveCount(4)
   for (const size of SIZES) {
     await page.setViewportSize(size)
     await page.waitForTimeout(150)

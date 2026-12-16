@@ -5,7 +5,7 @@
   import type { Bonus } from '../../core/turn-order'
   import type { Marker } from '../../core/timeline'
   import { warningsOf } from '../../core/warnings'
-  import Art from './Art.svelte'
+  import Art, { shownArt } from './Art.svelte'
   import { reasonOf } from './changes'
   import Gravestone from './Gravestone.svelte'
   import { ICONS } from './icons'
@@ -72,6 +72,8 @@
   const WARN_COLORS = { life: 'var(--red)', poison: 'var(--green)', 'commander-damage': 'var(--yellow)' }
   /** In AMOLED mode the border lights up only for a while; then the life total keeps the colour. */
   const GLYPH_COLORS = { life: 'var(--redtext)', poison: 'var(--green)', 'commander-damage': 'var(--yellow)' }
+  /** Who painted the pictures shown on the tile, both with partners; Scryfall wants the artist on the same screen as the picture. */
+  const artists = $derived([...new Set(pictures.filter(picture => shownArt.has(picture.url)).map(picture => picture.artist))].join(' & '))
   /** The small field shows nothing but zeros: AMOLED mode shows three dots instead. */
   const nothing = $derived(seat.poison === 0 && seat.damage.every(hits => hits.every(hit => hit === 0)))
 </script>
@@ -153,6 +155,8 @@
             {/each}
           </span>
           <span class="poison" class:is-green={warn && seat.poison > 6} class:zero={seat.poison === 0}><Droplet />{seat.poison}</span>
+          <!-- Just above the small field, facing the player like the picture; it catches no taps. -->
+          {#if artists}<span class="artist" aria-hidden="true">Art by {artists}</span>{/if}
         </TapButton>
         <Marks side="count" {markers} {seat} {index} />
       </div>
