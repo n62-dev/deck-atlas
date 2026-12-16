@@ -4,6 +4,7 @@
   import { readGroup } from '../../db/group'
   import { readDecks } from '../../db/seating'
   import type { RunningGame } from './running-game.svelte'
+  import type { StartSetup } from './start-setup.svelte'
   import EndScreen from './EndScreen.svelte'
   import Start from './Start.svelte'
   import Table from './Table.svelte'
@@ -12,11 +13,13 @@
   interface Props {
     game: RunningGame
     prefs: Preferences
-    onPrefs: (change: Partial<Preferences>) => void
     onOpenSettings: () => void
+    /** The start screen's table, shared with the window for a new game. */
+    table: StartSetup
+    onChooseGame: () => void
   }
 
-  const { game, prefs, onPrefs, onOpenSettings }: Props = $props()
+  const { game, prefs, onOpenSettings, table, onChooseGame }: Props = $props()
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
@@ -49,5 +52,5 @@
     <button type="button" class="mt-5 min-h-11 rounded-lg bg-accent px-5 text-sm font-bold text-black" onclick={onOpenSettings}>Open Settings</button>
   </div>
 {:else if $group && $decks}
-  <Start {game} players={$group.players} decks={$decks} {prefs} {onPrefs} />
+  <Start {game} players={$group.players} decks={$decks} {prefs} {table} {onChooseGame} />
 {/if}

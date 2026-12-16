@@ -2,6 +2,7 @@
   import licence from '../../../LICENSE?raw'
   import type { Preferences } from '../../core/preferences'
   import BattlefieldSettings from './BattlefieldSettings.svelte'
+  import Choice from './Choice.svelte'
   import Group from './Group.svelte'
   import type { Nearby } from './SameWifi.svelte'
   import Switch from './Switch.svelte'
@@ -24,6 +25,15 @@
     <BattlefieldSettings {prefs} {onChange} />
 
     <h2>Display</h2>
+    <Choice
+      label="Home screen"
+      options={[
+        { value: 'atlas', label: 'Atlas' },
+        { value: 'tabs', label: 'Bar with 4 tabs' },
+      ]}
+      value={prefs.home}
+      onChange={home => onChange({ home })}
+    />
     <Switch label="Reduce motion" checked={prefs.reduceMotion} onChange={reduceMotion => onChange({ reduceMotion })} />
 
     <h2>Credits</h2>

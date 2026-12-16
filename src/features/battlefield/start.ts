@@ -145,5 +145,5 @@ export const ordinal = (n: number): string => `${n}${({ 1: 'st', 2: 'nd', 3: 'rd
 
 /** What is open on top of the start screen. The three that need a seat are about that seat. */
 export type Sheet =
-  | { kind: 'life' | 'type' }
+  | { kind: 'life' }
   | { kind: 'player' | 'seat' | 'deck' | 'new-player' | 'new-deck'; seat: number }

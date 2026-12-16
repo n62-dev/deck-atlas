@@ -14,8 +14,18 @@ export async function phone(
   return page
 }
 
+/**
+ * Opens an area as a person would: home with the device at the bottom edge, then the area's portal there; Battlefield, the device's core,
+ * through the window for a new game. With the tab bar on (a setting), its tab.
+ */
 export async function openTab(page: Page, name: string) {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click()
+  const tabs = page.getByRole('navigation', { name: 'Main' })
+  if (await tabs.isVisible()) return tabs.getByRole('button', { name }).click()
+  const wayBack = page.getByRole('button', { name: /^Back to the atlas/ })
+  if (await wayBack.isVisible()) await wayBack.click()
+  await page.getByRole('button', { name, exact: true }).click()
+  const toTable = page.getByRole('button', { name: 'To the table' })
+  if (name === 'Battlefield' && (await toTable.isVisible())) await toTable.click()
 }
 
 export async function openSettings(page: Page) {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectNoPageOverflow, openStart, seat, seatEveryone, startGame } from './helpers.js'
+import { chooseGame, expectNoPageOverflow, openStart, seat, seatEveryone, startGame } from './helpers.js'
+import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -9,6 +10,7 @@ const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat
 
 test('a phone that is in no group is sent to Settings', async ({ page }) => {
   await page.goto('/')
+  await openTab(page, 'Battlefield')
   await expect(page.getByRole('heading', { name: 'Start or join your group' })).toBeVisible()
   await page.getByRole('button', { name: 'Open Settings' }).click()
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
@@ -26,7 +28,7 @@ test('every seat needs a player and a deck before the game can start', async ({ 
   await seat(page, 1, 'Player 2', 'Deck 2')
   await seat(page, 2, 'Player 3', 'Deck 3')
   await expect(startButton(page)).toBeDisabled() // the fourth seat is empty
-  await page.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: '3', exact: true }).click()
+  await chooseGame(page, { players: 3 })
   await expect(startButton(page)).toBeEnabled()
   await expect(page.getByText('Every seat needs a player and a deck.')).toBeHidden()
 
@@ -78,6 +80,7 @@ test('a guest and their new deck are added at the table, and are there for the n
 
   // After a reload, the group has them.
   await page.reload()
+  await openTab(page, 'Battlefield')
   await tile(page, 0).click()
   await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Gorge' }).click()
 })
@@ -106,13 +109,12 @@ test('choosing someone who is seated swaps, and so does dragging one tile onto a
 test('the number of players keeps people in their seats', async ({ page }) => {
   await openStart(page, 4)
   await seatEveryone(page, 4)
-  const count = page.getByRole('group', { name: 'Number of players' })
-  await count.getByRole('button', { name: '3', exact: true }).click()
+  await chooseGame(page, { players: 3 })
   await expect(page.locator('.start .seat')).toHaveCount(3)
   await expect(tile(page, 0)).toContainText('Player 1')
   await expect(tile(page, 1)).toContainText('Player 2')
   await expect(tile(page, 2)).toContainText('Player 3') // the one who lost a seat moved to the short end
-  await count.getByRole('button', { name: '4', exact: true }).click()
+  await chooseGame(page, { players: 4 })
   await expect(page.locator('.start .seat')).toHaveCount(4)
   await expect(tile(page, 3)).toContainText('+ Player')
 })

@@ -1,9 +1,7 @@
 /* The game table, from mockups/2-game.html and middle-menu.css. Everything is under .table so that nothing else is touched. */
 .table { --bg:#16181b; --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22;
-  --green:#4ade80; --red:#c22222; --redtext:#ff7b72; --yellow:#f2bd2c; --size:112px;
+  --green:#4ade80; --red:#c22222; --redtext:#ff7b72; --yellow:#f2bd2c; --size:var(--core);
   position:absolute; inset:5px; display:grid; grid-template-columns:1fr 1fr; gap:5px; color:var(--text); font:16px/1.25 system-ui, sans-serif; }
-.table.duel { --size:100px; }
-@media (max-height:700px) { .table { --size:98px; } .table.duel { --size:84px; } }
 .table svg { width:1.25em; height:1.25em; flex:none; }
 .table button { color:inherit; }
 .table button:focus-visible { outline:2px solid var(--text); outline-offset:-3px; }
@@ -101,7 +99,7 @@
 .table .seat.is-out { background:var(--bg); }
 
 /* The strip in the middle: the big button that ends the turn, and the menu. It lies over the tiles. */
-.table .strip { grid-area:2 / 1 / auto / span 2; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; gap:3px; }
+.table .strip { position:relative; grid-area:2 / 1 / auto / span 2; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; gap:3px; }
 .table .strip button { width:44px; height:44px; border-radius:50%; display:grid; place-content:center; color:var(--soft); background:var(--raised); pointer-events:auto; border:0; padding:0; }
 .table .strip button:active { filter:brightness(1.2); }
 .table .strip svg { width:22px; height:22px; }
@@ -112,6 +110,14 @@
 .table .middle .turn { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; opacity:.75; } .table .middle .turn svg { width:15px; height:15px; }
 .table .middle .clock { font-size:13px; font-weight:600; opacity:.75; font-variant-numeric:tabular-nums; }
 .table .strip.nobody .middle { color:var(--text); background:var(--raised); } .table .strip.nobody .meta { display:none; }
+/* The atlas device behind the big button (not with 5 and 6 players, see slim-table.css): the same rings as on the home screen, whose core is as big
+   as the button. Its arc points at whoever's turn it is, next to the light in their tile, and doesn't turn with the rings. */
+.table .backdrop { position:absolute; left:50%; top:50%; z-index:-1; width:calc(var(--size) * 2.3); aspect-ratio:1; translate:-50% -50%; pointer-events:none; }
+.table .backdrop .device { opacity:.5; } .table .strip .backdrop svg { width:100%; height:100%; }
+.table .strip .turnmark { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--portal); stroke-width:3.2; filter:drop-shadow(0 0 3px var(--portal));
+  transition:rotate .6s cubic-bezier(.3, 1.2, .5, 1), opacity .4s; }
+.table .turnmark circle { fill:var(--portal); stroke:none; }
+.table .strip.nobody .turnmark { opacity:0; }
 .table .strip .hint { position:absolute; top:100%; margin-top:8px; padding:8px 14px; border-radius:10px; background:var(--raised); font-size:14px; white-space:nowrap; }
 
 /* The menu */

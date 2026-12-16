@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { serveInSubfolder } from './app-server.js'
 import { discardGame, startGame } from './helpers.js'
 
-// A phone that is in no group shows this on its first screen.
-const firstScreen = (page: Page) => page.getByRole('heading', { name: 'Start or join your group' })
+// The first screen: home, the atlas device.
+const firstScreen = (page: Page) => page.getByRole('heading', { name: 'Deck Atlas' })
 
 test('publishes install metadata and required icons', async ({ page, request }) => {
   await page.goto('/')
@@ -56,7 +56,7 @@ test.describe('service worker', () => {
     await expect(update).toBeVisible()
 
     await Promise.all([page.waitForEvent('load'), update.click()])
-    await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+    await expect(firstScreen(page)).toBeVisible()
     await expect(update).toBeHidden()
     expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(false)
   })

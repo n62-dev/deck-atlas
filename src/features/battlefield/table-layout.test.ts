@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, slimDevice, teamSides, underStrip } from './table-layout'
+import { columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, seatLights, slimDevice, teamSides, underStrip } from './table-layout'
 
 const text = (count: number) => placesFor(count).map(({ side, row }) => `${side}${row}`)
 
@@ -85,5 +85,16 @@ describe('the slim device', () => {
     expect(each(5, columnEnd)).toEqual(['right', 'left', null, null, null])
     expect(each(6, columnEnd)).toEqual(['right', 'left', null, 'right', 'left', null])
     expect(each(4, columnEnd)).toEqual([null, null, null, null])
+  })
+
+  it('puts the light of every seat round the device on its side of the table, top and bottom included', () => {
+    const sideOf = (angle: number) => (angle === 0 ? 'top' : angle === 180 ? 'bottom' : angle < 180 ? 'right' : 'left')
+    for (const count of [2, 3, 4, 5, 6]) {
+      const lights = seatLights(count, false)
+      expect(lights.map(light => sideOf(light.angle))).toEqual(placesFor(count).map(place => place.side))
+      expect(new Set(lights.map(light => light.angle)).size).toBe(count)
+    }
+    expect(seatLights(4, true).map(light => light.other)).toEqual([true, false, false, true]) // the left column is one team
+    expect(seatLights(4, false).some(light => light.other)).toBe(false)
   })
 })

@@ -186,6 +186,42 @@ Decided while building 2, 5 and 6 players, Duel, turn order balance and Two-Head
 - **End:** when one team is left, both players win; the player window has "We win" for the team, and the end screen shows places per team ("Player 1 + Player 4"), with "Change result" choosing teams. A draw is every player whose team went out since the turn was last ended. The ranking already counts two sides with a whole win for both winners.
 - `e2e/two-headed-giant.spec.ts` plays it through; `table-fit.spec.ts` has the teams at the five phone sizes.
 
+### Built in step 5g, part 1
+
+Decided while building the atlas device as home, 2026-12-16. The rest is as in "New look, atlas as home, AMOLED mode" above and `mockups/3-atlas.html`.
+- **Home** is the atlas device (`src/ui/Home.svelte`; the rings are `src/ui/Device.svelte`, also used by the way back and the table): "Deck Atlas" at the
+  top, Battlefield at the core, Atlas, Settings and Chronicle as portals at 0°, 120° and 240°. The mockup's group name and its line with the last game
+  are left out for now. The app opens at home, unless a game runs: then on its table.
+- **Areas** fill the screen. Moving between them is a 0.14-second fade, none with Reduce motion and none with the tab bar (as in the mockup).
+  Battlefield is only hidden while another area shows, so a half-filled start table survives a look elsewhere.
+- **The way back** (`src/ui/WayBack.svelte`): 96 px, about half of it visible at the bottom edge; every area keeps 48 px free at the bottom, so it
+  covers nothing. A tap goes home. Holding it for 0.26 seconds, or moving the finger 14 px up or 20 px sideways, opens the fan; only the direction
+  from the device's middle counts, from 74 px away, and letting go goes straight to that area. Letting go without pointing anywhere changes nothing.
+  Battlefield in the fan goes straight to the table, without the window. Only the first finger counts: other fingers on the screen, or on the device,
+  change nothing. Hidden at home, while the window for a new game is open and during a game.
+- **The window for a new game** (`NewGame.svelte`): the core opens it on top of the atlas. The device moves up, the portals draw back and a light shows
+  each seat where it is at the table (`seatLights` in `table-layout.ts`; with Two-Headed Giant the left team is grey). It holds the type of game, the
+  number of players (2 to 6, greyed out as before where the type doesn't allow them) and turn order balance, a switch that is kept for the next games
+  and works only for a Free-for-all. Every choice changes the start table at once (`StartSetup` shares it between the window and the start screen).
+  "To the table" goes there; "Back" goes home, or back to the table if the window was opened from there. Without a group, or before the start screen
+  has loaded, the core goes straight to Battlefield.
+- **The start screen** no longer has the type list and the row of numbers. Its first button shows the type and the number of players
+  ("Free-for-all, 4 players") and opens the window; Planechase and the starting life stand beside it in the same row.
+- **The device behind the round button** (2 to 4 players and Two-Headed Giant; 5 and 6 keep the slim one): the rings at half strength, 2.3 times
+  the button, turning once in 80 seconds, and a bright arc outside them that turns the short way to the middle of the tile whose turn it is (both
+  tiles of a team). Hidden while nobody has been chosen. **The big button is the device's core:** 56% of `min(60vw, 33vh, 280px)` for every number
+  of players, also the duel (it was 112 px, 100 px in a duel, less on short screens), so 115 px on a 360×640 phone and 138 px on a 412×915 one;
+  `e2e/table-fit.spec.ts` passes at all five sizes. AMOLED mode will hide the rings (part 2).
+- **Settings, Display:** "Home screen", Atlas or "Bar with 4 tabs", Atlas by default; per phone, never shared (`home` in `src/core/preferences.ts`).
+  With the bar there is no home: the app opens on Battlefield as before. The window for a new game still opens over the atlas from the start
+  screen's first button, without the bar, and its Back returns to the table.
+- **Back:** home is the atlas device (with the bar, Battlefield), and a running game as before. From Atlas, Chronicle and Settings back goes home;
+  from the start table to the window, and from the window home, or to the table if it was opened from there.
+- A QR code's join link still opens Settings with the key filled in.
+- Tests: `e2e/home.spec.ts` (each area by tap, press and slide, also with other fingers down, the window, no group, hidden during a game),
+  `e2e/tabs.spec.ts` (the bar) and `e2e/back-button.spec.ts` (every level). The helper `openTab` in `e2e/phones.ts` goes through the device, so the
+  whole suite runs with it; only `tabs.spec.ts` switches the bar on.
+
 ## Turn order balance
 
 Agreed

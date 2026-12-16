@@ -180,7 +180,7 @@ test('a reload on the end screen loses nothing, and Done still saves the game on
   await done(page).click()
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Deck Atlas' })).toBeVisible() // no game runs, so the app opens at home
   const games = await savedGames(page)
   expect(games).toHaveLength(1)
   expect(games[0]).toMatchObject({ winningMove: 'Library of Leng', note: 'Wrote this before the reload', turns: Number(turns) })

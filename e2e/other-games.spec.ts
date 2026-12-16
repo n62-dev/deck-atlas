@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { discardGame, knockOut, openStart, savedGames, seatEveryone, startGame } from './helpers.js'
+import { chooseGame, discardGame, knockOut, openStart, savedGames, seatEveryone, startGame } from './helpers.js'
 import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -8,26 +8,23 @@ const tile = (page: Page, seat: number) => page.locator(`[data-seat="${seat}"]`)
 const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
 const end = (page: Page) => page.getByRole('region', { name: 'End of the game' })
 const typeButton = (page: Page) => page.getByRole('button', { name: /^Type of game/ })
-const count = (page: Page, n: number) => page.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: String(n), exact: true })
 
-test('two players are a duel, and the type sheet switches between a duel and a free-for-all', async ({ page }) => {
+test('two players are a duel, and the window for a new game switches between a duel and a free-for-all', async ({ page }) => {
   await openStart(page, 4)
   await expect(typeButton(page)).toContainText('Free-for-all')
-  await count(page, 2).click()
+  await chooseGame(page, { players: 2 })
   await expect(typeButton(page)).toContainText('Duel')
   await expect(tile(page, 1)).toBeVisible()
   await expect(tile(page, 2)).toBeHidden()
 
-  await count(page, 5).click()
+  await chooseGame(page, { players: 5 })
   await expect(typeButton(page)).toContainText('Free-for-all')
   await expect(tile(page, 4)).toBeVisible()
 
-  await typeButton(page).click()
-  await page.getByRole('dialog', { name: 'Type of game' }).getByRole('button', { name: /^Duel/ }).click()
+  await chooseGame(page, { type: 'Duel' })
   await expect(typeButton(page)).toContainText('Duel')
   await expect(tile(page, 2)).toBeHidden()
-  await typeButton(page).click()
-  await page.getByRole('dialog', { name: 'Type of game' }).getByRole('button', { name: /^Free-for-all/ }).click()
+  await chooseGame(page, { type: 'Free-for-all' })
   await expect(tile(page, 3)).toBeVisible() // a free-for-all has 4 players unless asked otherwise
   await expect(tile(page, 4)).toBeHidden()
 })
@@ -93,7 +90,7 @@ test('five players have a tile each, and the last table comes back with its type
   // A duel as the last game: the start screen opens on it, "Clear table" goes back to the default, and "Last table" brings the duel back.
   await page.getByRole('button', { name: 'Start game' }).click()
   await discardGame(page)
-  await count(page, 2).click() // the first two stay seated
+  await chooseGame(page, { players: 2 }) // the first two stay seated
   await page.getByRole('button', { name: 'Start game' }).click()
   await discardGame(page)
   await expect(typeButton(page)).toContainText('Duel')
@@ -120,5 +117,6 @@ test('Settings picks the type of game and, for a free-for-all, the number of pla
   await expect(tile(page, 2)).toBeHidden()
 
   await page.reload()
+  await openTab(page, 'Battlefield')
   await expect(typeButton(page)).toContainText('Duel')
 })

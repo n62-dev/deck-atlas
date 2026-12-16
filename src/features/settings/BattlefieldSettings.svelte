@@ -1,6 +1,7 @@
 <script lang="ts">
   import { START_TYPES, TYPES } from '../../core/game-types'
   import { isStartingLife, MAX_STARTING_LIFE, type Preferences } from '../../core/preferences'
+  import Choice from './Choice.svelte'
   import Switch from './Switch.svelte'
 
   interface Props {
@@ -35,24 +36,20 @@
   />
 </div>
 
-<div class="row" role="group" aria-label="Type of game">
-  <span>Type of game</span>
-  <div class="counts">
-    {#each START_TYPES as type (type)}
-      <button type="button" class="type" aria-pressed={prefs.gameType === type} onclick={() => onChange({ gameType: type })}>{TYPES[type].label}</button>
-    {/each}
-  </div>
-</div>
+<Choice
+  label="Type of game"
+  options={START_TYPES.map(type => ({ value: type, label: TYPES[type].label }))}
+  value={prefs.gameType}
+  onChange={gameType => onChange({ gameType })}
+/>
 
 {#if TYPES[prefs.gameType].counts.length > 1}
-  <div class="row" role="group" aria-label="Players">
-    <span>Players</span>
-    <div class="counts">
-      {#each TYPES[prefs.gameType].counts as count (count)}
-        <button type="button" aria-pressed={prefs.players === count} onclick={() => onChange({ players: count })}>{count}</button>
-      {/each}
-    </div>
-  </div>
+  <Choice
+    label="Players"
+    options={TYPES[prefs.gameType].counts.map(count => ({ value: count, label: String(count) }))}
+    value={prefs.players}
+    onChange={players => onChange({ players })}
+  />
 {/if}
 
 <Switch label="Turn order balance (Free-for-all)" checked={prefs.turnOrderBalance} onChange={turnOrderBalance => onChange({ turnOrderBalance })} />
@@ -83,32 +80,5 @@
     text-align: center;
     /* Below 16 pixels iPhones zoom in on the field. */
     font-size: 1rem;
-  }
-
-  .counts {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.5rem;
-  }
-
-  .counts button {
-    min-width: 2.75rem;
-    min-height: 2.25rem;
-    border: 1px solid rgb(255 255 255 / 0.15);
-    border-radius: 0.5rem;
-    background: none;
-    color: white;
-    font-weight: 600;
-  }
-
-  .counts .type {
-    padding: 0 0.75rem;
-  }
-
-  .counts button[aria-pressed='true'] {
-    border-color: var(--color-accent);
-    background: var(--color-accent);
-    color: black;
   }
 </style>

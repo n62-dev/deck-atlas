@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { addPlayersWithDecks, knockOut, savedGames, seat } from './helpers.js'
+import { addPlayersWithDecks, chooseGame, knockOut, savedGames, seat } from './helpers.js'
 import { join, openSettings, openTab, phone, startGroup } from './phones.js'
 
 test('phones on the same Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
@@ -14,7 +14,7 @@ test('phones on the same Wi-Fi share by themselves, also during a game', async (
   // Two more players, so that there is a table. Ben is "Player 1" here too.
   await addPlayersWithDecks(ben, 3)
   await openTab(ben, 'Battlefield')
-  await ben.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: '3', exact: true }).click()
+  await chooseGame(ben, { players: 3 })
   for (const [i, player] of ['Ben', 'Player 2', 'Player 3'].entries()) await seat(ben, i, player, `Deck ${i + 1}`)
   await ben.getByRole('button', { name: 'Start game' }).click()
   await ben.getByRole('button', { name: "Decrease Ben's life" }).click()
@@ -72,7 +72,7 @@ test('a game that is saved with Done reaches the other phone by itself', async (
   const key = await startGroup(ben, 'Ben')
   await addPlayersWithDecks(ben, 3)
   await openTab(ben, 'Battlefield')
-  await ben.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: '3', exact: true }).click()
+  await chooseGame(ben, { players: 3 })
   for (const [i, player] of ['Ben', 'Player 2', 'Player 3'].entries()) await seat(ben, i, player, `Deck ${i + 1}`)
   await ben.getByRole('button', { name: 'Start game' }).click()
 

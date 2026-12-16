@@ -2,17 +2,53 @@
   import { appUpdate } from './app-update.svelte'
   import Atlas from './features/atlas/Atlas.svelte'
   import Battlefield from './features/battlefield/Battlefield.svelte'
+  import NewGame from './features/battlefield/NewGame.svelte'
   import { RunningGame } from './features/battlefield/running-game.svelte'
+  import { StartSetup } from './features/battlefield/start-setup.svelte'
+  import { seatLights } from './features/battlefield/table-layout'
   import Chronicle from './features/chronicle/Chronicle.svelte'
   import { openedToJoin } from './features/settings/join-link'
   import Settings from './features/settings/Settings.svelte'
   import { nearby } from './nearby.svelte'
   import { preferences } from './preferences.svelte'
+  import type { Area } from './ui/areas'
   import { guardBack } from './ui/back-button'
-  import TabBar, { type Tab } from './ui/TabBar.svelte'
+  import Home from './ui/Home.svelte'
+  import TabBar from './ui/TabBar.svelte'
+  import WayBack from './ui/WayBack.svelte'
 
   const game = new RunningGame()
-  let tab = $state<Tab>('battlefield')
+  const startSetup = new StartSetup()
+  /** The bar with 4 tabs instead of the atlas device. Then there is no home, and Battlefield takes its place. */
+  const tabs = $derived(preferences.values.home === 'tabs')
+  /** The area that fills the screen; null is home, the atlas device. A running game opens on its table. */
+  let area = $state<Area | null>(preferences.values.home === 'tabs' || game.running ? 'battlefield' : null)
+  /** The window for a new game is open on top of the atlas, opened from home or from the start table, where its Back returns to. */
+  let choosing = $state<'home' | 'table' | null>(null)
+
+  /** To an area, or home with null. */
+  function go(to: Area | null) {
+    choosing = null
+    area = to ?? (tabs ? 'battlefield' : null)
+  }
+  /** Battlefield, the device's core: the window for a new game first, unless there is no start screen to choose for. */
+  function openBattlefield() {
+    if (startSetup.current && !game.running) chooseGame('home')
+    else go('battlefield')
+  }
+  function chooseGame(from: 'home' | 'table') {
+    area = null
+    choosing = from
+  }
+  function closeWindow() {
+    const from = choosing
+    choosing = null
+    if (from === 'table' || tabs) area = 'battlefield'
+  }
+  // Switched to the tab bar while at home: Battlefield is home now.
+  $effect(() => {
+    if (tabs && area === null && choosing === null) area = 'battlefield'
+  })
 
   // A link from a group's QR code, opened on a phone without a group. In a tab that already shows the app such a link only changes the
   // address after the #, so the app listens for that too, and opens Settings anew to take the key.
@@ -20,18 +56,24 @@
   const followJoinLink = () =>
     void openedToJoin().then(join => {
       if (!join) return
-      tab = 'settings'
+      go('settings')
       joinLinks++
     })
   followJoinLink()
   addEventListener('hashchange', followJoinLink)
 
-  // Android's back button: home is the Battlefield tab, and the end of a game is a screen above the table.
+  // Android's back button. Home is the atlas device (with the tab bar, the Battlefield tab), and a running game, whose end is a screen above
+  // the table. From the start table back goes to the window for a new game, and from there home.
   let exitHint = $state(false)
   $effect(() =>
     guardBack({
-      atHome: () => tab === 'battlefield' && !game.ending,
-      goBack: () => (tab === 'battlefield' ? game.backToGame() : (tab = 'battlefield')),
+      atHome: () => (game.running ? !game.ending : choosing === null && area === (tabs ? 'battlefield' : null)),
+      goBack: () => {
+        if (game.ending) game.backToGame()
+        else if (choosing) closeWindow()
+        else if (area === 'battlefield' && !tabs && startSetup.current) chooseGame('home')
+        else go(null)
+      },
       showExitHint: shown => (exitHint = shown),
     })
   )
@@ -46,19 +88,36 @@
   class="flex h-dvh w-full flex-col overflow-hidden bg-bg"
   style="padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"
 >
-  <div class="min-h-0 flex-1">
-    <!-- Only hidden, so that a half-filled start screen survives a look at another tab. -->
-    <div class="h-full" hidden={tab !== 'battlefield'}>
-      <Battlefield {game} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => (tab = 'settings')} />
+  <!-- Moving between areas is a quick plain fade, with the atlas device; none with the tab bar or with reduce motion. -->
+  <div class="relative min-h-0 flex-1" class:fade={!tabs}>
+    {#if area === null}
+      <Home
+        choosing={choosing !== null}
+        lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length, startSetup.current.type === 'two-headed-giant') : []}
+        onGo={go}
+        onCore={openBattlefield}
+      />
+    {/if}
+    <!-- Only hidden, so that a half-filled start screen survives a look at another area. -->
+    <div class="area" hidden={area !== 'battlefield'}>
+      <Battlefield
+        {game}
+        prefs={preferences.values}
+        table={startSetup}
+        onOpenSettings={() => go('settings')}
+        onChooseGame={() => chooseGame('table')}
+      />
     </div>
-    {#if tab === 'atlas'}
-      <Atlas />
-    {:else if tab === 'chronicle'}
-      <Chronicle />
-    {:else if tab === 'settings'}
-      {#key joinLinks}
-        <Settings {nearby} prefs={preferences.values} onChange={change => preferences.set(change)} />
-      {/key}
+    {#if area === 'atlas'}
+      <div class="area"><Atlas /></div>
+    {:else if area === 'chronicle'}
+      <div class="area"><Chronicle /></div>
+    {:else if area === 'settings'}
+      <div class="area">
+        {#key joinLinks}
+          <Settings {nearby} prefs={preferences.values} onChange={change => preferences.set(change)} />
+        {/key}
+      </div>
     {/if}
   </div>
 
@@ -75,7 +134,22 @@
         </button>
       </div>
     {/if}
-    <TabBar current={tab} onSelect={selected => (tab = selected)} />
+    {#if tabs}
+      {#if !choosing}<TabBar current={area} onSelect={go} />{/if}
+    {:else if area !== null}
+      <WayBack onGo={go} />
+    {/if}
+  {/if}
+
+  {#if choosing && startSetup.current}
+    <NewGame
+      setup={startSetup.current}
+      prefs={preferences.values}
+      onSetup={next => (startSetup.current = next)}
+      onPrefs={change => preferences.set(change)}
+      onBack={closeWindow}
+      onTable={() => go('battlefield')}
+    />
   {/if}
 
   {#if exitHint}
@@ -84,6 +158,18 @@
 </main>
 
 <style>
+  .area {
+    height: 100%;
+  }
+  .fade .area {
+    animation: area-in 0.14s;
+  }
+  @keyframes area-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   /* Taps go through it. In a game it sits low between the big numbers and the small fields, clear of the buttons. */
   .exit-hint {
     position: fixed;

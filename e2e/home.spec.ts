@@ -1,0 +1,198 @@
+import { expect, test, type Page } from '@playwright/test'
+import { expectNoPageOverflow, openStart, startGame } from './helpers.js'
+
+/* Home is the atlas device: Battlefield at its core, Atlas, Chronicle and Settings as portals around it. The way back is the same device,
+   half visible at the bottom edge. */
+
+test.use({ serviceWorkers: 'block' })
+
+const home = (page: Page) => page.getByRole('heading', { name: 'Deck Atlas' })
+const wayBack = (page: Page) => page.getByRole('button', { name: /^Back to the atlas/ })
+const newGame = (page: Page) => page.getByRole('dialog', { name: 'New game' })
+const startButton = (page: Page) => page.getByRole('button', { name: 'Start game' })
+const typeButton = (page: Page) => page.getByRole('button', { name: /^Type of game/ })
+const lights = (page: Page) => page.locator('.seat-light.on')
+const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
+
+/** Where each area stands in the fan above the device, in degrees from straight up. */
+const FAN = { Atlas: -66, Battlefield: -22, Chronicle: 22, Settings: 66 }
+
+test('the app opens on the atlas device; each area opens from it, and a tap on the device at the bottom comes home', async ({ page }) => {
+  await openStart(page, 3)
+  await page.reload()
+  await expect(home(page)).toBeVisible()
+  await expect(wayBack(page)).toBeHidden()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
+
+  for (const name of ['Atlas', 'Chronicle', 'Settings']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(heading(page, name)).toBeVisible()
+    await expect(home(page)).toBeHidden()
+    await expectNoPageOverflow(page)
+    await wayBack(page).click()
+    await expect(home(page)).toBeVisible()
+    await expect(wayBack(page)).toBeHidden()
+  }
+
+  // Battlefield, the core: the window for a new game first, then the table.
+  await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
+  await expect(newGame(page)).toBeVisible()
+  await newGame(page).getByRole('button', { name: 'To the table' }).click()
+  await expect(startButton(page)).toBeVisible()
+  await expect(newGame(page)).toBeHidden()
+  await expectNoPageOverflow(page)
+  await wayBack(page).click()
+  await expect(home(page)).toBeVisible()
+})
+
+test('press and slide on the device goes straight to another area', async ({ page }) => {
+  await openStart(page, 3)
+  const box = (await wayBack(page).boundingBox())!
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  async function slide(name: keyof typeof FAN) {
+    const angle = (FAN[name] * Math.PI) / 180
+    await page.mouse.move(middle.x, box.y + 20)
+    await page.mouse.down()
+    for (const r of [60, 100, 140]) await page.mouse.move(middle.x + r * Math.sin(angle), middle.y - r * Math.cos(angle))
+    await page.mouse.up()
+  }
+
+  await slide('Settings')
+  await expect(heading(page, 'Settings')).toBeVisible()
+  await slide('Atlas')
+  await expect(heading(page, 'Atlas')).toBeVisible()
+  await slide('Chronicle')
+  await expect(heading(page, 'Chronicle')).toBeVisible()
+  // Battlefield straight to the table, without the window.
+  await slide('Battlefield')
+  await expect(startButton(page)).toBeVisible()
+  await expect(newGame(page)).toBeHidden()
+
+  // Held and let go without pointing anywhere: nothing changes.
+  await page.mouse.move(middle.x, box.y + 20)
+  await page.mouse.down()
+  await page.waitForTimeout(400)
+  await page.mouse.up()
+  await expect(startButton(page)).toBeVisible()
+  await expect(home(page)).toBeHidden()
+})
+
+test('press and slide with another finger down, and a second finger on the device', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await openStart(page, 3)
+  const box = (await wayBack(page).boundingBox())!
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  const client = await page.context().newCDPSession(page)
+  type Finger = { x: number; y: number; id: number }
+  // touchStart and touchMove take every finger that is down, touchEnd the ones being lifted.
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Finger[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const onDevice: Finger = { x: middle.x, y: box.y + 20, id: 1 }
+  const toward = (name: keyof typeof FAN, r: number): Finger => {
+    const angle = (FAN[name] * Math.PI) / 180
+    return { x: middle.x + r * Math.sin(angle), y: middle.y - r * Math.cos(angle), id: 1 }
+  }
+  const elsewhere: Finger = { x: 60, y: 200, id: 2 }
+
+  // Another finger rests on the screen the whole time.
+  await touch('touchStart', [elsewhere])
+  await touch('touchStart', [elsewhere, onDevice])
+  for (const r of [60, 100, 140]) await touch('touchMove', [elsewhere, toward('Chronicle', r)])
+  await touch('touchEnd', [toward('Chronicle', 140)])
+  await touch('touchEnd', [elsewhere])
+  await expect(heading(page, 'Chronicle')).toBeVisible()
+
+  // Another finger comes down and goes up during the slide.
+  await touch('touchStart', [onDevice])
+  await touch('touchMove', [toward('Settings', 60)])
+  await touch('touchStart', [toward('Settings', 60), elsewhere])
+  await touch('touchMove', [toward('Settings', 100), elsewhere])
+  await touch('touchEnd', [elsewhere])
+  await touch('touchMove', [toward('Settings', 140)])
+  await touch('touchEnd', [toward('Settings', 140)])
+  await expect(heading(page, 'Settings')).toBeVisible()
+
+  // A second finger on the device itself changes nothing: the first one decides.
+  const alsoOnDevice: Finger = { x: middle.x + 25, y: box.y + 25, id: 3 }
+  await touch('touchStart', [onDevice])
+  await touch('touchStart', [onDevice, alsoOnDevice])
+  for (const r of [60, 100, 140]) await touch('touchMove', [toward('Atlas', r), alsoOnDevice])
+  await touch('touchEnd', [alsoOnDevice])
+  await touch('touchEnd', [toward('Atlas', 140)])
+  await expect(heading(page, 'Atlas')).toBeVisible()
+
+  // A tap with another finger down still goes home.
+  await touch('touchStart', [elsewhere])
+  await touch('touchStart', [elsewhere, onDevice])
+  await touch('touchEnd', [onDevice])
+  await touch('touchEnd', [elsewhere])
+  await expect(home(page)).toBeVisible()
+})
+
+test('the window for a new game: type, players, turn order balance and a light for every seat', async ({ page }) => {
+  await openStart(page, 4)
+  await wayBack(page).click()
+  await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
+  const window = newGame(page)
+  const type = (label: string) => window.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: label, exact: true })
+  const count = (n: number) => window.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: String(n), exact: true })
+  const balance = window.getByRole('switch', { name: /^Turn order balance/ })
+  await expect(type('Free-for-all')).toHaveAttribute('aria-pressed', 'true')
+  await expect(count(4)).toHaveAttribute('aria-pressed', 'true')
+  await expect(lights(page)).toHaveCount(4)
+  await expectNoPageOverflow(page)
+
+  await count(6).click()
+  await expect(lights(page)).toHaveCount(6)
+  await count(2).click()
+  await expect(type('Duel')).toHaveAttribute('aria-pressed', 'true')
+  await expect(lights(page)).toHaveCount(2)
+  await expect(balance).toBeDisabled()
+
+  await type('Two-Headed Giant').click()
+  await expect(count(4)).toHaveAttribute('aria-pressed', 'true')
+  for (const n of [2, 3, 5, 6]) await expect(count(n)).toBeDisabled()
+  await expect(lights(page)).toHaveCount(4)
+  await expect(page.locator('.seat-light.on.other')).toHaveCount(2) // one team in another colour
+
+  await type('Free-for-all').click()
+  await expect(balance).toBeEnabled()
+  await expect(balance).toHaveAttribute('aria-checked', 'false')
+  await balance.click()
+  await expect(balance).toHaveAttribute('aria-checked', 'true')
+
+  // Back goes home and keeps what was chosen.
+  await window.getByRole('button', { name: 'Back' }).click()
+  await expect(window).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Atlas', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
+  await expect(count(4)).toHaveAttribute('aria-pressed', 'true')
+  await expect(balance).toHaveAttribute('aria-checked', 'true')
+
+  await window.getByRole('button', { name: 'To the table' }).click()
+  await expect(typeButton(page)).toContainText('Free-for-all')
+  await expect(typeButton(page)).toContainText('4 players')
+  await expect(page.locator('.start .seat')).toHaveCount(4)
+
+  // The first button of the table opens it again, and Back returns to the table.
+  await typeButton(page).click()
+  await count(3).click()
+  await window.getByRole('button', { name: 'Back' }).click()
+  await expect(page.locator('.start .seat')).toHaveCount(3)
+  await expect(typeButton(page)).toContainText('3 players')
+})
+
+test('without a group Battlefield opens without the window', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Start or join your group' })).toBeVisible()
+  await expect(newGame(page)).toBeHidden()
+})
+
+test('the device at the bottom edge is hidden during a game, and a game opens on its table', async ({ page }) => {
+  await startGame(page, 3)
+  await expect(wayBack(page)).toBeHidden()
+  await page.reload()
+  await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
+  await expect(wayBack(page)).toBeHidden()
+  await expect(home(page)).toBeHidden()
+})

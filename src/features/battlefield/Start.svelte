@@ -1,16 +1,17 @@
 <script lang="ts">
   import { ChevronDown, Pencil } from '@lucide/svelte'
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, onMount, untrack } from 'svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
-  import { canHave, hasBalance, PLAYER_COUNTS, TYPES } from '../../core/game-types'
+  import { hasBalance, TYPES } from '../../core/game-types'
   import type { Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
-    freshFrom, fromLast, isEmpty, isReady, resize, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
+    freshFrom, fromLast, isEmpty, isReady, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
   } from './start'
   import './start.css'
+  import type { StartSetup } from './start-setup.svelte'
   import { teamSides } from './table-layout'
   import StartTable from './StartTable.svelte'
 
@@ -19,10 +20,13 @@
     players: PlayerRecord[]
     decks: DeckRecord[]
     prefs: Preferences
-    onPrefs: (change: Partial<Preferences>) => void
+    /** The table, shared with the window for a new game. */
+    table: StartSetup
+    /** Opens the window for a new game, for the type and the number of players. */
+    onChooseGame: () => void
   }
 
-  const { game, players, decks, prefs, onPrefs }: Props = $props()
+  const { game, players, decks, prefs, table, onChooseGame }: Props = $props()
 
   const nameOf = (id: string | null) => players.find(player => player.id === id)?.name ?? ''
   const deckOf = (id: string | null) => decks.find(deck => deck.id === id)
@@ -37,7 +41,12 @@
     return (prefs.openLastTable && lastGame()) || emptyTable()
   }
   let last = $state.raw<Setup | null>(lastGame())
-  let setup = $state.raw<Setup>(opening())
+  onMount(() => {
+    table.current = opening()
+    return () => (table.current = null)
+  })
+  const setup = $derived(table.current ?? opening())
+  const set = (next: Setup) => (table.current = next)
   let open = $state.raw<Sheet | null>(null)
   let lit = $state<number | null>(null)
 
@@ -56,13 +65,13 @@
 
   function clear() {
     last = setup
-    setup = emptyTable()
+    set(emptyTable())
   }
 
   // Another default in Settings reaches a table nobody has started to fill in.
   $effect(() => {
     const fresher = emptyTable()
-    if (untrack(() => isEmpty(setup))) setup = fresher
+    if (untrack(() => isEmpty(setup))) set(fresher)
   })
 
   // Draws who goes first: the light runs round the table and slows down.
@@ -74,7 +83,7 @@
     const quick = document.documentElement.hasAttribute('data-reduce-motion')
     let left = quick ? 0 : count * 2 + winner
     let at = quick ? winner : 0
-    setup = { ...setup, first: null }
+    set({ ...setup, first: null })
     const step = () => {
       lit = at
       if (left-- > 0) {
@@ -83,7 +92,7 @@
       } else {
         drawing = setTimeout(() => {
           lit = null
-          setup = setFirst({ ...setup, first: null }, winner)
+          set(setFirst({ ...setup, first: null }, winner))
         }, 350)
       }
     }
@@ -111,17 +120,10 @@
 <div class="start">
   <h1 class="sr-only">Set up your game</h1>
   <div class="row">
-    <button type="button" class="box grow" aria-haspopup="dialog" aria-label="Type of game: {TYPES[setup.type].label}, change" onclick={() => (open = { kind: 'type' })}>
-      <span>{TYPES[setup.type].label}</span><span class="chevron"><ChevronDown /></span>
+    <button type="button" class="box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {TYPES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
+      <span class="what">{TYPES[setup.type].label}<small>{count} players</small></span><span class="chevron"><ChevronDown /></span>
     </button>
-    <button type="button" class="box" aria-pressed={setup.planechase} onclick={() => (setup = { ...setup, planechase: !setup.planechase })}>Planechase</button>
-  </div>
-  <div class="row">
-    <div class="box count grow" role="group" aria-label="Number of players">
-      {#each PLAYER_COUNTS as n (n)}
-        <button type="button" aria-pressed={n === count} disabled={!canHave(setup.type, n)} onclick={() => (setup = resize(setup, n))}>{n}</button>
-      {/each}
-    </div>
+    <button type="button" class="box" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}>Planechase</button>
     <button type="button" class="box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>
       {setup.startingLife} life <Pencil />
     </button>
@@ -135,15 +137,15 @@
     {deckLine}
     {lit}
     onSeat={seat => (open = setup.seats[seat].player ? { kind: 'seat', seat } : { kind: 'player', seat })}
-    onSwap={(a, b) => (setup = swap(setup, a, b))}
+    onSwap={(a, b) => set(swap(setup, a, b))}
     onDraw={draw}
-    onReverse={() => (setup = reverse(setup))}
+    onReverse={() => set(reverse(setup))}
   />
 
   {#if !ready}<p class="hint">Every seat needs a player and a deck.</p>{/if}
   <div class="actions">
     {#if nobody && last && !isEmpty(last)}
-      <button type="button" class="again" onclick={() => (setup = { ...last!, first: null })}>Last table</button>
+      <button type="button" class="again" onclick={() => set({ ...last!, first: null })}>Last table</button>
     {:else if !nobody}
       <button type="button" class="again" onclick={clear}>Clear table</button>
     {/if}
@@ -151,6 +153,6 @@
   </div>
 
   {#if open}
-    <Sheets {open} {setup} {players} {decks} {prefs} {onPrefs} onSetup={next => (setup = next)} onOpen={next => (open = next)} />
+    <Sheets {open} {setup} {players} {decks} onSetup={set} onOpen={next => (open = next)} />
   {/if}
 </div>

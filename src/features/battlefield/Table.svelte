@@ -1,14 +1,16 @@
 <script lang="ts">
   import { Menu } from '@lucide/svelte'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import type { Preferences } from '../../core/preferences'
   import type { Running } from '../../core/running'
+  import Device, { arc } from '../../ui/Device.svelte'
   import { bonusesLeft, isActive } from '../../core/table'
   import { clockText } from './clock'
   import { ICONS } from './icons'
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
   import SlimDevice from './SlimDevice.svelte'
+  import { shortWay } from './slim-outline'
   import { columnEnd, FACING, gridArea, placesFor, rowsFor, slimDevice, underStrip } from './table-layout'
   import TableMenu from './TableMenu.svelte'
   import './table.css'
@@ -62,22 +64,34 @@
     game.chooseFirst(table.first!, seat === (table.first! + 1) % count ? 'clockwise' : 'counterclockwise')
   }
 
-  // The light of the big button falls into the corner of the tile whose turn it is.
+  // The light of the big button falls into the corner of the tile whose turn it is, and the arc round the device behind it points there.
   let element: HTMLDivElement
   let strip: HTMLDivElement
+  /** Where the arc points, in times round from the top. It counts on over the top, so that it always turns the short way. */
+  let turned = $state(0)
+  let pointed = false
   function aim() {
     const middle = strip.querySelector('.middle')!.getBoundingClientRect()
     const [mx, my] = [middle.x + middle.width / 2, middle.y + middle.height / 2]
+    const lit: DOMRect[] = []
     element.querySelectorAll<HTMLElement>('.seat').forEach(tile => {
       const box = tile.getBoundingClientRect()
       tile.style.setProperty('--lx', `${((mx - box.x) / box.width) * 100}%`)
       tile.style.setProperty('--ly', `${((my - box.y) / box.height) * 100}%`)
+      if (tile.classList.contains('turn')) lit.push(box)
     })
+    if (slim || lit.length === 0) return
+    const x = lit.reduce((sum, box) => sum + box.x + box.width / 2, 0) / lit.length - mx
+    const y = lit.reduce((sum, box) => sum + box.y + box.height / 2, 0) / lit.length - my
+    const to = Math.atan2(x, -y) / (2 * Math.PI)
+    turned = pointed ? shortWay(turned, to) : to
+    pointed = true
   }
   onMount(aim)
   $effect(() => {
     count
-    aim()
+    table.active
+    untrack(aim)
   })
 </script>
 
@@ -118,6 +132,13 @@
   {/each}
 
   <div class="strip" class:nobody bind:this={strip} role="toolbar" aria-label="Game controls">
+    {#if !slim}
+      <!-- The atlas device, faint and turning slowly behind the big button, and a bright arc that points at whoever's turn it is. -->
+      <span class="backdrop" aria-hidden="true">
+        <Device disc={false} turning />
+        <svg class="turnmark" viewBox="-100 -100 200 200" style:rotate="{turned * 360}deg"><path d={arc(91, -28, 28)} /><circle r="4.6" cy="-91" /></svg>
+      </span>
+    {/if}
     <TapButton class="menu" aria-label="Menu" onTap={() => (menu = true)}><Menu /></TapButton>
     <TapButton class={['middle', { sideways }]} aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
       <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>

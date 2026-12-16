@@ -23,6 +23,7 @@ test('the starting life and the number of players are the defaults of a new tabl
   await expect(tile(page, 3)).toBeHidden()
 
   await page.reload()
+  await openTab(page, 'Battlefield')
   await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
   await expect(tile(page, 3)).toBeHidden()
 })
@@ -45,6 +46,7 @@ test('the table opens on the last game unless Settings says otherwise', async ({
   await expect(toggle(page, 'Start on the last table')).toBeChecked()
   await toggle(page, 'Start on the last table').click()
   await page.reload()
+  await openTab(page, 'Battlefield')
   await expect(tile(page, 0)).not.toContainText('Player 1')
   await page.getByRole('button', { name: 'Last table' }).click()
   await expect(tile(page, 0)).toContainText('Player 1')

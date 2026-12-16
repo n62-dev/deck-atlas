@@ -13,6 +13,7 @@ export async function openStart(page: Page, count = 4, url: string | null = '/')
   await openTab(page, 'Settings')
   await startGroup(page, 'Player 1')
   await addPlayersWithDecks(page, count)
+  await openTab(page, 'Battlefield')
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
 }
 
@@ -48,9 +49,18 @@ export async function seat(page: Page, index: number, player: string, deck: stri
   await page.getByRole('dialog').getByRole('button', { name: deck, exact: true }).click()
 }
 
+/** From the start screen, the window for a new game: the type of game (its label) and the number of players, then back to the table. */
+export async function chooseGame(page: Page, { type, players }: { type?: string; players?: number }): Promise<void> {
+  await page.getByRole('button', { name: /^Type of game/ }).click()
+  const window = page.getByRole('dialog', { name: 'New game' })
+  if (type) await window.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: type, exact: true }).click()
+  if (players) await window.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: String(players), exact: true }).click()
+  await window.getByRole('button', { name: 'To the table' }).click()
+}
+
 /** The start screen with `count` players seated, Player 1 and Deck 1 first. */
 export async function seatEveryone(page: Page, count: number): Promise<void> {
-  await page.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: String(count), exact: true }).click()
+  await chooseGame(page, { players: count })
   for (let i = 0; i < count; i++) await seat(page, i, `Player ${i + 1}`, `Deck ${i + 1}`)
 }
 

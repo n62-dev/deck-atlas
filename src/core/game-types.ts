@@ -8,16 +8,15 @@ export interface TypeInfo {
   counts: number[]
   /** The starting life a new table gets. */
   life: number
-  text: string
 }
 
 /** A type that can be started. */
 export type StartType = GameType
 
 export const TYPES: Record<StartType, TypeInfo> = {
-  'free-for-all': { label: 'Free-for-all', counts: [3, 4, 5, 6], life: 40, text: '3 to 6 players' },
-  duel: { label: 'Duel', counts: [2], life: 40, text: '2 players' },
-  'two-headed-giant': { label: 'Two-Headed Giant', counts: [4], life: 60, text: '4 players, each team shares 60 life' },
+  'free-for-all': { label: 'Free-for-all', counts: [3, 4, 5, 6], life: 40 },
+  duel: { label: 'Duel', counts: [2], life: 40 },
+  'two-headed-giant': { label: 'Two-Headed Giant', counts: [4], life: 60 },
 }
 export const START_TYPES = Object.keys(TYPES) as StartType[]
 export const isStartType = (value: unknown): value is StartType => typeof value === 'string' && Object.hasOwn(TYPES, value)

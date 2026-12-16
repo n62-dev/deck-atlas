@@ -11,22 +11,30 @@ test.use({ serviceWorkers: 'block' })
 const BEFORE = '/icons/icon.svg'
 
 const exitHint = (page: Page) => page.getByRole('status').filter({ hasText: 'Press back again to exit' })
-const current = (page: Page) => page.getByRole('navigation', { name: 'Main' }).locator('[aria-current="page"]')
+const home = (page: Page) => page.getByRole('heading', { name: 'Deck Atlas' })
+const newGame = (page: Page) => page.getByRole('dialog', { name: 'New game' })
 const end = (page: Page) => page.getByRole('region', { name: 'End of the game' })
 const controls = (page: Page) => page.getByRole('toolbar', { name: 'Game controls' })
+const startButton = (page: Page) => page.getByRole('button', { name: 'Start game' })
 
 async function back(page: Page) {
   await page.goBack()
 }
 
+/** Home, with a tap on the device at the bottom edge; the tap also lets the guard go on. */
+async function goHome(page: Page) {
+  await page.getByRole('button', { name: /^Back to the atlas/ }).click()
+  await expect(home(page)).toBeVisible()
+}
+
 test('at home the first press asks, a second one within two seconds leaves', async ({ page }) => {
   await page.goto(BEFORE)
   await openStart(page, 3)
-  await openTab(page, 'Battlefield')
+  await goHome(page)
 
   await back(page)
   await expect(exitHint(page)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+  await expect(home(page)).toBeVisible()
   await back(page)
   await expect(page).toHaveURL(new RegExp(`${BEFORE}$`))
 })
@@ -34,24 +42,24 @@ test('at home the first press asks, a second one within two seconds leaves', asy
 test('the message goes away after two seconds, and the next press asks again', async ({ page }) => {
   await page.goto(BEFORE)
   await openStart(page, 3)
-  await openTab(page, 'Battlefield')
+  await goHome(page)
 
   await back(page)
   await expect(exitHint(page)).toBeVisible()
   await expect(exitHint(page)).toBeHidden({ timeout: 3000 })
   await back(page)
   await expect(exitHint(page)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+  await expect(home(page)).toBeVisible()
 })
 
 test('a tap while the message shows keeps the app', async ({ page }) => {
   await page.goto(BEFORE)
   await openStart(page, 3)
-  await openTab(page, 'Battlefield')
+  await goHome(page)
 
   await back(page)
   await expect(exitHint(page)).toBeVisible()
-  await openTab(page, 'Battlefield')
+  await home(page).click()
   await expect(exitHint(page)).toBeHidden()
   await back(page)
   await expect(exitHint(page)).toBeVisible()
@@ -61,18 +69,39 @@ test('from another area back goes home, and only then asks', async ({ page }) =>
   await openStart(page, 3)
   for (const area of ['Atlas', 'Chronicle', 'Settings']) {
     await openTab(page, area)
-    await expect(current(page)).toHaveText(area)
+    await expect(page.getByRole('heading', { name: area, exact: true })).toBeVisible()
     await back(page)
-    await expect(current(page)).toHaveText('Battlefield')
+    await expect(home(page)).toBeVisible()
     await expect(exitHint(page)).toBeHidden()
   }
   await back(page)
   await expect(exitHint(page)).toBeVisible()
 })
 
+test('from the start table back goes to the window for a new game, then home', async ({ page }) => {
+  await openStart(page, 3)
+  await back(page)
+  await expect(newGame(page)).toBeVisible()
+  await expect(startButton(page)).toBeHidden()
+  await expect(exitHint(page)).toBeHidden()
+  await back(page)
+  await expect(newGame(page)).toBeHidden()
+  await expect(home(page)).toBeVisible()
+  await expect(exitHint(page)).toBeHidden()
+  await back(page)
+  await expect(exitHint(page)).toBeVisible()
+
+  // Opened from the table's first button, back returns to the table.
+  await openTab(page, 'Battlefield')
+  await page.getByRole('button', { name: /^Type of game/ }).click()
+  await expect(newGame(page)).toBeVisible()
+  await back(page)
+  await expect(newGame(page)).toBeHidden()
+  await expect(startButton(page)).toBeVisible()
+})
+
 test('back closes an overlay and nothing else', async ({ page }) => {
   await openStart(page, 3)
-  await openTab(page, 'Battlefield')
   await page.locator('[data-seat="0"]').click()
   const sheet = page.getByRole('dialog', { name: 'Who sits here?' })
   await expect(sheet).toBeVisible()
@@ -80,9 +109,9 @@ test('back closes an overlay and nothing else', async ({ page }) => {
   await back(page)
   await expect(sheet).toBeHidden()
   await expect(exitHint(page)).toBeHidden()
-  await expect(current(page)).toHaveText('Battlefield')
+  await expect(startButton(page)).toBeVisible()
   await back(page)
-  await expect(exitHint(page)).toBeVisible()
+  await expect(newGame(page)).toBeVisible()
 })
 
 test('in a running game back asks, and the game goes on', async ({ page }) => {
@@ -171,7 +200,7 @@ test('a join link never comes back into the history', async ({ page }) => {
   await openTab(page, 'Settings')
   await openTab(page, 'Atlas')
   await back(page)
-  await expect(current(page)).toHaveText('Battlefield')
+  await expect(home(page)).toBeVisible()
   await expect(page).not.toHaveURL(/#/)
   await back(page)
   await expect(exitHint(page)).toBeVisible()

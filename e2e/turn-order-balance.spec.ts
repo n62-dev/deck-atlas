@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { knockOut, openStart, savedGames, seatEveryone } from './helpers.js'
+import { chooseGame, knockOut, openStart, savedGames, seatEveryone } from './helpers.js'
 import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -24,14 +24,13 @@ async function switchOn(page: Page) {
   await openTab(page, 'Battlefield')
 }
 
-test('the switch is in Settings and in the type list, off at first, and shows each player what they get', async ({ page }) => {
+test('the switch is in Settings and in the window for a new game, off at first, and shows each player what they get', async ({ page }) => {
   await openStart(page, 4)
   await page.getByRole('button', { name: /^Type of game/ }).click()
-  const item = page.getByRole('dialog', { name: 'Type of game' }).getByRole('button', { name: /^Turn order balance/ })
-  await expect(item).toContainText('off')
-  await item.click()
-  await expect(item).toContainText('on')
-  await page.getByRole('dialog', { name: 'Type of game' }).getByRole('button', { name: 'Close' }).click()
+  await expect(balanceSwitch(page)).toHaveAttribute('aria-checked', 'false')
+  await balanceSwitch(page).click()
+  await expect(balanceSwitch(page)).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('button', { name: 'To the table' }).click()
 
   // Kept for the next games, and the same switch in Settings.
   await page.reload()
@@ -49,9 +48,9 @@ test('the switch is in Settings and in the type list, off at first, and shows ea
   await expect(page.locator('[data-seat="1"] .pill')).toHaveText('2nd')
 
   // Three players: only the scry. A duel: nothing.
-  await page.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: '3', exact: true }).click()
+  await chooseGame(page, { players: 3 })
   await expect(page.locator('[data-seat="2"] .pill')).toHaveText('3rd · scry 1')
-  await page.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: '2', exact: true }).click()
+  await chooseGame(page, { players: 2 })
   await expect(page.locator('.pill', { hasText: /scry|mana/ })).toHaveCount(0)
 })
 

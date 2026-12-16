@@ -11,10 +11,12 @@
 .start .grow { flex:1; min-width:0; }
 .start .box .chevron { margin-left:auto; color:var(--soft); }
 .start .kind { color:var(--soft); }
-.start .box[aria-pressed=true], .start .count button[aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
-.start .count { padding:4px; gap:2px; }
-.start .count button { flex:1; height:38px; border-radius:9px; font-weight:700; }
-.start .count button:disabled { opacity:.25; }
+.start .box[aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
+/* The type of game and the number of players: they are chosen in the window for a new game, which this button opens. */
+.start .game { padding-right:10px; }
+.start .what { min-width:0; overflow:hidden; text-overflow:ellipsis; line-height:1.15; }
+.start .what small { display:block; font-size:12px; font-weight:400; color:var(--soft); }
+@media (max-width:375px) { .start .row .box { padding-left:10px; padding-right:10px; font-size:15px; } }
 
 /* The table */
 .start .board { flex:1; min-height:0; position:relative; display:grid; grid-template-columns:1fr 1fr; gap:6px; }

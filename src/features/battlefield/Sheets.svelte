@@ -1,7 +1,5 @@
 <script lang="ts">
   import { deckName } from '../../core/deck-names'
-  import { START_TYPES, TYPES } from '../../core/game-types'
-  import type { Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import { db } from '../../db/database'
   import { addDeck, addPlayer } from '../../db/seating'
@@ -10,7 +8,7 @@
   import NewDeck from './NewDeck.svelte'
   import Sheet from './Sheet.svelte'
   import {
-    clearSeat, playedAt, retype, seatDeck, seatPlayer, setFirst, swap, type Setup, type Sheet as Open,
+    clearSeat, playedAt, seatDeck, seatPlayer, setFirst, swap, type Setup, type Sheet as Open,
   } from './start'
 
   interface Props {
@@ -18,13 +16,11 @@
     setup: Setup
     players: PlayerRecord[]
     decks: DeckRecord[]
-    prefs: Preferences
-    onPrefs: (change: Partial<Preferences>) => void
     onSetup: (setup: Setup) => void
     onOpen: (open: Open | null) => void
   }
 
-  const { open, setup, players, decks, prefs, onPrefs, onSetup, onOpen }: Props = $props()
+  const { open, setup, players, decks, onSetup, onOpen }: Props = $props()
 
   const count = $derived(setup.seats.length)
   const close = () => onOpen(null)
@@ -90,24 +86,7 @@
   </button>
 {/snippet}
 
-{#if open.kind === 'type'}
-  <Sheet title="Type of game" {count} upright onClose={close}>
-    <div class="list">
-      {#each START_TYPES as type (type)}
-        <button type="button" class="item" class:on={setup.type === type} onclick={() => { onSetup(retype(setup, type)); close() }}>
-          {TYPES[type].label}<small>{TYPES[type].text}</small>
-        </button>
-      {/each}
-    </div>
-    <h3>House rule, kept for the next games</h3>
-    <div class="list">
-      <button type="button" class="item" class:on={prefs.turnOrderBalance} aria-pressed={prefs.turnOrderBalance} onclick={() => onPrefs({ turnOrderBalance: !prefs.turnOrderBalance })}>
-        Turn order balance: {prefs.turnOrderBalance ? 'on' : 'off'}
-        <small>Free-for-all. 3rd player: scry 1 on their first turn. From 4 players, the last one has one mana of any colour, once per game.</small>
-      </button>
-    </div>
-  </Sheet>
-{:else if open.kind === 'life'}
+{#if open.kind === 'life'}
   <LifeSheet life={setup.startingLife} {count} onChange={startingLife => onSetup({ ...setup, startingLife })} onClose={close} />
 {:else if open.kind === 'player'}
   {@const seat = open.seat}

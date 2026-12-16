@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { knockOut, openStart, savedGames, seatEveryone } from './helpers.js'
+import { chooseGame, knockOut, openStart, savedGames, seatEveryone } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -13,8 +13,7 @@ const count = (page: Page, n: number) => page.getByRole('group', { name: 'Number
 /** Seats 0 and 3 are team A, on the left; seats 1 and 2 are team B, on the right. */
 async function startGiants(page: Page) {
   await openStart(page, 4)
-  await page.getByRole('button', { name: /^Type of game/ }).click()
-  await page.getByRole('dialog', { name: 'Type of game' }).getByRole('button', { name: /^Two-Headed Giant/ }).click()
+  await chooseGame(page, { type: 'Two-Headed Giant' })
   await seatEveryone(page, 4)
 }
 
@@ -22,8 +21,10 @@ test('the start screen: four players in two teams, 60 life, and a whole team goe
   await startGiants(page)
   await expect(page.getByRole('button', { name: /^Type of game/ })).toContainText('Two-Headed Giant')
   await expect(page.getByRole('button', { name: /^Starting life 60/ })).toBeVisible()
+  await page.getByRole('button', { name: /^Type of game/ }).click()
   for (const n of [2, 3, 5, 6]) await expect(count(page, n)).toBeDisabled()
   await expect(count(page, 4)).toBeEnabled()
+  await page.getByRole('button', { name: 'To the table' }).click()
   await expect(seatTile(page, 0)).toContainText('Team A')
   await expect(seatTile(page, 3)).toContainText('Team A')
   await expect(seatTile(page, 1)).toContainText('Team B')
@@ -38,9 +39,10 @@ test('the start screen: four players in two teams, 60 life, and a whole team goe
 
   // Another type has its own number of players again.
   await page.getByRole('button', { name: /^Type of game/ }).click()
-  await page.getByRole('dialog', { name: 'Type of game' }).getByRole('button', { name: /^Free-for-all/ }).click()
-  await expect(page.getByRole('button', { name: /^Starting life 40/ })).toBeVisible()
+  await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Free-for-all', exact: true }).click()
   await expect(count(page, 5)).toBeEnabled()
+  await page.getByRole('button', { name: 'To the table' }).click()
+  await expect(page.getByRole('button', { name: /^Starting life 40/ })).toBeVisible()
 })
 
 test('teams share life and poison, take their turn together, go out together and are saved as sides', async ({ page }) => {

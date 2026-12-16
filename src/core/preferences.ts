@@ -19,7 +19,11 @@ export interface Preferences {
   timer: boolean
   /** No animations, whatever the phone says. */
   reduceMotion: boolean
+  /** What the app opens on: the atlas device, or the bar with 4 tabs. */
+  home: Home
 }
+
+export type Home = 'atlas' | 'tabs'
 
 export const MAX_STARTING_LIFE = 999
 
@@ -32,6 +36,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   warnings: true,
   timer: false,
   reduceMotion: false,
+  home: 'atlas',
 }
 
 export const isStartingLife = (value: unknown): value is number =>
@@ -40,7 +45,7 @@ export const isStartingLife = (value: unknown): value is number =>
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion } = saved
+  const { startingLife, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   return {
     startingLife: isStartingLife(startingLife) ? startingLife : DEFAULT_PREFERENCES.startingLife,
@@ -51,5 +56,6 @@ export function readPreferences(stored: unknown): Preferences {
     warnings: flag(warnings, DEFAULT_PREFERENCES.warnings),
     timer: flag(timer, DEFAULT_PREFERENCES.timer),
     reduceMotion: flag(reduceMotion, DEFAULT_PREFERENCES.reduceMotion),
+    home: home === 'atlas' || home === 'tabs' ? home : DEFAULT_PREFERENCES.home,
   }
 }
