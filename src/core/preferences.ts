@@ -21,6 +21,11 @@ export interface Preferences {
   reduceMotion: boolean
   /** What the app opens on: the atlas device, or the bar with 4 tabs. */
   home: Home
+  /**
+   * Whether this phone has an OLED screen, which a still picture can burn into: then the game table is in AMOLED mode. Asked once at
+   * first start; null until it was answered, and then AMOLED mode is on, as for "Yes, or not sure".
+   */
+  oled: boolean | null
 }
 
 export type Home = 'atlas' | 'tabs'
@@ -37,6 +42,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   timer: false,
   reduceMotion: false,
   home: 'atlas',
+  oled: null,
 }
 
 export const isStartingLife = (value: unknown): value is number =>
@@ -45,7 +51,7 @@ export const isStartingLife = (value: unknown): value is number =>
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home } = saved
+  const { startingLife, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   return {
     startingLife: isStartingLife(startingLife) ? startingLife : DEFAULT_PREFERENCES.startingLife,
@@ -57,5 +63,9 @@ export function readPreferences(stored: unknown): Preferences {
     timer: flag(timer, DEFAULT_PREFERENCES.timer),
     reduceMotion: flag(reduceMotion, DEFAULT_PREFERENCES.reduceMotion),
     home: home === 'atlas' || home === 'tabs' ? home : DEFAULT_PREFERENCES.home,
+    oled: typeof oled === 'boolean' ? oled : DEFAULT_PREFERENCES.oled,
   }
 }
+
+/** The game table is black and its numbers wander, unless the owner said the phone has no OLED screen. */
+export const amoledMode = (preferences: Preferences): boolean => preferences.oled !== false

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appUpdate } from './app-update.svelte'
+  import { amoledMode } from './core/preferences'
   import Atlas from './features/atlas/Atlas.svelte'
   import Battlefield from './features/battlefield/Battlefield.svelte'
   import NewGame from './features/battlefield/NewGame.svelte'
@@ -8,6 +9,7 @@
   import { seatLights } from './features/battlefield/table-layout'
   import Chronicle from './features/chronicle/Chronicle.svelte'
   import { openedToJoin } from './features/settings/join-link'
+  import OledQuestion from './features/settings/OledQuestion.svelte'
   import Settings from './features/settings/Settings.svelte'
   import { nearby } from './nearby.svelte'
   import { preferences } from './preferences.svelte'
@@ -53,6 +55,7 @@
   // A link from a group's QR code, opened on a phone without a group. In a tab that already shows the app such a link only changes the
   // address after the #, so the app listens for that too, and opens Settings anew to take the key.
   let joinLinks = $state(0)
+  const openedByLink = location.hash.startsWith('#join=')
   const followJoinLink = () =>
     void openedToJoin().then(join => {
       if (!join) return
@@ -78,10 +81,15 @@
     })
   )
 
-  // Read by the stylesheets, which have no other way to know the setting.
+  // Read by the stylesheets, which have no other way to know the settings.
   $effect(() => {
     document.documentElement.toggleAttribute('data-reduce-motion', preferences.reducedMotion)
+    document.documentElement.toggleAttribute('data-amoled', amoledMode(preferences.values))
   })
+
+  // Whether the phone has an OLED screen, asked once at first start: never during a game, and never when a QR code's link opened the app
+  // to join a group (then at the next start).
+  const askOled = $derived(preferences.values.oled === null && !game.running && !openedByLink && joinLinks === 0)
 </script>
 
 <main
@@ -150,6 +158,10 @@
       onBack={closeWindow}
       onTable={() => go('battlefield')}
     />
+  {/if}
+
+  {#if askOled}
+    <OledQuestion onAnswer={oled => preferences.set({ oled })} />
   {/if}
 
   {#if exitHint}

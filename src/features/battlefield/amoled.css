@@ -1,0 +1,36 @@
+/* AMOLED mode, from mockups/looks.css: set on <html> by App.svelte unless Settings says the phone has no OLED screen. Full black, and what
+   nobody needs is hidden until a touch brings it back for a while (.awake, a warning: .fresh). wander.ts moves what stays lit. */
+[data-amoled] :is(.table, .pw, .end) { --bg:#000; --tile:#000; --raised:#1b1b1d; --line:#2a2a2d; }
+[data-amoled] .menu-box { background:#000; }
+[data-amoled] .menu-box :is(.round, .item:not(.main), .ask-panel .row button:not(.main)) { background:#1b1b1d; }
+
+/* No light from the big button and no device behind it (the slim device's lines keep moving); whose turn it is shows in the name. */
+[data-amoled] .table .seat::before, [data-amoled] .table .backdrop { display:none; }
+[data-amoled] .table .name.active { color:var(--portal); }
+[data-amoled] .table .seat:not(.awake) .name:not(.active, .may-start) { opacity:0; transition:opacity .3s; }
+
+/* No − and +: only the sum of quick taps, beside the number. It can lie over the other half, so it must not catch that half's taps. */
+[data-amoled] .table .half span:not(.delta) { visibility:hidden; }
+[data-amoled] .table .half span { pointer-events:none; }
+[data-amoled] .table .half:active { background:none; }
+[data-amoled] .table .life { color:var(--glyph, var(--text)); }
+
+/* The small field: only what isn't 0; three dots when there is nothing. */
+[data-amoled] .table .field { position:relative; }
+[data-amoled] .table .seat:not(.awake) .field { background:none; }
+[data-amoled] .table .seat:not(.awake) .cell { background:none; border-color:transparent; }
+[data-amoled] .table .seat:not(.awake) :is(.cell.me, .cell .zero, .poison.zero) { visibility:hidden; }
+[data-amoled] .table .seat:not(.awake) .cell u + u { border-color:transparent; }
+[data-amoled] .table .seat:not(.awake) .field.nothing::after { content:"•••"; position:absolute; inset:0; display:grid; place-content:center; color:var(--soft); font-size:13px; letter-spacing:3px; }
+
+/* Warnings light up the border for a while, then the number keeps the colour. */
+[data-amoled] .table .seat:not(.awake, .fresh) .glow { opacity:0; transition:opacity 1.5s; }
+
+/* Only the words are left of the big button; it works on the first tap. The menu beside it is hidden, and its first tap only brings it back. */
+[data-amoled] .table .strip .middle { color:var(--portal); background:none; }
+[data-amoled] .table .strip:not(.awake) button:not(.middle) { opacity:0; }
+
+/* Who is out needs no bright gravestone for the rest of the game. */
+[data-amoled] .table .stone { background:none; border:0; }
+[data-amoled] .table .seat:not(.awake, .fresh) .epitaph { visibility:hidden; }
+[data-amoled] .table .seat:not(.awake, .fresh) .stone b { color:var(--soft); font-weight:500; }

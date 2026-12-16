@@ -35,6 +35,9 @@
     columnEnd: 'left' | 'right' | null
     /** Whether the border and the numbers light up as a player gets close to being out. */
     warn: boolean
+    /** AMOLED mode: hidden things are back for a while after a touch on the tile, and its warning lights the border for a while. */
+    awake: boolean
+    fresh: boolean
     /** Picks the lines on the gravestones; another game gets other ones. */
     graveSeed: number
     onLife: (delta: number) => void
@@ -47,7 +50,7 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, columnEnd, warn, graveSeed, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, columnEnd, warn, awake, fresh, graveSeed, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -61,6 +64,10 @@
   const wait = waitAtFirst(() => asking)
 
   const WARN_COLORS = { life: 'var(--red)', poison: 'var(--green)', 'commander-damage': 'var(--yellow)' }
+  /** In AMOLED mode the border lights up only for a while; then the life total keeps the colour. */
+  const GLYPH_COLORS = { life: 'var(--redtext)', poison: 'var(--green)', 'commander-damage': 'var(--yellow)' }
+  /** The small field shows nothing but zeros: AMOLED mode shows three dots instead. */
+  const nothing = $derived(seat.poison === 0 && seat.damage.every(hits => hits.every(hit => hit === 0)))
 </script>
 
 <section
@@ -73,6 +80,8 @@
   class:strip-right={under === 'right'}
   class:column-left={columnEnd === 'left'}
   class:column-right={columnEnd === 'right'}
+  class:awake
+  class:fresh
   data-player-id={index}
   aria-label={name}
   style:grid-area={gridArea(place)}
@@ -98,7 +107,12 @@
       <HoldButton class="half plus" aria-label="Increase {name}'s life" onPress={amount => onLife(amount)}>
         <span class:delta={quick !== null && quick > 0}>{quick !== null && quick > 0 ? signed(quick) : '+'}</span>
       </HoldButton>
-      <div class="life" class:is-red={warnings.some(w => w.kind === 'life') && worst.kind !== 'life'} data-life-total>{shownLife(seat)}</div>
+      <div
+        class="life"
+        class:is-red={warnings.some(w => w.kind === 'life') && worst.kind !== 'life'}
+        style:--glyph={worst && GLYPH_COLORS[worst.kind]}
+        data-life-total
+      ><span>{shownLife(seat)}</span></div>
       {#each bonuses as bonus (bonus)}
         {@const Icon = ICONS[bonus]}
         {#if bonus === 'scry'}
@@ -114,7 +128,7 @@
       {/if}
       <div class="bar">
         <Marks side="have" {markers} {seat} {index} />
-        <TapButton class="field" aria-label="Commander damage, poison and counters for {name}" onTap={onOpen}>
+        <TapButton class={['field', { nothing }]} aria-label="Commander damage, poison and counters for {name}" onTap={onOpen}>
           <span class="mini">
             {#each seats as other, j (j)}
               {#if j === index}

@@ -35,7 +35,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 |---|---|---|
 | 1 | a-back-button.md: done, see the plan step "Back button" | nothing open |
 | 2 | 5g-1-home.md: done, see the plan step 5g, part 1 | 1 |
-| 3 | [5g-2-amoled.md](5g-2-amoled.md) | 2 |
+| 3 | 5g-2-amoled.md: done, see the plan step 5g, part 2 | 2 |
 | 4 | [5g-3-art.md](5g-3-art.md) | 3 |
 | – | Norman: the first game night, which is step 5's "done" | 4 or earlier |
 | 5 | [6a-deck-list.md](6a-deck-list.md) | 2 (Atlas is reached through the device) |

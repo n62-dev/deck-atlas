@@ -1,12 +1,14 @@
 <script lang="ts">
   import { Menu } from '@lucide/svelte'
-  import { onMount, untrack } from 'svelte'
-  import type { Preferences } from '../../core/preferences'
+  import { onDestroy, onMount, untrack } from 'svelte'
+  import { amoledMode, type Preferences } from '../../core/preferences'
   import type { Running } from '../../core/running'
   import Device, { arc } from '../../ui/Device.svelte'
   import { bonusesLeft, isActive } from '../../core/table'
+  import { warningsOf } from '../../core/warnings'
   import { clockText } from './clock'
   import { ICONS } from './icons'
+  import { Lights } from './lights.svelte'
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
   import SlimDevice from './SlimDevice.svelte'
@@ -17,6 +19,8 @@
   import './slim-table.css'
   import TapButton from './TapButton.svelte'
   import Tile from './Tile.svelte'
+  import './amoled.css'
+  import { place, STEP_SECONDS } from './wander'
 
   const { game, running, prefs }: { game: RunningGame; running: Running; prefs: Preferences } = $props()
 
@@ -43,9 +47,59 @@
     return () => clearInterval(tick)
   })
 
+  // AMOLED mode: what nobody needs is hidden and comes back for a while after a touch: on a tile, that tile's, and on the big button or
+  // where the symbols beside it are, those symbols'. A change of warning lights the tile's border for a while.
+  const amoled = $derived(amoledMode(prefs))
+  const lights = new Lights()
+  onDestroy(() => lights.stop())
+  let warned: string[] = []
+  $effect(() => {
+    const now = table.seats.map(seat => {
+      const worst = prefs.warnings ? warningsOf(seat)[0] : undefined
+      return `${worst?.kind} ${worst?.danger} ${seat.out !== null}`
+    })
+    untrack(() => now.forEach((state, i) => warned[i] !== undefined && warned[i] !== state && lights.light(`fresh ${i}`)))
+    warned = now
+  })
+
+  // And what stays lit wanders (wander.ts), never while a finger is down. Its clock starts from the time of day, so every game starts elsewhere.
+  let clock = (Date.now() / 1000) % 10_000
+  const fingers = new Set<number>()
+  function touched(event: PointerEvent) {
+    fingers.add(event.pointerId)
+    const seat = (event.target as Element).closest('.seat')
+    if (amoled && seat) lights.light(`seat ${seat.getAttribute('data-player-id')}`)
+  }
+  const lifted = (event: PointerEvent) => fingers.delete(event.pointerId)
+  const wander = () => place(element, clock, amoled)
+  $effect(() => {
+    if (!amoled) return
+    const step = setInterval(() => {
+      if (fingers.size > 0) return
+      clock += STEP_SECONDS
+      wander()
+    }, STEP_SECONDS * 1000)
+    return () => clearInterval(step)
+  })
+  // Sizes change with every number, and the sum of quick taps comes and goes.
+  $effect(() => {
+    table
+    game.quick
+    amoled
+    untrack(wander)
+  })
+
+  /** In AMOLED mode the first tap where the symbols beside the big button are only brings them back. */
+  function unfolded(): boolean {
+    const folded = amoled && !lights.has('strip')
+    lights.light('strip')
+    return !folded
+  }
+
   let hint = $state(false)
   let hintTimer: ReturnType<typeof setTimeout>
   function endTurn() {
+    lights.light('strip')
     if (!nobody) return game.endTurn()
     hint = true
     clearTimeout(hintTimer)
@@ -95,9 +149,17 @@
   })
 </script>
 
-<svelte:window onresize={aim} />
+<svelte:window
+  onresize={() => {
+    aim()
+    wander()
+  }}
+  onpointerup={lifted}
+  onpointercancel={lifted}
+  onblur={() => fingers.clear()}
+/>
 
-<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners bind:this={element} style:grid-template-rows={rowsFor(count)}>
+<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners bind:this={element} style:grid-template-rows={rowsFor(count)} onpointerdowncapture={touched}>
   {#if slim}
     {#each table.seats as seat, i (i)}
       <div class="tile-back" class:is-out={seat.out !== null} style:grid-area={gridArea(places[i])}></div>
@@ -120,6 +182,8 @@
       under={underStrip(places, i)}
       columnEnd={columnEnd(places, i)}
       warn={prefs.warnings}
+      awake={lights.has(`seat ${i}`)}
+      fresh={lights.has(`fresh ${i}`)}
       graveSeed={game.startedAt}
       onLife={delta => game.changeLife(i, delta)}
       onOpen={() => (opened = i)}
@@ -131,7 +195,7 @@
     />
   {/each}
 
-  <div class="strip" class:nobody bind:this={strip} role="toolbar" aria-label="Game controls">
+  <div class="strip" class:nobody class:awake={lights.has('strip')} bind:this={strip} role="toolbar" aria-label="Game controls">
     {#if !slim}
       <!-- The atlas device, faint and turning slowly behind the big button, and a bright arc that points at whoever's turn it is. -->
       <span class="backdrop" aria-hidden="true">
@@ -139,7 +203,7 @@
         <svg class="turnmark" viewBox="-100 -100 200 200" style:rotate="{turned * 360}deg"><path d={arc(91, -28, 28)} /><circle r="4.6" cy="-91" /></svg>
       </span>
     {/if}
-    <TapButton class="menu" aria-label="Menu" onTap={() => (menu = true)}><Menu /></TapButton>
+    <TapButton class="menu" aria-label="Menu" onTap={() => unfolded() && (menu = true)}><Menu /></TapButton>
     <TapButton class={['middle', { sideways }]} aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
       <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
     </TapButton>

@@ -18,6 +18,12 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'off',
     serviceWorkers: 'allow',
+    // Every test phone has answered the OLED question of the first start with "No", so the table looks as without AMOLED mode.
+    // amoled.spec.ts asks the question and plays in AMOLED mode.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: 'deck-atlas-preferences', value: JSON.stringify({ oled: false }) }] }],
+    },
   },
   projects: [
     {

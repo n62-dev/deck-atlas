@@ -1,89 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
+import { expectFits, SIZES, wideFont } from './fit.js'
 import { knockOut, startGame } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
-// The font CI has, wider than most phones' own: what fits in it fits on the phones too, and the test finds the same on every computer.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
-    const wide = document.createElement('style'); wide.textContent = '* { font-family: "DejaVu Sans" !important }'; document.head.append(wide)
-  }))
-})
-
-/** Phones from small to large; the table must fit on all of them, with every number of players. */
-const SIZES = [{ width: 360, height: 620 }, { width: 360, height: 640 }, { width: 375, height: 667 }, { width: 390, height: 800 }, { width: 412, height: 915 }]
-
-interface Box { x: number; y: number; width: number; height: number }
-/** A button in the middle: round, or with 5 and 6 players a bar with rounded corners of `radius`. */
-interface Button extends Box { radius: number }
-
-/** What a tile shows and the buttons in the middle, as boxes on the screen: the letters and digits themselves, not the boxes that hold them. */
-async function measure(page: Page) {
-  return page.evaluate(() => {
-    const box = (r: DOMRect): Box => ({ x: r.x, y: r.y, width: r.width, height: r.height })
-    const text = (element: Element) => {
-      const range = document.createRange()
-      range.selectNodeContents(element)
-      return box(range.getBoundingClientRect())
-    }
-    /** Digits are about .72 of the height of the line that holds them, in the middle of it, along the tile's own up and down. */
-    const digits = (element: Element, sideways: boolean): Box => {
-      const { x, y, width, height } = text(element)
-      return sideways ? { x: x + width * 0.18, y, width: width * 0.64, height } : { x, y: y + height * 0.18, width, height: height * 0.64 }
-    }
-    const tiles = [...document.querySelectorAll('.table .seat')].map(tile => ({
-      tile: box(tile.getBoundingClientRect()),
-      things: [
-        ...[...tile.querySelectorAll('[data-player-name]')].map(el => ({ what: 'name', box: text(el) })),
-        ...[...tile.querySelectorAll('.name i')].map(el => ({ what: 'name pill', box: box(el.getBoundingClientRect()) })),
-        ...[...tile.querySelectorAll('[data-life-total]')].map(el => ({ what: 'life', box: digits(el, tile.matches('.left, .right')) })),
-        ...[...tile.querySelectorAll('.field')].map(el => ({ what: 'field', box: box(el.getBoundingClientRect()) })),
-        ...[...tile.querySelectorAll('.half span')].map(el => ({ what: 'sign', box: box(el.getBoundingClientRect()) })),
-        ...[...tile.querySelectorAll('.bonus')].map(el => ({ what: 'bonus', box: box(el.getBoundingClientRect()) })),
-      ],
-    }))
-    const buttons = [...document.querySelectorAll('.table .strip button')].map(el => {
-      const rect = el.getBoundingClientRect(), corner = getComputedStyle(el).borderTopLeftRadius
-      return { ...box(rect), radius: corner.endsWith('%') ? (rect.width * parseFloat(corner)) / 100 : parseFloat(corner) }
-    })
-    // With 5 and 6 players the lines of the device run where the names are, so they have to be painted behind them: the device comes
-    // before the tiles, neither is lifted out of that order, and the tiles have no background of their own to hide it.
-    const device = document.querySelector('.table .slim-device')
-    const deviceInFront = device !== null && [...document.querySelectorAll('.table .seat')].some(tile => {
-      const style = getComputedStyle(tile)
-      return !(device.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING) || getComputedStyle(device).zIndex !== 'auto' || style.zIndex !== 'auto' || style.backgroundColor !== 'rgba(0, 0, 0, 0)'
-    })
-    return { tiles, buttons, deviceInFront, width: innerWidth, height: innerHeight }
-  })
-}
-
-const overlap = (a: Box, b: Box) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
-/** How far a box is from a button's shape; below 0 it is under the button. A circle and a bar are both a smaller box with `radius` around it. */
-const reach = (b: Button, box: Box) => {
-  const r = Math.min(b.radius, b.width / 2, b.height / 2)
-  return Math.hypot(Math.max(b.x + r - (box.x + box.width), box.x - (b.x + b.width - r), 0), Math.max(b.y + r - (box.y + box.height), box.y - (b.y + b.height - r), 0)) - r
-}
-
-/** Everything is on the screen and inside its tile, nothing lies on something else, and the buttons in the middle cover nothing. */
-async function expectFits(page: Page, label: string) {
-  const { tiles, buttons, deviceInFront, width, height } = await measure(page)
-  const problems: string[] = deviceInFront ? ['the device is not behind the names'] : []
-  for (const b of buttons) if (b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height) problems.push('a button in the middle is off the screen')
-  tiles.forEach(({ tile, things }, i) => {
-    for (const { what, box } of things) {
-      if (box.width === 0) continue
-      if (box.x < tile.x - 1 || box.y < tile.y - 1 || box.x + box.width > tile.x + tile.width + 1 || box.y + box.height > tile.y + tile.height + 1) problems.push(`seat ${i}: ${what} sticks out of its tile`)
-      if (box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height) problems.push(`seat ${i}: ${what} is off the screen`)
-      buttons.forEach(button => reach(button, box) < -1 && problems.push(`seat ${i}: ${what} is under a button`))
-    }
-    const named = (what: string) => things.filter(thing => thing.what === what && thing.box.width > 0)
-    for (const [a, b] of [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field']] as const) {
-      for (const first of named(a === 'pill' ? 'name pill' : a)) for (const second of named(b)) {
-        if (overlap(first.box, second.box)) problems.push(`seat ${i}: ${a} and ${b} overlap`)
-      }
-    }
-  })
-  expect(problems, label).toEqual([])
-}
+test.beforeEach(({ page }) => wideFont(page))
 
 for (const count of [2, 3, 4, 5, 6]) {
   test(`${count} players: nothing is cut off or covered, from a small phone to a big one`, async ({ page }) => {

@@ -66,6 +66,12 @@ input {
   scrollbar-color: rgb(255 255 255 / 0.18) transparent;
 }
 
+/* AMOLED mode (set on <html> by App.svelte): the background is real black, so those pixels are off. The table's own rules are in
+   features/battlefield/amoled.css. */
+:root[data-amoled] {
+  --color-bg: #000;
+}
+
 /* Set on <html> by App.svelte, when the setting or the phone asks for less motion. */
 [data-reduce-motion],
 [data-reduce-motion] *,

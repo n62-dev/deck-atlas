@@ -34,6 +34,16 @@
       value={prefs.home}
       onChange={home => onChange({ home })}
     />
+    <Choice
+      label="OLED screen"
+      options={[
+        { value: 'yes', label: 'Yes' },
+        { value: 'no', label: 'No' },
+      ]}
+      value={prefs.oled === false ? 'no' : 'yes'}
+      onChange={answer => onChange({ oled: answer === 'yes' })}
+    />
+    <p>With an OLED screen the game table is black and its numbers move slowly, so that nothing burns in.</p>
     <Switch label="Reduce motion" checked={prefs.reduceMotion} onChange={reduceMotion => onChange({ reduceMotion })} />
 
     <h2>Credits</h2>

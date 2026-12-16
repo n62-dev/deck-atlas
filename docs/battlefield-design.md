@@ -80,12 +80,17 @@ Measured with `node mockups/measure-burn-in.mjs`: a simulated 2-hour game with 6
 | Approved, black tiles, 4-pixel shift | 9,632 | 50 |
 | New look, AMOLED mode off, nothing moves | 28,065 | 84 |
 | AMOLED mode | 88 (none with 4 or 5 players) | 35 |
+| Real app (5g part 2), AMOLED mode off, 4 players | 25,419 | 81 |
+| Real app, AMOLED mode off, 6 players | 33,192 | 84 |
+| Real app, AMOLED mode, 4 players | 0 | 19 |
+| Real app, AMOLED mode, 6 players | 0 | 33 |
 
 So whoever wrongly answers "No" has no protection at all. For whoever builds it: in AMOLED mode the sum of quick taps ("+1") floats beside the number and can lie over the other half, so it must not catch taps.
 Trading places inside a tile after each turn was tried and made no difference. "Spotlight", a second AMOLED mode that darkens every tile but
 the active one (`mockups/spotlight.*`), was tried and dropped on 2026-12-16.
 `node mockups/check-looks.mjs` checks that nothing overlaps while it wanders. The first two rows are from before the
-approved look was replaced. Tested in desktop Chromium only, not on a real phone.
+approved look was replaced. Tested in desktop Chromium only, not on a real phone. The last four rows are the same game in the built app,
+measured on 2026-12-16 with `npm run build && node tools/measure-burn-in.mjs` (390×800, names "Player 1" and so on).
 
 ## Start screen
 
@@ -211,7 +216,7 @@ Decided while building the atlas device as home, 2026-12-16. The rest is as in "
   the button, turning once in 80 seconds, and a bright arc outside them that turns the short way to the middle of the tile whose turn it is (both
   tiles of a team). Hidden while nobody has been chosen. **The big button is the device's core:** 56% of `min(60vw, 33vh, 280px)` for every number
   of players, also the duel (it was 112 px, 100 px in a duel, less on short screens), so 115 px on a 360×640 phone and 138 px on a 412×915 one;
-  `e2e/table-fit.spec.ts` passes at all five sizes. AMOLED mode will hide the rings (part 2).
+  `e2e/table-fit.spec.ts` passes at all five sizes. AMOLED mode hides the rings and the arc (part 2).
 - **Settings, Display:** "Home screen", Atlas or "Bar with 4 tabs", Atlas by default; per phone, never shared (`home` in `src/core/preferences.ts`).
   With the bar there is no home: the app opens on Battlefield as before. The window for a new game still opens over the atlas from the start
   screen's first button, without the bar, and its Back returns to the table.
@@ -221,6 +226,43 @@ Decided while building the atlas device as home, 2026-12-16. The rest is as in "
 - Tests: `e2e/home.spec.ts` (each area by tap, press and slide, also with other fingers down, the window, no group, hidden during a game),
   `e2e/tabs.spec.ts` (the bar) and `e2e/back-button.spec.ts` (every level). The helper `openTab` in `e2e/phones.ts` goes through the device, so the
   whole suite runs with it; only `tabs.spec.ts` switches the bar on.
+
+### Built in step 5g, part 2
+
+Decided while building the OLED question and AMOLED mode, 2026-12-16. The rest is as in "New look, atlas as home, AMOLED mode" above and
+`mockups/looks.css`, `table-looks.js`.
+- **The question** (`src/features/settings/OledQuestion.svelte`): a window at first start, over whatever the app opens on, with the mockup's words;
+  "Yes, or not sure" first. Closing it without an answer (beside it, Escape, back) counts as that first answer. It is never shown while a game runs (then
+  it comes once the game is over) and not when a QR code's link opened the app (then at the next start). Until it is answered AMOLED mode is on.
+- **Settings, Display:** "OLED screen", Yes or No, with a line that says what it does. Per phone, never shared (`oled` in `src/core/preferences.ts`:
+  null until answered; `amoledMode` is on unless it is false). `App.svelte` sets `data-amoled` on the page, as it does for Reduce motion.
+- **Black:** in AMOLED mode the whole app's background is `#000`, and so are the tiles, the player window, the menu and the end screen; their
+  buttons are a very dark grey (`#1b1b1d`). Everything is in `src/features/battlefield/amoled.css`.
+- **What is hidden** (back for 5 seconds after a touch on the tile: `Lights` in `lights.svelte.ts`): − and +, the zeros, "me" and "team" and the
+  cell backgrounds of the small field (three dots when it shows nothing at all), the names of waiting players, the epitaph and "Back in" of a
+  gravestone, whose stone loses its grey. Whoever's turn it is has their name in blue, since the light of the big button and the device behind it
+  (rings and arc) are gone. The slim device of 5 and 6 players stays as in the mockup: its lines are faint and move, and its bright arc moves with the turn.
+- **The big button** is only its blue words, which work on the first tap and bring the menu button back for 5 seconds. The menu button is hidden; a tap
+  where it is only brings it back, the next one opens the menu.
+- **Warnings:** a change of the worst warning (its kind or how close it is) or of being out lights the border for 5 seconds; after that the life
+  total keeps the warning's colour (red, green or yellow), also when the border is lit.
+- **Wandering** (`src/features/battlefield/wander.ts`): every 2 seconds, as long as no finger is on the table, a clock moves on by 2 seconds and
+  everything is placed for it: half a pixel a second sideways, slower up and down by the golden ratio, back and forth at a steady speed. The clock starts
+  from the time of day, so each game starts somewhere else. The life total goes over its whole room, between the name and the small field, clear of
+  the round button's corner (its radius and 4 px) and of scry, mana and counters beside it; the name goes along the top edge and the small field along
+  the bottom edge (only 3 px either way when counters stand beside it); the gravestone 8 px and 4 px either way; the words on the big button 18 px
+  either way, less where the slim bar has no room. The halves for life, the big button and the menu button never move; the small field, which is a
+  button too, moves with what it shows, as in the mockup. Everything is measured first and moved afterwards (`translate`, which needs no new layout).
+- **The sum of quick taps** stands beside the number, on the side with more room, and catches no taps: a tap there counts for the half under it.
+- **AMOLED mode off:** nothing moves and nothing is hidden, as before.
+- Tests: `e2e/amoled.spec.ts` asks the question (Yes, No, closing it, a QR link, a game that runs), switches it in Settings, and checks the table in
+  AMOLED mode: nothing overlaps or lies under a button over 20 minutes of wandering, quiet and busy, at the five phone sizes of
+  `table-fit.spec.ts`, for 2 to 6 players and Two-Headed Giant (the checks are shared in `e2e/fit.ts`); a step is at most a pixel or two, nothing
+  moves while a finger is down and the tap areas stay; the "+1" catches no taps; several fingers at once; what is hidden comes back for 5 seconds;
+  warnings; gravestones, the player window and the end screen; and AMOLED mode off. Every other e2e test answers "No" before it starts
+  (`storageState` in `playwright.config.ts`; the app in a subfolder, at another address, answers it in `pwa.spec.ts`), so they see the table as before.
+- **Burn-in in the real app:** `npm run build && node tools/measure-burn-in.mjs [folder for pictures]`, the mockup's simulated game, with the
+  game written as the app keeps it and the page loaded at each minute's time. The numbers are in the table under "New look, atlas as home, AMOLED mode".
 
 ## Turn order balance
 
