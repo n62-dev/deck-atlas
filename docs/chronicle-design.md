@@ -32,7 +32,7 @@ Agreed
   as in sports: 1, 1, 3.
 - A deck's number counts **only the games its owner played with it**. Games others played with it are on the deck's page under
   "Played by others". A win always counts for whoever played. There is no switch and no "doesn't count" mark.
-- The "?" beside the heading says that after few games one evening can swap places (a line under the list until tx-1). With 16 games, luck alone often makes gaps
+- A line under the list says that after few games one evening can swap places ("Few games: one evening can swap places.", since tx-1). With 16 games, luck alone often makes gaps
   as big as the real ones. The "?" beside the heading explains the number; how exactly is in the backlog.
 
 **The formula.** `s` is how strong someone is compared with one average opponent, so their chance to win against `n − 1`
@@ -250,8 +250,8 @@ and the winner can't be changed once a game is saved."). For a draw the winning 
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
 battlefield-design.md).
-- **Help panel:** "About the ranking", beside "Win rate at a table of 4": why a table of 4 (three-player games are easier to win), the plain
-  rate for one table size, a place from 5 games, and that one evening can swap places, which was a line under the list.
+- **No help panel yet:** the "?" beside "Win rate at a table of 4" waits for its backlog task ("Explaining the number in Chronicle"), so the
+  line under the list stays, shorter: "Few games: one evening can swap places."
 - **Ranking:** no "The games of your group" without games, and "No games yet" lost "Games played in Battlefield show up here, with the
   ranking."
 - **Player page:** "1 of 3, won · a place needs 5 games"; "None" without own decks.

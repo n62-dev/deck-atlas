@@ -17,7 +17,6 @@
   import { db, live } from '../../db/database'
   import { readGames } from '../../db/standings'
   import ArtCredit from '../../ui/ArtCredit.svelte'
-  import Help from '../../ui/Help.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
   import GameList from './GameList.svelte'
   import GamePage from './GamePage.svelte'
@@ -98,13 +97,7 @@
             </div>
           {/if}
 
-          <div class="rank-head">
-            <h2>{filter.sides ? `Win rate at tables of ${filter.sides}` : 'Win rate at a table of 4'}</h2>
-            <Help label="About the ranking">
-              <p>Three-player games are easier to win, so 50% there counts like 40% at a table of 4. One table size chosen: the plain win rate there.</p>
-              <p>A place needs 5 games. After few games, one evening can swap places.</p>
-            </Help>
-          </div>
+          <h2 class="rank-head">{filter.sides ? `Win rate at tables of ${filter.sides}` : 'Win rate at a table of 4'}</h2>
           {#if shown.ranked.length}
             {@render rows(shown.ranked)}
           {:else}
@@ -114,6 +107,7 @@
             <h3>Fewer than 5 games</h3>
             {@render rows(shown.few)}
           {/if}
+          <p class="luck">Few games: one evening can swap places.</p>
           {#if choice.view === 'decks'}<ArtCredit />{/if}
         {/if}
       {/if}
@@ -230,11 +224,9 @@
   .rank-head {
     display: flex;
     align-items: center;
-    margin: 8px 0 2px 2px;
+    min-height: 36px;
+    margin: 14px 2px 8px;
     color: var(--soft);
-  }
-  .rank-head h2 {
-    margin: 0;
     font-size: 14px;
     font-weight: 600;
   }
@@ -255,5 +247,10 @@
     margin: 0;
     padding: 18px 8px;
     color: var(--soft);
+  }
+  .luck {
+    margin: 14px 2px 0;
+    color: var(--soft);
+    font-size: 13px;
   }
 </style>
