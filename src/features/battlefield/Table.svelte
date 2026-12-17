@@ -4,6 +4,7 @@
   import { amoledMode, showsArt, type Preferences } from '../../core/preferences'
   import { secondChoices, type Running } from '../../core/running'
   import { lookUpArt, type CardArt } from '../../ui/card-art'
+  import { planeCards } from '../../ui/planes.svelte'
   import Orb from '../../ui/Orb.svelte'
   import { hasTeams, isActive } from '../../core/table'
   import { bonusesLeft } from '../../core/turn-order'
@@ -12,6 +13,7 @@
   import { clockText } from './clock'
   import { ICONS } from './icons'
   import { Lights } from './lights.svelte'
+  import PlanechaseWindow from './PlanechaseWindow.svelte'
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
   import { columnEnd, FACING, placesFor, rowsFor, slimDevice, underStrip } from './table-layout'
@@ -38,6 +40,14 @@
   const sideways = $derived(Math.abs(facing) === 90)
 
   let menu = $state(false)
+  let planesOpen = $state(false)
+  /** O3: the current plane's name under End turn, facing the active player. */
+  const plane = $derived(game.planes ? planeCards.byId[game.planes.order[0]]?.name : undefined)
+  function openPlanes() {
+    if (!game.planechase) return say('Planechase is off')
+    game.openPlanes(planeCards.deck(prefs.planeSets).map(card => card.id))
+    planesOpen = true
+  }
   /** The seat whose player window is open. */
   let opened = $state<number | null>(null)
   const SkyIcon = $derived(table.sky ? ICONS[table.sky] : null)
@@ -232,14 +242,14 @@
       {#each bars as [x1, y1, x2, y2], i (i)}<line {x1} {y1} {x2} {y2} />{/each}
     </svg>
     <TapButton once={!nobody} class={['middle', { sideways }]} aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
-      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
+      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b>{#if plane && !nobody}<span class="plane">{plane}</span>{/if}</span>
     </TapButton>
     <svg class="turnmark" aria-hidden="true" style:stroke-width="{MARK}px" style:rotate={slim ? null : `${turned * 360}deg`}><path d={mark} /></svg>
     <TapButton class="tap-area torb" aria-label="Menu" style={at(0)} onTap={() => unfolded() && (menu = true)}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[0]}><Menu /></Orb>
     </TapButton>
-    <!-- Planechase is set on the start screen for the whole game. Dimmed until the window for planes is designed. -->
-    <TapButton class="tap-area torb later" aria-label="Planechase" style={at(1)} onTap={() => unfolded() && say(game.planechase ? 'Planes: later' : 'Planechase is off')}>
+    <!-- Planechase is set on the start screen for the whole game; dimmed without it. -->
+    <TapButton class={['tap-area torb', { later: !game.planechase }]} aria-label="Planechase" style={at(1)} onTap={() => unfolded() && openPlanes()}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[1]}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /><path d="M17 9.5c3 .3 4.8 1.2 4.8 2.5 0 2-4.4 3.5-9.8 3.5S2.2 14 2.2 12c0-1.3 1.8-2.2 4.8-2.5" /></svg></Orb>
     </TapButton>
     <TapButton class="tap-area torb later" aria-label="Dice" style={at(2)} onTap={() => unfolded() && say('Dice: later')}>
@@ -254,6 +264,10 @@
 
 {#if opened !== null && opened < count}
   <PlayerWindow {game} {running} index={opened} {places} warn={prefs.warnings} pictures={picturesOf(opened)} onClose={() => (opened = null)} />
+{/if}
+
+{#if planesOpen && game.planes}
+  <PlanechaseWindow {game} deck={game.planes} {running} {places} {amoled} onClose={() => (planesOpen = false)} />
 {/if}
 
 {#if menu}

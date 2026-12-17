@@ -39,3 +39,5 @@
 [data-amoled] .table .stone { background:none; border:0; }
 [data-amoled] .table .seat:not(.awake, .fresh) .epitaph { visibility:hidden; }
 [data-amoled] .table .seat:not(.awake, .fresh) .stone b { color:var(--soft); font-weight:500; }
+/* The plane's name under End turn shows only while the controls are awake (et-29). */
+[data-amoled] .table .strip:not(.awake) .middle .plane { display:none; }

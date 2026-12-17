@@ -16,8 +16,9 @@ describe('deployed security boundaries', () => {
       'default-src': ["'self'"],
       'script-src': ["'self'"],
       'style-src': ["'self'", "'unsafe-inline'"],
-      // Commander art: src/core/security.ts lets through only pictures from this address.
-      'img-src': ["'self'", 'data:', 'https://cards.scryfall.io'],
+      // Commander art: src/core/security.ts lets through only pictures from this address. Plane cards are shown from this phone's own
+      // copy (blob:), src/ui/plane-pictures.ts.
+      'img-src': ["'self'", 'data:', 'blob:', 'https://cards.scryfall.io'],
       'font-src': ["'self'"],
       'manifest-src': ["'self'"],
       'worker-src': ["'self'"],
@@ -25,10 +26,10 @@ describe('deployed security boundaries', () => {
       'base-uri': ["'self'"],
       'form-action': ["'self'"],
     })
-    // The commander search, then the relays for sharing over Wi-Fi. That those are exactly the ones the app uses is checked in
+    // The commander search and Planechase's cards, the plane pictures kept on this phone, then the relays for sharing over Wi-Fi. That those are exactly the ones the app uses is checked in
     // src/sync/connection.test.ts.
     const relays = connect.filter(source => source.startsWith('wss:'))
-    expect(connect.filter(source => !relays.includes(source))).toEqual(["'self'", 'https://api.scryfall.com'])
+    expect(connect.filter(source => !relays.includes(source))).toEqual(["'self'", 'https://api.scryfall.com', 'https://cards.scryfall.io'])
     expect(relays.length).toBeGreaterThan(0)
     for (const relay of relays) expect(relay).toMatch(/^wss:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/)
   })

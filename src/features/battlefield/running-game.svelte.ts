@@ -18,6 +18,8 @@ export interface Start extends Choices {
   commanderNames: string[][]
   type: GameType
   planechase: boolean
+  /** With Planechase, the ids of the cards its deck is made of (none if this phone keeps no cards). */
+  planeIds: string[]
   /** Chosen on the start screen, or null: then the table asks. */
   first: { seat: number; direction: Direction } | null
 }
@@ -47,6 +49,7 @@ export class RunningGame extends TableGame {
     this.type = saved.type
     this.seats = saved.seats
     this.planechase = saved.planechase
+    this.planes = saved.planes
     this.startedAt = saved.startedAt
     this.ending = saved.ending
     if (sameSeats) return
@@ -73,10 +76,10 @@ export class RunningGame extends TableGame {
   }
 
   save(): void {
-    if (this.current) saveRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
+    if (this.current) saveRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, planes: this.planes, startedAt: this.startedAt, ending: this.ending })
   }
 
-  start({ seats, names, commanderNames, type, planechase, first, ...choices }: Start): void {
+  start({ seats, names, commanderNames, type, planechase, planeIds, first, ...choices }: Start): void {
     this.lastTable = { seats, type, startingLife: choices.startingLife, planechase }
     saveLastTable(this.lastTable)
     this.type = type
@@ -84,6 +87,7 @@ export class RunningGame extends TableGame {
     this.names = names
     this.commanderNames = commanderNames
     this.planechase = planechase
+    this.startPlanes(planeIds)
     this.startedAt = Date.now()
     this.ending = null
     this.typed = null
@@ -98,6 +102,8 @@ export class RunningGame extends TableGame {
     if (!this.current) return
     this.startedAt = Date.now()
     this.current = startedOver(this.current, this.startedAt)
+    // The same cards, shuffled anew.
+    if (this.planes) this.startPlanes(this.planes.order)
     this.typed = null
     this.announcement = 'Game started over.'
     this.clearQuick()
@@ -111,6 +117,7 @@ export class RunningGame extends TableGame {
 
   private drop(): void {
     this.current = null
+    this.planes = null
     this.ending = null
     this.typed = null
     this.announcement = ''

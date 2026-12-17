@@ -1,5 +1,6 @@
 <script lang="ts">
   import { COMMANDER_DAMAGE_WORDS, GAME_TYPES, hasBalance, MODES } from '../../core/game-types'
+  import { PLANE_SETS } from '../../core/planes'
   import { damageOf, isStartingLife, lifeOf, MAX_STARTING_LIFE, type Preferences } from '../../core/preferences'
   import Help from '../../ui/Help.svelte'
   import BalanceTables from './BalanceTables.svelte'
@@ -12,9 +13,12 @@
     onChange: (change: Partial<Preferences>) => void
     /** To the list of modes, a page of its own: it has to fit any number of them (et-20). */
     onOpenTypes: () => void
+    /** To Planechase's page: its sets and what this phone keeps of its cards (et-29). */
+    onOpenPlanechase: () => void
   }
 
-  const { prefs, onChange, onOpenTypes }: Props = $props()
+  const { prefs, onChange, onOpenTypes, onOpenPlanechase }: Props = $props()
+  const planeSets = $derived(PLANE_SETS.filter(({ set }) => prefs.planeSets.includes(set)))
 
   /** The rows below "Type of game" are about that mode. */
   const type = $derived(prefs.gameType)
@@ -77,6 +81,9 @@
 <Switch label="Start on the last table" checked={prefs.openLastTable} onChange={openLastTable => onChange({ openLastTable })} />
 <Switch label="Warning colours" checked={prefs.warnings} onChange={warnings => onChange({ warnings })} />
 <Switch label="Game timer" checked={prefs.timer} onChange={timer => onChange({ timer })} />
+<ul>
+  <PageRow label="Planechase" value={planeSets.length === 1 ? planeSets[0].short : planeSets.length === 0 ? 'No sets' : `${planeSets.length} sets`} onOpen={onOpenPlanechase} />
+</ul>
 
 <style>
   .row {

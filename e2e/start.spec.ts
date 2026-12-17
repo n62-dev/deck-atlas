@@ -168,16 +168,18 @@ test('Clear table empties the seats and Last table brings them back; after a gam
 
   await startButton(page).click()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
-  // Planechase stays on for the whole game: its orb is dimmed and can't switch it.
-  const said = (words: string) => page.locator('.table').getByRole('status').filter({ hasText: words })
+  // Planechase stays on for the whole game: its orb opens the planes' window and can't switch it.
+  const planes = page.getByRole('dialog', { name: 'Planechase' })
   await page.getByRole('button', { name: 'Planechase' }).click()
-  await expect(said('Planes: later')).toBeVisible()
+  await expect(planes).toBeVisible()
+  await planes.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('button', { name: 'Planechase' })).not.toHaveAttribute('aria-pressed')
   // A reload while it runs: the names come from the database, and Planechase is kept with the game.
   await page.reload()
   await expect(page.getByRole('button', { name: "Decrease Player 4's life" })).toBeVisible()
   await page.getByRole('button', { name: 'Planechase' }).click()
-  await expect(said('Planes: later')).toBeVisible()
+  await expect(planes).toBeVisible()
+  await planes.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: /^Discard game/ }).click()
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Discard', exact: true }).click()

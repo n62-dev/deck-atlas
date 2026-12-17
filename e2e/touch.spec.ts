@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { startGame } from './helpers.js'
+import { openStart, seatEveryone, startGame } from './helpers.js'
 
 /*
  * A finger that stays down longer than a moment is a hold, which counts in fives (src/ui/press.ts). So that a slow computer doesn't turn the
@@ -300,7 +300,7 @@ for (const count of [5, 6]) {
   })
 }
 
-test('the orbs round the big button take their tap while other fingers are down: Planechase, dice and mana come later', async ({ page, browserName }) => {
+test('the orbs round the big button take their tap while other fingers are down: Planechase is off in this game, dice and mana come later', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   await page.clock.install({ time: START })
   await startGame(page, 4)
@@ -384,4 +384,60 @@ test('the help in a player window opens while another finger is down, and a tap 
   await help.locator('..').click({ position: { x: 4, y: 4 } })
   await expect(help).toBeHidden()
   await expect(window).toBeVisible()
+})
+
+test('Planechase\'s window opens while a finger holds a life total, and takes the die from one finger while others rest on it or beside it', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  // No cards on this phone (Scryfall isn't reached): the die works all the same.
+  await openStart(page, 4)
+  await seatEveryone(page, 4)
+  await page.getByRole('button', { name: 'Planechase' }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await page.locator('[data-player-id="0"] .name').click()
+  const { finger, touch } = await fingers(page)
+  const life = (id: number) => page.locator(`[data-player-id="${id}"] [data-life-total]`)
+  const window = page.getByRole('dialog', { name: 'Planechase' })
+  const die = window.getByRole('button', { name: /^Roll the planar die/ })
+
+  // Player 2 holds their + while another opens Planechase; the hold stops as the window comes, and lifting over it changes nothing.
+  const hold = await finger("Increase Player 2's life", 1)
+  const orb = await finger('Planechase', 2)
+  await touch('touchStart', [hold])
+  await touch('touchStart', [hold, orb])
+  await touch('touchEnd', [orb])
+  await expect(window).toBeVisible()
+  await touch('touchEnd', [hold])
+  const held = await life(1).textContent()
+  await page.waitForTimeout(700)
+  await expect(life(1)).toHaveText(held!)
+
+  // A finger rests on the window's text while another rolls.
+  const heading = (await window.getByRole('heading').boundingBox())!
+  const rest = { x: heading.x + heading.width / 2, y: heading.y + heading.height / 2, id: 3 }
+  const roll = await finger('Roll the planar die', 4)
+  await touch('touchStart', [rest])
+  await touch('touchStart', [rest, roll])
+  await touch('touchEnd', [roll])
+  await expect(die).toHaveAccessibleName('Roll the planar die, costs 1')
+  await touch('touchEnd', [rest])
+  // Two fingers on the die at once are one roll, as on End turn: a roll costs mana.
+  await page.waitForTimeout(600)
+  const second = { ...roll, x: roll.x + 10, id: 5 }
+  await touch('touchStart', [roll])
+  await touch('touchStart', [roll, second])
+  await touch('touchEnd', [roll])
+  await touch('touchEnd', [second])
+  await expect(die).toHaveAccessibleName('Roll the planar die, costs 2')
+
+  // A finger down beside the window while another rolls: the roll counts; lifting the one beside closes the window, and no life changed.
+  await page.waitForTimeout(600)
+  const beside = { x: 6, y: 6, id: 6 }
+  await touch('touchStart', [beside])
+  await touch('touchStart', [beside, roll])
+  await touch('touchEnd', [roll])
+  await expect(die).toHaveAccessibleName('Roll the planar die, costs 3')
+  await touch('touchEnd', [beside])
+  await expect(window).toBeHidden()
+  for (const id of [0, 2, 3]) await expect(life(id)).toHaveText('40')
+  await expect(life(1)).toHaveText(held!)
 })

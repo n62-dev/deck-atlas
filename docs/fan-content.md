@@ -78,8 +78,24 @@ Might not fit:
 5. **Game words.** The turn order balance says "scry 1" and "1 mana", and a gravestone line says "planeswalker"
    (`src/features/battlefield/gravestone.ts`; the lines are placeholders). These are words, not logos or a new game with Wizards'
    mechanics, so the risk is low. "Planeswalker" is a Wizards trademark, though.
-6. **Planechase** (game-modes-research.md) would show full card images, with artist and copyright on the card. Turning them to landscape
-   is not distorting. Fits, if it is built.
+6. **Planechase** (built in et-29, 2026-12-18): see "Planechase's cards" below. Fits, as far as these notes go.
+
+## Planechase's cards (et-29)
+
+- **Data from Scryfall at run time.** The plane and phenomenon cards come from one Scryfall search, kept on the phone that asked (its
+  `localStorage`), never committed, never shared or synced (`src/ui/plane-cards.ts`). Their pictures are kept on that phone in a cache of
+  its own, once seen or with Settings' Download planes (`src/ui/plane-pictures.ts`). Tests answer with made-up cards and never reach
+  Scryfall. That is the use Scryfall encourages (keep what you download) and not republishing.
+- **The text** is Wizards' Oracle text as Scryfall gives it, shown in the app's own style. Its symbols are **not** Wizards' symbols: mana
+  shows as grey letter tokens ("R", "2"), {CHAOS} as our own burst, and the die's planeswalk face and the Planeswalk button use the app's
+  own Planechase planet, never the planeswalker symbol. The word "Planeswalk" is the rules' word for the action, used as a word.
+- **The picture** ("Read the card") is Scryfall's `normal` image of the whole card, artist line and copyright included, uncut and
+  undistorted: only turned a quarter so the landscape card reads upright, and scaled to the window as a whole. Burn-in protection shows no
+  picture at all.
+- **Credit** where it shows: "Art by …, from Scryfall. ™ & © Wizards of the Coast" under the picture, "From Scryfall. ™ & © Wizards of
+  the Coast" under the text, and "Card text and pictures: Scryfall. ™ & © Wizards of the Coast." on Settings › Battlefield › Planechase.
+- **Doctor Who** cards are also BBC's property (the copyright line on the card says so); they are off unless switched on, and the picture
+  keeps that line.
 
 ## Proposed notice
 

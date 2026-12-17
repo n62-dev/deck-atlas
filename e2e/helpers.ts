@@ -7,8 +7,10 @@ import { openTab, startGroup } from './phones.js'
  * Doesn't visit the page: `url` null means that it is open already.
  */
 export async function openStart(page: Page, count = 4, url: string | null = '/'): Promise<void> {
-  // Nobody to connect to; the public relays aren't reached.
+  // Nobody to connect to; the public relays aren't reached. Nor is Scryfall (Planechase asks it for its cards when switched on), unless a
+  // test answers for it with `page.route`, which goes before the context's routes.
   await page.routeWebSocket(/^wss:/, () => {})
+  await page.context().route(/^https:\/\/(api|cards)\.scryfall\.(com|io)\//, route => route.abort('internetdisconnected'))
   if (url !== null) await page.goto(url)
   await openTab(page, 'Settings')
   await startGroup(page, 'Player 1')

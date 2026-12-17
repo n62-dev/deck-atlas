@@ -213,7 +213,11 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
   games kept their mode and rules, is upgraded when it is read, not thrown away: its mode from its seats (teams are Two-Headed Giant, 2 seats a Duel), its
   mode's poison limit, commander damage per player, and if turn order balance was on, the old rule it started with. So an update that lands mid-game keeps the
   game and its rule. The names on the table are looked up in the database (`readNames` in `src/db/seating.ts`). The same
-  file keeps the table of the latest game that started, for "Last table" on the start screen.
+  file keeps the table of the latest game that started, for "Last table" on the start screen. With Planechase it also keeps the planar deck
+  (`planes`: the order of card ids, the current plane's counters and the rolls of this turn; et-29), optional, so a game kept before it
+  loads with none; it never goes into the finished game.
+- **Planechase's cards** are Scryfall's, kept on the phone that asked for them (`localStorage` `deck-atlas-planes`, their pictures in the
+  Cache Storage `deck-atlas-planes`; `src/ui/plane-cards.ts`, `plane-pictures.ts`). Neither shared nor in the file nor in the repository.
 - **Preferences** are the choices in Settings (starting life and commander damage per mode, number of players, warnings, timer and so on). They are kept on this phone only, in `localStorage` (`src/db/preferences.ts`), and are neither shared nor in the file.
   The installed app and a browser tab share them: a change is saved on top of what is stored, so one window never overwrites what the other
   saved, and each shows the other's changes at once (stats-11, `src/preferences.svelte.ts`). A save that fails (storage full or blocked) leaves

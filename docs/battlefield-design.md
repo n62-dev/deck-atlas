@@ -208,9 +208,9 @@ places come from `src/ui/orbs.ts` (types round the device, which turn which way,
 come from `GAME_TYPES` in `src/core/game-types.ts`, each with its label, icon (`icon`), counts and line (`lineFor`); a new type is a new
 entry there. Decided while building, all easy to change:
 - **Planechase stays as set on the start screen** (corrected by Norman, 2026-12-17; it was first built as a switch at the table). If it
-   is on when the game starts, it is on for the whole game; the table can't switch it. Until the Planechase window is designed, its orb is
-   dimmed like dice and mana and says "Planes: later" while Planechase is on, "Planechase is off" while it is off. Dice and
-   mana say "Dice: later" / "Mana: later"; none of the three does anything else yet.
+   is on when the game starts, it is on for the whole game; the table can't switch it. With Planechase its orb opens the Planechase
+   window ("Planechase (et-29)" below); without, it is dimmed like dice and mana and says "Planechase is off". Dice and
+   mana say "Dice: later" / "Mana: later"; neither does anything else yet.
 - **Names beside the orbs.** On the tiles beside the round button the name moves over by as much as the orbs reach along the top edge
    (`--reach`), so it stays centred in the room left; the tiles in the middle row beside the slim bar have scry or mana a little smaller
    (38 px) beside an orb, the name moved to the other side and the life a little smaller while there is a bonus. With 5 players the bottom
@@ -247,7 +247,8 @@ Agreed
 Agreed with the mockup
 - Free-for-all (3 to 6), Duel (2), Two-Headed Giant (4, teams on the same long side, 60 shared life). Choosing 2 players
   switches to Duel. Star, Emperor and Archenemy are listed but can't be started, as in the plan.
-- Planechase is switched on here, before the game starts, and is saved with the game. Plane cards follow later.
+- Planechase is switched on here, before the game starts, and is saved with the game. Switched on, it asks Scryfall for the plane cards if
+  this phone has none or they are a week old; never as the game starts ("Planechase (et-29)").
 - After a deck is chosen, everything closes. (The next seat used to open by itself; Norman found closing it disruptive.)
 - Drag a tile onto another to swap seats. Choosing someone who is already seated swaps too.
 - **Every seat needs a player and a deck before the game can start** (changed 2026-12-15), because a saved game is final. Someone new or a new deck is
@@ -858,6 +859,43 @@ From the emulator test (play-end-2 note 2, play-life note), Norman, 2026-12-17.
 - **Test:** in `e2e/player-window.spec.ts` the "?" panel and the window close one tap (and one Escape) at a time, for a player on each
   side; in `e2e/gameplay.spec.ts` two turns are taken back with two taps on the same spot while Undo doesn't move.
 
+### Planechase (et-29)
+
+Norman's pick from `mockups/planechase.html` (2026-12-17, 23:55): P2 with the plane's full text, and O3. Rules as in CR 901.
+- **The window** (`PlanechaseWindow.svelte`, `planechase.css`) has the player window's size and look. It opens facing whoever's turn it is,
+  the planar controller, and the arrows turn it to the next side, as the menu (et-15). The head has the plane's name and its type line, or
+  "Back to …" right after a planeswalk; then the plane's full text in the app's style, a paragraph each, with mana as grey letter tokens and
+  {CHAOS} as our own burst (no Wizards symbols). The paragraph that matters now is marked: the chaos line after a roll of chaos, the
+  leaving line after a roll of planeswalk, the arriving line just after arriving. A plane that counts on itself (Aretopolis's scroll
+  counters) has a counter: a tap adds one, a hold opens − and +.
+- **The die is the Roll button**: before a roll it shows a die, then the face rolled in this turn (Blank, the chaos burst, the planet),
+  with "Roll · free", then "costs 1", "costs 2" … End turn starts again from free; taking End turn back before anyone rolls again brings
+  back the count of that turn.
+  Beside it **Planeswalk**: the plane goes to the bottom and the next card comes up. A phenomenon has only "Done: next plane". Roll and
+  Planeswalk act once per press, as End turn: two fingers or a bounce are one roll, since a roll costs mana. Chaotic Aether's rule is in the
+  die: blank rolls are chaos until a player planeswalks away from a plane. Time Distortion is only its text. When every card has come up,
+  the deck is shuffled again and the window says so once.
+- **"Back to …"** takes back the latest planeswalk until the next roll. The menu's Undo takes back neither rolls nor planeswalks.
+- **"Read the card"** shows the real card's picture from Scryfall in the same window, which keeps its size; the picture is turned upright
+  and fills what room there is. A tap on it, beside the window or Back goes one layer back, to the text. The credit under it names the
+  artist ("Art by …, from Scryfall. ™ & © Wizards of the Coast"); under the text it is "From Scryfall. …".
+- **O3:** the plane's name, small, under "End turn", facing the active player. With burn-in protection it shows only while the controls are
+  awake.
+- **Burn-in protection:** the window is black, text only (no "Read the card"), wanders by a few pixels and closes itself after a minute
+  untouched. **Reduce motion:** the die doesn't tumble.
+- **The deck** (`src/core/planar-deck.ts`): one for the table, shuffled at the game's start with a plane on top (phenomena go to the
+  bottom), made of the sets in Settings › Battlefield › Planechase (the Anthology alone at first). Its order, the current plane and its
+  counters, and the rolls of this turn are kept with the running game (`planes` in `running-game.ts`), so a reload loses nothing; nothing of
+  it goes into the finished game. Start over shuffles it anew. Four cards that look into the planar deck are left out for now (BACKLOG).
+- **No cards on this phone** (never online since Planechase was first switched on): the window says so and the die works; play with paper
+  planes. The deck is made as soon as cards are kept, the next time the window opens.
+- **Settings › Battlefield › Planechase** (`PlanechaseSettings.svelte`, the et-20 style): the sets as switches; "Cards" with what is kept and
+  Download planes (all pictures, about 9 MB for the Anthology; Stop while it runs; Remove pictures once all are kept); "Card text" with when
+  it was fetched and Refresh. Where the cards come from is in [game-modes-research.md](game-modes-research.md) ("Built").
+- **Test:** `src/core/planar-deck.test.ts`, `planes.test.ts`, `src/ui/plane-cards.test.ts`; `e2e/planechase.spec.ts` (window, die, planeswalk,
+  turning, Read the card, offline with nothing kept, burn-in protection, Settings); several fingers with the window open in
+  `e2e/touch.spec.ts`; the window and the Settings page in `tap-targets.spec.ts` and `zoom.spec.ts`. Scryfall is never reached in tests.
+
 ## Game table
 
 Agreed
@@ -939,9 +977,7 @@ Agreed
 - **"Start over?" and "Discard this game?" highlight "Keep playing"** (Norman, 2026-12-17; et-8): it is the main button and has the focus,
   so a hurried tap or Enter loses nothing; Start over and Discard are the plain button with red text. These are the only questions in the
   menu and on the end screen that lose something: "Who won?", "Out?" and "… wins the game?" can be taken back (Back to game, Undo, Back in).
-- The Planechase symbol doesn't switch it during the game (Norman, 2026-12-17): it will open the Planechase window, once that is designed.
-  Norman first checks what it should hold: the current plane card drawn at random from the deck, turning it so the other side can read it,
-  rerolling, maybe more.
+- The Planechase symbol doesn't switch it during the game (Norman, 2026-12-17): it opens the Planechase window ("Planechase (et-29)").
 - The menu faces the player whose turn it is when it opens, and keeps that side while open (et-15); arrows turn it to another side. Changes are grouped by turn.
 - The menu symbol took the place of reset, and "Start over" moved into the menu, because the middle button now ends the turn.
 - As long as nobody started, the middle button asks "Who starts?".
@@ -1014,7 +1050,6 @@ Agreed with the mockup
 ## Tasks noted for later
 
 - Dice and mana buttons in the middle strip. What the mana button does is still to be asked.
-- Planechase: fetch the plane cards and show a random one.
 
 ## What a game must record
 

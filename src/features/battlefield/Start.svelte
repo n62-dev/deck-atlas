@@ -5,6 +5,7 @@
   import { balanceFor, MODES, teamsInColumns } from '../../core/game-types'
   import { damageOf, type Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
+  import { planeCards } from '../../ui/planes.svelte'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
@@ -46,6 +47,10 @@
     return () => (table.current = null)
   })
   const setup = $derived(table.current ?? opening())
+  // Planechase's cards are asked for while it is on here (if none are kept or they are a week old), never as the game starts.
+  $effect(() => {
+    if (setup.planechase) void planeCards.refresh()
+  })
   const set = (next: Setup) => (table.current = next)
   let open = $state.raw<Sheet | null>(null)
   let lit = $state<number | null>(null)
@@ -113,6 +118,7 @@
       commanderDamage: damageOf(prefs, setup.type),
       sides: teams ? teamSides(count) : undefined,
       planechase: setup.planechase,
+      planeIds: setup.planechase ? planeCards.deck(prefs.planeSets).map(card => card.id) : [],
       first: setup.first === null ? null : { seat: setup.first, direction: teams ? 'clockwise' : setup.direction },
     })
   }

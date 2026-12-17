@@ -1,4 +1,5 @@
 import { commanderDamageOf, GAME_TYPES, isGameType, MODES, PLAYER_COUNTS, type GameType } from './game-types'
+import { DEFAULT_PLANE_SETS, isPlaneSet, type PlaneSet } from './planes'
 import type { CommanderDamage } from './table'
 
 /** What each phone's owner chose in Settings. Kept on that phone only; it is never shared. */
@@ -35,6 +36,8 @@ export interface Preferences {
   mentionDuplicates: boolean
   /** The pairs mentioned already (`pairKey`), which aren't mentioned again on this phone. */
   mentioned: string[]
+  /** The sets Planechase's deck is made from (Settings › Battlefield › Planechase); the Anthology alone at first. */
+  planeSets: PlaneSet[]
 }
 
 export type Home = 'atlas' | 'tabs'
@@ -56,6 +59,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   commanderArt: false,
   mentionDuplicates: true,
   mentioned: [],
+  planeSets: DEFAULT_PLANE_SETS,
 }
 
 export const isStartingLife = (value: unknown): value is number =>
@@ -80,7 +84,7 @@ function perMode<Value>(stored: unknown, allows: (value: unknown, type: GameType
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned } = saved
+  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned, planeSets } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   // Until 2026-12-16 one starting life was kept for all modes, 40 meaning each mode's own: it stays for the modes that have 40.
   const before = isStartingLife(startingLife) ? Object.fromEntries(GAME_TYPES.filter(type => MODES[type].life === 40).map(type => [type, startingLife])) : {}
@@ -99,6 +103,7 @@ export function readPreferences(stored: unknown): Preferences {
     commanderArt: flag(commanderArt, DEFAULT_PREFERENCES.commanderArt),
     mentionDuplicates: flag(mentionDuplicates, DEFAULT_PREFERENCES.mentionDuplicates),
     mentioned: Array.isArray(mentioned) ? mentioned.filter(key => typeof key === 'string') : [],
+    planeSets: Array.isArray(planeSets) && planeSets.every(isPlaneSet) ? [...new Set(planeSets)] : DEFAULT_PLANE_SETS,
   }
 }
 

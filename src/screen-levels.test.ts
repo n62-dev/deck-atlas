@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { SettingsPage } from './features/settings/Settings.svelte'
 import { screenLevels, type Shown } from './screen-levels'
 
-const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' ? 'battlefield' : null)
+const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : null)
 const home: Shown = {
   game: { running: false, ending: null },
   tabs: false,

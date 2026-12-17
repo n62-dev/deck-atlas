@@ -18,6 +18,13 @@ function cutNames(page: Page, selector: string): Promise<string[]> {
   )
 }
 
+/** A made-up plane with a long text and a counter, for Planechase's window. */
+const PLANE = {
+  id: 'test-plane', name: 'Realm of Many Words', type_line: 'Plane — Somewhere', artist: 'Some Artist', set: 'opca',
+  image_uris: { normal: 'https://cards.scryfall.io/normal/front/a/b/test.jpg' },
+  oracle_text: 'When you planeswalk to Realm of Many Words or at the beginning of your upkeep, put a word counter on Realm of Many Words, then you gain life equal to the number of word counters on it.\nWhen Realm of Many Words has ten or more word counters on it, planeswalk.\nWhenever chaos ensues, put a word counter on Realm of Many Words, then draw cards equal to the number of word counters on it.',
+}
+
 /** Where the life totals are too small to read. */
 const lifeSizes = (page: Page) => page.locator('[data-life-total]').evaluateAll(totals => totals.map(total => parseFloat(getComputedStyle(total).fontSize)))
 
@@ -49,9 +56,14 @@ for (const count of [2, 3, 4, 5, 6]) {
 }
 
 for (const count of [4, 6]) {
-  test(`${count} players: the player window, the menu, who won and the end screen can be used at 150 % and 200 %`, async ({ page }) => {
+  test(`${count} players: the player window, the menu, who won, Planechase and the end screen can be used at 150 % and 200 %`, async ({ page }) => {
     await wideFont(page)
-    await startGame(page, count)
+    await page.route('https://api.scryfall.com/cards/search?**', route => route.fulfill({ json: { has_more: false, data: [PLANE] } }))
+    await openStart(page, count)
+    await seatEveryone(page, count)
+    await page.getByRole('button', { name: 'Planechase' }).click()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('deck-atlas-planes') !== null)).toBe(true)
+    await page.getByRole('button', { name: 'Start game' }).click()
     await page.locator('[data-player-id="0"] .name').click()
     for (const size of [ZOOM_150, ZOOM_200]) {
       const label = `${count} players at ${size === ZOOM_150 ? 150 : 200} %`
@@ -68,6 +80,17 @@ for (const count of [4, 6]) {
       expect(await unreachable(page, '.menu-box'), `${label}, who won`).toEqual([])
       // A low menu scrolls, also with a finger that slides on a button.
       if (size === ZOOM_200) expect(await menu.getByRole('button', { name: 'Keep playing' }).evaluate(button => getComputedStyle(button).touchAction)).toBe('manipulation')
+      await menu.getByRole('button', { name: 'Keep playing' }).click()
+      await menu.getByRole('button', { name: 'Close' }).click()
+      // Planechase's window, with a plane's text (made-up cards), facing a long side and an end.
+      await page.getByRole('button', { name: 'Planechase' }).click()
+      const planes = page.locator('.pc')
+      expect(await unreachable(page, '.pc'), `${label}, Planechase`).toEqual([])
+      await planes.getByRole('button', { name: 'Turn to another side' }).click()
+      expect(await unreachable(page, '.pc'), `${label}, Planechase turned`).toEqual([])
+      await planes.getByRole('button', { name: 'Close' }).click()
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await menu.getByRole('button', { name: 'End game' }).click()
       await menu.getByRole('button', { name: 'Player 1', exact: true }).click()
       // Until its first taps count (the shield in EndScreen.svelte).
       await expect(page.locator('.end:not(.shield)')).toBeVisible()
@@ -200,6 +223,9 @@ test('Settings at 150 % and 200 %, each page, also with a "?" open', async ({ br
     if (topic === 'Battlefield') {
       await page.getByRole('button', { name: /^Type of game/ }).click()
       await usable(page, '.settings', 'Settings, the types of game')
+      await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
+      await page.getByRole('button', { name: /^Planechase/ }).click()
+      await usable(page, '.settings', 'Settings, Planechase')
     }
     await openTab(page, 'Settings')
   }

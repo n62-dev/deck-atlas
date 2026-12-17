@@ -2,6 +2,7 @@ import { isEnding, type Ending } from '../core/ending'
 import { kindOf } from '../core/fields'
 import { guessType, isGameType, MODES, PLAYER_COUNTS, type GameType } from '../core/game-types'
 import { MAX_SEATS } from '../core/records'
+import { isPlanarDeck, type PlanarDeck } from '../core/planar-deck'
 import { resume, type Running } from '../core/running'
 import { COMMANDER_DAMAGE, type TableSetup } from '../core/table'
 import { isEntry } from '../core/timeline'
@@ -62,6 +63,11 @@ export interface SavedGame {
   /** One per seat, clockwise. */
   seats: SeatIds[]
   planechase: boolean
+  /**
+   * With Planechase, the planar deck (core/planar-deck.ts). Games kept before it (et-29) have none: they get a new deck when the window opens.
+   * Never saved with the finished game.
+   */
+  planes: PlanarDeck | null
   /** When the game started. */
   startedAt: number
   /** Set once the game is over; "Back to game" clears it again. */
@@ -72,19 +78,20 @@ export function loadRunningGame(storage: StorageReader = localStorage): SavedGam
   try {
     const saved: unknown = JSON.parse(storage.getItem(RUNNING_GAME_KEY) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
-    const { version, type, setup, seats, planechase, timeline, startedAt, ending } = upgrade(saved as Record<string, unknown>)
+    const { version, type, setup, seats, planechase, planes, timeline, startedAt, ending } = upgrade(saved as Record<string, unknown>)
     if (version !== VERSION || !isGameType(type) || !isSetup(setup, type) || !isSeats(seats, setup.commanders.length)) return null
     if (typeof planechase !== 'boolean' || !Array.isArray(timeline) || !timeline.every(isEntry)) return null
     if (!Number.isInteger(startedAt) || !(ending === null || isEnding(ending, seats.length))) return null
-    return { type, running: resume(setup, timeline), seats, planechase, startedAt: startedAt as number, ending }
+    const deck = planechase && isPlanarDeck(planes) ? planes : null
+    return { type, running: resume(setup, timeline), seats, planechase, planes: deck, startedAt: startedAt as number, ending }
   } catch {
     return null
   }
 }
 
-export function saveRunningGame({ type, running: { setup, timeline }, seats, planechase, startedAt, ending }: SavedGame, storage: StorageWriter = localStorage): boolean {
+export function saveRunningGame({ type, running: { setup, timeline }, seats, planechase, planes, startedAt, ending }: SavedGame, storage: StorageWriter = localStorage): boolean {
   try {
-    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, type, setup, seats, planechase, timeline, startedAt, ending }))
+    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, type, setup, seats, planechase, planes, timeline, startedAt, ending }))
     return true
   } catch {
     return false

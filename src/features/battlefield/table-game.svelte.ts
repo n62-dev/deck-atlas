@@ -1,11 +1,13 @@
 import { firstNameOf } from '../../core/deck-names'
 import { endedIn, isDraw, moveTypeOf, turnsWithin, wonBy, type Ending } from '../../core/ending'
 import { GAME_TYPES, type GameType } from '../../core/game-types'
+import { back, planeswalk, roll, startDeck, turnKey, withCounters, type PlanarDeck } from '../../core/planar-deck'
 import { BONUSES, type Bonus } from '../../core/turn-order'
 import { canUndo, change, QUICK_TAPS, undo, type Running } from '../../core/running'
 import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
 import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
 import type { SeatIds } from '../../db/seating'
+import { planeCards } from '../../ui/planes.svelte'
 
 /**
  * The game on the table: what the screens show and everything a player can do to it, up to its ending. The rules are in core/table.ts and
@@ -18,6 +20,8 @@ export class TableGame {
   /** Who sits where with which deck. */
   seats = $state.raw<SeatIds[]>([])
   planechase = $state(false)
+  /** With Planechase, the table's planar deck and its die (core/planar-deck.ts); kept with the running game, not with the finished one. */
+  planes = $state.raw<PlanarDeck | null>(null)
   /** The names of the players, one per seat. They come from the database, so after a reload they are there a moment later. */
   names = $state.raw<string[]>([])
   /** The commanders of each seat's deck by full name, to tell partners apart and to look up their art. */
@@ -177,6 +181,44 @@ export class TableGame {
     const won = wonBy(next)
     if (won) this.over(won, true)
     return true
+  }
+
+  /** The turn a roll of the planar die counts in: End turn starts again from free. */
+  get planeTurn(): string {
+    return this.current ? turnKey(this.current.table.turn, this.current.table.active) : ''
+  }
+
+  /** A new planar deck of these cards; with none (nothing kept on this phone) the die still works. */
+  startPlanes(ids: string[]): void {
+    this.planes = this.planechase ? startDeck(ids, planeCards.byId) : null
+  }
+
+  /**
+   * As the window opens: a deck for a game kept before there were decks (et-29), or the cards now kept for one that started without any
+   * (nothing kept on this phone then); this turn's rolls stay.
+   */
+  openPlanes(ids: string[]): void {
+    if (this.planes && (this.planes.order.length > 0 || ids.length === 0)) return
+    const { rolls = 0, turn = '', face = null } = this.planes ?? {}
+    this.startPlanes(ids)
+    if (this.planes) this.planes = { ...this.planes, rolls, turn, face }
+  }
+
+  rollPlanes(): void {
+    if (this.planes && !this.ending) this.planes = roll(this.planes, this.planeTurn)
+  }
+
+  planeswalk(): void {
+    if (this.planes && !this.ending) this.planes = planeswalk(this.planes, planeCards.byId)
+  }
+
+  /** "Back to …": the latest planeswalk taken back. */
+  backPlane(): void {
+    if (this.planes) this.planes = back(this.planes)
+  }
+
+  setPlaneCounters(counters: number): void {
+    if (this.planes) this.planes = withCounters(this.planes, counters)
   }
 
   protected clearQuick(): void {

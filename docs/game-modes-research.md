@@ -133,7 +133,8 @@ Each has a recommendation first. They are choices, not things the sources could 
 
 Where can the app get the plane cards and phenomenon cards? Answer in short: from Scryfall, at run time, **one search request** that is kept on the phone; the images come from `cards.scryfall.io`. Everything below was checked against the live API on 2026-12-16.
 
-## What the app does with Planechase today
+## What the app did with Planechase before et-29
+(Kept as it was found on 2026-12-16; what is built now is under "Built (et-29)" at the end.)
 - **A yes/no per game, nothing more.** `planechase: boolean` is saved with the running game and the finished game (`src/core/records.ts`, `src/core/fields.ts`, `src/db/running-game.ts`, `src/db/finish-game.ts`), is set by the box "Planechase" on the start screen (`src/features/battlefield/Start.svelte`, `start.ts`) and is kept with "Last table". The old page's games do not carry it over (`docs/data-and-sync.md`).
 - **No button at the table, no die, no plane.** `docs/battlefield-design.md` agrees "The Planechase symbol switches it on or off during the game" (Middle strip section) and has the Planechase orb in the mockups (`mockups/device-family.js`, `middle-menu.js`), but `src` has neither the orb nor a die nor a plane card. "Tasks noted for later" says: "Planechase: fetch the plane cards and show a random one."
 - So a plane card **never has to be saved with a game** and the stored data does not change. (If Norman ever wants "which planes did we visit" in Chronicle, that is a shared-data change; nothing asks for it.)
@@ -222,4 +223,27 @@ Planechase:
 - Offline: the card list and text are kept on the phone; pictures are kept once seen, and Settings has a "Download planes" button
   (about 9 MB for the Anthology). The card list is never committed to the repo (Scryfall's terms).
 - One communal planar deck on the phone (CR 901.15). Plane visits are not recorded in Chronicle; no change to shared data.
-- Building it is a backlog task ("Planechase deck").
+- Built in et-29, below.
+
+## Built (et-29, 2026-12-18)
+
+As planned above, with Norman's pick of the window (P2 with the full text, O3; the window itself in
+[battlefield-design.md](battlefield-design.md), "Planechase (et-29)").
+- **The list** (`src/ui/plane-cards.ts`): one search, `layout:planar (set:opca or set:who or set:moc)` with `unique=prints`, read page
+  after page (176 prints fill two pages; 0.6 s between them, Scryfall's 2 searches a second), trimmed to id, name, type line, oracle text,
+  artist, set and the `normal` picture's address, and kept in `localStorage` (`deck-atlas-planes`) with the time it was fetched. All three
+  sets are fetched at once, so switching a set on in Settings needs no new request. Asked for when Planechase is switched on at the start
+  screen, when Settings › Battlefield › Planechase opens, and by its Refresh; again only once it is a week old. Never as a game starts:
+  the start takes the cards kept. If Scryfall fails, what is kept stays.
+- **The deck** takes each name once, from the Anthology first, then Doctor Who, then March of the Machine (whose pictures are softer), and
+  only from the sets switched on (`deckCards` in `src/core/planes.ts`; the Anthology alone by default). The four cards that look into the
+  planar deck (Interplanar Tunnel, Spatial Merging, Pools of Becoming, Stairs to Infinity) are left out for now: 82 Anthology cards.
+- **The pictures, full level** (`src/ui/plane-pictures.ts`): the Cache Storage API from the page, a cache of its own (`deck-atlas-planes`,
+  which the service worker leaves alone: it deletes only its own caches). A picture is kept once shown; Download planes keeps all of the
+  sets switched on, three at a time, with Stop; Remove pictures empties the cache. The window shows the kept copy through a `blob:`
+  address. The policy has `blob:` in `img-src` and `https://cards.scryfall.io` in `connect-src` for this (`tests/security-files.test.ts`).
+- **Credit:** "Art by …, from Scryfall. ™ & © Wizards of the Coast" under the picture (the picture itself keeps the artist and copyright
+  line uncut and undistorted; it is only turned upright), "From Scryfall. …" under the text, and once on the Settings page. See
+  [fan-content.md](fan-content.md).
+- **The running game** keeps the deck (`planes` in `src/db/running-game.ts`, optional, so games kept before still load); the finished
+  game keeps only its yes/no, as before.

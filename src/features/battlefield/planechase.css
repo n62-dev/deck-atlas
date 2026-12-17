@@ -1,0 +1,77 @@
+/* The Planechase window (PlanechaseWindow.svelte), in the player window's look (player-window.css); from mockups/planechase.html, P2 with
+   the full text (Norman, 2026-12-17). Everything is under .pc. */
+.pc { --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22; --portal:#7fd0f0;
+  position:fixed; left:50%; top:50%; display:flex; flex-direction:column; gap:8px; padding:8px; border-radius:20px; background:var(--tile); border:1px solid var(--soft);
+  color:var(--text); font:16px/1.25 system-ui, sans-serif; touch-action:none; rotate:var(--turn, 0deg);
+  translate:calc(-50% + var(--shift-x, 0px)) calc(-50% + var(--shift-y, 0px)); transform-origin:center; container-type:size; }
+/* Room round it as the player window: at least 20 px across the phone, 48 px along it; a tap there closes it (or goes back to the text). */
+.pc { width:min(100vw - 40px, 400px); height:min(100dvh - 96px, 560px); }
+.pc.side { width:min(100dvh - 96px, 640px); height:min(100vw - 40px, 380px); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .pc { width:min(100vw - 96px, 400px); height:min(100dvh - 40px, 560px); }
+  .pc.side { width:min(100dvh - 40px, 640px); height:min(100vw - 96px, 380px); }
+}
+.pc button { color:inherit; border:0; padding:0; background:none; touch-action:none; }
+.pc button:focus-visible { outline:2px solid var(--text); outline-offset:-3px; }
+.pc button:active { filter:brightness(1.3); }
+
+.pc .head { flex:none; display:flex; align-items:center; gap:12px; padding-left:8px; }
+.pc .title { flex:1; min-width:0; }
+.pc h2 { margin:0; font-size:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pc .title p { margin:0; font-size:12px; color:var(--soft); }
+.pc .sublink { display:flex; align-items:center; gap:4px; min-height:20px; color:var(--strong); font-size:13px; font-weight:600; text-align:left; }
+.pc .round { flex:none; width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; }
+.pc .credit { flex:none; margin:0; padding:0 8px; font-size:10.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* The text above (beside, for a long side) what happens now. */
+.pc .body { flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; }
+.pc.side .body { flex-direction:row; }
+.pc .text { flex:1; min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain; padding:8px 6px; border-radius:12px; background:var(--raised); }
+.pc .text p { margin:0; padding:5px 8px; border-radius:8px; font-size:16px; line-height:1.35; }
+.pc .text p.marked { background:color-mix(in srgb, var(--portal) 18%, transparent); box-shadow:inset 3px 0 var(--portal); }
+.pc .text p.note { color:var(--soft); font-size:14px; }
+.pc .token { display:inline-grid; place-content:center; min-width:1.3em; height:1.3em; margin:0 1px; padding:0 3px; border-radius:99px; background:var(--line);
+  font-size:.78em; font-weight:700; vertical-align:.1em; }
+.pc .token.chaos { background:none; padding:0; color:var(--portal); }
+.pc .token svg { width:1.15em; height:1.15em; }
+.pc .counter { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; margin-top:6px; padding:0 14px; border-radius:12px; background:var(--line); font-weight:700; }
+.pc .counter b, .pc .correct b { font-size:22px; font-variant-numeric:tabular-nums; }
+.pc .correct { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:6px; flex-wrap:wrap; }
+.pc .correct b { min-width:48px; text-align:center; }
+.pc .step { width:52px; height:52px; border-radius:50%; background:var(--line); font-size:26px; }
+
+.pc .actions { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.pc.side .actions { width:min(200px, 34cqw); flex-direction:column; align-items:stretch; justify-content:flex-end; flex-wrap:nowrap; }
+/* The die is the Roll button: the face last rolled in this turn, and what the next roll costs (free, then 1, 2 …; End turn starts again). */
+.pc .die { flex:none; width:96px; height:96px; border-radius:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; background:var(--raised); }
+.pc.side .die { width:auto; }
+.pc .die.main { background:var(--strong); color:var(--on-strong); }
+.pc .die .shown { display:grid; place-content:center; height:40px; }
+.pc .die .shown svg { width:40px; height:40px; }
+.pc .die .shown b { font-size:18px; font-weight:750; }
+.pc .die small { font-size:12.5px; font-weight:700; white-space:nowrap; }
+.pc .die .shown.rolled { animation:tumble .7s cubic-bezier(.2,.7,.3,1); }
+@keyframes tumble { 0% { rotate:-200deg; scale:.5; } 70% { rotate:20deg; scale:1.1; } 100% { rotate:0deg; scale:1; } }
+[data-reduce-motion] .pc .die .shown.rolled { animation:none; }
+.pc .pill { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; padding:0 16px; border-radius:16px; background:var(--raised); font-weight:700; }
+.pc .pill svg { width:22px; height:22px; }
+.pc .pill.main { background:var(--strong); color:var(--on-strong); }
+.pc .link { display:flex; align-items:center; gap:6px; min-height:40px; padding:0 8px; border-radius:12px; color:var(--strong); font-size:14px; font-weight:600; }
+.pc:not(.side) .link { flex-basis:100%; justify-content:center; }
+
+/* "Read the card": the picture fills the window, which keeps its size; Scryfall keeps it sideways, so it is turned a quarter. */
+.pc .picture { flex:1; min-height:0; display:grid; place-items:center; container-type:size; border-radius:12px; }
+.pc .fit { position:relative; display:block; width:min(100cqw, 100cqh * 680 / 488); aspect-ratio:680 / 488; container-type:size; }
+.pc .fit img { position:absolute; left:50%; top:50%; width:100cqh; height:100cqw; translate:-50% -50%; rotate:90deg; border-radius:4.5% / 3.2%; }
+.pc .no-picture { padding:16px; color:var(--soft); font-size:14px; line-height:1.4; text-align:center; }
+
+/* A low window (Chrome's zoom, et-13): the text and what happens now stack and scroll as one; buttons pan there. */
+@container (max-height: 330px) {
+  .pc .body, .pc.side .body { flex-direction:column; overflow-y:auto; overscroll-behavior:contain; }
+  .pc .text { flex:none; overflow:visible; }
+  .pc.side .actions { width:auto; flex-direction:row; flex-wrap:wrap; }
+  .pc button { touch-action:manipulation !important; }
+}
+
+/* Burn-in protection: black, text only (no "Read the card"), the die's blue only where it is the button to press. */
+[data-amoled] .pc { --tile:#000; --raised:#1b1b1d; --line:#2a2a2d; border-color:#2a2a2d; }

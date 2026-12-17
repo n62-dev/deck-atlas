@@ -40,15 +40,12 @@ Norman, 2026-12-16: later the group may edit the turn order balance table themse
 `src/core/game-types.ts`: per player count, one cell per seat) is made so it can become the input for that. The code's table stays the default; only
 the group's changes would be stored, as one shared record, and a game already keeps the row it was played with.
 
-## Planechase deck
+## Planechase: four cards left out
 
-Norman, 2026-12-16: decided in `docs/game-modes-research.md` ("Decided with Norman", Planechase): sets as a setting (Anthology on), text
-kept on the phone, pictures kept once seen plus a "Download planes" button, one communal deck, nothing recorded in Chronicle. Start when
-Norman says so.
-
-Norman, 2026-12-17: Planechase is set on the start screen and stays for the whole game. The table's Planechase orb opens a window with
-the current plane (drawn at random from the deck), turning it so the other side can read it, rerolling, maybe more. Norman first checks
-what it should hold; the design is ours (CLAUDE.md: no copying other apps).
+Norman, 2026-12-17 (et-29): the four cards that look into the planar deck or put two planes up at once are left out of the table's deck
+for now: Interplanar Tunnel, Spatial Merging, Pools of Becoming and Stairs to Infinity (`LEFT_OUT` in `src/core/planes.ts`; the Anthology
+has 82 cards without them). Taking them in needs the Planechase window to show several cards to choose from, or two planes at once.
+Start when Norman says so.
 
 ## From the architecture pass
 

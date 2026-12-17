@@ -156,6 +156,9 @@
 .table .middle b { font-size:calc(var(--size) * .155); font-weight:750; }
 .table .middle .meta { display:flex; flex-direction:column; align-items:center; gap:3px; }
 .table .middle .turn { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; opacity:.75; } .table .middle .turn svg { width:15px; height:15px; }
+/* O3 (et-29): the plane the table is on, small under End turn. */
+.table .middle .plane { max-width:calc(var(--size) * .72); font-size:11.5px; font-weight:650; line-height:1.15; opacity:.8; text-align:center;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
 .table .middle .clock { font-size:13px; font-weight:600; opacity:.75; font-variant-numeric:tabular-nums; }
 .table .strip.nobody .middle { color:var(--text); background:var(--raised); } .table .strip.nobody .meta { display:none; }
 .table .strip .hint { position:absolute; top:100%; margin-top:8px; padding:8px 14px; border-radius:10px; background:var(--raised); font-size:14px; white-space:nowrap; }
