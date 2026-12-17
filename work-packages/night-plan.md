@@ -332,3 +332,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   on the iPhone, and a screen opened while home is scrolled down opens scrolled → a small package after et-22 (same files). Alias:
   stays trust ("whoever has the group key is trusted"); a hint "also picked on another phone" is possible later. Norman may move the
   real data tonight after the rehearsal, by docs/moving-day.md, run.mjs in his own terminal.
+- 22:25 Move rehearsal (chunk D) on atlas-1/atlas-2, b4995d1: the whole chain worked, counts matched on both (run.mjs, "New: …",
+  Chronicle, records, a game after), moving-day.md's words match the screens. No S1/S2. D-1 (S3) Open a file's result below the fold,
+  D-2 the way back covers half of "Open a file", D-3 a join link in a group is dropped silently, D-4 wishes → all into et-26. Not
+  covered: camera QR scan, the installed app, the iPhone. Emulators stopped, forwards removed.
