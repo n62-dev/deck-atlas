@@ -324,6 +324,14 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   moving script takes the name as its second argument. No code for groups without a name. Built and tried in Chromium, also pressed with several
   fingers at once, and a rename made on a second simulated phone reached the first over Wi-Fi (`e2e/group-name.spec.ts`). Left: Norman tries it
   on the phones. Details in section 7 of [docs/groups-design.md](docs/groups-design.md).
+- [x] **Less text on every screen** (tx-1, Norman 2026-12-17): Home, Battlefield, Atlas, Chronicle and Settings cut down; self-explanatory
+  things lost their text, warnings that protect data are shorter but stay where the risk is, and what needs explaining is behind one shared
+  "?" (`src/ui/Help.svelte`, opened as the finger lifts, closed by Back or a tap beside it): turn order balance (new game and Settings, where
+  it replaced the fold), counting in the player's window, the deck's style, Display and sharing by file. The fan content notice and credits
+  keep their wording. Tried in Chromium, the "?" also with another finger down (`e2e/touch.spec.ts`). Left: Norman tries it on the phones
+  and says what to put back. Details in "Less text (tx-1)" in [docs/battlefield-design.md](docs/battlefield-design.md),
+  [docs/atlas-design.md](docs/atlas-design.md), [docs/chronicle-design.md](docs/chronicle-design.md) and section 8 of
+  [docs/groups-design.md](docs/groups-design.md).
 - [ ] **8. Moving in.** Restoring deleted things, the "unofficial fan content" notice. Then publish, move the group's data over, make the old
   page read-only, and delete `tools/move-old-data/`.
   - [x] **Restoring deleted decks, deleting one for good** (8a, Norman 2026-12-16): only decks; games and players can't be deleted, merges stay

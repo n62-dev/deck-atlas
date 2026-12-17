@@ -487,7 +487,7 @@ Agreed (the rule changed with Norman on 2026-12-16; until then the 3rd player sc
 - **The malus** shows only in the Settings table, not at the table and not on the start screen.
 - The switch is under the type of game and is kept for the next games. Only for a mode with rows in the table (Free-for-all, 3 to 6). Both can be undone.
 - If nobody was chosen to go first, the table asks: "starts" on every tile, then "second" on both neighbours.
-- **Settings:** under the switch, a fold "How turn order balance works" opens the table and the footnote, one table per mode that has balance.
+- **Settings:** beside the switch, the "?" "How turn order balance works" opens the table and the footnote, one table per mode that has balance (a fold under the switch until tx-1).
 
 ### Built: turn order balance from one table, game modes as data (2026-12-16)
 
@@ -588,6 +588,9 @@ Inside the player's window the panel opens over that window, facing the player. 
   "The game ends for everyone." and the tax line; the art credit stays.
 - **End screen:** "More than one is a draw.", "Winning move" (or "How did it end?"), "Description" without "optional", and "Not saved. Try
   Done again." if saving fails.
+- **Settings:** turn order balance's table moved from a fold into the "?" beside its switch ("How turn order balance works"). "About Display",
+  beside the heading, says what the OLED answer and commander art do; visible stays only "Not with an OLED screen: a still picture would burn
+  in."
 - The gravestones' epitaphs stay: they are the design, not instructions.
 
 ## Game table

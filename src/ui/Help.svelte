@@ -72,6 +72,8 @@
   }
   .help-panel {
     width: min(100vw - 20px, 420px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
     padding: 1.1rem 1.25rem;
     border-radius: 1.25rem;
     background: var(--tile);

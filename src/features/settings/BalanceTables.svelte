@@ -1,7 +1,10 @@
 <script lang="ts">
   import { balanceTable, MODES, type GameType } from '../../core/game-types'
 
-  /** The fold under the switch: one table per mode that has turn order balance, built from the list of modes, so it can't go out of date. */
+  /**
+   * The help panel beside the switch: one table per mode that has turn order balance, built from the list of modes, so it can't go out of
+   * date.
+   */
   interface Props {
     types: GameType[]
   }
@@ -9,12 +12,8 @@
   const { types }: Props = $props()
 </script>
 
-<details class="fold">
-  <summary>How turn order balance works</summary>
-  <p>
-    A house rule for those who play later: on their first turn a scry, which goes when it is done or when that turn ends, or one mana of any
-    colour once per game. Both are buttons on the player's tile at the table.
-  </p>
+<div class="tables">
+  <p>House rule: later places get a scry on their first turn, or one mana of any colour once per game, as buttons on their tile.</p>
   {#each types as type (type)}
     {@const { counts, rows, notes } = balanceTable(type)}
     <table>
@@ -30,24 +29,11 @@
     </table>
     {#each notes as note (note)}<p class="note">{note}</p>{/each}
   {/each}
-</details>
+</div>
 
 <style>
-  .fold {
-    padding: 0.75rem 0;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  .tables {
     font-size: 0.875rem;
-    color: rgb(255 255 255 / 0.7);
-  }
-
-  summary {
-    cursor: pointer;
-    color: white;
-  }
-
-  p {
-    margin-top: 0.5rem;
-    line-height: 1.5rem;
   }
 
   table {

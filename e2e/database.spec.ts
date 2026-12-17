@@ -16,7 +16,7 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
 
   const anna = await phone(browser)
   await join(anna, key.slice(1))
-  await expect(anna.getByRole('alert')).toContainText('typo')
+  await expect(anna.getByRole('alert')).toContainText('mistyped')
   await join(anna, key)
   // She can't add herself before she has the group's data, or there might be two of her.
   await expect(anna.getByText('Get the group’s data first')).toBeVisible()
@@ -38,12 +38,12 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await ben.getByLabel('File to open').setInputFiles(fromAnna)
   await expect(ben.getByRole('status')).toHaveText('New: 1 player.')
   await ben.getByLabel('File to open').setInputFiles(fromAnna)
-  await expect(ben.getByRole('status')).toHaveText('Nothing new. You already had everything.')
+  await expect(ben.getByRole('status')).toHaveText('Nothing new.')
 
   await openSettings(anna)
   await expect(anna.getByRole('heading', { name: 'You are Anna' })).toBeVisible()
   await anna.getByRole('button', { name: 'Leave the group' }).click()
-  await expect(anna.getByRole('dialog')).toContainText('This phone holds no decks or games of the group.')
+  await expect(anna.getByRole('dialog')).toContainText('No decks or games on this phone.')
   await anna.getByRole('button', { name: 'Leave', exact: true }).click()
   await expect(anna.getByRole('textbox', { name: 'Join your group' })).toBeVisible()
 })

@@ -3,6 +3,7 @@
   import type { Preferences } from '../../core/preferences'
   import BattlefieldSettings from './BattlefieldSettings.svelte'
   import Choice from './Choice.svelte'
+  import Help from '../../ui/Help.svelte'
   import Group from './Group.svelte'
   import type { Nearby } from './SameWifi.svelte'
   import Switch from './Switch.svelte'
@@ -27,7 +28,13 @@
 
     <BattlefieldSettings {prefs} {onChange} />
 
-    <h2>Display</h2>
+    <div class="settings-head">
+      <h2>Display</h2>
+      <Help label="About Display">
+        <p>OLED screen: the game table turns black and its numbers drift, so nothing burns in.</p>
+        <p>Commander art: the commander's picture from Scryfall on each tile; its artist is in the player's window.</p>
+      </Help>
+    </div>
     <Choice
       label="Home screen"
       options={[
@@ -46,12 +53,8 @@
       value={prefs.oled === false ? 'no' : 'yes'}
       onChange={answer => onChange({ oled: answer === 'yes' })}
     />
-    <p>With an OLED screen the game table is black and its numbers move slowly, so that nothing burns in.</p>
     <Switch label="Commander art" checked={prefs.commanderArt} onChange={commanderArt => onChange({ commanderArt })} />
-    <p>
-      The commander's picture from Scryfall on each tile of the game table; its artist is in the player's window. Not with an OLED screen,
-      where a still picture would burn in.
-    </p>
+    <p>Not with an OLED screen: a still picture would burn in.</p>
     <Switch label="Reduce motion" checked={prefs.reduceMotion} onChange={reduceMotion => onChange({ reduceMotion })} />
 
     <h2>Credits</h2>
@@ -79,10 +82,23 @@
 
 <style>
   /* Shared by the parts of this screen. Dialogs opened from it bring their own look. */
-  .settings > :global(h2) {
+  .settings > :global(h2),
+  .settings :global(.settings-head h2) {
     margin-top: 1.75rem;
     font-weight: 600;
     color: white;
+  }
+
+  /* A heading with the "?" beside it. */
+  .settings :global(.settings-head) {
+    display: flex;
+    align-items: center;
+    margin-top: 0.75rem;
+    margin-bottom: -0.5rem;
+  }
+
+  .settings :global(.settings-head h2) {
+    margin-top: 0;
   }
 
   .settings > :global(p),

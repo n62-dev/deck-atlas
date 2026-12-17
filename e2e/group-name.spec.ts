@@ -41,7 +41,6 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
 
   // The second step: the group's name as the heading, and your own. Back goes to the name, as it was.
   await expect(heading(page, 'Friday table')).toBeVisible()
-  await expect(page.getByText('You are the group’s first player.')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Your name' })).toBeFocused()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'The group’s name' })).toHaveValue(' Friday table ')

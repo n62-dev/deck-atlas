@@ -41,7 +41,7 @@
       <button class="settings-button" disabled={!name.trim() || known}>Add me</button>
     </div>
     {#if known}
-      <p role="alert" class="settings-problem">This name is already in the list. Tap it there.</p>
+      <p role="alert" class="settings-problem">Already in the list</p>
     {/if}
   </form>
   <NotSaved {saving} />
@@ -51,7 +51,7 @@
   {@const player = asking}
   <ConfirmDialog
     title={`Are you ${player.name}?`}
-    message={`${player.name} already uses another phone. Only continue if this is their new phone.`}
+    message={`${player.name} already uses another phone. Only if this is their new one.`}
     confirmLabel="That’s me"
     onCancel={() => (asking = null)}
     onConfirm={() => {

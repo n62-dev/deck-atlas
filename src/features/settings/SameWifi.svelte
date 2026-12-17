@@ -10,7 +10,6 @@
 </script>
 
 <h2>Share over the same Wi-Fi</h2>
-<p>Open the app on both phones, on the same Wi-Fi.</p>
 {#if nearby.phones}
   <p class="settings-message">Connected to {nearby.phones} {nearby.phones === 1 ? 'phone' : 'phones'}.</p>
 {:else}
@@ -19,5 +18,5 @@
   <button type="button" class="settings-button mt-3" onclick={() => location.reload()}>Search again</button>
 {/if}
 {#if nearby.outdated}
-  <p role="alert" class="settings-problem">Another phone sent something this version can’t read. Update the app to get it.</p>
+  <p role="alert" class="settings-problem">Another phone sent something newer. Update the app.</p>
 {/if}

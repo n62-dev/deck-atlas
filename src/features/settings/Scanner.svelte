@@ -56,7 +56,7 @@
       <!-- playsinline and muted, or an iPhone won't show the camera in the page. -->
       <video {@attach camera} class="mt-3 aspect-square w-full rounded-md bg-black object-cover" playsinline muted autoplay></video>
       <p role="status" class="mt-2 text-sm leading-5 {otherCode ? 'text-accent-2' : 'text-white/55'}">
-        {otherCode ? 'That isn’t a Deck Atlas key.' : 'Point it at the QR code under “Show the key” on a phone in the group.'}
+        {otherCode ? 'That isn’t a Deck Atlas key.' : 'Point it at “Show the key” on a phone in the group.'}
       </p>
     {/if}
     <button

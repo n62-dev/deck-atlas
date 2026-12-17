@@ -78,7 +78,6 @@
       <input id="first-name" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
       <button class="settings-button" disabled={!myName.trim()}>Start</button>
     </div>
-    <p>You are the group’s first player.</p>
   </form>
   <button type="button" class="settings-button mt-3" onclick={() => (secondStep = false)}>Back</button>
 {:else}
@@ -95,10 +94,10 @@
       <button class="settings-button" disabled={!typedKey.trim()}>Join</button>
     </div>
     {#if wrongKey}
-      <p role="alert" class="settings-problem">This isn’t a complete key, or it has a typo.</p>
+      <p role="alert" class="settings-problem">Key incomplete or mistyped</p>
     {/if}
     {#if iphoneBrowser}
-      <p>On iPhone, add the app to your Home Screen and join inside it.</p>
+      <p>iPhone: add the app to the Home Screen first, and join there.</p>
     {/if}
   </form>
 

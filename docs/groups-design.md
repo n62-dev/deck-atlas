@@ -253,14 +253,14 @@ fingers at once. Left: Norman tries it on the phones. Decided while building, al
   `kindOf` takes only the id `group/this`, so another phone can't add a second one. `create` gives it that id, and `edit` lets everyone change it,
   never as its owner. `startGroup(db, key, groupName, myName)` writes the key, the name and the first player in one transaction.
 - **Starting, in Settings.** Under "Your group" the key to join as before, then the heading "Or start a new group", the field "The group's name"
-  (placeholder "Friday table") and **Next**. Then the name as the heading, "Your name" (placeholder "Wren", with the keyboard up), "You are the group's
-  first player.", **Start**, and a **Back** button below that returns to the name as it was typed. Android's back button leaves Settings as from its
+  (placeholder "Friday table") and **Next**. Then the name as the heading, "Your name" (placeholder "Wren", with the keyboard up), **Start**
+  (the line "You are the group's first player." went in tx-1), and a **Back** button below that returns to the name as it was typed. Android's back button leaves Settings as from its
   other forms; coming back starts again at the group's name.
 - **Ready.** After Start the group's heading reads "Friday table is ready", with **Add your decks** (Atlas's form for a new deck, the deck yours
   unless it is for someone else) and **Invite the others** (opens "Show the key" with its QR code and scrolls to it). It stays until Settings is
   left; afterwards the heading is the name alone.
-- **Rename.** A button under the name opens the field with the name in it, **Save** and **Cancel**, and the line "Everyone can rename the group. The
-  others see the new name once their phones have shared with this one."
+- **Rename.** A button under the name opens the field with the name in it, **Save** and **Cancel**, and the line "Others see it once they share with
+  this phone." (shortened in tx-1)
 - **Home.** The name in grey (14 px) under "Deck Atlas", as in `mockups/3-atlas.html`, in `src/ui/HomeTitle.svelte`. `src/home-lines.svelte.ts`
   reads it together with the last game, only while home is shown.
 - **Before the data arrives** on a phone that joined, Settings and home show no name. A database from before (none exists outside tests) has no
@@ -268,3 +268,20 @@ fingers at once. Left: Norman tries it on the phones. Decided while building, al
 - **Opening a file** that brings the name says "New: …, the group's name." (or "Changed: the group's name.").
 - **The moving script** needs the name as its second argument and stops without it; the name is trimmed and checked as the app checks it, and
   printed before the numbers: `Friday table: 5 players, 8 decks, 7 games`.
+
+## 8. Less text (tx-1, 2026-12-17)
+
+Norman: less text in Settings too. What needs explaining is behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
+battlefield-design.md); warnings that protect data stay, shorter.
+- **Help panel:** "About sharing by file", beside "Share by file": the file holds everything this phone knows and only the group can open it;
+  opening one adds what is missing and loses nothing newer. Visible stays "It is also your backup."
+- **Group:** the key's warning is "Only for your group."; under the QR code "Scan it with this app on the other phone."; during a game
+  "Leave after the game."; leaving asks "Deletes decks and games from this phone. Those no other phone has are lost: send a file first." (or
+  "No decks or games on this phone.").
+- **Joining and starting:** "Key incomplete or mistyped"; "iPhone: add the app to the Home Screen first, and join there."; no "You are the
+  group's first player."; renaming says "Others see it once they share with this phone."
+- **Who are you:** "Already in the list"; the question for a player who uses another phone says "Only if this is their new one."
+- **Same Wi-Fi:** the line "Open the app on both phones, on the same Wi-Fi." is gone; an update is asked for with "Another phone sent something
+  newer. Update the app."
+- **Messages:** "Couldn’t save. Try again.", "Nothing new.", "No file made, nothing sent. Try again.", "Couldn’t open it. Nothing changed. Try
+  again."; the scanner says "Point it at “Show the key” on a phone in the group."

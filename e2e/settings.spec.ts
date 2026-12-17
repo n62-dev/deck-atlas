@@ -110,3 +110,16 @@ test('Credits end with Wizards’ fan content notice, its policy a link', async 
   )
   await expect(page.getByRole('link', { name: 'Fan Content Policy' })).toHaveAttribute('href', 'https://company.wizards.com/en/legal/fancontentpolicy')
 })
+
+test('what needs explaining is behind a "?": Display and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
+  await openStart(page, 4)
+  await openTab(page, 'Settings')
+  for (const [name, words] of [['About Display', 'nothing burns in'], ['About sharing by file', 'nothing newer is lost']]) {
+    const help = page.getByRole('button', { name })
+    expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+    await help.click()
+    await expect(page.getByRole('dialog', { name })).toContainText(words)
+    await page.mouse.click(5, 5)
+    await expect(page.getByRole('dialog', { name })).toBeHidden()
+  }
+})

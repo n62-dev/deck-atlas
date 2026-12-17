@@ -118,12 +118,12 @@ test('a game with turn order balance records it, and the scry and the mana', asy
   expect(game.timeline[3]).toMatchObject({ kind: 'bonus-mana', seat: 0 })
 })
 
-test('Settings shows how it works in a fold: Norman\'s table, and the malus only there', async ({ page }) => {
+test('Settings shows how it works behind the "?" beside the switch: Norman\'s table, and the malus only there', async ({ page }) => {
   await openStart(page, 4)
   await openTab(page, 'Settings')
-  const fold = page.locator('details', { hasText: 'How turn order balance works' })
-  await expect(fold.getByRole('table')).toBeHidden()
-  await fold.getByText('How turn order balance works').click()
+  const fold = page.getByRole('dialog', { name: 'How turn order balance works' })
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await page.getByRole('button', { name: 'How turn order balance works' }).click()
   const table = fold.getByRole('table', { name: 'Free-for-all' })
   await expect(table.getByRole('columnheader')).toHaveText(['Turn', '3 players', '4 players', '5 players', '6 players'])
   await expect(table.getByRole('row', { name: /^1st/ }).getByRole('cell')).toHaveText(['malus*', 'malus*', 'malus*', 'malus*'])

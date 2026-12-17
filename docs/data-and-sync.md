@@ -208,7 +208,7 @@ have (since 2026-12-16, below), because sending everything to every phone at eve
   that something couldn't be read and suggests updating, although an update won't bring that game: it can only be repaired in a saved file.
 - `FORMAT` is raised only when an older app would misunderstand the data. It then refuses the file and asks for the update.
 - **The group's name** (2026-12-17) came that way, with `FORMAT` still 1: an app from before doesn't know the kind `group`, leaves the record
-  out and says "1 entry couldn't be read … Update the app" after a file, or shows the update hint over Wi-Fi. It only misses the name, which comes
+  out and says "1 entry couldn’t be read: update the app …" after a file, or shows the update hint over Wi-Fi. It only misses the name, which comes
   with the next exchange after the update. Opening a file that brings the name says so: "New: …, the group's name."
 - **`phones` instead of `usesApp`** (2026-12-16), without an upgrade and with `FORMAT` still 1, since no phone held real data yet (Norman). A phone
   from before reads every player as not using the app, and this version reads the players of older data the same way, also those stored on the
@@ -383,7 +383,7 @@ native one; `sync` is separate so it can be swapped.
   the button isn't there; a camera that isn't allowed says to type the key.
 - **A link** with the key, from the phone's own camera or pasted into the key field, only fills in the field, on a phone without a group. The
   key leaves the address and the history at once, and the person taps Join. A phone with a group ignores it. In an iPhone's browser tab it
-  adds "On iPhone, add the app to your Home Screen and join inside it". In a tab where the app is already open the link only changes the
+  adds "iPhone: add the app to the Home Screen first, and join there". In a tab where the app is already open the link only changes the
   address after `#`; the app notices that too and does the same.
 - The group's id, the encryption key and the room where phones meet are worked out from the key, so nothing else has to be entered.
 - **Starting a group** (2026-12-17) asks for the group's name, then for your own, and then offers "Add your decks" and "Invite the others".

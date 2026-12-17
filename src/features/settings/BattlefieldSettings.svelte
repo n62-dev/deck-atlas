@@ -1,6 +1,7 @@
 <script lang="ts">
   import { COMMANDER_DAMAGE_WORDS, GAME_TYPES, hasBalance, MODES } from '../../core/game-types'
   import { damageOf, isStartingLife, lifeOf, MAX_STARTING_LIFE, type Preferences } from '../../core/preferences'
+  import Help from '../../ui/Help.svelte'
   import BalanceTables from './BalanceTables.svelte'
   import Choice from './Choice.svelte'
   import Switch from './Switch.svelte'
@@ -69,17 +70,29 @@
   />
 {/if}
 
-<Switch
-  label="Turn order balance ({withBalance.map(type => MODES[type].label).join(', ')})"
-  checked={prefs.turnOrderBalance}
-  onChange={turnOrderBalance => onChange({ turnOrderBalance })}
-/>
-<BalanceTables types={withBalance} />
+<div class="balance">
+  <Switch
+    label="Turn order balance ({withBalance.map(type => MODES[type].label).join(', ')})"
+    checked={prefs.turnOrderBalance}
+    onChange={turnOrderBalance => onChange({ turnOrderBalance })}
+  />
+  <Help label="How turn order balance works"><BalanceTables types={withBalance} /></Help>
+</div>
 <Switch label="Start on the last table" checked={prefs.openLastTable} onChange={openLastTable => onChange({ openLastTable })} />
 <Switch label="Warning colours" checked={prefs.warnings} onChange={warnings => onChange({ warnings })} />
 <Switch label="Game timer" checked={prefs.timer} onChange={timer => onChange({ timer })} />
 
 <style>
+  .balance {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  }
+
+  .balance :global(.switch) {
+    border-bottom: 0;
+  }
+
   .row {
     display: flex;
     min-height: 3rem;

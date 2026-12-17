@@ -34,8 +34,8 @@
 
   async function askToLeave() {
     leaving = (await holdsDecksOrGames(db))
-      ? 'Decks and games are deleted from this phone. Those that no other phone has yet are lost: send a file first, to someone or to yourself.'
-      : 'This phone holds no decks or games of the group.'
+      ? 'Deletes decks and games from this phone. Those no other phone has are lost: send a file first.'
+      : 'No decks or games on this phone.'
   }
 </script>
 
@@ -58,15 +58,15 @@
   <ShareFile groupKey={own.key} />
 
   <h2>Group key</h2>
-  <p>Only share it with your group.</p>
+  <p>Only for your group.</p>
   <details class="mt-2 text-sm text-white/70" bind:open={keyShown} bind:this={keyBox}>
     <summary class="cursor-pointer py-2 text-accent">Show the key</summary>
     <code class="block py-2 text-base text-white select-text">{own.key}</code>
     <KeyQrCode groupKey={own.key} />
-    <p>Scan it with “Scan QR code” in this app on the other phone.</p>
+    <p>Scan it with this app on the other phone.</p>
   </details>
   {#if gameRunning}
-    <p class="mt-2">You can leave the group once the game is over.</p>
+    <p class="mt-2">Leave after the game.</p>
   {:else}
     <button type="button" class="settings-button mt-2" onclick={() => void askToLeave()}>Leave the group</button>
   {/if}

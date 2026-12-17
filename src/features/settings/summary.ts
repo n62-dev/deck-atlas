@@ -5,9 +5,9 @@ export function summaryOf({ added, changed, unreadable }: Received): string {
   const parts = [
     ...sentence('New', added),
     ...sentence('Changed', changed),
-    ...(unreadable ? [`${unreadable} ${unreadable === 1 ? 'entry' : 'entries'} couldn’t be read. Update the app, then open the file again.`] : []),
+    ...(unreadable ? [`${unreadable} ${unreadable === 1 ? 'entry' : 'entries'} couldn’t be read: update the app, then open the file again.`] : []),
   ]
-  return parts.join(' ') || 'Nothing new. You already had everything.'
+  return parts.join(' ') || 'Nothing new.'
 }
 
 function sentence(title: string, counts: Received['added']): string[] {

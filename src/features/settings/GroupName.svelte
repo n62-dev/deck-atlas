@@ -43,7 +43,7 @@
       <button class="settings-button" disabled={!newName.trim()}>Save</button>
       <button type="button" class="settings-button" onclick={() => (renaming = false)}>Cancel</button>
     </div>
-    <p>Everyone can rename the group. The others see the new name once their phones have shared with this one.</p>
+    <p>Others see it once they share with this phone.</p>
   </form>
 {:else}
   <button type="button" class="settings-button mt-3" onclick={() => ((newName = name), (renaming = true))}>Rename</button>
