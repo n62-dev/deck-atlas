@@ -304,7 +304,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     (`src/core/player-page.ts`) leaves draws out and has tests for Two-Headed Giant, draws and a merged player. A tap on an opponent opens
     their page on top; back goes page by page to the ranking with its chips, and from a deck's page in Atlas back to the player's page.
     Left: Norman tries it on a phone. Details in [docs/chronicle-design.md](docs/chronicle-design.md#built-in-step-7c).
-  - [ ] **7d. Games:** the list by night, a game's page, changing the winning move and the note.
+  - [x] **7d. Games:** the list by night, a game's page, changing the winning move and the note.
+    Built on 2026-12-17, tried in Chromium with a made-up group, also pressed with several fingers at once, and the winning move and the note
+    written on one phone reached the other over the simulated Wi-Fi (`e2e/games.spec.ts`). A night runs until 6 in the morning by
+    `eveningOf`, tested at midnight, 05:59, 06:00 and both changes of the clocks (`src/core/nights.ts`). Left: Norman tries it on a phone.
+    Details in [docs/chronicle-design.md](docs/chronicle-design.md#built-in-step-7d).
   - [ ] **7e. How games are won.** Decide with Norman first, from live games (see [BACKLOG.md](BACKLOG.md)). The "?" beside the ranking's heading
     follows once its backlog task is decided.
 

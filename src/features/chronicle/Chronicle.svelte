@@ -2,11 +2,14 @@
   import type { Filter } from '../../core/ranking'
   import type { RankingView } from '../../core/standings'
 
-  /** Kept while the app runs, so that the view and the chips are as they were when back comes from a deck's page in Atlas. */
-  const choice = $state<{ view: RankingView } & Filter>({ view: 'players' })
+  /**
+   * Kept while the app runs, so that the view, the chips and the open night are as they were when back comes from a deck's page in Atlas.
+   * `night` is the evening of the night whose games are open in Games.
+   */
+  const choice = $state<{ view: RankingView | 'games'; night: number | null } & Filter>({ view: 'players', night: null })
 
-  /** One of Chronicle's pages above the ranking. */
-  export type ChroniclePage = { player: string }
+  /** One of Chronicle's pages above its first screen: a player's or a game's. */
+  export type ChroniclePage = { player: string } | { game: string }
 </script>
 
 <script lang="ts">
@@ -14,13 +17,15 @@
   import { db, live } from '../../db/database'
   import { readGames } from '../../db/standings'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import GameList from './GameList.svelte'
+  import GamePage from './GamePage.svelte'
   import PlayerPage from './PlayerPage.svelte'
   import RankRow from './RankRow.svelte'
 
   /**
-   * Chronicle's first screen: the switch Players | Decks, the chips for table size and year, and the ranking. See "Ranking" in
-   * docs/chronicle-design.md and mockups/chronicle.js. `pages` lie above it, newest last and the only one shown; the ranking keeps its
-   * place underneath. `onDeck` opens a deck's page in Atlas.
+   * Chronicle's first screen: the switch Players | Decks | Games, the chips for table size and year with the ranking, or the list of games.
+   * See "Ranking" and "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `pages` lie above it, newest last and the only
+   * one shown; the first screen keeps its place underneath. `onDeck` opens a deck's page in Atlas.
    */
   let { pages = $bindable([]), onDeck }: { pages?: ChroniclePage[]; onDeck: (id: string) => void } = $props()
   const top = $derived(pages.at(-1))
@@ -32,7 +37,7 @@
     sides: $games?.sizes.includes(choice.sides!) ? choice.sides : undefined,
     year: $games && $games.years.length > 1 && $games.years.includes(choice.year!) ? choice.year : undefined,
   })
-  const shown = $derived($games && standings($games, choice.view, filter))
+  const shown = $derived($games && choice.view !== 'games' ? standings($games, choice.view, filter) : null)
   const artOf = deckArt(() => ($games ? [...$games.decks.values()] : []))
 </script>
 
@@ -71,44 +76,55 @@
           <h2>No games yet</h2>
           <p>Games played in Battlefield show up here, with the ranking.</p>
         </div>
-      {:else if $games && shown}
-        <!-- Games, the list by night, follows in step 7d. -->
+      {:else if $games}
         <div class="views" role="group" aria-label="Show">
           <button type="button" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
           <button type="button" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
+          <button type="button" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
         </div>
-        <div class="chips" role="group" aria-label="Table size">
-          {@render chip('All tables', filter.sides === undefined, () => (choice.sides = undefined))}
-          {#each $games.sizes as sides (sides)}
-            {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = sides))}
-          {/each}
-        </div>
-        {#if $games.years.length > 1}
-          <div class="chips" role="group" aria-label="Year">
-            {@render chip('All years', filter.year === undefined, () => (choice.year = undefined))}
-            {#each $games.years as year (year)}
-              {@render chip(String(year), filter.year === year, () => (choice.year = year))}
+        {#if choice.view === 'games'}
+          <!-- Not added to the pages: two fingers on two games open one page. -->
+          <GameList bind:open={choice.night} onGame={game => (pages = [{ game }])} />
+        {:else if shown}
+          <div class="chips" role="group" aria-label="Table size">
+            {@render chip('All tables', filter.sides === undefined, () => (choice.sides = undefined))}
+            {#each $games.sizes as sides (sides)}
+              {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = sides))}
             {/each}
           </div>
-        {/if}
+          {#if $games.years.length > 1}
+            <div class="chips" role="group" aria-label="Year">
+              {@render chip('All years', filter.year === undefined, () => (choice.year = undefined))}
+              {#each $games.years as year (year)}
+                {@render chip(String(year), filter.year === year, () => (choice.year = year))}
+              {/each}
+            </div>
+          {/if}
 
-        <h2 class="rank-head">{filter.sides ? `Win rate at tables of ${filter.sides}` : 'Win rate at a table of 4'}</h2>
-        {#if shown.ranked.length}
-          {@render rows(shown.ranked)}
-        {:else}
-          <p class="none">Nobody has 5 games {filter.sides || filter.year ? 'with this choice' : 'yet'}.</p>
+          <h2 class="rank-head">{filter.sides ? `Win rate at tables of ${filter.sides}` : 'Win rate at a table of 4'}</h2>
+          {#if shown.ranked.length}
+            {@render rows(shown.ranked)}
+          {:else}
+            <p class="none">Nobody has 5 games {filter.sides || filter.year ? 'with this choice' : 'yet'}.</p>
+          {/if}
+          {#if shown.few.length}
+            <h3>Fewer than 5 games</h3>
+            {@render rows(shown.few)}
+          {/if}
+          <p class="luck">After few games, one evening can swap places.</p>
         {/if}
-        {#if shown.few.length}
-          <h3>Fewer than 5 games</h3>
-          {@render rows(shown.few)}
-        {/if}
-        <p class="luck">After few games, one evening can swap places.</p>
       {/if}
     </div>
   </div>
   {#if top}
+    {@const onBack = () => (pages = pages.slice(0, -1))}
+    {@const onPlayer = (player: string) => (pages = [...pages, { player }])}
     {#key top}
-      <PlayerPage id={top.player} onBack={() => (pages = pages.slice(0, -1))} {onDeck} onPlayer={player => (pages = [...pages, { player }])} />
+      {#if 'game' in top}
+        <GamePage id={top.game} {onBack} {onDeck} {onPlayer} />
+      {:else}
+        <PlayerPage id={top.player} {onBack} {onDeck} {onPlayer} />
+      {/if}
     {/key}
   {/if}
 </div>

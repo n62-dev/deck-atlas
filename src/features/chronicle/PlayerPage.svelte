@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { ChevronLeft } from '@lucide/svelte'
   import { ordinal } from '../../core/player-page'
   import { percent } from '../../core/ranking'
   import { db, live } from '../../db/database'
   import { readPlayerPage } from '../../db/standings'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import Page from './Page.svelte'
   import RankRow from './RankRow.svelte'
 
   /**
@@ -20,148 +20,76 @@
   const artOf = deckArt(() => ($page ? [...$page.own, ...$page.borrowed].map(row => row.deck!) : []))
 </script>
 
-<section class="player-page" aria-label="Player">
-  <div class="inner">
-    <div class="top">
-      <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />Back</button>
-      {#if $page}<h2>{$page.player.name}</h2>{/if}
-    </div>
-
-    {#if $page === null}
-      <p class="soft">This player isn’t on this phone.</p>
-    {:else if $page}
-      {@const { player, total, sizes, own, borrowed, against } = $page}
-      <div class="card total">
-        {#if !total}
-          <p class="soft">No games yet.</p>
-        {:else if total.place !== null}
-          <div>
-            <p class="big">{percent(total.rate)}%</p>
-            <p class="soft small">at a table of 4 · {total.wins} of {total.games} games</p>
-          </div>
-          <p class="place">{ordinal(total.place)}<small>place</small></p>
-        {:else}
-          <div>
-            <p class="big">{total.wins} of {total.games}</p>
-            <p class="soft small">games won. A place needs 5 games.</p>
-          </div>
-        {/if}
-      </div>
-
-      {#if sizes.length}
-        <h3>Table size</h3>
-        <ul class="rows">
-          {#each sizes as row (row.id)}<RankRow {row} ranked={false} />{/each}
-        </ul>
-      {/if}
-
-      <h3>Own decks</h3>
-      {#if own.length}
-        <ul class="rows">
-          {#each own as row (row.id)}
-            <RankRow {row} ranked={false} pictures={artOf(row.deck!)} onOpen={() => onDeck(row.id)} />
-          {/each}
-        </ul>
+<Page label="Player" title={$page?.player.name ?? ''} {onBack}>
+  {#if $page === null}
+    <p class="soft">This player isn’t on this phone.</p>
+  {:else if $page}
+    {@const { player, total, sizes, own, borrowed, against } = $page}
+    <div class="card total">
+      {#if !total}
+        <p class="soft">No games yet.</p>
+      {:else if total.place !== null}
+        <div>
+          <p class="big">{percent(total.rate)}%</p>
+          <p class="soft small">at a table of 4 · {total.wins} of {total.games} games</p>
+        </div>
+        <p class="place">{ordinal(total.place)}<small>place</small></p>
       {:else}
-        <p class="soft none">No decks of their own.</p>
-      {/if}
-
-      {#if borrowed.length}
-        <h3>Borrowed decks</h3>
-        <ul class="rows">
-          {#each borrowed as row (row.id)}
-            <RankRow row={{ ...row, owner: `${row.owner}’s` }} ranked={false} pictures={artOf(row.deck!)} onOpen={() => onDeck(row.id)} />
-          {/each}
-        </ul>
-      {/if}
-
-      {#if against.length}
-        <h3>Against</h3>
-        <div class="against">
-          <div class="vs head"><span></span><span>games</span><span>{player.name}</span><span>they</span></div>
-          {#each against as opponent (opponent.id)}
-            <button type="button" class="vs" data-player={opponent.id} onclick={() => onPlayer(opponent.id)}>
-              <b>{opponent.name}</b><span>{opponent.games}</span><span>{opponent.wins}</span><span>{opponent.theirs}</span>
-            </button>
-          {/each}
+        <div>
+          <p class="big">{total.wins} of {total.games}</p>
+          <p class="soft small">games won. A place needs 5 games.</p>
         </div>
       {/if}
+    </div>
+
+    {#if sizes.length}
+      <h3>Table size</h3>
+      <ul class="rows">
+        {#each sizes as row (row.id)}<RankRow {row} ranked={false} />{/each}
+      </ul>
     {/if}
-  </div>
-</section>
+
+    <h3>Own decks</h3>
+    {#if own.length}
+      <ul class="rows">
+        {#each own as row (row.id)}
+          <RankRow {row} ranked={false} pictures={artOf(row.deck!)} onOpen={() => onDeck(row.id)} />
+        {/each}
+      </ul>
+    {:else}
+      <p class="soft none">No decks of their own.</p>
+    {/if}
+
+    {#if borrowed.length}
+      <h3>Borrowed decks</h3>
+      <ul class="rows">
+        {#each borrowed as row (row.id)}
+          <RankRow row={{ ...row, owner: `${row.owner}’s` }} ranked={false} pictures={artOf(row.deck!)} onOpen={() => onDeck(row.id)} />
+        {/each}
+      </ul>
+    {/if}
+
+    {#if against.length}
+      <h3>Against</h3>
+      <div class="against">
+        <div class="vs head"><span></span><span>games</span><span>{player.name}</span><span>they</span></div>
+        {#each against as opponent (opponent.id)}
+          <button type="button" class="vs" data-player={opponent.id} onclick={() => onPlayer(opponent.id)}>
+            <b>{opponent.name}</b><span>{opponent.games}</span><span>{opponent.wins}</span><span>{opponent.theirs}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+  {/if}
+</Page>
 
 <style>
-  .player-page {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scroll-padding-bottom: var(--way-room);
-    background: var(--color-bg);
-    color: var(--text);
-    animation: page-in 0.22s ease-out;
-  }
-  @keyframes page-in {
-    from {
-      opacity: 0;
-      translate: 0 18px;
-    }
-  }
-  .inner {
-    max-width: 620px;
-    margin: 0 auto;
-    padding: 16px 18px max(24px, var(--way-room));
-  }
-  .top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 14px -10px;
-  }
-  .back {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-    min-height: 48px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 14px;
-    background: none;
-    color: var(--portal);
-    font-weight: 600;
-  }
-  h2 {
-    min-width: 0;
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-  h3 {
-    margin: 22px 2px 8px;
-    color: var(--soft);
-    font-size: 14px;
-    font-weight: 600;
-  }
-  p {
-    margin: 0;
-  }
-  .soft {
-    color: var(--soft);
-  }
   .small {
     margin-top: 2px;
     font-size: 13px;
   }
   .none {
     padding: 0 2px;
-  }
-  .card {
-    padding: 14px;
-    border-radius: 18px;
-    background: var(--tile);
   }
   .total {
     display: flex;

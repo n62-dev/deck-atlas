@@ -55,7 +55,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 11g | fb-3-device-family.md: done in 446fe23, see "Built (fb-3)" in docs/battlefield-design.md | 11b (type orbs read the registry), the mockup's last commit (v7, approved) |
 | 12 | 7b-ranking.md: done, see the plan step 7b | 11, 2, and 6 for the link to a deck page |
 | 13 | 7c-player-page.md: done, see the plan step 7c | 12 |
-| 14 | [7d-games.md](7d-games.md) | 13 |
+| 14 | 7d-games.md: done, see the plan step 7d | 13 |
 | – | Push step 7 and the feedback packages, watch CI | 14 |
 | 15 | [g-1-group-name.md](g-1-group-name.md) | the push |
 | 16 | [8a-restore-decks.md](8a-restore-decks.md): restoring deleted decks, deleting one for good | 15 |

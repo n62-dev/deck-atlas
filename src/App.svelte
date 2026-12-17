@@ -142,7 +142,7 @@
   // Android's back button. Home is the atlas device (with the tab bar, the Battlefield tab), and a running game, whose end is a screen above
   // the table. From the start table back goes to the window for a new game, and from there home. A deck's style goes back to its form,
   // the form to the deck's page or the list, and a deck's page to the list, or to Chronicle if it was opened there. A page in Chronicle
-  // (a player's) goes to the one below it, the last to the ranking.
+  // (a player's or a game's) goes to the one below it, the last to the first screen.
   let exitHint = $state(false)
   $effect(() =>
     guardBack({

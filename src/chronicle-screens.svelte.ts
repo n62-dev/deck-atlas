@@ -2,7 +2,7 @@ import type { ChroniclePage } from './features/chronicle/Chronicle.svelte'
 import type { Area } from './ui/areas'
 
 /**
- * Chronicle's inner screens, kept for App.svelte: the pages above the ranking (a player's), newest last, and a deck's page that Chronicle
+ * Chronicle's inner screens, kept for App.svelte: the pages above its first screen (a player's or a game's), newest last, and a deck's page that Chronicle
  * opened in Atlas. Back closes the newest page; a deck's page goes back to Chronicle with its pages as they were. Features don't import
  * each other, so the way from one area to the other and back goes through here. Going to an area any other way closes them.
  */

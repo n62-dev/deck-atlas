@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { KnockOutHow } from '../../core/timeline'
-  import { HOW } from './changes'
+  import { HOW } from '../../ui/game-words'
   import { GRAVES, lineFor } from './gravestone'
   import './gravestone.css'
   import TapButton from './TapButton.svelte'

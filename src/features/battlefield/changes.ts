@@ -1,18 +1,9 @@
 import { limitsReached, shownLife, worstDamage, type SeatState } from '../../core/table'
-import type { Entry, KnockOutHow } from '../../core/timeline'
+import type { Entry } from '../../core/timeline'
 import { BONUSES, type Bonus } from '../../core/turn-order'
+import { HOW } from '../../ui/game-words'
 
 const SIGNED = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
-
-export const HOW: Record<KnockOutHow, string> = {
-  life: '0 life',
-  'commander-damage': 'commander damage',
-  poison: 'poison',
-  'empty-library': 'empty library',
-  'gave-up': 'gave up',
-  'card-effect': 'card effect',
-  other: 'other',
-}
 
 /** A change in words, for the list in the menu. `bonusOf` says what turn order balance gives a seat, for the words of its scry. */
 export function describe(entry: Entry, names: string[], bonusOf: (seat: number) => Bonus | null = () => null): string {

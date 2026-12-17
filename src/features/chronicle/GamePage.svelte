@@ -1,0 +1,153 @@
+<script lang="ts">
+  import { MODES } from '../../core/game-types'
+  import { ordinal } from '../../core/player-page'
+  import { db, live } from '../../db/database'
+  import { readGamePage } from '../../db/standings'
+  import { HOW, listOf } from '../../ui/game-words'
+  import GameNotes from './GameNotes.svelte'
+  import Page from './Page.svelte'
+  import { dayOf, timeOf } from './when'
+
+  /**
+   * A game's page, over the list of games: who won, the type, players, turns and times, the seats (by place in a live game), then the
+   * winning move and the note, which can still change (`GameNotes`). See "A game's page" in docs/chronicle-design.md and
+   * mockups/chronicle-pages.js. A player opens their page on top of this one, a deck its page in Atlas.
+   */
+  const { id, onBack, onDeck, onPlayer }: { id: string; onBack: () => void; onDeck: (id: string) => void; onPlayer: (id: string) => void } =
+    $props()
+
+  // undefined until it has been read, null if this phone doesn't have the game.
+  const page = live(() => readGamePage(db, id))
+  const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
+</script>
+
+<Page label="Game" title={$page ? dayOf($page.evening, true) : ''} {onBack}>
+  {#if $page === null}
+    <p class="soft">This game isn’t on this phone.</p>
+  {:else if $page}
+    {@const { game, draw, live: played, seats } = $page}
+    {@const winners = seats.filter(seat => seat.won)}
+    <div class="card outcome">
+      <p class="result">{draw ? 'Draw' : `${listOf(winners.map(seat => seat.name))} won`}</p>
+      <p class="soft">{draw ? 'between' : 'with'} {listOf(winners.map(seat => (draw ? seat.name : seat.deckName)))}</p>
+      <p class="meta">
+        {[
+          MODES[game.result.type].label,
+          `${seats.length} players`,
+          game.turns && `${game.turns} ${game.turns === 1 ? 'turn' : 'turns'}`,
+          game.endedAt && `${timeOf(game.playedAt)} to ${timeOf(game.endedAt)}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+    </div>
+
+    <h3>{played ? 'Places' : 'Players'}</h3>
+    <ol class="seats">
+      {#each seats as seat, index (index)}
+        <li class="seat" class:winner={seat.won && !draw}>
+          <i>{seat.place === null ? '' : seat.won && draw ? '=' : ordinal(seat.place)}</i>
+          <span class="who">
+            <button type="button" data-player={seat.player} onclick={() => onPlayer(seat.player)}>{seat.name}</button>
+            <button type="button" class="deck" data-deck={seat.deck} onclick={() => onDeck(seat.deck)}>
+              {seat.deckName}{#if seat.borrowedFrom}{' '}<small>· {seat.borrowedFrom}’s</small>{/if}
+            </button>
+          </span>
+          <em>
+            {#if seat.won}{draw ? 'draw' : 'won'}{:else if seat.out}
+              <!-- Turn 0: out before anyone was chosen to go first. -->
+              {seat.out.turn ? `out on turn ${seat.out.turn}` : 'out'}<br />{capital(HOW[seat.out.how])}
+            {/if}
+          </em>
+        </li>
+      {/each}
+    </ol>
+
+    <GameNotes {game} {draw} />
+
+    <p class="soft final">Players, decks and the winner can’t be changed once a game is saved.</p>
+  {/if}
+</Page>
+
+<style>
+  .result {
+    font-size: 26px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  .outcome .soft {
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+  }
+  .meta {
+    margin-top: 12px;
+    color: var(--soft);
+    font-size: 14px;
+  }
+  .seats {
+    display: grid;
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    border-radius: 14px;
+    background: var(--line);
+    list-style: none;
+    overflow: hidden;
+  }
+  .seat {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 60px;
+    padding: 6px 14px 6px 10px;
+    background: var(--tile);
+  }
+  .seat i {
+    color: var(--soft);
+    font-style: normal;
+    font-weight: 700;
+    text-align: center;
+  }
+  .winner i {
+    color: var(--portal);
+  }
+  .who {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+  }
+  .who button {
+    max-width: 100%;
+    min-height: 26px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-weight: 600;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .who .deck {
+    color: var(--soft);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  em {
+    color: var(--soft);
+    font-size: 13px;
+    font-style: normal;
+    text-align: right;
+  }
+  .winner em {
+    color: var(--portal);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .final {
+    margin: 18px 2px 0;
+    font-size: 13px;
+  }
+</style>

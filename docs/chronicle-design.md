@@ -192,6 +192,30 @@ The player page, on 2026-12-17. Tried in Chromium with a made-up group, also pla
   Chronicle another way (the way back, a tab) closes its pages. App.svelte keeps this in `src/chronicle-screens.svelte.ts`; step 7d's
   game page can be one more kind of page there.
 
+### Built in step 7d
+
+Games, on 2026-12-17. Tried in Chromium with a made-up group, also nights, games and names pressed with several fingers at once, and with
+two simulated phones over the Wi-Fi (`e2e/games.spec.ts`).
+- **Where:** the nights are `nightsOf` in `src/core/nights.ts`, a game's page `gamePage` in `src/core/game-page.ts`, both with tests
+  (midnight, 05:59, 06:00, both changes of the clocks; places, a draw, Two-Headed Giant, a game from the old page, merged and borrowed).
+  The screens are `GameList.svelte` and `GamePage.svelte` (with `GameNotes.svelte` for the two cards that can change) in `src/features/chronicle/`, which read `readNights` and `readGamePage` from
+  `src/db/standings.ts`. Chronicle's pages share their frame (Back, title, headings, cards) in `Page.svelte`. The words a game's page shares
+  with Battlefield's end screen (how a player went out, the types of winning move, "Anna, Ben and Cy") moved to `src/ui/game-words.ts`.
+- **The list** as in the mockup: newest night first, a year heading once the nights span two years, a night's games in the order they were
+  played. A tap opens a night's games below it, one night at a time, and a second tap closes it; the open night is kept while the app runs,
+  like the chips. A night's wins count each teammate in Two-Headed Giant once, and a player who sat there twice as two records merged later
+  once. Deleted games are left out.
+- **A game's page** as in the mockup. Places come from replaying the timeline (`placesOf`, as on the end screen), so a live game shows them;
+  one from the old page has no timeline and so no places. Those who drew have "=" for their place. A player who went out before anyone was
+  chosen to go first shows "out" without a turn (turn 0). The times are by the phone's clock, the title is the night's date.
+- **Changing:** "Add" or "Change" opens the card's field, focused; Save writes only what changed (the winning move, its type, the note) with
+  `edit`, so it is shared like any edit and the newest wins per field; Cancel keeps what was there. Anyone may, also someone who wasn't at
+  the table. "Saved" shows for a moment, as in Atlas.
+- **The way back:** a game's page is one more kind of Chronicle page (`ChroniclePage` in `Chronicle.svelte`). A player's name opens their
+  page on top, a deck its page in Atlas; back, the page's own or Android's, goes one screen at a time, to the list with its night still open.
+- **Decided while building** (easy to change): the deck names of a Two-Headed Giant's winners in a list line are joined with "+", as in the
+  mockup; the type chips are offered for a draw too; a note keeps its line breaks.
+
 ## List of games
 
 Agreed
