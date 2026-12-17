@@ -243,7 +243,8 @@ test('a name never covers another name or a dot, on a crowded map on a computer 
   const page = await phone(browser)
   await groupWith(page, many())
   await page.setViewportSize({ width: 1280, height: 800 })
-  expect(await names(page).count()).toBeGreaterThan(5)
+  // The map places its names again after the resize; count them once they are there.
+  await expect.poll(() => names(page).count()).toBeGreaterThan(5)
   expect(await overlaps(page)).toEqual({ wrong: 0, overFaded: 0 })
   await page.locator('.found-decks .deck').nth(20).getByRole('button').click()
   await expect(page.locator('.deck-map .dot.chosen')).toHaveCount(1)
