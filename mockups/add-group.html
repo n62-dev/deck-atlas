@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: adding a group, options to pick from (et-28)</title>
+<style>
+/* The mockup's own page around the frames, as in group-page.html. */
+:root { color-scheme:dark; --zoom:.6; }
+body { margin:0; padding:20px 28px 60px; background:#1a1c20; color:#e6e8eb; font:15px/1.5 system-ui, sans-serif; }
+body > h1 { margin:0 0 4px; font-size:24px; }
+section > h2 { margin:44px 0 6px; padding-top:14px; border-top:1px solid #33363c; font-size:20px; }
+section > p, body > p, ul.notes, ol.notes { max-width:980px; margin:6px 0; }
+ul.notes, ol.notes { padding-left:20px; }
+code { font-size:13px; color:#b9dff0; }
+.id { padding:0 6px; border-radius:6px; background:#86d0ee; color:#0b1b22; }
+.answer { display:inline-block; margin:8px 0; padding:8px 14px; border-radius:10px; background:#24323a; color:#cfeaf6; }
+.cost { max-width:980px; margin:6px 0; padding:6px 12px; border-left:3px solid #f59e0b; color:#e8d9bd; }
+.controls { position:sticky; top:0; z-index:5; display:flex; gap:18px; align-items:center; margin:10px -28px 0; padding:10px 28px; background:#1a1c20ee; border-bottom:1px solid #2c2f35; font-size:14px; }
+.controls select { font:inherit; }
+.frames { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; margin-top:10px; }
+figure { margin:0; }
+figcaption { max-width:calc(412px * var(--zoom)); margin-top:4px; font-size:12px; color:#a3a8b0; }
+figcaption b { color:#e6e8eb; }
+.phone { overflow:hidden; border:1px solid #3a3e45; border-radius:calc(28px * var(--zoom)); background:#08090c; width:calc(412px * var(--zoom)); height:calc(915px * var(--zoom)); }
+.phone > .screen-zoom { zoom:var(--zoom); }
+.rec { max-width:980px; padding:12px 18px; border-radius:12px; background:#24323a; color:#d6ecf6; }
+
+/* ---- The app's look, copied from src/app.css and the settings components of et-26 (settings.css, Page, PageRow, Groups, Group, Alias,
+   LocalNetwork, ShareFile, Invite, JoinOrStart, Scanner) ---- */
+.screen {
+  --color-bg:#08090c; --color-surface:#15171c; --color-accent:#22d3ee; --color-accent-2:#f59e0b; --soft:#a3a8b0; --raised:#31353b;
+  --settings-hint:rgb(255 255 255 / 0.7); --settings-line:rgb(255 255 255 / 0.08);
+  background:var(--color-bg); color:#e5e7eb; font:16px/1.5 system-ui, sans-serif;
+}
+.screen *, .screen *::before { box-sizing:border-box; margin:0; padding:0; border:0 solid; }
+.screen ul { list-style:none; }
+.screen button, .screen input { font:inherit; color:inherit; background:none; }
+.screen { position:relative; width:412px; height:915px; overflow:hidden; }
+/* Above the way back (--way-room, 84 px); where the page goes on, its edge fades (settings.css). */
+.scroller { position:absolute; inset:0 0 84px 0; overflow-y:auto; scrollbar-width:none; -webkit-mask-image:linear-gradient(to bottom, black calc(100% - 0.75rem), transparent); mask-image:linear-gradient(to bottom, black calc(100% - 0.75rem), transparent); }
+.settings { max-width:42rem; margin:0 auto; padding:1.5rem 1rem; }
+.way { position:absolute; left:50%; bottom:-44px; width:96px; height:96px; margin-left:-48px; border-radius:50%;
+  background:radial-gradient(circle, #16232a 0 33px, #7fd0f0 34px 35.5px, #0c1216 36.5px 45px, #31454e 46px 48px); }
+svg.ico { flex:none; }
+
+.back { display:flex; width:fit-content; align-items:center; gap:4px; min-height:48px; margin:-12px 0 6px -10px; padding:0 12px; border-radius:14px; color:var(--color-accent) !important; font-weight:600; }
+.settings h1 { margin-bottom:0.75rem; font-size:1.875rem; line-height:2.25rem; font-weight:700; color:white; overflow-wrap:break-word; }
+.settings h2 { margin-top:2rem; font-size:1.125rem; line-height:1.75rem; font-weight:600; color:white; overflow-wrap:anywhere; }
+.settings > p, .settings-form p { margin-top:0.25rem; font-size:0.875rem; line-height:1.5rem; color:var(--settings-hint); }
+.settings-row { min-height:3rem; border-bottom:1px solid var(--settings-line); font-size:1rem; color:white; }
+.settings-item { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:0 0.5rem; }
+.settings-item > .label { display:flex; flex:1 0 auto; align-items:center; max-width:100%; min-height:3rem; overflow-wrap:anywhere; }
+.settings-item .value { font-size:0.875rem; color:var(--settings-hint); }
+.value.on { display:inline-flex; align-items:center; gap:0.5rem; color:var(--color-accent); }
+.value i { display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; }
+.settings-item .settings-button { margin-block:2px; }
+.settings-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; margin-top:0.75rem; }
+.settings-button { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:0.5rem; min-height:2.75rem; padding:0 1rem;
+  border:1px solid rgb(255 255 255 / 0.15) !important; border-radius:0.5rem; font-size:0.875rem; font-weight:600; color:white !important; }
+.settings-button svg { width:18px; height:18px; }
+.settings-button:disabled { opacity:0.4; }
+.settings-button.danger { border-color:rgb(255 123 114 / 0.45) !important; color:#ff7b72 !important; }
+.settings > .settings-button { margin-top:0.75rem; }
+.settings-icon { display:inline-grid; flex:none; place-items:center; width:48px; height:48px; border-radius:50%; color:var(--settings-hint) !important; }
+.settings-icon svg { width:18px; height:18px; }
+.settings-result { display:flex; align-items:flex-start; gap:0.5rem; margin-top:0.75rem; padding:0.625rem 0.75rem; border:1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius:0.5rem; background:color-mix(in srgb, var(--color-accent) 10%, transparent); font-size:0.875rem; line-height:1.375rem; color:white; }
+.settings-result svg { flex:none; width:18px; height:18px; margin-top:2px; color:var(--color-accent); }
+.settings-result.top { margin:0 0 0.75rem; }
+.settings-form { margin-top:0.75rem; }
+.settings-form label { font-size:0.875rem; font-weight:600; color:white; }
+.settings-form div { display:flex; gap:0.5rem; margin-top:0.5rem; }
+.settings-form input { min-width:0; flex:1; min-height:2.75rem; padding:0 0.75rem; border:1px solid rgb(255 255 255 / 0.15); border-radius:0.5rem; background:var(--color-surface); color:white; font-size:1rem; }
+.settings-form input::placeholder { color:rgb(255 255 255 / 0.35); }
+.settings-form input.focus { border-color:var(--color-accent); box-shadow:0 0 0 1px var(--color-accent); }
+.help { display:inline-grid; place-items:center; width:48px; height:48px; margin:-8px -6px -8px -4px; color:var(--soft) !important; }
+.help svg { width:20px; height:20px; }
+
+/* PageRow: a row that opens a page, with a note under the name. */
+.page-row button { display:flex; width:100%; min-height:inherit; align-items:center; gap:0.5rem; color:white; text-align:left; overflow-wrap:anywhere; }
+.page-row .label { flex:1; }
+.page-row small { display:block; padding-bottom:0.375rem; font-size:0.875rem; line-height:1.25rem; color:var(--settings-hint); }
+.page-row .label:has(small) { padding-top:0.375rem; }
+.page-row .value { color:var(--settings-hint); text-align:right; font-size:1rem; }
+.page-row button > svg { margin-right:-4px; color:var(--settings-hint); }
+.topics { margin-top:1.5rem; }
+
+/* Settings' first page: the title with the QR icon at its right (et-28). */
+.head { display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem; }
+.head h1 { margin:0; }
+.head .settings-icon { margin:-6px -12px -6px 0; color:white !important; }
+.head .settings-icon svg { width:24px; height:24px; }
+.head .settings-icon.open { background:var(--raised); }
+/* Several groups: the open one marked, the others say what a tap does. */
+.group-mark { display:grid; flex:none; place-items:center; width:1.25rem; margin-right:-0.125rem; color:var(--color-accent); }
+.group-mark svg { width:18px; height:18px; }
+.page-row.other .value { font-size:0.875rem; }
+.page-row.later button { color:rgb(255 255 255 / 0.45); }
+.page-row.later .value { margin-right:0.25rem; }
+/* A3: the one quiet line under the group's row while there is only one. */
+.hint-line { display:flex; align-items:center; gap:0.375rem; margin-top:0.5rem; font-size:0.875rem; line-height:1.5rem; color:var(--settings-hint); }
+.hint-line svg { width:16px; height:16px; }
+
+/* A2: the short menu under the icon. */
+.menu-shade { position:absolute; inset:0; background:rgb(0 0 0 / 0.35); }
+.menu { position:absolute; top:4.25rem; right:0.75rem; min-width:15.5rem; padding:0.375rem 0; border:1px solid rgb(255 255 255 / 0.12); border-radius:0.75rem; background:#1d2026; box-shadow:0 12px 36px rgb(0 0 0 / 0.6); }
+.menu button { display:flex; width:100%; align-items:center; gap:0.875rem; min-height:3rem; padding:0 1rem; color:white; font-size:1rem; text-align:left; }
+.menu button svg { width:20px; height:20px; color:var(--settings-hint); }
+.menu hr { margin:0.25rem 0; border-top:1px solid var(--settings-line); }
+
+/* The scanner, as Scanner.svelte: a window over a dimmed page. */
+.overlay { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; padding:0.75rem; background:rgb(0 0 0 / 0.75); backdrop-filter:blur(4px); }
+.dialog { width:100%; max-width:24rem; padding:1rem; border:1px solid rgb(255 255 255 / 0.15); border-radius:0.5rem; background:var(--color-surface); color:white; box-shadow:0 25px 50px rgb(0 0 0 / 0.5); }
+.dialog h2 { margin:0; font-size:1rem; line-height:1.5rem; font-weight:600; }
+.camera { position:relative; margin-top:0.75rem; aspect-ratio:1; border-radius:0.375rem; overflow:hidden;
+  background:radial-gradient(120% 90% at 40% 60%, #2a2622 0, #17181a 45%, #0b0c0d 100%); }
+/* A phone held over the camera, in the picture: its screen showing a code. */
+.camera .held { position:absolute; left:30%; top:26%; width:42%; height:52%; border-radius:12px; background:#0d0e10; box-shadow:0 0 0 3px #222; transform:rotate(-6deg); }
+.camera .held::after { content:''; position:absolute; inset:18% 12%; border-radius:6px; background:repeating-conic-gradient(#ddd 0 25%, #555 0 50%) 0 0 / 12px 12px; opacity:0.75; }
+.camera .frame { position:absolute; inset:16%; border:3px solid transparent; border-radius:14px;
+  background:linear-gradient(#fff,#fff) top left / 28px 3px no-repeat, linear-gradient(#fff,#fff) top left / 3px 28px no-repeat,
+    linear-gradient(#fff,#fff) top right / 28px 3px no-repeat, linear-gradient(#fff,#fff) top right / 3px 28px no-repeat,
+    linear-gradient(#fff,#fff) bottom left / 28px 3px no-repeat, linear-gradient(#fff,#fff) bottom left / 3px 28px no-repeat,
+    linear-gradient(#fff,#fff) bottom right / 28px 3px no-repeat, linear-gradient(#fff,#fff) bottom right / 3px 28px no-repeat; opacity:0.7; }
+.camera.off { display:grid; place-items:center; background:#0b0c0d; color:rgb(255 255 255 / 0.3); }
+.camera.off svg { width:40px; height:40px; }
+.dialog .line { margin-top:0.5rem; font-size:0.875rem; line-height:1.25rem; color:rgb(255 255 255 / 0.55); }
+.dialog .line.warn { color:var(--color-accent-2); }
+.dialog .links { display:flex; justify-content:space-between; gap:0.5rem; margin-top:0.5rem; }
+.dialog .links button { min-height:2.75rem; padding:0 0.25rem; color:var(--color-accent); font-size:0.875rem; font-weight:600; }
+.dialog .close { width:100%; min-height:2.75rem; margin-top:1rem; border:1px solid rgb(255 255 255 / 0.15); border-radius:0.5rem; font-size:0.875rem; font-weight:600; color:rgb(255 255 255 / 0.75); }
+.dialog .links + .close { margin-top:0.5rem; }
+
+/* A4: Scan as the first and largest thing on the page to join or start. */
+.scan-big { display:flex; width:100%; align-items:center; gap:0.875rem; min-height:4.5rem; margin-top:0.25rem; padding:0 1rem; border:1px solid color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius:0.75rem;
+  background:color-mix(in srgb, var(--color-accent) 8%, transparent); color:white; text-align:left; font-size:1rem; font-weight:600; }
+.scan-big svg { width:28px; height:28px; color:var(--color-accent); }
+.scan-big small { display:block; font-size:0.8125rem; font-weight:400; color:var(--settings-hint); }
+
+/* The group's page (Group.svelte, et-26), as far as these frames need it. */
+.title { display:flex; align-items:flex-end; gap:0.125rem; margin-bottom:0.75rem; }
+.title h1 { min-width:0; margin-bottom:0; }
+.title .settings-icon { margin-bottom:-6px; }
+.next { margin-bottom:0.75rem; }
+.names { margin-top:0.5rem; border-top:1px solid var(--settings-line); }
+.names button { display:flex; width:100%; align-items:center; gap:0.5rem; color:white; text-align:left; }
+.names .label { flex:1; }
+.names .note { font-size:0.875rem; color:var(--settings-hint); }
+.names .mark { display:grid; flex:none; place-items:center; width:1.5rem; color:var(--color-accent); }
+.names .mark svg { width:18px; height:18px; }
+.names .on .label { color:var(--color-accent); font-weight:600; }
+.new-alias { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 0.5rem; width:100%; min-height:3rem; margin-top:1rem; padding:0.75rem; border:1px dashed rgb(255 255 255 / 0.22) !important; border-radius:0.5rem; color:white; font-size:0.9375rem; text-align:left; }
+.new-alias small { font-size:0.8125rem; color:var(--settings-hint); }
+.alias-name { min-width:0; }
+.invite-row { margin-top:1rem; }
+.settings-row + .invite-row { margin-top:0; }
+.qr { display:block; width:min(75%, 20rem); margin:1rem auto 0; border-radius:1rem; }
+.scan-line { margin-top:0.5rem !important; text-align:center; }
+.scan-line.new { color:white !important; }
+.scan-line svg { display:inline; width:15px; height:15px; vertical-align:-2px; }
+.key-box { display:block; width:100%; min-height:3rem; margin-top:1rem; padding:0.5rem 0.75rem; border:1px solid rgb(255 255 255 / 0.15) !important; border-radius:0.5rem; background:var(--color-surface) !important; color:white; text-align:left; }
+.key-box code { font:0.9375rem/1.5rem ui-monospace, monospace; }
+.leave { margin-top:2rem !important; }
+p.leave-note { margin-top:2rem; }
+</style>
+</head>
+<body>
+<h1>Adding a group: options to pick from (et-28)</h1>
+<p>Each frame is the app at 412 × 915 in its look after et-26 (tokens and rules copied from <code>src/app.css</code> and the settings components on
+  the et-26 branch; no app code changed). The round thing at the bottom is the way back, drawn simply. Made-up groups (Friday table, Tuesday pod),
+  names and key. Opens from the file, no outside requests.</p>
+<p class="answer">Pick one id, e.g. <b>A4</b>, and say whether the Invite page’s hint (from A3) goes with it. Questions for Norman are at the end.</p>
+<div class="controls">
+  <label>Frame size <select id="zoom"><option value=".4">40 %</option><option value=".5">50 %</option><option value=".6" selected>60 %</option><option value=".8">80 %</option><option value="1">100 %</option></select></label>
+</div>
+
+<section id="all">
+  <h2>What every option shares</h2>
+  <ul class="notes">
+    <li><b>The QR icon</b> (the scan icon the key field already has) at the right of the title “Settings”, on Settings’ first page only, also on a
+      phone with no group. Not while a game runs: adding a group opens it, and the app switches groups only between games.</li>
+    <li><b>The group rows</b> (T2 from et-26): one row per group. The open group has a ✓ and opens its page; another says “Switch” and a tap reloads the
+      app with that group open, back on this page. No row to add a group.</li>
+    <li><b>A scan says what the code is:</b> a group this phone doesn’t have → it joins it, the app reloads with it open, and its page asks for
+      your alias (as joining does today); one it has → it opens that one: “You’re already in Friday table.”; any other code → the scanner
+      keeps looking and says “That isn’t a Deck Atlas key.” (as today). A typed key and a QR link from the phone’s own camera go the same way.</li>
+    <li><b>Typing a key and starting a group</b> are on one page, “Join or start a group”, the page a phone without a group opens today; never on a
+      group’s own page. Starting still goes in two steps, then “Tuesday pod is ready”.</li>
+  </ul>
+</section>
+
+<section id="a1">
+  <h2><span class="id">A1</span> The icon opens the camera at once</h2>
+  <p>A tap on the icon opens the scanner (today’s window). Under the camera two quiet links: “Type the key instead” and “Start a new group”;
+    both open “Join or start a group”, at that field.</p>
+  <p class="cost">Clarity: the fastest way for the usual case (a friend holds up the code at the table). But “Start a new group” is behind a
+    camera, where nobody looks for it, and the first tap asks for the camera’s permission even when you only wanted to type or start.</p>
+  <div class="frames" id="a1-frames"></div>
+</section>
+
+<section id="a2">
+  <h2><span class="id">A2</span> The icon opens a short menu</h2>
+  <p>A tap on the icon opens three lines under it: Scan a QR code · Type a key · Start a new group. Scan opens the scanner; the other two open
+    “Join or start a group”, at that field. A tap beside the menu or Back closes it.</p>
+  <p class="cost">Clarity: all three ways in words after one tap. Costs one tap more to scan, a third step to type or start (menu, then the page),
+    and a new kind of thing in the app: Settings has no menus so far.</p>
+  <div class="frames" id="a2-frames"></div>
+</section>
+
+<section id="a3">
+  <h2><span class="id">A3</span> A1, with two hints</h2>
+  <p>The icon as in A1. While the phone has one group, one quiet line under its row: “In another group too? Tap <i>[icon]</i> above.” It goes once a
+    second group exists. And the Invite card’s line names the icon: “Scan with the other phone’s camera, or in this app with <i>[icon]</i> at the
+    top of Settings.” Either hint goes with any option.</p>
+  <p class="cost">Clarity: explains the icon where people look, with no row to tap. Costs a line of text on Settings’ first page for everyone
+    with one group (Norman: less text), and “start a new group” stays behind the camera as in A1.</p>
+  <div class="frames" id="a3-frames"></div>
+</section>
+
+<section id="a4">
+  <h2><span class="id">A4</span> The icon opens “Join or start a group”</h2>
+  <p>A tap on the icon opens the page a phone without a group gets from its row, with Scan first and largest: “Scan the group’s QR code”, then
+    “Or type the key”, then “Or start a new group”. Scan opens the scanner. One page for every phone, no menu, nothing behind the camera.</p>
+  <p class="cost">Clarity: every way in words on one page that already exists. Costs one tap more to scan than A1, and the icon is a QR code
+    that opens a page, not the camera.</p>
+  <div class="frames" id="a4-frames"></div>
+</section>
+
+<section id="after">
+  <h2>After the scan or Start: the same in every option</h2>
+  <p>Only the way in differs; what follows is one flow. The joined group has no name until its data arrives: the mockup calls it “New group”
+    (et-26’s “Your group” reads oddly beside another group; see the questions).</p>
+  <div class="frames" id="after-frames"></div>
+</section>
+
+<section id="recommendation">
+  <h2>Recommendation</h2>
+  <div class="rec" id="rec"></div>
+  <h2>Questions for Norman</h2>
+  <ol class="notes" id="questions"></ol>
+</section>
+
+<script>
+'use strict'
+/* Made up: not a real group's key, only the app's format (32 hex digits and a check of 4, in groups of four). */
+const KEY = '5c1e 93a7 0d42 b8f6 2e19 c7a0 64fd 8b35 e2c4'
+const FRIDAY = 'Friday table', TUESDAY = 'Tuesday pod'
+const TUESDAY_NAMES = ['Sorrel', 'Isolde', 'Caspian', 'Fenn']
+
+/* Lucide's icons, as the app uses them (@lucide/svelte). */
+const svg = (body, cls = '') => `<svg class="ico ${cls}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
+const SCAN = svg('<path d="M17 12v4a1 1 0 0 1-1 1h-4"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M17 8V7"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M7 17h.01"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="5" height="5" rx="1"/>')
+const QR = svg('<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>')
+const PENCIL = svg('<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>')
+const KEYBOARD = svg('<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>')
+const PLUS = svg('<path d="M5 12h14"/><path d="M12 5v14"/>')
+const CHECK = svg('<path d="M20 6 9 17l-5-5"/>')
+const INFO = svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>')
+const RIGHT = svg('<path d="m9 18 6-6-6-6"/>').replace('width="24" height="24"', 'width="20" height="20"')
+const LEFT = svg('<path d="m15 18-6-6 6-6"/>').replace('width="24" height="24"', 'width="22" height="22"')
+const SEND = svg('<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/>')
+const FILE = svg('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>')
+const HELPICON = svg('<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/>')
+const CAMERA_OFF = svg('<path d="M14.564 14.558a3 3 0 1 1-4.122-4.121"/><path d="m2 2 20 20"/><path d="M20 20H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 .819-.175"/><path d="M9.695 4.024A2 2 0 0 1 10.004 4h3.993a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v7.344"/>')
+
+const button = (text, cls = '', attrs = '') => `<button type="button" class="settings-button ${cls}" ${attrs}>${text}</button>`
+const back = below => `<button type="button" class="back">${LEFT}${below}</button>`
+const pageRow = ({ label, note = '', value = '', mark = null, cls = '' }) => `<li class="settings-row page-row ${cls}"><button type="button">
+  ${mark === null ? '' : `<span class="group-mark">${mark ? CHECK : ''}</span>`}
+  <span class="label">${label}${note ? `<small>${note}</small>` : ''}</span>${value ? `<span class="value">${value}</span>` : ''}${cls.includes('later') ? '' : RIGHT}</button></li>`
+
+/* ---------------- Settings' first page ---------------- */
+const TOPICS = `<ul class="topics" aria-label="Topics">${['Battlefield', 'Display', 'About'].map(label => pageRow({ label })).join('')}</ul>`
+const QR_BUTTON = (open = false) => `<button type="button" class="settings-icon ${open ? 'open' : ''}" aria-label="Scan a group’s QR code">${SCAN}</button>`
+
+/**
+ * groups: 0, 1 or 2; open: the open group's name; game: a game runs; hint: A3's line; menu: A2's menu is open.
+ */
+function settings({ groups = 1, open = FRIDAY, game = false, hint = false, menu = false, newGroup = false } = {}) {
+  const head = `<div class="head"><h1>Settings</h1>${game ? '' : QR_BUTTON(menu)}</div>`
+  let rows
+  if (groups === 0) rows = pageRow({ label: 'Join or start a group' })
+  else if (groups === 1) rows = pageRow({ label: FRIDAY, note: 'Alias: Wren · Connected to 2 phones' })
+  else {
+    const second = newGroup ? 'New group' : TUESDAY
+    rows = [FRIDAY, second].map(name => name === open
+      ? pageRow({ label: name, note: name === FRIDAY ? 'Alias: Wren · Connected to 2 phones' : name === 'New group' ? 'Pick your alias' : 'Alias: Wren', mark: true })
+      : pageRow({ label: name, note: name === 'New group' ? 'Pick your alias' : 'Alias: Wren', value: game ? 'After the game' : 'Switch', mark: false, cls: game ? 'other later' : 'other' })).join('')
+  }
+  const hintLine = hint && groups === 1 ? `<p class="hint-line">In another group too? Tap ${SCAN} above.</p>` : ''
+  return `${head}<ul aria-label="Your groups">${rows}</ul>${hintLine}${TOPICS}`
+}
+
+/* A2's menu, over the first page. */
+const MENU = `<div class="menu-shade"></div><div class="menu" role="menu">
+  <button type="button" role="menuitem">${SCAN}Scan a QR code</button>
+  <button type="button" role="menuitem">${KEYBOARD}Type a key</button>
+  <hr><button type="button" role="menuitem">${PLUS}Start a new group</button></div>`
+
+/* ---------------- The scanner (Scanner.svelte), with A1's links ---------------- */
+function scanner({ links = false, state = 'point' } = {}) {
+  const off = state === 'denied'
+  const line = { point: ['', 'Point it at “Show the key” on a phone in the group.'], other: ['warn', 'That isn’t a Deck Atlas key.'],
+    denied: ['warn', 'The camera isn’t allowed. Type the key instead.'] }[state]
+  return `<div class="overlay"><div class="dialog" role="dialog" aria-label="Scan QR code"><h2>Scan QR code</h2>
+    ${off ? `<div class="camera off">${CAMERA_OFF}</div>` : `<div class="camera"><div class="held"></div><div class="frame"></div></div>`}
+    <p class="line ${line[0]}">${line[1]}</p>
+    ${links ? `<div class="links"><button type="button">Type the key instead</button><button type="button">Start a new group</button></div>` : ''}
+    <button type="button" class="close">Close</button></div></div>`
+}
+
+/* ---------------- Join or start a group (JoinOrStart.svelte) ---------------- */
+/** big: A4's layout, Scan first and largest; focus: 'key' | 'name'; key: a key already in the field (a link from the phone's camera). */
+function joinPage({ big = false, focus = '', key = '', banner = '' } = {}) {
+  const keyField = (label, h2) => `${h2}<form class="settings-form"><label>${label}</label><div>
+      <input class="${focus === 'key' ? 'focus' : ''}" placeholder="Group key" value="${key}">${big ? '' : `<button type="button" class="settings-button" aria-label="Scan QR code">${SCAN}</button>`}
+      ${button('Join', '', key ? '' : 'disabled')}</div></form>`
+  const start = `<h2>Or start a new group</h2><form class="settings-form"><label>The group’s name</label><div>
+      <input class="${focus === 'name' ? 'focus' : ''}" placeholder="Friday table">${button('Next', '', 'disabled')}</div></form>`
+  const top = banner ? `<div role="status" class="settings-result top">${INFO}${banner}</div>` : ''
+  const body = big
+    ? `<button type="button" class="scan-big">${SCAN}<span>Scan the group’s QR code<small>From Invite on a phone in the group</small></span></button>
+       ${keyField('The group’s key', '<h2>Or type the key</h2>')}${start}`
+    : `${keyField('The group’s key', '<h2>Join a group</h2>')}${start}`
+  return `${back('Settings')}<h1>Join or start a group</h1>${top}${body}`
+}
+
+/* Starting, second step: the group's name as the heading, your name, Start, Back. */
+const startStep = () => `${back('Settings')}<h1>Join or start a group</h1><h2>${TUESDAY}</h2>
+  <form class="settings-form"><label>Your name</label><div><input class="focus" value="Wren">${button('Start')}</div></form>${button('Back')}`
+
+/* ---------------- The group's page (Group.svelte, G1) ---------------- */
+function qr() {
+  const n = 29, q = 4, size = n + 2 * q
+  let seed = 11, path = ''
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const finder = (x, y) => (x >= 0 && x < 7 && y >= 0 && y < 7) && (x === 0 || x === 6 || y === 0 || y === 6 || (x > 1 && x < 5 && y > 1 && y < 5))
+  const inFinder = (x, y) => (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const on = inFinder(x, y) ? finder(x, y) || finder(x - (n - 7), y) || finder(x, y - (n - 7)) : rand() < 0.5
+    if (on) path += `M${x + q} ${y + q}h1v1h-1z`
+  }
+  return `<svg class="qr" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="The group key as a QR code (made up)"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`
+}
+
+const WIFI = {
+  found: '<span class="value on"><i></i>Connected to 2 phones</span>',
+  one: '<span class="value on"><i></i>Connected to 1 phone</span>',
+  searching: '<span class="value"><i></i> Searching…</span>',
+}
+const item = (label, end) => `<div class="settings-row settings-item"><span class="label">${label}</span>${end}</div>`
+
+/**
+ * name: null before the data; alias: null before one is picked; ready: right after Start; banner: a line at the top; keyShown, hintInvite.
+ */
+function groupPage({ name = FRIDAY, alias = 'Wren', ready = false, banner = '', wifi = 'found', marked = null, keyShown = false, hintInvite = false } = {}) {
+  const title = name ? (ready ? `${name} is ready` : name) : 'New group'
+  const top = banner ? `<div role="status" class="settings-result top">${INFO}${banner}</div>` : ''
+  const next = ready ? `<div class="settings-actions next">${button('Add your decks')}${button('Invite the others')}</div>` : ''
+  let aliasPart
+  if (alias) aliasPart = `<div class="settings-row settings-item"><span class="label">Alias</span><span class="alias-name">${alias}</span><button type="button" class="settings-icon" style="margin-right:-12px" aria-label="Change your alias">${PENCIL}</button></div>`
+  else if (!name) aliasPart = `<h2>Pick your alias</h2><p>Get the group’s data first: local network, or open a file.</p><div class="settings-actions">${button(`${FILE}Open a file`)}</div>`
+  else aliasPart = `<h2>Pick your alias</h2><p>Tap your own name, then “That’s me”.</p><ul class="names">${TUESDAY_NAMES.map(n => `<li><button type="button" class="settings-row ${n === marked ? 'on' : ''}"><span class="label">${n}</span><span class="mark">${n === marked ? CHECK : ''}</span></button></li>`).join('')}</ul>
+    <div class="settings-actions">${button('That’s me', '', marked ? '' : 'disabled')}</div><button type="button" class="new-alias">+ New alias <small>only for someone not in the list</small></button>`
+  const scanLine = hintInvite
+    ? `<p class="scan-line new">Scan with the other phone’s camera, or in this app with ${SCAN} at the top of Settings.</p>`
+    : '<p class="scan-line">Scan with the other phone’s camera or with this app. Hold the key to copy it.</p>'
+  const invite = `<div class="settings-row settings-item invite-row"><span class="label">Invite</span>${button(`${QR}${keyShown ? 'Hide the key' : 'Show the key'}`)}</div>
+    ${keyShown ? `${qr()}${scanLine}<button type="button" class="key-box"><code>${KEY}</code></button>` : ''}`
+  return `${back('Settings')}<div class="title"><h1>${title}</h1>${name ? `<button type="button" class="settings-icon" aria-label="Rename the group">${PENCIL}</button>` : ''}</div>
+    ${top}${next}${aliasPart}${invite}
+    <h2>Share</h2>
+    ${item(`Local network<button type="button" class="help" aria-label="About the local network">${HELPICON}</button>`, WIFI[wifi])}
+    ${item(`By file<button type="button" class="help" aria-label="About sharing by file">${HELPICON}</button>`, button(`${SEND}Send a file`) + button(`${FILE}Open a file`))}
+    ${item('Connection log', `<span class="value">128 lines</span>${button(`${SEND}Send`)}`)}
+    ${button('Leave the group', 'danger leave')}`
+}
+
+/* ---------------- frames ---------------- */
+function frame({ id, caption, html, over = '', zoom = 1, scrollTo }) {
+  const size = zoom === 1 ? '' : `width:${412 / zoom}px;height:${915 / zoom}px;`
+  return `<figure data-id="${id}"><div class="phone"><div class="screen-zoom"><div class="screen" style="${size}zoom:${zoom}"${scrollTo ? ` data-scroll-to="${scrollTo}"` : ''}>
+    <div class="scroller"><div class="settings">${html}</div></div><div class="way"></div>${over}</div></div></div>
+    <figcaption><b>${id}</b> ${caption}</figcaption></figure>`
+}
+const fill = (where, frames) => (document.getElementById(where).innerHTML = frames.map(frame).join(''))
+
+fill('a1-frames', [
+  { id: 'A1 one group', caption: 'The icon beside the title; the one group’s row; the topics.', html: settings() },
+  { id: 'A1 icon tapped', caption: 'The scanner at once, the two links under the camera.', html: settings(), over: scanner({ links: true }) },
+  { id: 'A1 no camera', caption: 'Camera not allowed (or none): the links are the way on.', html: settings(), over: scanner({ links: true, state: 'denied' }) },
+  { id: 'A1 type the key', caption: '“Type the key instead”: Join or start a group, the key field ready.', html: joinPage({ focus: 'key' }) },
+  { id: 'A1 two groups', caption: 'Two rows; Friday table open (✓), Tuesday pod: Switch.', html: settings({ groups: 2 }) },
+  { id: 'A1 no group', caption: 'The icon and the plain row “Join or start a group”.', html: settings({ groups: 0 }) },
+])
+
+fill('a2-frames', [
+  { id: 'A2 one group', caption: 'As A1: the icon, the row, the topics.', html: settings() },
+  { id: 'A2 icon tapped', caption: 'Three lines under the icon; Start set apart.', html: settings(), over: MENU },
+  { id: 'A2 Start a new group', caption: 'From the menu: Join or start a group, the name field ready.', html: joinPage({ focus: 'name' }) },
+  { id: 'A2 two groups', caption: 'As A1.', html: settings({ groups: 2 }) },
+  { id: 'A2 two groups, menu', caption: 'The menu is the same with any number of groups.', html: settings({ groups: 2, open: TUESDAY }), over: MENU },
+  { id: 'A2 no group', caption: 'As A1: the icon (its menu too) and the row.', html: settings({ groups: 0 }) },
+])
+
+fill('a3-frames', [
+  { id: 'A3 one group', caption: 'One quiet line under the row, naming the icon.', html: settings({ hint: true }) },
+  { id: 'A3 two groups', caption: 'The line is gone once a second group exists.', html: settings({ groups: 2, hint: true }) },
+  { id: 'A3 Invite', caption: 'The Invite card’s line names the icon: where the friend finds it.', html: groupPage({ keyShown: true, hintInvite: true }), scrollTo: '.invite-row' },
+  { id: 'A3 no group', caption: 'No line here: the row says it already.', html: settings({ groups: 0, hint: true }) },
+])
+
+fill('a4-frames', [
+  { id: 'A4 one group', caption: 'As A1: the icon, the row, the topics.', html: settings() },
+  { id: 'A4 icon tapped', caption: 'Join or start a group: Scan first and largest, then type, then start.', html: joinPage({ big: true }) },
+  { id: 'A4 Scan', caption: 'Scan: the scanner over the page; Close goes back to it.', html: joinPage({ big: true }), over: scanner() },
+  { id: 'A4 link', caption: 'A QR link from the phone’s camera: the key filled in, Join.', html: joinPage({ big: true, key: KEY, banner: 'A new group’s key. Join it?' }) },
+  { id: 'A4 two groups', caption: 'As A1.', html: settings({ groups: 2 }) },
+  { id: 'A4 no group', caption: 'The row and the icon open the same page.', html: settings({ groups: 0 }) },
+])
+
+fill('after-frames', [
+  { id: 'Not a group’s code', caption: 'Any other QR code: the scanner keeps looking, as today.', html: settings(), over: scanner({ state: 'other' }) },
+  { id: 'New group, joined', caption: 'A new group’s code: joined, reloaded with it open. Its data comes first.', html: groupPage({ name: null, alias: null, wifi: 'one' }) },
+  { id: 'New group, pick your name', caption: 'The data arrived: its name, and your alias from its names.', html: groupPage({ name: TUESDAY, alias: null, marked: 'Isolde', wifi: 'one' }) },
+  { id: 'Already yours', caption: 'Friday table’s code with Tuesday pod open: switched to it, and says so. The same for a typed key or a link.', html: groupPage({ banner: `You’re already in ${FRIDAY}.` }) },
+  { id: 'Start, step 2', caption: 'After Next: your name in this group (a separate player, decision 9).', html: startStep() },
+  { id: 'Started', caption: 'Start: reloaded with Tuesday pod open, “… is ready” as today.', html: groupPage({ name: TUESDAY, ready: true, wifi: 'searching' }) },
+  { id: 'Two groups, one new', caption: 'Before the new group’s data: “New group”, “Pick your alias”.', html: settings({ groups: 2, open: 'New group', newGroup: true }) },
+  { id: 'During a game', caption: 'No icon; the other group waits: “After the game”.', html: settings({ groups: 2, game: true }) },
+  { id: 'Two groups at 200 %', caption: 'Chrome’s zoom 200 %: the icon stays beside the title; the page scrolls.', html: settings({ groups: 2 }), zoom: 2 },
+])
+
+document.getElementById('rec').innerHTML = `<p><b>A4, with the Invite card’s line from A3.</b> Adding a group is rare (once per group), so being
+  found matters more than one tap. A4 puts scanning, typing a key and starting a group in words on one page, the page a phone without a group
+  already uses: one way in for everyone, nothing hidden behind the camera, no menu, and in phase 2 mostly today’s <code>JoinOrStart</code>
+  with Scan moved up. Scanning costs one tap more than A1. The Invite line tells the friend at the table where the icon is, on the screen they
+  are already looking at, without adding text to Settings’ first page. A1 is the pick if a scan in one tap matters most; A2 adds a menu for
+  what A4 does with a page; A3’s line on the first page is text for everyone with one group.</p>`
+
+document.getElementById('questions').innerHTML = [
+  'Which one: A1, A2, A3 or A4? And the Invite card’s line naming the icon, yes or no?',
+  'A new group’s code joins at once, as on a phone without a group today, or should it ask first (“Join a new group? Friday table stays on this phone.”)? Recommended: at once; Leave undoes it. (A4’s QR link already asks, since the key is only filled in.)',
+  'The icon also on a phone with no group, beside the row “Join or start a group”? Recommended yes: the same place on every phone, and the Invite line stays true.',
+  'A joined group before its data arrives is called “New group” (et-26 says “Your group”, which reads oddly beside a second group). OK?',
+  'A tap on another group’s row switches at once (the app reloads) and comes back to this page with that group open. Or should it ask first?',
+].map(q => `<li>${q}</li>`).join('')
+
+for (const screen of document.querySelectorAll('[data-scroll-to]')) {
+  const scroller = screen.querySelector('.scroller'), target = screen.querySelector(screen.dataset.scrollTo)
+  scroller.scrollTop = target.offsetTop - 80
+}
+document.querySelector('#zoom').addEventListener('change', event => document.documentElement.style.setProperty('--zoom', event.target.value))
+</script>
+</body>
+</html>
