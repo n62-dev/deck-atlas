@@ -3,7 +3,7 @@
   import type { GameRecord } from '../../core/records'
   import { db } from '../../db/database'
   import { edit } from '../../db/edit'
-  import { focusFirst } from '../../ui/focus'
+  import { focusFirst, intoView } from '../../ui/focus'
   import { MOVE_TYPES } from '../../ui/game-words'
   import Message from '../../ui/Message.svelte'
 
@@ -59,7 +59,7 @@
 <h3>{draw ? 'How did it end?' : 'Winning move'}</h3>
 <div class="card" data-part="move">
   {#if move}
-    <div use:focusFirst>
+    <div use:focusFirst use:intoView>
       <input
         class="field"
         maxlength={MOVE_LENGTH}
@@ -90,7 +90,7 @@
 <h3>Note</h3>
 <div class="card" data-part="note">
   {#if note !== null}
-    <div use:focusFirst>
+    <div use:focusFirst use:intoView>
       <textarea class="field" rows="3" maxlength={NOTE_LENGTH} aria-label="Note" bind:value={note}></textarea>
       {@render actions('note', () => ((note = null), (problem = false)))}
     </div>

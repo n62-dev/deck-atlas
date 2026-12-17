@@ -225,6 +225,7 @@ entry there. Decided while building, all easy to change:
    core, and the start screen opens out of the core as a growing circle (none with Reduce motion).
 - **The start screen's type box** lost its arrow with "Tap to change"; "Start game" and "Again" stand either side of the way back.
 - **Lists** keep room at their end and stop what scrolls into view (a focused field) above the orb (`--way-room` in `app.css`).
+- **Nothing to press under the orb** (et-4, from the emulator test): forms (Atlas's deck form and style screen) don't run under it but end above it, as a list keeps room only at its end and a form's "Add the deck" lay half under the orb before it was scrolled; what opens at a screen's end (the delete question, a game's move and note) scrolls into view whole (`intoView` in `src/ui/focus.ts`); messages stand above it; and only its round disc takes taps, not the square corners of its rings. `--way-room` itself was right: the areas already end above the iPhone's home indicator.
 
 Checked in Chromium (`npx playwright test --project mobile-chromium`): table fit at the five phone sizes of `e2e/fit.ts` on every turn,
 now with the orbs, their bars and the mark; AMOLED, touch (the orbs with other fingers down), back button and home. Not on a real phone.

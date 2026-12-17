@@ -194,6 +194,25 @@ test('only the winning move, its type and the note change; they are kept, and Ca
   await expect(note.locator('.text')).toHaveText('Three of us had lethal.')
 })
 
+test('a card opened for changing comes into view with Save and Cancel above the way back', async ({ browser }) => {
+  // A Pixel 7 in Chrome, with its address bar: the card opened at the bottom, its buttons under the orb.
+  const page = await phone(browser)
+  await page.setViewportSize({ width: 412, height: 783 })
+  await inGames(page)
+  await nights(page).nth(2).click()
+  await lines(page).nth(3).click()
+  const orb = (await page.getByRole('button', { name: /^Back to the atlas/ }).boundingBox())!
+  for (const part of ['move', 'note']) {
+    const card = gamePage(page).locator(`[data-part=${part}]`)
+    await card.getByRole('button', { name: 'Add' }).click()
+    for (const name of ['Save', 'Cancel']) {
+      const box = (await card.getByRole('button', { name }).boundingBox())!
+      expect(box.y + box.height, `${part} ${name}`).toBeLessThanOrEqual(orb.y)
+    }
+    await card.getByRole('button', { name: 'Cancel' }).click()
+  }
+})
+
 test('names open their pages, and back goes up one screen at a time, also Android’s', async ({ browser }) => {
   const page = await phone(browser)
   await inGames(page)

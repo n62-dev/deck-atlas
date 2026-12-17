@@ -1,7 +1,8 @@
-/* Atlas's form for a deck (DeckForm.svelte), an inner screen above the list or the deck's page. */
-.atlas-deck-form { position:absolute; inset:0; z-index:2; overflow-y:auto; overscroll-behavior:contain; scroll-padding-bottom:var(--way-room); background:var(--color-bg); color:var(--text); animation:atlas-deck-form-in .22s ease-out; }
+/* Atlas's form for a deck (DeckForm.svelte), an inner screen above the list or the deck's page. Unlike a list it doesn't run under the way
+   back: it ends above it (the border), so no part of a field or button lies under the orb, scrolled or not. */
+.atlas-deck-form { position:absolute; inset:0; z-index:2; overflow-y:auto; overscroll-behavior:contain; border-bottom:var(--way-room) solid var(--color-bg); background:var(--color-bg); color:var(--text); animation:atlas-deck-form-in .22s ease-out; }
 @keyframes atlas-deck-form-in { from { opacity:0; translate:0 18px; } }
-.atlas-deck-form .inner { max-width:620px; margin:0 auto; padding:16px 18px max(32px, var(--way-room)); }
+.atlas-deck-form .inner { max-width:620px; margin:0 auto; padding:16px 18px 32px; }
 .atlas-deck-form .top { display:flex; align-items:center; gap:8px; margin:0 0 6px -10px; }
 .atlas-deck-form .back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal); font-weight:600; }
 .atlas-deck-form h2 { min-width:0; margin:0; font-size:20px; font-weight:700; }

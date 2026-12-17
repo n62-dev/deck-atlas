@@ -151,9 +151,11 @@
   .way:active {
     translate: 0 -6px;
   }
+  /* Only the round button takes taps: the rings' square box would reach past the disc at its corners. */
   .orb {
     position: absolute;
     inset: 0;
+    pointer-events: none;
   }
   /* While the fan is open the rings follow the finger. */
   .orb :global(.gear) {

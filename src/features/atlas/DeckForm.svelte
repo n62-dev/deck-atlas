@@ -9,7 +9,7 @@
   import { deleteDeck, saveDeck, type DeckFormData } from '../../db/deck-form'
   import { addPlayer } from '../../db/seating'
   import CommanderFields from '../../ui/CommanderFields.svelte'
-  import { focusFirst } from '../../ui/focus'
+  import { focusFirst, intoView } from '../../ui/focus'
   import './deck-form.css'
   import DeckStyle from './DeckStyle.svelte'
 
@@ -190,7 +190,7 @@
 
     {#if deck}
       {#if deleting}
-        <div class="dup">
+        <div class="dup" use:intoView>
           <b>Delete this deck?</b>
           <p>Its games still count.</p>
           <button type="button" class="btn danger" onclick={remove}>Delete</button>

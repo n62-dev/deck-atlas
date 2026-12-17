@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow, mockScryfall } from './helpers.js'
 import { openTab, phone, startGroup, test } from './phones.js'
@@ -191,6 +191,52 @@ test('deleting a deck asks first, takes it out of the list, and its games still 
   // Fenn won that game with Yuriko against Edgar; it still counts.
   await unstyled(page).locator('summary').click()
   await expect(page.locator('.deck', { hasText: 'Yuriko' }).locator('.record')).toHaveText('1 of 1')
+})
+
+test('nothing under the way back: the form ends above it, the delete question comes into view, the message sits above it', async ({ browser }) => {
+  // A Pixel 7 in Chrome, with its address bar: there the form was a little longer than the screen and "Add the deck" lay half under the orb.
+  const page = await phone(browser)
+  await page.setViewportSize({ width: 412, height: 783 })
+  await offline(page)
+  await groupWith(page, FRIDAY)
+  const orb = (await page.getByRole('button', { name: /^Back to the atlas/ }).boundingBox())!
+  /** The part of the form that can be seen: the way back's room below it isn't. */
+  const shown = () => form(page).evaluate(el => {
+    const box = el.getBoundingClientRect()
+    return { top: box.top, bottom: box.top + el.clientTop + el.clientHeight }
+  })
+  const clear = async (target: Locator) => {
+    const box = (await target.boundingBox())!
+    const { top, bottom } = await shown()
+    expect(box.y).toBeGreaterThanOrEqual(top)
+    expect(box.y + box.height).toBeLessThanOrEqual(Math.min(bottom, orb.y))
+  }
+
+  await page.getByRole('button', { name: '+ Deck' }).click()
+  await commander(page).fill('Muldrotha, the Gravetide')
+  await form(page).getByRole('button', { name: 'Someone else’s?' }).click()
+  await chip(page, 'Whose deck is it?', 'Isolde').click()
+  // Scrolled or not, no part of the form lies under the orb or its halo.
+  expect((await shown()).bottom).toBeLessThanOrEqual(orb.y - 16)
+  await form(page).evaluate(el => (el.scrollTop = el.scrollHeight))
+  await clear(addButton(page))
+  // The orb's corners, outside its disc, are not the way back.
+  expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.way'), { x: orb.x + 4, y: orb.y + 4 })).toBe(false)
+  await addButton(page).click()
+  await expect(message(page)).toHaveText('Added Muldrotha')
+  expect((await message(page).boundingBox())!.y + (await message(page).boundingBox())!.height).toBeLessThanOrEqual(orb.y)
+
+  await openDeck(page, 'Krenko')
+  await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
+  await form(page).evaluate(el => (el.scrollTop = el.scrollHeight))
+  await form(page).getByRole('button', { name: 'Delete this deck' }).click()
+  // Measured before anything is pressed, as a press would scroll it into view.
+  await clear(form(page).getByRole('button', { name: 'Delete', exact: true }))
+  await clear(form(page).getByRole('button', { name: 'Keep it' }))
+  await form(page).getByRole('button', { name: 'Keep it' }).click()
+  await form(page).getByRole('button', { name: 'Save' }).click()
+  await expect(message(page)).toHaveText('Saved')
+  expect((await message(page).boundingBox())!.y + (await message(page).boundingBox())!.height).toBeLessThanOrEqual(orb.y)
 })
 
 test('an empty group offers to add the first deck', async ({ browser }) => {
