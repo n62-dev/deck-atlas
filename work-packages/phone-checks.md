@@ -254,3 +254,8 @@ your group › Share › Same Wi-Fi.
   file after the group; Open shows its result right under the buttons. Connection log: one Send. Leave (red): the dialog wants the name
   letter for letter (a capitals variant is refused), **then Cancel**. Nothing under the way-back orb.
 
+- **Merging duplicates (et-30),** both phones, a test group only (not the real one): before they connect, add a guest "Tobin" on each
+  phone and play a game with him on one; connect. Chronicle says "Two players are called Tobin." with Check and Close, and asks Keep
+  mentioning / Don't mention again. Check → the two side by side → "Merge for good": the other phone shows one Tobin with all games.
+  Two players who sat in the same game are greyed "Played together". Atlas › a deck › Change the deck › "Merge with another deck"
+  (same commander only). Settings › Display › "Mention possible duplicates". "Already in the list" offers "Seat Tobin" in Battlefield.

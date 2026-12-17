@@ -361,3 +361,9 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   check passes; his real group in `deck-atlas` on the Fairphone and iPhone must come through the update intact; how groups are kept
   may still change if it makes several groups better (passed to et-28 with: keep `deck-atlas` in place unless a named gain, never
   delete before a verified copy, the upgrade spec checks every table, key, alias, name, settings and a running game, after a reload too).
+- 00:20 et-30 merging duplicates (c70a03c, picked onto main) as Norman designed: "Merge with another player/deck" on each page, pick →
+  side by side → "Merge for good" (can't be undone); played together refused, decks only with the same commander, only who may change
+  the one that goes; one notice per area visit, Check/Close, Keep mentioning / Don't mention again. Agent's calls (Norman asleep): the
+  notice only on the area's first screen (never at the table or in Settings); the switch in Settings › Display (per phone, every group);
+  which stays at first: the one this phone can't merge away, then the app user, then more games. 890 unit tests, check, build, 303/303
+  Chromium. Pushed. CI for 43c2070 (WebKit test fixes) green: et-26 group page and et-27 live. et-31 data safety started (wt-et31).
