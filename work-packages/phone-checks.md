@@ -112,3 +112,10 @@ becomes a fix.
   - Two phones: delete a guest's deck, share. B in airplane mode restores it; A deletes it for good. Share either way: deleted for
     good on both. Open an older backup file afterwards: the deck doesn't come back.
   - Press Restore and Delete for good with two fingers at once.
+- **Morning answers (fb-5):**
+  - Settings → Credits: the "About" paragraph with Wizards' wording; the "Fan Content Policy" link opens.
+  - "Art from Scryfall. ™ & © Wizards of the Coast" at the foot of Atlas's list, under the map's card, and under Chronicle → Decks.
+  - Open the new-game window from home and close it with the way back: the type orbs fly back into the device. Tap a portal right
+    away; try once with Reduce motion on (nothing moves).
+  - A deleted deck's page: Restore asks "Restore this deck?"; Cancel, then Restore. Also press Restore and Cancel with two fingers.
+  - Start one game with Planechase on and one with it off; tap the table's Planechase orb in each: dimmed, says which, no switch.

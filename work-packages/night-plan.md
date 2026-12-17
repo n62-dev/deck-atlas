@@ -133,3 +133,10 @@ warning is enough. CLAUDE.md: "one database per group (several groups later)" (d
 stays as set on the start screen; the orb will open a Planechase window (Norman checks what it holds first). Dice and mana: dimmed
 until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. Restore: asks first. Dependabot: Norman merges #1 and #5;
 #3 (vitest 5) waits for its own package. Next: fb-5 (the answers), push; then s-1 (split long files), push. Pushes after both: yes.
+
+## Morning, 2026-12-17
+
+- fb-5 (6967cbf, 24 files): fan notice in Settings and README, the art line in three places, type orbs fly back, Restore asks,
+  Planechase fixed at the start. Only its own files. Norman merged Dependabot #1 and #5 (CI and deploy green, live at 06:24); merged
+  into local main, `npm ci`: 814 tests, check, build, Chromium e2e 218/218 with Playwright 1.66 and Svelte 5.61. Phone checks added.
+  Pushing (Norman's yes); next s-1.
