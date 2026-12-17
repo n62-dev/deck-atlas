@@ -80,3 +80,4 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
   "one database per group (several groups later)", as Norman decided on 2026-12-16? Not edited.
   Note: tools/move-old-data/command.test.ts failed once while e2e ran next to it, passed 3 of 3 alone and in the full run: load, watch it.
 - 2026-12-17 03:05: the fan content notice draft started (docs only), while the CI fix runs; 8a waits for the CI fix (both touch e2e/atlas.spec.ts).
+- 2026-12-17 03:30: fan content notice draft in docs/fan-content.md (80bb140, doc only). Proposed: the policy's own wording, in Settings → Credits and the README. Six open points for Norman at 07:00 (in the doc), among them a small art credit line under the Atlas list and the standings, and reading Scryfall's two pages himself (they refused automated reading).
