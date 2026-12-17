@@ -213,3 +213,10 @@ becomes a fix.
 - **One layer at a time, the menu keeps its side (et-15),** both phones: a player's window, "?", tap the table beside the window: only
   the help closes; a second tap closes the window. Pass two turns, Menu, Undo, Undo on the same spot: both turns taken back, the menu
   stays where it was; close it and open it again: it faces whoever's turn it is.
+- **Small fixes (et-16),** both phones:
+  - After a Duel or a 6-player table, "Clear table": seats empty, still Duel / 6 players, the life and Planechase kept.
+  - Atlas, "+ Deck", tap "Add the deck" with nothing filled: a red ring and "Name the commander", the keyboard on that field. Also
+    "Someone else's?", "+ Someone new" with an empty name: "Type their name".
+  - A draw in Chronicle's games list names only who drew; the map card of "Zurgo Bellstriker" shows the name once.
+  - Airplane mode: Settings says "No internet." without "Search again" (Norman: hidden while offline); both come back by themselves.
+  - "Open a file" opens the picker without asking for the camera (a phone that never answered it); the app's saved .txt files show.

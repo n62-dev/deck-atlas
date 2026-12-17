@@ -275,3 +275,9 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   backdrop and closed both. Overlay.svelte now closes only the newest layer on a tap beside or Escape (`isNewest` in close-on-back.ts),
   for every window and sheet. TableMenu takes its side once as it opens (the arrows still turn it). A tap beside on the menu's question
   pages still closes the whole menu (et-8). New tests in player-window.spec.ts and gameplay.spec.ts (failed before, pass now).
+- et-15 CI green. et-16 (16f7b4f): Clear table keeps type, players, life, Planechase (`cleared()` in start.ts; et-9 test, start.spec
+  and other-games.spec updated); Add/Save never dim, a tap with something missing rings the field, says what and goes there; draw
+  line names only who drew (`drew` in nights.ts); map card name once; "No internet." offline (Search again hidden, Norman: keep);
+  `NotOwner` from edit gives "Only <owner> can change this deck now." (deck form, deleted deck's page); file input
+  `accept=".txt,text/plain"`. Left: Battlefield's own "Add deck" sheet still dims; an empty cleared table still follows a Settings
+  change (et-9).
