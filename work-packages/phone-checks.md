@@ -162,3 +162,5 @@ becomes a fix.
   side seat, and while another finger is on the table), deck style, Settings Display, turn order balance, sharing by file. Each panel
   closes with Back and with a tap beside it. The "1st" pill and the "same as last game" icon on the start screen; the menu without its
   small lines; the spacing of Settings headings with a "?".
+- **Menu Back (et-1),** both phones (iPhone with swipe back): in a game, Menu, "End game", Back: the menu list; Back again: the table.
+  The same from "Discard game" and "Start over". The X and a tap beside the menu still close it at once from a question.
