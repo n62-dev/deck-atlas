@@ -1,0 +1,45 @@
+# et-26: The group's page, tight and thought through (mockup first, then the app)
+
+**Norman, 2026-12-17 (late evening), after using et-19/et-20 on his phones.** "The group screen is still lackluster, everything feels so
+dumped, I need it to be tight … put some thought into it." His examples: Share, then "Same Wi-Fi" under it, then "Connected …" under
+that ("terrible"); and the connection log's three buttons Copy, Send, Clear ("why do we need 3 buttons for that?"). Settings may stay
+simple, even mundane (his words earlier: "consistency and clean design … apply some thought and make it all fit nicely"), not fantasy
+styled. Also:
+
+- **One group, two taps:** with one group on the phone (always, today), Settings › Groups shows a list with one row, and only its row
+  opens the group. Get there in one tap; Back from the group's page then goes to Settings. Joining or starting a group (no group yet)
+  must still be found where it is now. Several groups per phone come later (`docs/groups-design.md` §3); keep the way open, don't build it.
+- **Settings' first page scrolls** although everything fits (also check the topic pages). It should only scroll when its content is
+  taller than the screen (zoom 200 %, small phones).
+
+## Phase 1: mockup, then stop
+
+`mockups/group-page.html` (static HTML/CSS in the app's real look: copy the tokens and classes from `src/app.css` and the settings
+components, no app code changed), a 412 x 915 frame per variant, ids G1, G2, G3 (two or three real alternatives, not three shades of one):
+
+- Everything on the group's page today (`src/features/settings/Group.svelte` and what it uses: GroupName, Alias, Invite, SameWifi,
+  ShareFile, ConnectionLog, Leave), each state that matters: right after starting a group ("… is ready"), normal, key shown, nearby
+  phones found / none / searching, a running game (Leave after the game), the connection log present.
+- Think about grouping and hierarchy: what someone does on this page (pick or change the alias, invite a friend, get data across,
+  rarely leave), which is first, what is one row that opens a page vs. inline, what a status line is vs. a button. The Wi-Fi status
+  in one tight line or row, not three stacked labels. The connection log: one action (e.g. "Send the log" that also offers copy where
+  sharing fails), Clear only if it is needed at all, or the log on its own page under a row; it exists for tomorrow's trial (et-18,
+  see `ConnectionLog.svelte` and where docs mention the connection log), so it must stay reachable.
+- Consistent with the other topic pages from et-19/et-20 (Page, PageRow, Switch, the Invite card): same spacing, headings, rows.
+- Show the one-tap way from Settings to the group and the first page not scrolling.
+- Write under each variant in one or two lines what it changes and why. End the page with your recommendation.
+
+Commit the mockup by name, report, and **stop**: Norman picks, then the coordinator resumes you for phase 2.
+
+## Phase 2: the app (after Norman's pick)
+
+Build the pick. Keep every action and message that exists (wording may change where the pick changes it); keep the labels
+`docs/moving-day.md` uses or update that doc in the same commit. Update e2e helpers in `e2e/phones.ts` (`openGroup`, `openSettingsTopic`,
+…) and the specs that use them. Tests: the one-tap way and Back, the first page not scrolling at 412 x 915 but scrolling at zoom 200 %,
+the connection log's action, tap-targets.
+
+## Done
+
+- Phase 1: mockup committed, row 50 of `README.md` says "phase 1 done, waiting for Norman's pick".
+- Phase 2: npm test, check, build, full Chromium e2e; one commit; row 50 marked done; this file deleted; screenshots (scratchpad) in
+  the report; a phone check line for Norman.
