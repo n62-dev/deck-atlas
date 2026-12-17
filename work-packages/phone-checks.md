@@ -20,19 +20,14 @@ becomes a fix.
 
 ## Also live (since 2026-12-17)
 
+Trimmed 2026-12-17 late evening (Norman): only what an emulator can't check stays. Table fixes (et-12), large text on the
+table (et-13), sideways (et-14), one layer (et-15) and the small fixes (et-16) were checked on the emulators (re-check chunks A, A2, B in
+~/Documents/source99/deck-atlas-tests/2026-12-17-recheck/findings/).
+
 - **Home:** the last-game line is readable and well placed; tapping it opens Chronicle.
 - **Artist line on the tile** (art on, 4 and 6 players): readable but faint; a tap on it changes life on that half.
 - **Atlas:** grey squares in airplane mode, art once back online, no colour stripes; "No style yet" stays folded; on the map, with a
   player chip on, more names over faded dots.
-- **Table fixes:**
-  - With 2, 3 and 4 players the big button sits in its rings and in the middle across; with 3 where the three tiles meet. On the iPhone
-    with the home indicator too.
-  - With 2 or 3 players and turn order balance on, scry and mana on the bottom tile sit a little lower, clear of the menu.
-  - The player window is a card: a tap on the dark room round it closes it and changes no life underneath, also with another finger on
-    the window and from every side. X and Android's back still close it.
-  - **Judge the hold pace:** − or + held: first step after 0.5 s, then 5 every 0.6 s, also while others tap. The window's correction
-    counts the same way. (Atlas's style hold stays quick; say if it should be slower too.)
-  - With Reduce motion on in the phone's settings, nothing animates: home, the way back, the table, the AMOLED drift.
 - **Turn order balance:**
   - With balance on, the start screen's pills at 3–6 players; at 6 they read "4th · scry 1", "5th · scry 2", "6th · 1 mana".
   - At 5 and 6 players both scry buttons show, each goes on its own; "Scry 2" fits in its tile's corner. Tap them with several fingers.
@@ -200,26 +195,6 @@ becomes a fix.
   "Turn to another side", the menu and its questions, the end screen's chips and -/+ are easy to hit and look as before; life taps right
   next to the orbs and scry/mana land on the right seat, also with several fingers. Settings: choice rows a little further apart
   ("Type of game" a little taller). (Norman: the 5-6-player middle row stays a bit smaller.)
-- **Large text (et-13),** both phones, Chrome menu > Settings > Accessibility > zoom. 150 %: a game with 4 and with 6 players: names at
-  least a few letters, "starts" under or beside the name, - and + clear of the orbs; player window, menu (items two to a row), who-won,
-  end screen (both buttons on one row), start screen (top buttons on two lines). 200 %: life totals on every tile; every button reachable,
-  scrolling inside the menu and player window with a finger that starts on a button; 2 players: orbs two and two; Start game and Clear
-  table above the way back. Back to 100 %: as before (on a 360 px phone a long name now shows whole with "starts" under it; Norman: keep).
-- **The table sideways (et-14),** both phones, rotation on: a game with 4 and with 6 players, turn the phone sideways: names whole and
-  below the orbs, life totals readable, - and + beside them, the small fields and "Out?"/gravestones inside their tiles. A 3- or 5-player
-  game too (the end tile: name left, scry right, life total the whole height). Open a player's window sideways: buttons easy to tap, it
-  scrolls if needed. End a game sideways: the form uses the screen, Back to game and Done at the end of the page. Stand the phone up
-  again: as before. (Norman: the table is not turned back by 90°; a phone lying flat that rotates by accident: rotation lock.)
-- **One layer at a time, the menu keeps its side (et-15),** both phones: a player's window, "?", tap the table beside the window: only
-  the help closes; a second tap closes the window. Pass two turns, Menu, Undo, Undo on the same spot: both turns taken back, the menu
-  stays where it was; close it and open it again: it faces whoever's turn it is.
-- **Small fixes (et-16),** both phones:
-  - After a Duel or a 6-player table, "Clear table": seats empty, still Duel / 6 players, the life and Planechase kept.
-  - Atlas, "+ Deck", tap "Add the deck" with nothing filled: a red ring and "Name the commander", the keyboard on that field. Also
-    "Someone else's?", "+ Someone new" with an empty name: "Type their name".
-  - A draw in Chronicle's games list names only who drew; the map card of "Zurgo Bellstriker" shows the name once.
-  - Airplane mode: Settings says "No internet." without "Search again" (Norman: hidden while offline); both come back by themselves.
-  - "Open a file" opens the picker without asking for the camera (a phone that never answered it); the app's saved .txt files show.
 - **Large text, the rest (et-17),** both phones, Chrome zoom. 150 %: Atlas list, the map with nothing chosen ("Tap a dot" under the
   map; Norman: keep) and after a tap, a deck's page, its form, the style screen; Settings and the turn-order "?"; a player's page in
   Chronicle and the games list with a night open; home: nothing cut or overlapping. 200 %: everything readable and reachable; home
@@ -234,6 +209,18 @@ becomes a fix.
   time (Android's button, the iPhone swipe, "‹ Settings"/"‹ Groups" at the top); a "?" closes alone. About: the build matches the
   commit. On a phone with no group, a QR link and Battlefield's "Open Settings" land on Groups. Open questions: "‹ Settings" or
   "‹ Back"? Anything besides the name on the Groups row? Is "Change" fine for the alias?
+- **Settings details (et-20),** both phones: Invite: Show the key: the QR code centred in its white card, the other phone's camera
+  scans it; hold the key: "Copied.", no text selection or menu; a short tap copies too; scrolling from the key doesn't; paste in a note.
+  Every Settings page looks of one piece. Display: "Home navigation", "Burn-in protection" and its "?" read clearly; with it on,
+  Commander art greyed (shown off) with "Turn off burn-in protection to show art."; off again brings back what you had. Battlefield:
+  "Type of game ›" opens the list, a tap picks and goes back; Turn order balance's switch in line with the others. The first-start
+  question reads "Protect this screen from burn-in?". (Norman: keep "‹ Settings"/"‹ Groups", "Change", the name alone on the Groups
+  row, Show/Hide the key, art shown off while protected.)
+- **iPhone back swipe (et-24),** iPhone, Safari tab and home-screen app: Battlefield → Discard → home → Chronicle, swipe back slowly: the
+  picture under the finger is home, you land on home. A deck's page, its form, Settings › Groups › the group: each swipe shows the
+  screen before. A "?" open: the swipe shows the page without it. At home two swipes leave. Known: right after the very first start the
+  first swipe at home can still show the burn-in question once; from the start table the swipe can show an old picture of the window in
+  between. Android: unchanged.
 
 ## Tonight: the hotspot, before the trial move (2026-12-17)
 

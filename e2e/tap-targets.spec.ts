@@ -27,6 +27,9 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'Measured in Chromium
 
 /** Every control on the screen that a finger can reach whose middle 48 px don't all tap it, with what they tap instead. */
 async function smallTargets(page: Page, screen: string): Promise<string[]> {
+  // What a finger meets is what has been painted: wait for two frames, so that ResizeObservers have placed things (the start screen's
+  // draw button is placed by one once the hidden Battlefield area is shown; on CI's machines the measure came before it, et-19).
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
   const found = await page.evaluate(({ MIN, allowed }) => {
     const controls = [...document.querySelectorAll<HTMLElement>('button, a[href], summary, select, [role="switch"]')]
     const small: string[] = []

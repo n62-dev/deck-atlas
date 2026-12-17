@@ -304,3 +304,24 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   Change, before that "Pick your alias" with "+ New alias", Invite, Share with Same Wi-Fi/log and By file, Leave); Battlefield and
   Display unchanged on their own pages; About: build, credits, notice, licence. "Open Settings" and join links open Groups.
   New back-button test; tap-target and zoom tests visit every page. Open for Norman: "‹ Settings" vs "‹ Back", "Change".
+- et-19 CI red: tap-targets "start screen, empty" (the draw button over Planechase) on CI only, 3 of 3 and on a re-run: Battlefield is
+  built hidden, its ResizeObserver places the draw button on the first frame after showing, and CI measured before it. Test fix: two
+  frames before measuring (e2e/tap-targets.spec.ts). Norman: push tonight. Emulators stopped at 21:06 (the laptop at load 60; forwards
+  removed, atlas-1's test file deleted).
+- et-20 (f052a36 + a9d8933): Burn-in protection switch with "?", art greyed (off) while on, "Home navigation", Type of game a row opening
+  `GameTypes.svelte` (modes with `about` lines), "?" beside a switch's label (`Switch.svelte` help snippet), Invite (`Invite.svelte`:
+  QR in a white card, centred, key box copies on tap/long press/Enter, Copy beside), one look across Settings (rules in
+  docs/groups-design.md), About: credits list, Notice, Licence row, build last. Norman kept every open choice (et-19's too).
+- et-24 (61cd2b5): outside Chrome one history entry per back step (`src/screen-levels.ts` counts screens, close-on-back.ts layers,
+  back-button.ts alone owns history; pushes in a microtask after the tap, before paint; the app's own back steps with history.go).
+  Chrome path unchanged. New e2e/back-steps.spec.ts runs the history path in Chromium with CloseWatcher deleted; WebKit on CI.
+- et-21 mockup (ae11429), Norman's picks: S2, F4 Philosopher, R4 + R1 (few thicker ticks), L2 (Chronicle left, Atlas right), E3. Easing
+  (mockups/easing-where.html, 3c7d315): E3's shape everywhere with per-motion overshoot by a rule, 2 % to 8 %. Background: Norman's own
+  picture (strands orb to orb) → et-25 mockup (e9cbc7b): B5a Woven, B5b Engineered, B5c Minimal; real SVG, 10 updates/s, crisp, widths
+  like a tree, mixed blues. Waiting for Norman's pick, then et-22. New packages: et-23 polish audit (Norman: "the QR code is super lame").
+- Device checks with Norman: iPhone several fingers and End turn: perfect. File fallback iPhone → Fairphone over the hotspot (PairDrop):
+  worked. Norman asked to check the Fairphone by adb: both phones in the same test group (7 test players, 8 decks, 1 game, no alias);
+  the friends never reached the app's group (Wednesday's exchange was blocked). Tomorrow: start the real group fresh. Norman: one
+  group per phone today; several groups later as docs/groups-design.md §3 plans. Rehearsal of tomorrow's chain on emulators tonight
+  (chunk D in the re-check brief), after the push.
+
