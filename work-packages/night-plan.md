@@ -218,3 +218,14 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   build; agent's Chromium e2e 238. Norman decided et-11: "Back to game" keeps the typed move and description (found by the et-8 agent);
   its row 35 went into et-9's commit. Pushed.
 - Norman: switching "Start on the last table" off keeps a last table already shown (leave as is; "Clear table" empties it).
+- et-9 pushed: CI green, live 15:06 (with et-8). Emulator chunk 7 "look" (atlas-1, 145 calls, settings all restored): S3 3, S4 8.
+  Chrome 133 ignores Android's font size (and the app sets user-scalable=no), so Chrome zoom 150/200 % stood in: look-3 the table
+  menu's "Discard game" off the left edge at 150 %; look-2 start screen at 200 %: "Start game" cut, seat names gone; look-11 Chronicle
+  ranking at 200 % without names. Tap targets under 48 on start screen, table strip (44), menu (46), end screen, Chronicle, Settings
+  (chips 36, links 16). No unnamed controls. Landscape Atlas/Chronicle/Settings one narrow column, ~140 px above the orb. Chunk 7b
+  (Sonnet, short) covers its gaps: 6-player table at 150 %/560, 200 % table, landscape table, "?" panels, deck form.
+- et-10 (ed9b25e): portals at 120° in portrait (fits every test size; LOWEST 120 so the type orbs come out where the portals stand);
+  home's device sized from its container (`.middle` is a size container; --d = largest ring that fits across and down, 150 to 280 px):
+  360 wide 211 → 180 px, 412 wide 247 → 240 px; width limits everywhere. --d/--core in app.css are now only the table's (unchanged).
+  "Battlefield" text grows with the core (13 to 16 px) instead of the 700 px height rule. 830 tests, check, build; agent's Chromium
+  e2e 239 (new home.spec test at five sizes with CI's wide font). Pushed.

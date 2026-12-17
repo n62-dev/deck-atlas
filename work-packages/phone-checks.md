@@ -190,3 +190,7 @@ becomes a fix.
 - **Defaults (et-9),** both phones: seat a few players, Settings: Players 6, life 30; back in Battlefield the seated table stays; "Clear
   table": 6 seats, 30 life, no reload. With "Start on the last table" off, finish a game: the start screen is empty with 6 seats and 30
   life. (Switching "Start on the last table" off keeps a last table already shown; Norman: leave as is.)
+- **Portals evenly round (et-10),** both phones, standing: Atlas, Chronicle and Settings at 120° round the device, nothing cut off,
+  "Battlefield" clear of the core's rim; on the smaller phone the device is a bit smaller than before (about 15 % at 360 wide). Tap
+  Battlefield: the three game types come out where the portals stand. Sideways as before ("Battlefield" a little larger on big phones).
+  The table's End turn orb unchanged.
