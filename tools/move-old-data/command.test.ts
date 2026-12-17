@@ -28,6 +28,7 @@ it('writes a file that an empty phone can open with the key', async () => {
 
   const [file] = readdirSync(home)
   expect(stdout).toContain(join(home, file))
+  expect(stdout).toContain('Next, on your phone: join with this key in Settings, then tap “Open a file” there')
   const key = await readKey(stdout.match(/Group key: (.*)/)![1])
 
   const phone = aPhone()

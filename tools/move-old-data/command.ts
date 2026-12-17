@@ -31,6 +31,7 @@ export async function run(backup: string | undefined, groupName: string | undefi
   console.log('Games and wins match the old standings.')
   if (leftBehind.length > 0) console.log(`Left behind:\n${leftBehind.map(line => `  ${line}`).join('\n')}`)
   console.log(`\nFile:      ${file}\nGroup key: ${key}\n\nThey belong together: every run makes a new group.`)
+  console.log('Next, on your phone: join with this key in Settings, then tap “Open a file” there and pick this file. See docs/moving-day.md.')
 }
 
 function read(path: string): string {

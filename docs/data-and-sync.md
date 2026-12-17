@@ -409,7 +409,7 @@ native one; `sync` is separate so it can be swapped.
 
 ## Moving over from the old page
 
-Once, for this group only (decided 2026-12-15). The app can't read old backups. A script in `tools/move-old-data/` turns one into an
+Once, for this group only (decided 2026-12-15). Norman's checklist for the day is [moving-day.md](moving-day.md). The app can't read old backups. A script in `tools/move-old-data/` turns one into an
 ordinary Deck Atlas file for the new group. Norman opens it on his phone, and the others get everything through sharing.
 
 **On moving day** (decided with Norman on 2026-12-15): back up the old page and run the script with it on Norman's computer. The script makes the
@@ -423,7 +423,7 @@ written with `pack()` from `src/sync/file.ts`. Files in `src/` import each other
 Never copy, print or commit the real backup, the file made from it or the group key.
 
 **Running it:** `node tools/move-old-data/run.mjs backup.json "Friday table"` writes a new `deck-atlas-moved-….txt` in the home folder, never inside this repo, and
-shows the group's name with the numbers of players, decks and games, what was left behind, and the group key. The group's name is the second
+shows the group's name with the numbers of players, decks and games, what was left behind, the group key, and what to do next on the phone. The group's name is the second
 argument, so the real name never enters this repo; without it the script stops. The file carries it as the record `group/this`, made by hand like
 the others (`edits` with the time of the run, `byOwner: false`). It prints the key on purpose, for Norman to join with,
 and writes it into no file. Its stop messages quote names and notes too. So **only Norman runs it on the real backup, in his own terminal**;
