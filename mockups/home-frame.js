@@ -1,6 +1,6 @@
 // One phone screen of the home-look mockup, set by its address (home-look.js makes them). Copied from src/ui/ (Home.svelte, TypeOrbs.svelte,
 // flight.ts, fit-map.ts, orbs.ts, arc.ts) and src/features/battlefield/table-layout.ts, 2026-12-17; only what home shows is here.
-//   view=home|choosing|area  layout=L0|L1|L2  socket=S1..S3  bg=B1..B4|B5a..B5c  still=1  black=1  speed=N  font=F1..F6  ring=R1..R4|R41 (R4 + few thick R1 ticks)
+//   view=home|choosing|area  layout=L0|L1|L2  socket=S1..S3  bg=B1..B4|B5a..B5c|B6a..B6d  still=1  black=1  speed=N  font=F1..F6  ring=R1..R4|R41 (R4 + few thick R1 ticks)
 //   lights=4|2hg|6|2  ease=E1..E3  moment=away|between|flying  demo=choose|fly|wayin  closeup=1
 const q = new URLSearchParams(location.search)
 const opt = (key, fallback = '') => q.get(key) ?? fallback
@@ -84,6 +84,7 @@ function background(bg) {
   if (bg === 'B4') return { screen: '<span class="grid"><i></i></span>' }
   if (bg === 'B1') return { around: Array.from({ length: 5 }, (_, k) => `<i style="--k:${k}"></i>`).join('') }
   if (bg.startsWith('B5')) return { flows: '<svg class="flows"></svg>' }
+  if (bg.startsWith('B6')) return { flows: '<div class="pipes"></div>' }
   if (bg === 'B3') return { around: [[1.05, '5 9', 300], [1.5, '2 7', 420], [2.05, '9 14', 560]].map(([size, dash, t]) => `<svg style="--t:${t}s;left:calc(var(--d) * ${-size});top:calc(var(--d) * ${-size});width:calc(var(--d) * ${2 * size});height:calc(var(--d) * ${2 * size})" viewBox="-100 -100 200 200"><circle r="99" stroke-dasharray="${dash}" vector-effect="non-scaling-stroke"/></svg>`).join('') }
   return {}
 }
@@ -252,7 +253,7 @@ async function flyPortal(area) {
 const portalPlace = () => new DOMRect(innerWidth / 2 - 154 - 36, innerHeight * 0.63 - 36, 72, 72)
 
 // B5: the strands follow the orbs on the ring (the portals at rest, the type orbs while choosing) and the core.
-const flowsSvg = map.querySelector('.flows')
+const flowsSvg = map.querySelector('svg.flows')
 const flowLayer = flowsSvg && flows(flowsSvg, opt('bg'), { speed: Number(opt('speed', '1')), still: !opt('bgmove') || still(), dim: opt('black') ? .25 : still() ? .8 : 1 })
 function flowsTo() {
   if (!flowLayer) return
@@ -266,6 +267,16 @@ function flowsTo() {
 }
 flowsTo()
 addEventListener('resize', flowsTo)
+
+// B6: a few pipes from the screen's edges into the sockets where the portals stand, drawn once (at rest, before choosing moves the map).
+const pipesLayer = map.querySelector('.pipes')
+if (pipesLayer) {
+  const d = map.offsetWidth, o = parseFloat(getComputedStyle(map).getPropertyValue('--o')), r = d / 2 + o / 2 + 22
+  const a1 = (parseFloat(getComputedStyle(map).getPropertyValue('--a1')) * Math.PI) / 180
+  const box = map.getBoundingClientRect(), [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2]
+  const sockets = [0, -1, 1].map(side => ({ x: r * Math.sin(side * a1), y: -r * Math.cos(side * a1) }))
+  pipes(pipesLayer, opt('bg'), { sockets, screen: { left: -cx, top: -cy, width: innerWidth, height: innerHeight }, speed: Number(opt('speed', '1')), still: !opt('bgmove') || still(), dim: opt('black') ? .25 : still() ? .8 : 1 })
+}
 
 // The view.
 const view = opt('view', 'home')

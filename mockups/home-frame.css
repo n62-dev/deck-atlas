@@ -208,6 +208,19 @@ header p { margin:2px 0 0; font-size:14px; color:var(--soft); text-align:center;
 .black .home { background:#000; }
 .map > .flows { left:50%; top:50%; translate:-50% -50%; overflow:visible; fill:none; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; -webkit-mask-image:radial-gradient(closest-side, #000 72%, transparent); mask-image:radial-gradient(closest-side, #000 72%, transparent); }
 
+/* B6: a few calm pipes from the screen's edges into the sockets (home-pipes.js), behind the device; only what flows inside moves. */
+.map > .pipes { left:50%; top:50%; width:0; height:0; z-index:-1; pointer-events:none; }
+.pipes svg { position:absolute; width:1px; height:1px; overflow:visible; fill:none; stroke-linecap:round; }
+.pipes .casing { stroke:rgb(40 98 168 / .1); stroke-width:12; }
+.pipes .wall { stroke:rgb(40 98 168 / .32); stroke-width:6; }
+.pipes .core { stroke:rgb(127 208 240 / .3); stroke-width:1.4; }
+.pipes .drops { stroke:rgb(186 236 251 / .75); stroke-width:2; stroke-dasharray:3 25; animation:drops var(--drop-time) linear infinite; }
+.pipes.still .drops { animation-play-state:paused; }
+@keyframes drops { to { stroke-dashoffset:-28; } }
+.pipes .light { position:absolute; left:-9px; top:-9px; width:18px; height:18px; border-radius:50%; background:radial-gradient(closest-side, rgb(220 246 255 / .95) 0 22%, rgb(127 208 240 / .35) 50%, transparent); }
+.pipes .ray { position:absolute; left:0; top:-3px; height:6px; border-radius:3px; transform-origin:0 50%; overflow:hidden; background:rgb(40 98 168 / .32); box-shadow:0 0 0 3px rgb(40 98 168 / .1); }
+.pipes .ray i { position:absolute; inset:0 0 0 -220px; background:repeating-linear-gradient(90deg, transparent 0 140px, rgb(127 208 240 / .65) 190px, transparent 220px); }
+
 /* F: the title's font (only "Deck Atlas"). */
 .f1 h1 { font-family:'Cinzel', serif; font-size:26px; letter-spacing:.04em; }
 .f2 h1 { font-family:'Uncial Antiqua', serif; font-weight:400; font-size:27px; }

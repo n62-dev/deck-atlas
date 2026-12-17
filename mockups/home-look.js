@@ -27,6 +27,14 @@ const flowRow = b => [
   f(`bg=${b}&${PICKS}&bgmove=1`, 'Sideways.', { land: true }),
   f(`bg=${b}&${PICKS}&view=choosing&lights=4&bgmove=1`, 'Sideways, choosing (the type orbs at ±120°, pitfall 4).', { land: true }),
 ]
+const pipeRow = b => flowRow(b).map((frame, i) => ({ ...frame, caption: [
+  'Moving. ▶ chooses a game and goes back: the pipes stay; the type orbs land on their sockets.',
+  'Reduce motion: still, a little dimmer.',
+  'Burn-in protection: black, very dim (a quarter), paused.',
+  'Choosing a game: the pipes feed the type orbs’ places.',
+  'Sideways.',
+  'Sideways, choosing: the pipes feed the sockets the portals left (±100°), the type orbs stand at ±120° (pitfall 4).',
+][i] }))
 const ringRow = r => [
   f(`ring=${r}&closeup=1`, 'At rest (close-up, 1.6 times as big).', { closeup: true }),
   f(`ring=${r}&closeup=1&view=choosing&lights=4`, '4 players.', { closeup: true }),
@@ -91,6 +99,35 @@ const SECTIONS = [
           It reads the orbs’ places from the same numbers as orbs.ts and arc.ts (<code>--a1</code>, <code>typeAngles</code>), not from the DOM.</li>
         <li>No canvas: tried first, a software canvas in Chromium kept the main thread busy (700 to 1000 ms a second at × 4) even with nothing
           stroked; SVG paths cost a fraction of that.</li>
+      </ol>`,
+  },
+  {
+    id: 'b6',
+    title: '2c. Background B6: pipes feeding the sockets (et-25, round 2)',
+    text: 'After Norman’s notes on B5: in the background, few lines (four), calm and still like water pipes, coming in from the screen’s edges and running into the sockets, the places where the orbs sit, like energy feeding them. Behind the device (its disc stays clean); a pipe ends in its socket under the orb, and shows there while the orb is away. They come in beside the top orb and from above the side orbs, so they never cross a name. Each pipe is three strokes drawn once (a faint 12 px casing, a 6 px deep-blue wall, a 1.4 px light core); only what flows inside moves, and in B6a, B6c and B6d without any script per frame. All frames: S2, F4, R4 + R1 (12 ticks, 2.2 wide), L2, E3.',
+    rows: [
+      { id: 'B6a', text: 'Curved pipes, a slow light in each: a small soft light travels each pipe toward its socket (22 px a second, a pipe in about 15 to 25 s), fades out in the socket, then a pause. Only transform and opacity, made once as keyframes: the compositor moves it, no script, no repaint.', frames: pipeRow('B6a') },
+      { id: 'B6b', text: 'The same pipes, drops flowing: the core line is dotted and the dots run toward the socket (stroke-dashoffset in CSS). The most like water, but it repaints the pipes every frame (see the cost).', frames: pipeRow('B6b') },
+      { id: 'B6c', text: 'Straight pipes, a band of light moving inside: four straight bars from the edges into the sockets, a soft gradient sliding along inside each (transform only, clipped by the bar). The most engineered.', frames: pipeRow('B6c') },
+      { id: 'B6d', text: 'Static fallback: B6a’s pipes, nothing moves at all (every frame of the row looks the same, except dimmer with Reduce motion and burn-in protection).', frames: pipeRow('B6d') },
+    ],
+    after: `<h3>Cost compared with B5 (the same measurement: Chromium, CPU slowed × 4, main thread ms a second)</h3>
+      <table class="cost"><tr><th></th><th>real speed</th><th>choosing</th><th>× 10</th></tr>
+      <tr><td>B0, no background</td><td>1</td><td>–</td><td>–</td></tr><tr><td>B5a (for comparison)</td><td>108</td><td>175</td><td>203</td></tr><tr><td>B5b</td><td>139</td><td>150</td><td>202</td></tr><tr><td>B5c</td><td>92</td><td>113</td><td>128</td></tr><tr><td><b>B6a</b> light in each pipe</td><td>2</td><td>1</td><td>1</td></tr><tr><td><b>B6b</b> flowing drops</td><td>103</td><td>139</td><td>112</td></tr><tr><td><b>B6c</b> straight, band of light</td><td>1</td><td>2</td><td>1</td></tr><tr><td><b>B6d</b> static</td><td>1</td><td>1</td><td>2</td></tr></table>
+      <p>B6a and B6c cost the main thread nothing more than no background at all: their movement is a compositor animation of one small
+        element per pipe (the GPU moves a ready picture; nothing is drawn again). B6b’s dash costs about what B5 cost, because every frame
+        repaints the pipes. B6d costs nothing.</p>
+      <h3>How B6 would go into the app (et-22)</h3>
+      <ol class="pitfalls">
+        <li>One <code>&lt;div class="pipes"&gt;</code> in <code>.map</code> with <code>z-index: -1</code> (behind the device), <code>pointer-events: none</code>,
+          only on home. The pipes are one SVG made once from the sockets’ places (orbs.ts and arc.ts: <code>--a1</code>) and the screen’s size,
+          again only when the screen turns or resizes.</li>
+        <li>Inside <code>.map</code> they shrink and move with it while choosing; they start 400 px beyond the screen’s edge so that even then they
+          come from outside the screen. <code>overflow: hidden</code> on <code>.home</code> keeps them from widening the page; fit-map.ts doesn’t measure them.</li>
+        <li>B6a: one <code>element.animate()</code> per light with translate keyframes along the curve, made once; paused (not removed) with
+          burn-in protection, not started with Reduce motion (the lights then stand still part way along). B6c: likewise one transform
+          animation per pipe (it could also be a CSS animation, which the app’s Reduce motion rule already stops).</li>
+        <li>With more types or sideways while choosing (pitfalls 3 and 4) the pipes keep feeding the sockets where the portals stand, as here.</li>
       </ol>`,
   },
   {

@@ -1,11 +1,11 @@
-// Measures what the B5 backgrounds (home-flows.js, one SVG) cost in Chromium with the CPU slowed 4 times: node mockups/measure-flows.mjs
-// For each variant: updates a second, the drawing's script time per update (mean and worst) and the page's main thread busy time a second
+// Measures what the B5 backgrounds (home-flows.js, one SVG redrawn by script) and B6 (home-pipes.js, still pipes) cost in Chromium with the CPU slowed 4 times: node mockups/measure-flows.mjs
+// For each variant: B5's redraws a second (B6 has none: its flow is a compositor animation, or a CSS dash in B6b), the drawing's script time per update (mean and worst) and the page's main thread busy time a second
 // (Chromium's TaskDuration: script, style, layout, paint). Rastering the lines happens on other threads (on a phone the GPU's) and is not in
 // these numbers.
 import { chromium } from '@playwright/test'
 
 const SECONDS = 8, PICKS = 'socket=S2&font=F4&ring=R41&layout=L2&ease=E3'
-const CASES = [['B0 (no background)', ''], ...['B5a', 'B5b', 'B5c'].flatMap(b => [[`${b} real speed`, `bg=${b}&bgmove=1`], [`${b} × 10`, `bg=${b}&bgmove=1&speed=10`], [`${b} choosing`, `bg=${b}&bgmove=1&view=choosing&lights=4`]])]
+const CASES = [['B0 (no background)', ''], ...['B5a', 'B5b', 'B5c', 'B6a', 'B6b', 'B6c', 'B6d'].flatMap(b => [[`${b} real speed`, `bg=${b}&bgmove=1`], [`${b} × 10`, `bg=${b}&bgmove=1&speed=10`], [`${b} choosing`, `bg=${b}&bgmove=1&view=choosing&lights=4`]])]
 const browser = await chromium.launch()
 console.log('case                     updates/s  draw ms (mean, worst)  main thread ms/s')
 for (const [name, query] of CASES) {
