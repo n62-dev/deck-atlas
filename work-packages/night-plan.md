@@ -84,3 +84,8 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
 - 2026-12-17 03:40: CI fix in ef5550f (all three were the tests: orbs measured while still coming out; WebKit scrolled the row out of the way-back room before the click, the app restored correctly; browser contexts from phone() were never closed and piled up, slowing WebKit). New rule: specs that open phones import `test` from ./phones.js. Pushed 485bcca (the fix, g-1, fan content draft, logs): g-1 goes live one package early, together with the fix. CI running. 8a started.
 - 2026-12-17 04:15: CI on 485bcca: all WebKit green now (7m45s and 10m1s, faster than before), one Chromium failure: deck-map counted names right after a resize. Fixed (30f69d4, expect.poll; 35 of 35 locally), pushed, CI running.
 - 2026-12-17 04:35: CI green on 30f69d4 (WebKit 7m16s and 9m16s). Deploy: live with fb-3, 7b, 7c, 7d and g-1.
+- 2026-12-17 04:45: 8a done in 3459475 (34 files, own only; 813 tests, check, build, Chromium e2e 216). Stored data as Norman designed
+  it: a new deck field `goneAt` (Dexie version 3, no edit, so sharing fingerprints don't change); "for good" wins whole in merge and
+  can't be edited again; without games the deck is wiped to a marker. Side effect: the stored commander may now be empty (only for a
+  wiped deck; the forms still require one). Kept as built, easy to undo: the fold after "No style yet", Restore without a question,
+  "Delete for good" asks in an inline box. Atlas.svelte is 308 lines.

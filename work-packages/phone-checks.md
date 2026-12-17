@@ -104,3 +104,11 @@ becomes a fix.
     ready" appears; Add your decks opens the new-deck form; Invite the others shows the key and QR code; home shows the name.
   - Join on the second phone: the name appears in Settings and at home once the data has arrived. Rename there: the first phone
     shows it after the next exchange. Android back in the second step leaves Settings; the start begins again at the name.
+- **Deleted decks (8a):**
+  - Delete a deck; find it under "Deleted decks" at the end of Atlas's list, open it, Restore: it's back, and adding the same deck
+    again warns about it. Delete it again, then Delete for good: first "Keep it", then confirm. It leaves the fold; its games still
+    count in Chronicle.
+  - On a phone whose owner uses the app, another player's deleted deck shows no buttons.
+  - Two phones: delete a guest's deck, share. B in airplane mode restores it; A deletes it for good. Share either way: deleted for
+    good on both. Open an older backup file afterwards: the deck doesn't come back.
+  - Press Restore and Delete for good with two fingers at once.
