@@ -144,3 +144,4 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - s-1 (d77ec12, eaa2478, fe09aab, 8306816, a571e02): table.ts 299, Home 270, App 283, Atlas 287; new HomeCore, ExitHint, Message;
   tests/folders.test.ts fails for a src file over 300 lines (running-game.svelte.ts is at 300, table.ts 299). Own files only; 818
   tests, check, build; agent's Chromium e2e 218. Later, if Norman wants: GameNotes.svelte has its own copy of the message logic.
+- 9691e95 pushed: CI all green, deploy green at 06:49. s-1 is live. Norman: next is vitest 5 (package v-1, row 19).
