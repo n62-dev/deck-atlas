@@ -2,14 +2,16 @@
 // Type-checked by tsconfig.worker.json.
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self))
 const VERSION = '__VERSION__'
-const FILES = ['__FILES__']
+// Each file with its SHA-256 (build-8): a start page or file from another version, as a deploy between two requests could give, fails the
+// download like a missing one.
+const FILES = { __FILES__: '' }
 
 const PREFIX = `deck-atlas ${worker.registration.scope} `
 const CACHE = PREFIX + VERSION
 
 // A new version is downloaded completely before it can be used. If one file fails, the old version stays.
 worker.addEventListener('install', event => {
-  const requests = FILES.map(file => new Request(file, { cache: 'reload' }))
+  const requests = Object.entries(FILES).map(([file, integrity]) => new Request(file, { cache: 'reload', integrity }))
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(requests)))
 })
 

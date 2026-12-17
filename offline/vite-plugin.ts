@@ -3,15 +3,18 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 
-/** Fills in a service worker with the files it must keep, and a version that changes when any of them does. */
+/** Fills in a service worker with the files it must keep, each with its SHA-256 to check it by, and a version that changes when any of them does. */
 export function fillIn(template: string, files: { name: string; content: Buffer }[]): string {
   const hash = createHash('sha256').update(template)
   for (const { name, content } of files) hash.update(`\n${name} ${content.length}\n`).update(content)
   // './' and not 'index.html', because some hosts redirect the latter and a redirect can't be used offline.
-  const names = files.map(({ name }) => (name === 'index.html' ? './' : name))
+  const list = files.map(({ name, content }) => [
+    name === 'index.html' ? './' : name,
+    `sha256-${createHash('sha256').update(content).digest('base64')}`,
+  ])
   return template
     .replace("'__VERSION__'", JSON.stringify(hash.digest('hex').slice(0, 16)))
-    .replace("['__FILES__']", JSON.stringify(names))
+    .replace("{ __FILES__: '' }", JSON.stringify(Object.fromEntries(list)))
 }
 
 /** Writes dist/sw.js after every build. */

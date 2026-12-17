@@ -3,6 +3,7 @@ import { begin, chosenFirst, startedOver } from '../../core/running'
 import type { Direction } from '../../core/timeline'
 import { db } from '../../db/database'
 import { saveGame } from '../../db/finish-game'
+import { keepData } from '../../db/keep-data'
 import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, watchRunningGame, type LastTable, type SavedGame } from '../../db/running-game'
 import { readCommanders, readNames, type SeatIds } from '../../db/seating'
 import { TableGame } from './table-game.svelte'
@@ -123,6 +124,7 @@ export class RunningGame extends TableGame {
     this.saveFailed = false
     try {
       await saveGame(db, { type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, startedAt: this.startedAt, ending: this.ending })
+      void keepData()
       this.discard()
     } catch (error) {
       console.error('The game could not be saved', error)

@@ -59,11 +59,7 @@ Findings of the pass of 2026-12-16 that wait for a later change. The reports lie
   before the owner took their answer back and gave it again, makes an edit that takes over the owner's rank and wins; it can even give the deck away.
   Accepted until a full fix with a proper design; the case is named in "Which version wins" in [docs/data-and-sync.md](docs/data-and-sync.md). The design to decide from, with three ways
   and a recommendation: [docs/owner-gap.md](docs/owner-gap.md).
-- `data-5`: an edit on top of the largest allowed time makes a record every other phone refuses.
-- `build-4`: "Update" in one window leaves another window of the app on old code with the new worker.
 - `build-5`: the worker's behaviour is tested as text, and the e2e "new version" keeps the same version.
-- `build-7`: storage protection is asked for once, its answer is thrown away, and it is never asked again.
-- `build-8`: nothing checks that the cached start page belongs to the cached files.
 - `build-10`: two retries in CI let a test that fails now and then pass without a trace.
 - `build-12`: `npm audit` stops every deploy at any advisory, and runs only when someone pushes.
 - `tests-9`: the iPhone half of CI runs no multi-touch, service-worker or Wi-Fi test.
@@ -71,7 +67,6 @@ Findings of the pass of 2026-12-16 that wait for a later change. The reports lie
 - `tests-15`: "600 games are 1.5 MB compressed" has no test or script behind it.
 - `screens-7`: art is dropped when Scryfall answers with its own spelling of a typed name (to verify).
 - `screens-9`: art lookups are neither shared nor held back: every change of a list starts a new one, also after a 429.
-- `stats-11`: preferences: a second window overwrites the first one's, and a failed save is ignored.
 - From fb-4: a new, empty phone freezes 0.8 s (1000 games) to 1.7 s (2000) while data arrives, because home reads all games again after each message.
 - From a-4: the measuring scripts `tools/measure-burn-in.mjs` and `tools/measure-sharing/run.mjs` aren't type-checked; they would need types
   for what they run inside the page (`build-17`).

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { FileText, Info, Send } from '@lucide/svelte'
   import { db } from '../../db/database'
+  import { keepData } from '../../db/keep-data'
   import { everything, receive } from '../../db/receive'
   import { FileProblem, pack, unpack } from '../../sync/file'
   import { fileName, sendFile } from './send-file'
@@ -41,6 +42,7 @@
     message = problem = ''
     try {
       message = summaryOf(await receive(db, await unpack(await file.text(), groupKey)))
+      void keepData()
     } catch (error) {
       problem = error instanceof FileProblem ? error.message : 'Couldn’t open it. Nothing changed. Try again.'
     }

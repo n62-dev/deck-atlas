@@ -15,6 +15,9 @@ async function register(): Promise<void> {
   check()
   watchDownload()
   current.addEventListener('updatefound', watchDownload)
+  // "Update" in another window of the app (the installed one and a browser tab share the worker) switches this window to the new worker
+  // too, which no longer holds this version's files: offer the reload here as well (build-4). A first visit has no worker to switch from.
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => (appUpdate.ready = true))
 
   // An installed app can stay open for weeks, so look for a new version whenever it comes back into view.
   document.addEventListener('visibilitychange', () => {

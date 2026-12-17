@@ -6,7 +6,12 @@
 <script lang="ts">
   import { ChevronRight } from '@lucide/svelte'
   import licence from '../../../LICENSE?raw'
+  import { isKept } from '../../db/keep-data'
   import { CREDITS } from '../../ui/credits'
+
+  /** Storage protection, asked for while joining, opening a file and after a game (build-7); null where the browser can't say. */
+  let kept = $state<boolean | null>(null)
+  isKept().then(answer => (kept = answer))
 </script>
 
 <h2>Credits</h2>
@@ -29,6 +34,11 @@
   <p>{licence}</p>
 </details>
 
+{#if kept !== null}
+  <p class="kept">
+    {kept ? 'This phone keeps the data.' : 'The browser may delete the data when the phone runs low on space. Install the app to keep it.'}
+  </p>
+{/if}
 <div class="build">Build <span class="select-text">{__BUILD__}</span></div>
 
 <style>
@@ -80,11 +90,16 @@
     white-space: pre-line;
   }
 
-  /* A small line at the end, as a hint. */
+  /* Small lines at the end, as a hint. */
+  .kept,
   .build {
     margin-top: 2rem;
     font-size: 0.875rem;
     color: var(--settings-hint);
     text-align: center;
+  }
+
+  .kept + .build {
+    margin-top: 0.5rem;
   }
 </style>

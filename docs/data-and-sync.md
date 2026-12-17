@@ -36,7 +36,9 @@ game's result.
 - The app doesn't offer what isn't allowed, and `edit` in `src/db/` refuses it (`NotOwner`). A deck's form or a deleted deck's page that was
   open when the deck became someone else's says "Only Sorrel can change this deck now." instead of "Try again" (et-16).
 - A wrong game can't be deleted in the app either (Norman, 2026-12-15). In an emergency it is repaired in a saved file, by raising the
-  time of the repaired field; `deletedAt` is there for that. Opening the file brings it to every phone.
+  time of the repaired field; `deletedAt` is there for that. Opening the file brings it to every phone. Raise it to the time of the repair
+  (milliseconds since 1970), not to a made-up large number: phones refuse a time above 2^53 − 1, and an edit on top of that largest time
+  stays at it (data-5, `later` in `src/db/edit.ts`), so later edits of that field tie and the value decides.
 
 This is about order, not protection: whoever has the group key is trusted.
 
@@ -213,6 +215,9 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
   game and its rule. The names on the table are looked up in the database (`readNames` in `src/db/seating.ts`). The same
   file keeps the table of the latest game that started, for "Last table" on the start screen.
 - **Preferences** are the choices in Settings (starting life and commander damage per mode, number of players, warnings, timer and so on). They are kept on this phone only, in `localStorage` (`src/db/preferences.ts`), and are neither shared nor in the file.
+  The installed app and a browser tab share them: a change is saved on top of what is stored, so one window never overwrites what the other
+  saved, and each shows the other's changes at once (stats-11, `src/preferences.svelte.ts`). A save that fails (storage full or blocked) leaves
+  `saved` false and the change holds until the app is closed; nothing shows that yet, since Settings' pages are being changed by et-28 and et-29.
   Once the game is over, the same place keeps its `Ending` (`src/core/ending.ts`: winners, winning move and its type, description, number of turns) and `startedAt`, which becomes `playedAt`, so a reload on the end screen loses nothing. **Done** saves the game with `saveGame` (`src/db/finish-game.ts`, which uses `create`) and then clears the running game. If saving fails the game stays and the screen says so.
 - Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
   per commander.
@@ -514,6 +519,23 @@ and the owner's games of each deck. The script compares this on every run, and w
 against what the page itself gives for the made-up backup. Draws are left out
 of both, since the new ranking doesn't count them. The old "+/−" is not wanted any more. Real backups hold the group's names, so they never go into this repo;
 only the made-up one does. The script and its tests are deleted after the move.
+
+## Keeping the app and its data on the phone (et-31)
+
+- **Storage protection** (build-7). Without it a browser may delete the database, the preferences and the offline copy when the phone runs
+  low on space. The app asks for it after joining or starting a group, after opening a file and after a game is saved with Done
+  (`keepData` in `src/db/keep-data.ts`): at most once while the app runs, and not at all once the browser keeps the data. Chrome and Safari
+  decide by themselves (an installed app usually gets it), Firefox asks the person. Settings › About says "This phone keeps the data." or
+  "The browser may delete the data when the phone runs low on space. Install the app to keep it."; nothing else mentions it, so it never
+  nags. The other phones hold a copy anyway, except of games only this phone recorded.
+- **"Update" with two windows** (build-4). On Android the installed app and a browser tab share one service worker. "Update" in one
+  switches both to the new version, whose cache no longer holds the old version's files. The other window then offers "Update" too
+  (when no game runs), which reloads it. If the QR code's file is gone before that, the group's page says "Couldn't show the QR code.
+  Close the app and open it again."
+- **The offline copy is checked** (build-8). `dist/sw.js` lists every file with its SHA-256 (`offline/vite-plugin.ts`), and the worker
+  downloads each with it as `integrity`. A file from another version, as a deploy landing between two requests could give, fails the
+  download like a missing one, and the old version stays. On 2026-12-18 GitHub Pages served the files byte for byte (the static files
+  matched a local build, no service in between).
 
 ## Checked, and not checked
 

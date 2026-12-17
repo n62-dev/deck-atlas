@@ -62,6 +62,55 @@ test.describe('service worker', () => {
     await expect(update).toBeHidden()
     expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(false)
   })
+
+  test('Update in one window offers it in another that missed the download (build-4)', async ({ page, context }) => {
+    const update = page.getByRole('button', { name: 'Update' })
+    // The first window doesn't hear of the download, as when it lay frozen in the background (the installed app while the browser tab is used).
+    await page.addInitScript(() => {
+      const add = ServiceWorkerRegistration.prototype.addEventListener as (...args: unknown[]) => void
+      ServiceWorkerRegistration.prototype.addEventListener = function (this: ServiceWorkerRegistration, ...args: unknown[]) {
+        if (args[0] !== 'updatefound') add.apply(this, args)
+      }
+    })
+    await page.goto(app.url)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.getByRole('dialog', { name: 'Protect this screen from burn-in?' }).getByRole('button', { name: 'No', exact: true }).click()
+    const other = await context.newPage()
+    await other.goto(app.url)
+    for (const window of [page, other]) {
+      await window.reload()
+      await window.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+    }
+
+    app.publishNewVersion()
+    await other.evaluate(async () => (await navigator.serviceWorker.ready).update())
+    await other.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).waiting))
+    await expect(update).toBeHidden()
+    await Promise.all([other.waitForEvent('load'), other.getByRole('button', { name: 'Update' }).click()])
+
+    await expect(update).toBeVisible()
+    await Promise.all([page.waitForEvent('load'), update.click()])
+    await expect(firstScreen(page)).toBeVisible()
+    await expect(update).toBeHidden()
+  })
+
+  test('keeps the old version when a file comes from another version (build-8)', async ({ page }) => {
+    await page.goto(app.url)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    const download = () =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready
+        await registration.update()
+        const worker = registration.installing
+        while (worker?.state === 'installing') await new Promise(resolve => worker.addEventListener('statechange', resolve, { once: true }))
+        return worker?.state
+      })
+
+    app.publishNewVersion({ mixed: true })
+    expect(await download()).toBe('redundant')
+    app.publishNewVersion()
+    expect(await download()).toBe('installed')
+  })
 })
 
 test('Escape, which browsers treat like the back button, closes the menu and keeps the game', async ({ page }) => {

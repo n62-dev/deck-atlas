@@ -39,6 +39,9 @@
     <rect width="100%" height="100%" fill="#fff" />
     <path d={svgPath(modules)} fill="#000" />
   </svg>
+{:catch}
+  <!-- Its file is gone when another window updated the app (build-4); the new version has it. -->
+  <p role="alert" class="settings-problem">Couldn’t show the QR code. Close the app and open it again.</p>
 {/await}
 <p class="scan mt-2!">Scan with the other phone’s camera or with this app. Hold the key to copy it.</p>
 <div class="key">

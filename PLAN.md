@@ -176,6 +176,13 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     table", and suggests sending a file first; saving on a phone in no group fails. Tested in `src/db/uses-the-app.test.ts`, `src/db/evening.test.ts`
     (two new rows of the evening) and `e2e/two-windows.spec.ts`. Left: Norman tries it with two phones. Details in "Who may change what", "Which
     version wins" and "Group" in [docs/data-and-sync.md](docs/data-and-sync.md).
+  - [x] **Keeping the real data safe** (et-31, 2026-12-18), five findings of the architecture pass: the app asks the browser to keep its data
+    after joining or starting a group, opening a file and a game, at most once per start, and Settings › About says whether it does (build-7);
+    preferences are saved on top of what is stored, so a second window doesn't overwrite them (stats-11); an edit never stamps above the
+    largest time (data-5); "Update" in one window offers it in the other (build-4); the offline copy is checked file by file with SHA-256
+    (build-8). Tested in `src/db/keep-data.test.ts`, `src/preferences.test.ts`, `src/db/edit.test.ts`, `tests/offline.test.ts`,
+    `e2e/keep-data.spec.ts` and `e2e/pwa.spec.ts`. Left: Norman reads Settings › About on each phone. Details in "Keeping the app and its data
+    on the phone (et-31)" in [docs/data-and-sync.md](docs/data-and-sync.md).
 
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
   opened on an empty phone brings everything back.

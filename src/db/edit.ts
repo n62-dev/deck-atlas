@@ -67,7 +67,7 @@ export async function edit<K extends Kind>(db: Database, id: string, values: Edi
     for (const name of Object.keys(values)) {
       const before = edits[name]
       // Never below what it replaces, in time or rank, or the next exchange would undo it.
-      edits[name] = { time: Math.max(Date.now(), (before?.time ?? 0) + 1), byOwner: byOwner || (before?.byOwner ?? false), ...(since !== undefined && { since }) }
+      edits[name] = { time: later(before?.time ?? 0), byOwner: byOwner || (before?.byOwner ?? false), ...(since !== undefined && { since }) }
     }
     await db.records(kind).put({ ...changed, edits })
   })
@@ -75,10 +75,16 @@ export async function edit<K extends Kind>(db: Database, id: string, values: Edi
 
 /** Every field edited anew, later than any edit before, and by the owner only if this phone's person is the new one. */
 async function newOwner(db: Database, deck: Stored<'decks'>): Promise<Record<string, Edit>> {
-  const time = Math.max(Date.now(), ...Object.values(deck.edits).map(edit => Math.max(edit.time, edit.since ?? 0) + 1))
+  const time = later(...Object.values(deck.edits).map(edit => Math.max(edit.time, edit.since ?? 0)))
   const edit: Edit = { time, byOwner: isOwner(deck, (await db.getOwn())?.me ?? null, await db.players.toArray()), since: time }
   return Object.fromEntries(fieldsOf('decks').map(([name]) => [name, edit]))
 }
+
+/**
+ * Now, but at least 1 more than each of these times. Never above the largest time other phones take (`isTime`), which only a time raised by hand in
+ * a file comes near (data-5): there an edit gets the same time, and the value decides as on any tie (merge.ts).
+ */
+const later = (...times: number[]) => Math.min(Number.MAX_SAFE_INTEGER, Math.max(Date.now(), ...times.map(time => time + 1)))
 
 /** Whether this phone's person edits it as the owner. Throws if they may not edit it at all. */
 async function allowedAsOwner(db: Database, record: Stored, names: string[]): Promise<boolean> {
