@@ -73,6 +73,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 26 | et-2-older-browsers.md: done; `src/polyfills.ts` adds `Promise.withResolvers` where missing (Chrome 113 failed on every save), imported first in `main.ts`; nothing else newer is called, see "Older browsers" under "Over the same Wi-Fi" in docs/data-and-sync.md | — |
 | 27 | et-3-one-press-one-pass.md: done; all fingers on End turn are one press that passes once, then 0.6 s in which taps do nothing (`once` of `TapButton.svelte`, `WAIT` of the "Out?" question), see "Middle strip and menu" in docs/battlefield-design.md | 25 |
 | 28 | et-4-room-for-the-orb.md: done; the deck form and style screen end above the way back (`border-bottom` in `deck-form.css`), the delete question and a game's move and note scroll into view (`intoView`), messages stand above it, only its disc takes taps; see "Nothing to press under the orb" in docs/battlefield-design.md | — |
+| 29 | et-5-back-twice.md: two Backs in a row stay in the app; Back closes an open card first (emulator test chronicle-1, chronicle-2) | 28 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
