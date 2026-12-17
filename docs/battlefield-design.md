@@ -541,11 +541,14 @@ Norman's decisions on the findings of the architecture pass, built in work packa
 
 ### Built: Norman's morning answers (fb-5, 2026-12-17)
 
-- **Type orbs fly back.** When the window for a new game closes and home stays (its Back, or the way back), the type orbs go back into the
-  device the way they came out: the same 0.5 s and 30 ms between orbs, with the spring's curve run backwards, while the portals come out
-  as before (`flyBack` in `TypeOrbs.svelte`, a Svelte out transition that sets `.back` on the group). The leaving orbs are inert, so taps
-  go to the portals at once. Going to the table, or closing the window opened from the table (or with the tab bar), takes them away at
-  once, since home goes too. Nothing moves with Reduce motion. Tested in `e2e/home.spec.ts`, measured only once things rest.
+- **Type orbs fade riding along with the device** (et-6, Norman 2026-12-17; first they flew back into the device in 0.5 s, which was too
+  slow and read as "three orbs vanish and then appear again"). When the window for a new game closes and home stays (its Back, or the way
+  back), the type orbs fade out and shrink a little (to 80 %) in 0.2 s, ease-out, all at once, while the device slides back down and the
+  portals come out as before. They stay on the device as it moves, so they never hang in the air behind it or cross the portals. A Svelte
+  out transition (`fadeAway` in `TypeOrbs.svelte`) keeps them 0.2 s; the style fades them while their group is inert, which Svelte sets
+  on leaving and takes away if the window opens again before they are gone. Inert, they take no taps, so taps go to the portals at once.
+  Going to the table, or closing the window opened from the table (or with the tab bar), takes them away at once, since home goes too.
+  Nothing moves with Reduce motion. Tested in `e2e/home.spec.ts`, watched in the page from before the press.
 - **Planechase stays as set on the start screen**, see "Built (fb-3)" above: the table's orb no longer switches it.
 
 ### Built: the table's look from Norman's phone checks (fb-6, 2026-12-17)

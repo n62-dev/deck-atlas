@@ -236,22 +236,39 @@ test('the window for a new game: type orbs round the device, players, turn order
   await expect(page.locator('.start .seat')).toHaveCount(2)
 })
 
-test('closing the window, the type orbs go back into the device; the portals take taps meanwhile; nothing moves with Reduce motion', async ({ page }) => {
+test('closing the window, the type orbs fade riding along with the device; the portals take taps meanwhile; nothing moves with Reduce motion', async ({ page }) => {
   await openStart(page, 4)
   await wayBack(page).click()
   const core = page.getByRole('button', { name: 'Battlefield', exact: true })
   const types = page.locator('.types')
   await core.click()
   await settled(page)
+  // While they fade they take no taps, and ride along with the device as it slides back down: where the top orb stands from the device's
+  // middle, in device widths, stays. Watched in the page from before the press, as the fade is over in 0.2 s. They are gone once
+  // everything rests.
+  const watching = types.evaluate(async (group: HTMLElement) => {
+    const orb = group.firstElementChild!
+    const place = () => {
+      const [box, device] = [orb.getBoundingClientRect(), document.querySelector('.map')!.getBoundingClientRect()]
+      return { y: device.y + device.height / 2, from: (box.y + box.height / 2 - device.y - device.height / 2) / device.width }
+    }
+    const frame = () => new Promise(requestAnimationFrame)
+    while (!group.inert) await frame()
+    const [animation, before] = [getComputedStyle(orb).animationName, place()]
+    let after = before
+    for (; group.isConnected; await frame()) after = place()
+    return { animation, before, after }
+  })
   await wayBack(page).click()
+  const fading = await watching
+  expect(fading.animation).toMatch(/fade-away/)
+  expect(fading.after.y).toBeGreaterThan(fading.before.y + 20)
+  expect(fading.after.from).toBeCloseTo(fading.before.from, 1)
   await expect(newGame(page)).toBeHidden()
-  // On their way in they take no taps, and they are gone once everything rests.
-  await expect(types).toHaveClass(/back/)
-  await expect(types).toHaveAttribute('inert')
   await settled(page)
   await expect(types).toHaveCount(0)
 
-  // Atlas takes its tap while they go back in.
+  // Atlas takes its tap while they fade.
   await core.click()
   await settled(page)
   await wayBack(page).click()

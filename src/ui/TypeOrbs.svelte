@@ -62,18 +62,16 @@
   }
 
   /**
-   * The way back: when the window closes, the orbs go back into the device the way they came out (`.back` in the style). Only when home
-   * stays; going to the table or another area takes them away at once. Taps go to the portals coming out meanwhile, since Svelte makes
-   * the leaving orbs inert. Nothing moves with Reduce motion.
+   * The way back: when the window closes and home stays, the orbs fade and shrink a little where they are (`[inert]` in the style),
+   * while the portals come out. Svelte makes the leaving orbs inert, so taps go to the portals at once, and makes them live again if the
+   * window opens before they are gone. Going to the table or another area takes them away at once. Nothing moves with Reduce motion.
    */
-  function flyBack(node: HTMLElement) {
-    if (document.documentElement.hasAttribute('data-reduce-motion')) return {}
-    // tick(1) also comes when the window opens again before they are in: then they stand where they were.
-    return { duration: 650, tick: (t: number) => node.classList.toggle('back', t < 1) }
+  function fadeAway(_node: HTMLElement) {
+    return document.documentElement.hasAttribute('data-reduce-motion') ? {} : { duration: 200 }
   }
 </script>
 
-<div class="types" role="group" aria-label="Type of game" bind:this={group} out:flyBack>
+<div class="types" role="group" aria-label="Type of game" bind:this={group} out:fadeAway>
   {#each places as type, i (type?.id ?? `more ${ring.page}`)}
     <button
       type="button"
@@ -138,14 +136,13 @@
       opacity: 0;
     }
   }
-  /* Back in, as they came out: the same way and timing, with the spring's curve run backwards. */
-  .types:global(.back) .typeorb {
-    animation: go-in 0.5s cubic-bezier(0.5, 0, 0.7, -0.5) calc(var(--i) * 30ms) forwards;
+  /* Leaving, see fadeAway. */
+  .types:global([inert]) .typeorb {
+    animation: fade-away 0.2s ease-out forwards;
   }
-  @keyframes go-in {
+  @keyframes fade-away {
     to {
-      translate: -50% -50%;
-      scale: 0.2;
+      transform: scale(0.8);
       opacity: 0;
     }
   }
