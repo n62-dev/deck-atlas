@@ -153,3 +153,5 @@ becomes a fix.
   the next player come at once and fade together after about 5 s, leaving "End turn". Tap the menu orb while asleep: everything
   comes back, the menu doesn't open. Two-Headed Giant: the light on both teammates, out with the rest. 5 or 6 players: the slim
   bar's ring and mark the same. Reduce motion: gone after 5 s without a fade. Change life with several fingers while it shows.
+- **running-game split (s-2),** short: a game with several fingers on life, end a turn and undo; end the game, "Back to game", Done;
+  reload during a game.

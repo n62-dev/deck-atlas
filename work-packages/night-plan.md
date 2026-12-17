@@ -157,3 +157,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   check, build; agent's Chromium e2e 223. Norman, about 08:10: push today's small changes once checked without asking (the ring, a
   running-game split, one message part, even out CI); ask before stored data, sharing or plan decisions. Then the emulator test
   (docs/emulator-test.md). Norman travels for an hour.
+- 2bbfe18 pushed (AMOLED ring): CI all green, live. s-2 (c83e6f6): TableGame (179) and RunningGame extends it (137); 819 tests
+  (one more folder file), check, build; agent's Chromium e2e 223. Pushed with this entry.
+- Emulator test (docs/emulator-test.md), Norman: the last commit, all seven areas, no time box (check usage between agents). Starts
+  after s-3 and ci-1.
