@@ -3,9 +3,12 @@ import page from '../../index.html?raw'
 import type { Database } from '../db/database'
 import { create, edit } from '../db/edit'
 import { everything, inPieces, onSaved, receive } from '../db/receive'
-import { aPhone, expectSame, group } from '../db/test-phones'
+import { aPhone, expectSame, fakeStorage, group } from '../db/test-phones'
 import { connect, RELAYS, WAIT_FOR_LIST, type Connection } from './connection'
 import { pack, unpack } from './file'
+import { joinGroup, startGroup } from '../db/group'
+import { roomName } from './group-key'
+import { readLog } from './log'
 
 /** Stands in for Trystero: phones in one room, and what each sent. A message for an action the receiver doesn't have is dropped, as in Trystero. */
 interface Peer {
@@ -13,6 +16,7 @@ interface Peer {
   actions: Map<string, (data: string, context: { peerId: string }) => unknown>
   joined: ((context: { peerId: string }) => unknown)[]
   others: Peer[]
+  onError?: (error: object) => unknown
 }
 const peers: Peer[] = []
 const sent: { from: string; to: string; action: string; data: string }[] = []
@@ -33,15 +37,18 @@ vi.mock('trystero', () => ({
       }),
       onPeerJoin: (handler: Peer['joined'][number]) => void me.joined.push(handler),
       onPeerLeave: () => {},
+      onError: (handler: Peer['onError']) => void (me.onError = handler),
       getUsers: () => Object.fromEntries(me.others.map(other => [other.id, {}])),
       leave: async () => {},
     }
   },
+  getRelaySockets: () => ({}),
 }))
 
 afterEach(() => {
   peers.length = sent.length = 0
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 /** The phones see each other, as when the second one opens the app. */
@@ -62,8 +69,8 @@ async function settle() {
 }
 
 /** A phone of this version on the same Wi-Fi, as `nearby.svelte.ts` connects it. */
-async function online(db: Database): Promise<{ peer: Peer; connection: Connection }> {
-  const connection = await connect('key', {
+async function online(db: Database, key = 'key'): Promise<{ peer: Peer; connection: Connection }> {
+  const connection = await connect(key, {
     // Small pieces, so that tests go through several.
     everything: () => inPieces(db, 2),
     receive: async records => void (await receive(db, records)),
@@ -158,4 +165,31 @@ it('gives an older phone, which sends no list, everything that it didn’t send 
   // Not what it sent itself.
   expect(await sentBy(a.peer, old)).toEqual([krenko])
   await expectSame(ben, before)
+})
+
+it('logs the join, the lists and the records, and never the key, the room, names, records or addresses (et-18)', async () => {
+  vi.stubGlobal('localStorage', fakeStorage())
+  const key = 'Zq7xMadeUpGroupKey9'
+  const [ben, anna] = [aPhone(), aPhone()]
+  await startGroup(ben, key, 'Moonlit Cellar', 'Bartholomew')
+  await create(ben, 'players', { name: 'Philippa' })
+  const id = await create(ben, 'decks', { player: (await ben.players.toArray())[0].id, commander: 'Krenko, Mob Boss', label: 'Goblin swarm' })
+  await joinGroup(anna, key)
+  await create(anna, 'players', { name: 'Anastasia' })
+  const [a, b] = [await online(ben, key), await online(anna, key)]
+  meet(a.peer, b.peer)
+  await settle()
+  // What Trystero reports carries the room and an address in its message.
+  const room = await roomName(key)
+  a.peer.onError!({ code: 'peer-connect-failed', peerId: b.peer.id, roomId: room, message: `${room} 192.168.43.1:51234 failed` })
+  await a.connection.leave()
+
+  const log = readLog().join('\n')
+  expect(log).toMatch(/ join\n/)
+  expect(log).toMatch(new RegExp(`list sent ${b.peer.id.slice(0, 4)} \\d+`))
+  expect(log).toMatch(/records received \w{4} \d+/)
+  expect(log).toMatch(/records sent \w{4} total \d+/)
+  expect(log).toContain('error peer-connect-failed')
+  const secrets = [key, room, room.slice(0, 8), 'Moonlit', 'Bartholomew', 'Philippa', 'Anastasia', 'Krenko', 'Goblin', id, b.peer.id]
+  for (const secret of [...secrets, '192.168', '51234']) expect(log).not.toContain(secret)
 })

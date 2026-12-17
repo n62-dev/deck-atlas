@@ -370,6 +370,29 @@ provider only, the app installed on the home screen and open all evening, and th
 app should do (a hint in Settings such as "if connecting through a hotspot fails, close the browser completely and open the app again", or
 a camera step before searching) is not decided; see [BACKLOG.md](../BACKLOG.md).
 
+### Connection log (et-18)
+Built on 2026-12-17 for the hotspot tests and the trial move (Norman): each phone keeps a log of what happened between it and the others, so
+the coordinator can see it. One per phone, never shared, kept across reloads and browser restarts (localStorage, the newest 500 lines). Each
+line is `HH:MM:SS.mmm event details`.
+- **What it records:** the app's start (date, build: the commit's first 7 characters, `local` for a build on a computer; installed or in a tab;
+  online or offline; `navigator.connection.type` where the browser has it, else `-`; the user agent), `online` / `offline`, the page `hidden` /
+  `shown`, `join` and `leave`, each relay's socket (`relay <host> connecting|open|failed|closed <code>`, looked at every 0.25 s), each WebRTC
+  connection's ICE state (`ice #n checking|connected|disconnected|failed`; when connected, failed or still checking after 5 s, the candidate
+  pair in use and the candidate types each side offered, such as `pair host/prflx, offered host 4 srflx 2 / prflx 2`; `mdns` is a hidden
+  `.local` host address), a phone joining and leaving (its peer id cut to 4 characters), the number of phones, the lists sent and received
+  (number of ids), the records sent and received per message, the total sent on connecting, `no list in time` (`WAIT_FOR_LIST`), unreadable
+  lists or records, a send that failed (its kind) and every error Trystero reports (its code, such as `peer-connect-failed`).
+- **What it never records:** the key, the room name or anything made from it, names, decks, games or any record's content, error messages
+  (they can hold the room), IP addresses or ports. Only counts, states, codes and candidate types. A unit test in `connection.test.ts` syncs
+  a made-up group and checks the log holds none of them; `e2e/connection-log.spec.ts` checks the same on two simulated phones.
+- **Passing it on:** Settings → under "Share over the same Wi-Fi", "Connection log": **Copy** (paste it in a message or note), **Send** (the
+  share menu, `connection-log-<date>.txt`), **Clear** (before a test, so the log holds only that test). The line count beside them updates
+  every second.
+- **How to remove it:** delete `src/sync/log.ts`, `src/sync/log.test.ts`, `src/features/settings/ConnectionLog.svelte`,
+  `e2e/connection-log.spec.ts` and the test "logs the join…" in `connection.test.ts` (with `getRelaySockets` and `onError` in its mock);
+  then the `note(…)` calls and `rtcPolyfill` in `connection.ts`, `logStart()` in `main.ts`, `<ConnectionLog />` in `SameWifi.svelte`, and
+  `define` in `vite.config.ts`. `sendFile`'s `name` may stay. Phones keep a `connection-log` item in localStorage; it is small and harmless.
+
 Why not a library such as Yjs, Automerge or Evolu: the merge rule is a few lines, and none of them knows that owners win.
 
 Why not [iroh](https://github.com/n0-computer/iroh) (checked 2026-12-15): it is strong for native apps, but in a browser

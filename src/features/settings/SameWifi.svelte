@@ -6,6 +6,8 @@
 </script>
 
 <script lang="ts">
+  import ConnectionLog from './ConnectionLog.svelte'
+
   const { nearby }: { nearby: Nearby } = $props()
 
   // Phones find each other through the internet, so without it nobody can be found. Online it can't tell a failure from nobody there.
@@ -27,3 +29,4 @@
 {#if nearby.outdated}
   <p role="alert" class="settings-problem">Another phone sent something newer. Update the app.</p>
 {/if}
+<ConnectionLog />

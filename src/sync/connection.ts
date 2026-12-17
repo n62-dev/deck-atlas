@@ -3,6 +3,7 @@ import type { Stored } from '../core/merge'
 import { pack, unpack } from './file'
 import { roomName } from './group-key'
 import { fingerprint, fingerprintOfSent, listOf, readList } from './list'
+import { kindOf, loggedPeerConnection, note, short } from './log'
 
 /** The connection to the group's other phones on the same Wi-Fi. See "Over the same Wi-Fi" in docs/data-and-sync.md. */
 
@@ -51,7 +52,7 @@ export interface Connection {
 }
 
 /** Sending fails when the other phone is gone. It gets what it lacks when it comes back. */
-const isGone = () => {}
+const isGone = (error: unknown) => note('send failed', kindOf(error))
 
 export async function connect(key: string, { everything, receive, onProblem, onPhones }: Handlers): Promise<Connection> {
   const room = joinRoom(
@@ -62,9 +63,12 @@ export async function connect(key: string, { everything, receive, onProblem, onP
       identity: 'local',
       rtcConfig: { iceServers: [{ urls: STUN }] },
       relayConfig: { urls: RELAYS, warnOnRelayFailure: false },
+      rtcPolyfill: loggedPeerConnection(),
     },
     await roomName(key)
   )
+  note('join')
+  room.onError(error => note('error', `${error.code} ${'peerId' in error && error.peerId ? short(error.peerId) : ''}`))
   // Both packed like a file: compressed, and an older app notices that it has to be updated. An app from before 2026-12-16 has no `list`
   // action: Trystero drops what comes for it.
   const messages = room.makeAction<string>('records')
@@ -75,12 +79,15 @@ export async function connect(key: string, { everything, receive, onProblem, onP
   const heardFrom = new Set<string>()
   const peer = (peerId: string) => has.get(peerId) ?? has.set(peerId, new Map()).get(peerId)!
 
-  /** Sends a phone what it doesn't have in this version, `PIECE` records per message. */
-  async function sendTo(peerId: string, pieces: AsyncIterable<Stored[]> | Stored[][]) {
+  /** Sends a phone what it doesn't have in this version, `PIECE` records per message, and says how many. */
+  async function sendTo(peerId: string, pieces: AsyncIterable<Stored[]> | Stored[][]): Promise<number> {
     const known = peer(peerId)
     let missing: Stored[] = []
+    let total = 0
     const sendMissing = async () => {
       await messages.send(await pack(missing, key), { target: peerId })
+      note('records sent', `${short(peerId)} ${missing.length}`)
+      total += missing.length
       missing = []
     }
     for await (const piece of pieces) {
@@ -93,10 +100,16 @@ export async function connect(key: string, { everything, receive, onProblem, onP
       }
     }
     if (missing.length) await sendMissing()
+    return total
   }
+
+  /** Sends a phone that has just connected what it lacks of everything. */
+  const catchUp = (peerId: string) =>
+    sendTo(peerId, everything()).then(total => note('records sent', `${short(peerId)} total ${total}`), isGone)
 
   messages.onMessage(async (text, { peerId }) => {
     const records = await unpack(text, key).catch(() => null)
+    note('records received', `${short(peerId)} ${records ? records.length : 'unreadable'}`)
     if (!records) return onProblem()
     // So it isn't sent back.
     for (const record of records) {
@@ -107,25 +120,34 @@ export async function connect(key: string, { everything, receive, onProblem, onP
   })
   lists.onMessage(async (text, { peerId }) => {
     const list = await unpack(text, key).then(readList).catch(() => null)
+    note('list received', `${short(peerId)} ${list ? list.length : 'unreadable'}`)
     if (!list) return onProblem()
     heardFrom.add(peerId)
     const known = peer(peerId)
     for (const [id, print] of list) known.set(id, print)
-    await sendTo(peerId, everything()).catch(isGone)
+    await catchUp(peerId)
   })
   // Users, not peers: every tab is a peer, also this phone's own other tabs.
-  const count = () => onPhones(Object.keys(room.getUsers()).length)
+  const count = () => {
+    const phones = Object.keys(room.getUsers()).length
+    note('phones', phones)
+    onPhones(phones)
+  }
   room.onPeerJoin(async ({ peerId }) => {
+    note('phone joined', short(peerId))
     count()
     peer(peerId)
     const list = []
     for await (const piece of everything()) list.push(...listOf(piece))
-    await lists.send(await pack(list, key), { target: peerId }).catch(isGone)
+    await lists.send(await pack(list, key), { target: peerId }).then(() => note('list sent', `${short(peerId)} ${list.length}`), isGone)
     setTimeout(async () => {
-      if (has.has(peerId) && !heardFrom.has(peerId)) await sendTo(peerId, everything()).catch(isGone)
+      if (!has.has(peerId) || heardFrom.has(peerId)) return
+      note('no list in time', short(peerId))
+      await catchUp(peerId)
     }, WAIT_FOR_LIST)
   })
   room.onPeerLeave(({ peerId }) => {
+    note('phone left', short(peerId))
     has.delete(peerId)
     heardFrom.delete(peerId)
     count()
@@ -135,6 +157,9 @@ export async function connect(key: string, { everything, receive, onProblem, onP
     send: async records => {
       await Promise.all([...has.keys()].map(peerId => sendTo(peerId, [records]).catch(isGone)))
     },
-    leave: () => room.leave(),
+    leave: () => {
+      note('leave')
+      return room.leave()
+    },
   }
 }

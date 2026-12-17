@@ -1,7 +1,7 @@
 /** Hands a file to the phone's share menu, or downloads it where there is none. */
-export async function sendFile(text: string): Promise<void> {
+export async function sendFile(text: string, name = 'deck-atlas'): Promise<void> {
   // .txt, because browsers refuse most other endings in the share menu.
-  const file = new File([text], `deck-atlas-${new Date().toLocaleDateString('sv')}.txt`, { type: 'text/plain' })
+  const file = new File([text], `${name}-${new Date().toLocaleDateString('sv')}.txt`, { type: 'text/plain' })
   if (navigator.canShare?.({ files: [file] })) {
     try {
       return await navigator.share({ files: [file] })
