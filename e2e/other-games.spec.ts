@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, discardGame, knockOut, openStart, savedGames, seatEveryone, startGame } from './helpers.js'
+import { chooseGame, discardGame, knockOut, openStart, passTurn, savedGames, seatEveryone, startGame } from './helpers.js'
 import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -43,9 +43,9 @@ test('a duel is played with two tiles, one facing down, and saved as a duel', as
   await page.getByRole('button', { name: 'Who starts?' }).click()
   await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
-  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await passTurn(page, 'End turn 1')
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
-  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await passTurn(page, 'End turn 1')
   await expect(page.getByRole('button', { name: 'End turn 2' })).toBeVisible()
 
   await page.getByRole('button', { name: "Decrease Player 1's life" }).click()

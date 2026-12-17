@@ -75,6 +75,12 @@ export async function startGame(page: Page, playerCount = 4, url: string | null 
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
 }
 
+/** Taps End turn, then waits out the 0.6 s after a pass in which it ignores taps (`once` in TapButton.svelte), so that the next tap counts. */
+export async function passTurn(page: Page, name: string | RegExp = /^End turn/): Promise<void> {
+  await page.getByRole('button', { name }).click()
+  await page.waitForTimeout(600)
+}
+
 /** The menu in the middle of the table, then "Discard game" and its confirmation. */
 export async function discardGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Menu' }).click()

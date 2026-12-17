@@ -1,6 +1,6 @@
 /**
  * "Out?" appears while someone may still be tapping, so its buttons ignore taps for a moment. `asking` says whether the question is
- * there; call this while a component is set up, since it uses an effect.
+ * there; call this while a component is set up, since it uses an effect. End turn ignores taps as long after a pass (`once` in TapButton.svelte).
  */
 export const WAIT = 600
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, knockOut, openStart, savedGames, seatEveryone, settled } from './helpers.js'
+import { chooseGame, knockOut, openStart, passTurn, savedGames, seatEveryone, settled } from './helpers.js'
 import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -82,7 +82,7 @@ test('teams share life and poison, take their turn together, go out together and
   await expect(tile(page, 1)).toHaveClass(/turn/)
   await expect(tile(page, 2)).toHaveClass(/turn/)
   await expect(tile(page, 0)).not.toHaveClass(/turn/)
-  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await passTurn(page, 'End turn 1')
   await expect(tile(page, 0)).toHaveClass(/turn/)
   await expect(tile(page, 3)).toHaveClass(/turn/)
   await expect(tile(page, 1)).not.toHaveClass(/turn/)

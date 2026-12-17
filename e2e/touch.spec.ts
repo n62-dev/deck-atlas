@@ -188,6 +188,50 @@ test('a hold ends when the browser cancels it, the finger slides off, the app lo
   await staysAt('54')
 })
 
+test('End turn: all fingers on it are one press that passes once, and for 0.6 s after a pass a tap does nothing', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await page.clock.install({ time: START })
+  await startGame(page, 4)
+  await page.locator('[data-player-id="0"] .name').click()
+  await page.clock.pauseAt(STILL)
+  const { finger, touch } = await fingers(page)
+  const turn = page.locator('.seat.turn')
+  const life = (id: number) => page.locator(`[data-player-id="${id}"] [data-life-total]`)
+  const thumb = await finger('End turn 1', 1)
+  const other = { ...thumb, x: thumb.x + 20, id: 2 }
+  const minus = await finger("Decrease Player 3's life", 3)
+  const plus = await finger("Increase Player 4's life", 4)
+  await expect(turn).toHaveAttribute('data-player-id', '0')
+
+  // Two thumbs on End turn while two more fingers count life: one pass, and each life counts once.
+  await touch('touchStart', [thumb])
+  await touch('touchStart', [thumb, other])
+  await touch('touchStart', [thumb, other, minus])
+  await touch('touchStart', [thumb, other, minus, plus])
+  await touch('touchEnd', [thumb])
+  await expect(turn).toHaveAttribute('data-player-id', '1')
+  await touch('touchEnd', [minus])
+  await touch('touchEnd', [plus])
+  await expect(life(2)).toHaveText('39')
+  await expect(life(3)).toHaveText('41')
+  // The other thumb rests past the 0.6 s: still the same press.
+  await page.clock.runFor(1_000)
+  await touch('touchEnd', [other])
+  await expect(turn).toHaveAttribute('data-player-id', '1')
+
+  // A pass, then a quick second tap 0.4 s later: nothing. A tap after the 0.6 s passes again.
+  await touch('touchStart', [thumb])
+  await touch('touchEnd', [thumb])
+  await expect(turn).toHaveAttribute('data-player-id', '2')
+  await page.clock.runFor(400)
+  await touch('touchStart', [thumb])
+  await touch('touchEnd', [thumb])
+  await page.clock.runFor(300)
+  await touch('touchStart', [thumb])
+  await touch('touchEnd', [thumb])
+  await expect(turn).toHaveAttribute('data-player-id', '3')
+})
+
 // With 5 and 6 players the big button is a long bar over the inner edges of the tiles, with the menu button above it.
 for (const count of [5, 6]) {
   test(`${count} players: End turn and the menu with other fingers down, and the tiles still count next to the bar`, async ({ page, browserName }) => {
@@ -213,16 +257,17 @@ for (const count of [5, 6]) {
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: (typeof life3)[]) =>
       client.send('Input.dispatchTouchEvent', { type, touchPoints })
 
-    // A finger stays on a player's minus while two others end a turn each, at either end of the bar.
-    await touch('touchStart', [life3])
-    await touch('touchStart', [life3, top])
-    await touch('touchEnd', [top])
-    await expect(tile(1)).toHaveClass(/turn/)
-    await touch('touchStart', [life3, bottom])
-    await touch('touchEnd', [bottom])
-    await expect(tile(2)).toHaveClass(/turn/)
-    await touch('touchEnd', [life3])
-    await expect(life(2)).toHaveText('39')
+    // A finger rests on a player's minus while another ends the turn, at either end of the bar. End turn ignores taps for 0.6 s after a
+    // pass, so the clock moves on in between, with no finger down that it would turn into a hold.
+    for (const [end, next] of [[top, 1], [bottom, 2]] as const) {
+      await touch('touchStart', [life3])
+      await touch('touchStart', [life3, end])
+      await touch('touchEnd', [end])
+      await expect(tile(next)).toHaveClass(/turn/)
+      await touch('touchEnd', [life3])
+      await page.clock.runFor(600)
+    }
+    await expect(life(2)).toHaveText('38')
 
     // Two fingers on the bar; the one that slides off onto a tile ends nothing.
     await touch('touchStart', [top])

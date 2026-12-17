@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { discardGame, openStart, seatEveryone, startGame } from './helpers.js'
+import { discardGame, openStart, passTurn, seatEveryone, startGame } from './helpers.js'
 
 const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' })
@@ -57,13 +57,13 @@ test('the first player is chosen on a tile, then who is second, and the turn goe
   await page.locator('[data-player-id="0"]').getByRole('button', { name: /second/ }).click()
   await expect(page.getByRole('button', { name: /second/ })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await passTurn(page, 'End turn 1')
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
-  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await passTurn(page, 'End turn 1')
   await expect(page.locator('[data-player-id="3"]')).toHaveClass(/turn/)
-  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await passTurn(page, 'End turn 1')
   await expect(page.locator('[data-player-id="2"]')).toHaveClass(/turn/)
-  await page.getByRole('button', { name: 'End turn 1' }).click()
+  await passTurn(page, 'End turn 1')
   await expect(page.locator('[data-player-id="1"]')).toHaveClass(/turn/)
   await expect(page.getByRole('button', { name: 'End turn 2' })).toBeVisible()
 })

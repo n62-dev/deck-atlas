@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { knockOut, savedGames, startGame } from './helpers.js'
+import { knockOut, passTurn, savedGames, startGame } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -21,7 +21,7 @@ async function chooseFirst(page: Page) {
 test('a whole game of four: turns, hits, knock-outs, the winning move and Done', async ({ page }) => {
   await startGame(page, 4)
   await chooseFirst(page)
-  for (let turn = 0; turn < 5; turn++) await page.getByRole('button', { name: /^End turn/ }).click()
+  for (let turn = 0; turn < 5; turn++) await passTurn(page)
 
   const minus = page.getByRole('button', { name: "Decrease Player 1's life" })
   await minus.click()

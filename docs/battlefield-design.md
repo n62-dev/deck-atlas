@@ -673,6 +673,8 @@ Agreed
 - The menu faces the player whose turn it is; arrows turn it to another side. Changes are grouped by turn.
 - The menu symbol took the place of reset, and "Start over" moved into the menu, because the middle button now ends the turn.
 - As long as nobody started, the middle button asks "Who starts?".
+- **One press, one pass** (Norman, 2026-12-17, emulator test 3a): all fingers on End turn are one press, which passes once, as the first finger
+  lifts; for 0.6 s after a pass, taps on it do nothing, like "Out?" (a bounce, a quick double tap). Built in et-3: `once` of `TapButton.svelte`.
 - **Back** (Android's button, Safari's swipe back) on "Who won?", "Start over?" or "Discard this game?" goes to the menu's list, as "Keep
   playing" does; on the list it closes the menu (Norman, 2026-12-17, emulator test home-4). The X, a tap beside the menu and Escape still close
   it from every page. Built in et-1: `onBack` of `src/ui/Overlay.svelte`, which gets a new CloseWatcher for each page, as Chrome's is used up

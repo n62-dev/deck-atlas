@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, knockOut, openStart, savedGames, seatEveryone } from './helpers.js'
+import { chooseGame, knockOut, openStart, passTurn, savedGames, seatEveryone } from './helpers.js'
 import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -8,7 +8,6 @@ const tile = (page: Page, seat: number) => page.locator(`[data-player-id="${seat
 const scry = (page: Page, seat: number) => tile(page, seat).getByRole('button', { name: /scry \d/ })
 const mana = (page: Page, seat: number) => tile(page, seat).getByRole('button', { name: /one mana of any colour/ })
 const balanceSwitch = (page: Page) => page.getByRole('switch', { name: /^Turn order balance/ })
-const endTurn = (page: Page) => page.getByRole('button', { name: /^End turn/ })
 
 /** Player 2 goes first, clockwise: Player 2, Player 3, Player 4 (scry 2), Player 1 (mana). */
 async function chooseFirst(page: Page) {
@@ -85,11 +84,11 @@ test('scry and mana are used once, can be undone, and the scry goes when that tu
   await expect(mana(page, 0)).toBeVisible()
 
   // The scry is there while it is the first round, also on its own turn, and gone when that turn ends.
-  await endTurn(page).click()
-  await endTurn(page).click()
+  await passTurn(page)
+  await passTurn(page)
   await expect(scry(page, 3)).toBeVisible()
   await expect(scry(page, 3)).toHaveClass(/now/)
-  await endTurn(page).click()
+  await passTurn(page)
   await expect(scry(page, 3)).toBeHidden()
   await expect(mana(page, 0)).toBeVisible() // the mana stays until it is used
 })
