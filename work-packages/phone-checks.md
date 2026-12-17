@@ -189,5 +189,4 @@ becomes a fix.
   highlighted. Norman: on the end screen, "Back to game" drops a winning move already typed without asking; should it ask?
 - **Defaults (et-9),** both phones: seat a few players, Settings: Players 6, life 30; back in Battlefield the seated table stays; "Clear
   table": 6 seats, 30 life, no reload. With "Start on the last table" off, finish a game: the start screen is empty with 6 seats and 30
-  life. Norman: with "Start on the last table" on, the start screen after a game shows the last table; switching the setting off then
-  keeps that table. Right, or should it empty a last table nobody has touched?
+  life. (Switching "Start on the last table" off keeps a last table already shown; Norman: leave as is.)

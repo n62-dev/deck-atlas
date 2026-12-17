@@ -217,3 +217,4 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   keeps its players (the tester's start-1 case). Two e2e tests in settings.spec.ts pass on the old code and keep it. 830 tests, check,
   build; agent's Chromium e2e 238. Norman decided et-11: "Back to game" keeps the typed move and description (found by the et-8 agent);
   its row 35 went into et-9's commit. Pushed.
+- Norman: switching "Start on the last table" off keeps a last table already shown (leave as is; "Clear table" empties it).
