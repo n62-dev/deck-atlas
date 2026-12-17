@@ -145,3 +145,5 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   tests/folders.test.ts fails for a src file over 300 lines (running-game.svelte.ts is at 300, table.ts 299). Own files only; 818
   tests, check, build; agent's Chromium e2e 218. Later, if Norman wants: GameNotes.svelte has its own copy of the message logic.
 - 9691e95 pushed: CI all green, deploy green at 06:49. s-1 is live. Norman: next is vitest 5 (package v-1, row 19).
+- v-1 (e563eeb): vitest 5.1.2, only package.json, lock, README row 19; no code change needed. After `npm ci`: 818 tests (same 71 files),
+  check, build; agent's Chromium e2e 218. CLAUDE.md's major-version example updated. Push waits for Norman's OK.

@@ -23,4 +23,4 @@ Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `at
 - Keep forty-life's notice in `LICENSE`. The life counter is our own design, built from what Norman
   describes. Don't inspect or copy Lifetap, and don't use LifeTrinket's code (AGPL).
 - npm 10 crashes on `npm audit fix` and `npm update` here ("edgesOut"); `npx npm@11 …` works.
-- Dependabot opens update requests. Major versions (vitest 5) are for a separate change.
+- Dependabot opens update requests. Major versions are for a separate change, as vitest 5 was (package v-1).
