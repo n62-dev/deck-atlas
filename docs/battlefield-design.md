@@ -692,6 +692,36 @@ show and every button can be reached, even if cramped. Rules that hold at any si
 - **Left for later:** Atlas (map card over the triangle, search box, look-1, look-2b), Settings rows and the turn-order help table (look-10,
   look-28), a player's page and the games list in Chronicle at 200 % (look-11), home at 200 % (et-7's family), landscape (et-14).
 
+### The table sideways (et-14)
+
+From the emulator test (look-25 to 27): a phone turned sideways during a game kept the standing table, so names were squeezed away, the small
+fields stuck out of their tiles, the player window's buttons were 30 px high and the end screen showed one or two rows of its form. Norman,
+2026-12-17: usable, not designed. So no new layout: the tiles keep their places and the way they face, and only what didn't fit moves inside its
+tile. Sideways is the same query as home's (landscape, at most 560 px high); standing is unchanged, pixel for pixel. All in
+`sideways-table.css`, plus a few lines in `player-window.css` and `end-screen.css`.
+- **Tiles on the long sides** are low and long, so their face is narrow. The name stands below the orbs round the big button (half the button,
+  8 px and an orb deep) and gets the whole width of the face, "starts" / "second" under it; scry or mana below the name in its corner, the life
+  total below those, with − and + beside it. With 5 and 6 players poison goes under the places of the small field and the places get narrower
+  (down to about 25 px), so the field fits a tile of 95 px.
+- **Tiles at the ends** (a duel, the third and the fifth player) are long and very low: the name goes to the left end, scry to the right end
+  like mana, − and + a little below the middle, the small field to the middle of the right half, and the life total gets the whole height
+  below the big button or the slim bar's orbs.
+- **"Out?" and the gravestone** stack along a narrow face, so their buttons stay inside it.
+- **Player window:** the room round it as standing (20 px across the phone, 48 px along it). Turned to a long side it is narrow and long as
+  its player sees it, so the table and the counters stack; at an end it is wide and low, so they stand side by side, the counters with two
+  thirds of the width. Every row is at least 48 px, every button at least 48 px wide; whatever doesn't fit scrolls (with 6 players and
+  commander art a little), and its buttons pan as in et-13's low window.
+- **End screen:** Back to game and Done come at the end of the page instead of staying over the form, which gets the whole screen.
+- **Sizes:** at 863x304 (a Pixel 7 under Chrome's bar) the life totals are 32 px with 5 and 6 players (42 at the end), 49 with 4, 61 with 3 (48 at the end),
+  64 in a duel; at 640x300 about the same.
+- **Not done:** with partners and 5 or 6 players the places of the small field get as narrow as without, so two numbers in one place are
+  tight. A layout made for sideways (for example the players along the long sides of the screen) would be a design of its own.
+- **Test:** `e2e/sideways-table.spec.ts` at 863x304, 640x300 and 783x412 with the wide font of CI and commander art: with 2 to 6 players, from
+  choosing who starts through every turn, everything fits (`expectFits`), no name is cut and every life total is at least 28 px, and standing
+  again it fits as before; with turn order balance scry and mana fit whoever goes first; the player window's buttons are at least 48 px and
+  every button of it, of "How is … out?", of a gravestone and of "Out?" can be reached; the end screen keeps its bar off the form and every
+  field and button can be reached; several fingers on several tiles count once each, and a tap on a counter in the window counts once.
+
 ## Game table
 
 Agreed

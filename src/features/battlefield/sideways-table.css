@@ -1,0 +1,43 @@
+/* The table on a phone lying sideways (landscape and at most 560 px high, as SIDEWAYS in src/ui/fit-map.ts; et-14). Norman, 2026-12-17:
+   usable, not designed. The tiles keep their places and turns; only what didn't fit moves inside its tile. Some selectors repeat the ones
+   they undo in table.css and slim-table.css, so that they win. */
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Tiles on the long sides of the table: their face is as wide as the tile is high, and long. The name stands below the orbs round the big
+     button (half the button, 8 px and an orb deep: --clear), across the whole face; scry or mana below it in its corner; the life total below
+     those, with − and + beside it at the ends. */
+  .table .seat:is(.left, .right) { --clear:calc(var(--size) / 2 + 50px); --top:calc(var(--clear) + 48px); --below:64px; }
+  .table.slim .seat:is(.left, .right) { --clear:calc(var(--bar) / 2 + 50px); --below:92px; }
+  .table .seat:is(.left, .right).has-bonus { --top:calc(var(--clear) + 96px); }
+  .table .seat:is(.left, .right) .name { margin-top:var(--clear); left:50%; max-width:calc(100% - 16px); padding:0 4px; flex-wrap:wrap; }
+  .table.slim .seat:is(.left, .right):not(.column-left, .column-right).has-bonus .name { left:50%; max-width:calc(100% - 16px); }
+  .table.slim .seat:is(.left, .right).strip-top .name i { max-width:none; }
+  .table .seat:is(.left, .right) .bonus { top:calc(var(--clear) + 50px); margin-top:0; }
+  .table .seat:is(.left, .right) .life { top:var(--top); bottom:var(--below);
+    --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--top) - var(--below)) / .76)); }
+  .table.slim .seat:is(.left, .right):not(.column-left, .column-right).has-bonus .life {
+    --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--top) - var(--below)) / .76)); }
+  .table .seat:is(.left, .right) .minus span { left:9%; } .table .seat:is(.left, .right) .plus span { right:9%; }
+  .table .seat:is(.left, .right) .half span, .table.slim .seat:is(.left, .right).has-bonus .half span { top:calc((var(--top) + var(--h) - var(--below)) / 2); }
+  /* With 5 and 6 players the small field is three places wide: poison goes under them, and the places get narrower where the face is. */
+  .table.slim .seat:is(.left, .right) .field { flex-direction:column; align-items:center; }
+  .table.slim .seat:is(.left, .right) .mini { grid-auto-columns:min(28px, (100cqh - 18px) / 3); }
+  .table.slim.partners .seat:is(.left, .right) .mini { grid-auto-columns:min(37px, (100cqh - 18px) / 3); }
+  .table.slim .seat:is(.left, .right) .poison { flex-direction:row; width:auto; margin:3px 0 0; }
+  .table.slim .seat:is(.left, .right) .marks { bottom:74px; }
+  /* "Out?" and the gravestone stack along the face. */
+  .table .seat:is(.left, .right) .ask div { flex-direction:column; }
+  .table .seat:is(.left, .right) .gone { flex-direction:column; padding:var(--clear) 6px 6px; }
+
+  /* Tiles at the ends (a duel, the third and the fifth player): long and low. The name goes to the left end, scry to the right like mana,
+     − and + a little below the middle, clear of them; the small field to the middle of the right half, and the life total gets the whole
+     height below the big button or the slim bar's orbs. */
+  .table .seat:is(.bottom, .top) { --top:24px; }
+  .table .seat.strip-top:is(.bottom, .top) { --top:calc(var(--size) / 2 + 4px); }
+  .table .seat:is(.bottom, .top) .name { left:16px; transform:none; margin-top:0; max-width:calc(50% - 150px); }
+  .table .seat:is(.bottom, .top) .bonus { margin-top:0; } .table .seat:is(.bottom, .top) .bonus.scry { left:auto; right:5px; }
+  .table .seat:is(.bottom, .top) .half span { top:calc(50% + 20px); }
+  .table .seat:is(.bottom, .top) .bar { left:50%; }
+  .table .seat:is(.bottom, .top) .artist { max-width:calc(var(--w) / 2 - 24px); }
+  .table .seat:is(.bottom, .top) .life { top:var(--top); bottom:5px;
+    --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--top) - 5px) / .76)); }
+}

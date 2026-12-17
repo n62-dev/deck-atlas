@@ -48,3 +48,5 @@
 .end footer .main { background:var(--strong); color:var(--on-strong); padding:0 min(34px, 9.5vw); }
 .end footer button:disabled { opacity:.5; }
 .end footer [role=alert] { grid-column:1 / -1; margin:0; color:var(--red); font-size:14px; }
+/* Sideways (landscape and at most 560 px high, et-14) the bar would leave the form a strip: it comes at the end of the page instead. */
+@media (orientation: landscape) and (max-height: 560px) { .end footer { position:static; } }

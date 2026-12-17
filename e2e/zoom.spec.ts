@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
-import { expectFits, resize, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
+import { expectFits, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
 import { openStart, passTurn, seatEveryone, startGame } from './helpers.js'
 import { openTab, phone, test } from './phones.js'
 
@@ -10,23 +10,6 @@ import { openTab, phone, test } from './phones.js'
  */
 
 test.use({ serviceWorkers: 'block' })
-
-/** The buttons in `scope` that can't be pressed: off the screen or under something else, even once scrolled to. */
-function unreachable(page: Page, scope: string): Promise<string[]> {
-  return page.evaluate(scope => {
-    const problems: string[] = []
-    for (const button of document.querySelectorAll<HTMLElement>(`${scope} button`)) {
-      if (!button.checkVisibility()) continue
-      button.scrollIntoView({ block: 'center', inline: 'center' })
-      const r = button.getBoundingClientRect()
-      const name = button.getAttribute('aria-label') || button.textContent!.trim().replace(/\s+/g, ' ')
-      if (r.width < 1 || r.height < 1) problems.push(`${name} has no size`)
-      else if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push(`${name} is off the screen`)
-      else if (!button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) problems.push(`${name} is under something else`)
-    }
-    return problems
-  }, scope)
-}
 
 /** Names cut to fewer than about two letters: what shows of each is at least 1.8 em wide, or all of it. */
 function cutNames(page: Page, selector: string): Promise<string[]> {

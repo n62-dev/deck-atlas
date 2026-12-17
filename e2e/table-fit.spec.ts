@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectFits, resize, SIZES, wideFont } from './fit.js'
+import { expectFits, gameOn, resize, SIZES, wideFont } from './fit.js'
 import { knockOut, passTurn, startGame } from './helpers.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
@@ -68,30 +68,6 @@ test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a sma
     await expectFits(page, `Two-Headed Giant at ${size.width}x${size.height}, the other team's turn`)
   }
 })
-
-/** Turn order balance as Norman's table has it (src/core/game-types.ts), by place in the turn order. */
-const BALANCE: Record<number, (string | null)[]> = {
-  3: ['malus', 'scry-1', 'mana'],
-  4: ['malus', null, 'scry-2', 'mana'],
-  5: ['malus', null, 'scry-1', 'scry-2', 'mana'],
-  6: ['malus', null, null, 'scry-1', 'scry-2', 'mana'],
-}
-
-/** The game on the table with `first` going first and the turns going `direction`, as after a reload. */
-async function gameOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise', balance: boolean) {
-  const count = await page.locator('.table .seat').count()
-  await page.evaluate(([first, direction, bonuses]) => {
-    const key = 'deck-atlas-running-game'
-    const game = JSON.parse(localStorage.getItem(key)!)
-    game.setup.bonuses = bonuses ?? undefined
-    game.timeline = [{ at: 1, kind: 'first', seat: first, direction: 'clockwise' }, { at: 2, kind: 'first', seat: first, direction }]
-    localStorage.setItem(key, JSON.stringify(game))
-  }, [first, direction, balance ? BALANCE[count] : null] as const)
-  await page.reload()
-  await expect(page.locator(`[data-player-id="${first}"]`)).toHaveClass(/turn/)
-  // Every bonus but the malus is a button; scry 2 is wider than scry 1.
-  await expect(page.locator('.table .bonus')).toHaveCount(balance ? BALANCE[count].filter(bonus => bonus && bonus !== 'malus').length : 0)
-}
 
 // Without turn order balance only 5 and 6 players go through every first player: there the arc stands somewhere else for each.
 for (const { count, balance } of [3, 4, 5, 6].flatMap(count => (count < 5 ? [true] : [true, false]).map(balance => ({ count, balance })))) {

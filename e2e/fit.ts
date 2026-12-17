@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-/** Whether the table fits (table-fit.spec.ts, amoled.spec.ts) and home (home.spec.ts, landscape.spec.ts). */
+/** Whether the table fits (table-fit.spec.ts, amoled.spec.ts, zoom.spec.ts, sideways-table.spec.ts) and home (home.spec.ts, landscape.spec.ts). */
 
 /** The font CI has, wider than most phones' own: what fits in it fits on the phones too, and the test finds the same on every computer. */
 export async function wideFont(page: Page): Promise<void> {
@@ -176,4 +176,45 @@ export function expectApart(boxes: HomeBox[], size: { width: number; height: num
   for (const a of boxes) if (!inside(a, size)) problems.push(`${a.what} is cut off`)
   boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => overlap(a, b) && problems.push(`${a.what} and ${b.what} overlap`)))
   expect(problems, label).toEqual([])
+}
+
+/** Turn order balance as Norman's table has it (src/core/game-types.ts), by place in the turn order. */
+const BALANCE: Record<number, (string | null)[]> = {
+  3: ['malus', 'scry-1', 'mana'],
+  4: ['malus', null, 'scry-2', 'mana'],
+  5: ['malus', null, 'scry-1', 'scry-2', 'mana'],
+  6: ['malus', null, null, 'scry-1', 'scry-2', 'mana'],
+}
+
+/** The game on the table with `first` going first and the turns going `direction`, as after a reload. */
+export async function gameOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise', balance: boolean): Promise<void> {
+  const count = await page.locator('.table .seat').count()
+  await page.evaluate(([first, direction, bonuses]) => {
+    const key = 'deck-atlas-running-game'
+    const game = JSON.parse(localStorage.getItem(key)!)
+    game.setup.bonuses = bonuses ?? undefined
+    game.timeline = [{ at: 1, kind: 'first', seat: first, direction: 'clockwise' }, { at: 2, kind: 'first', seat: first, direction }]
+    localStorage.setItem(key, JSON.stringify(game))
+  }, [first, direction, balance ? BALANCE[count] : null] as const)
+  await page.reload()
+  await expect(page.locator(`[data-player-id="${first}"]`)).toHaveClass(/turn/)
+  // Every bonus but the malus is a button; scry 2 is wider than scry 1.
+  await expect(page.locator('.table .bonus')).toHaveCount(balance ? BALANCE[count].filter(bonus => bonus && bonus !== 'malus').length : 0)
+}
+
+/** The buttons in `scope` that can't be pressed: off the screen or under something else, even once scrolled to. */
+export function unreachable(page: Page, scope: string): Promise<string[]> {
+  return page.evaluate(scope => {
+    const problems: string[] = []
+    for (const button of document.querySelectorAll<HTMLElement>(`${scope} button`)) {
+      if (!button.checkVisibility()) continue
+      button.scrollIntoView({ block: 'center', inline: 'center' })
+      const r = button.getBoundingClientRect()
+      const name = button.getAttribute('aria-label') || button.textContent!.trim().replace(/\s+/g, ' ')
+      if (r.width < 1 || r.height < 1) problems.push(`${name} has no size`)
+      else if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) problems.push(`${name} is off the screen`)
+      else if (!button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) problems.push(`${name} is under something else`)
+    }
+    return problems
+  }, scope)
 }

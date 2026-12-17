@@ -19,6 +19,7 @@
   import TableMenu from './TableMenu.svelte'
   import './table.css'
   import './slim-table.css'
+  import './sideways-table.css'
   import TapButton from './TapButton.svelte'
   import Tile from './Tile.svelte'
   import './amoled.css'
