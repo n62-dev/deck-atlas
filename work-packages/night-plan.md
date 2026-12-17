@@ -189,3 +189,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   `passTurn`; full Chromium 227, 823 tests, check, build. Norman's test decisions (2026-12-17, about 13:00): landscape: fix home and
   the New game window; Start over?/Discard?: highlight "Keep playing"; Start over keeps who went first; Settings defaults apply to the
   next new table (Clear table, after a finished game) without a reload. Packages after the test report.
+- et-4 (4085222): --way-room was right; the deck form scrolled under the orb at rest. Forms and the style screen now end above the orb
+  (border in deck-form.css), the delete question and a game's move/note scroll into view (`intoView` in focus.ts), Atlas messages above
+  the orb, only the orb's disc takes taps (the rings' SVG corners went home). 823 tests, check, build; agent's Chromium e2e 229. Pushed.

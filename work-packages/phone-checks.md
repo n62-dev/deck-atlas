@@ -167,3 +167,7 @@ becomes a fix.
 - **End turn, one press one pass (et-3),** both phones: two thumbs on End turn at once: one pass; a fast double tap: one pass; pass,
   wait a second, pass again: two passes; tap life with several fingers while someone presses End turn: each life changes once.
 - **Older browsers (et-2):** nothing on new phones; if a friend has an older phone (Chrome 111–118, iOS 16.4–17.3), share over Wi-Fi.
+- **Nothing under the orb (et-4),** both phones: Atlas, "+ Deck", a short form: the form stops above the orb, "Add the deck" fully above
+  it when scrolled; change a deck, scroll down, "Delete this deck": the question shows with both buttons; "Saved" and "Added …" readable
+  above the orb; a game's page, add the winning move or the note: Save and Cancel above the orb; a tap just beside the orb's disc
+  doesn't go home. Norman: is the form stopping at an invisible line above the orb all right? Should Settings end above it too?
