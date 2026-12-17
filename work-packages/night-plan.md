@@ -294,3 +294,13 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   `getRelaySockets()`, build hash via `__BUILD__` (vite define, GITHUB_SHA); Settings ConnectionLog.svelte: Copy, Send, Clear.
   Redaction test in connection.test.ts. How to remove: docs/data-and-sync.md "Connection log (et-18)". Hotspot test steps for tonight
   in phone-checks.md.
+- et-18 CI green, live 19:00. Two Opus agents in parallel (Norman's OK): et-19 and the et-21 mockup. Re-check chunk A2 (Sonnet,
+  atlas-1): 36 items, 26 fixed, 6 partly, 3 still there; new A2-1 (S3) the start screen at 200 % shows no seat names or decks;
+  A2-2..4 (S4) 6 players at 200 %: the second seats' names 4 px high, -/+ under the fields, the life over the field numbers; at
+  150 % the "first?" disc covers a name. Duel, sideways 2-6 and Out?/gravestones fine; real edge taps all landed. Findings in
+  ~/Documents/source99/deck-atlas-tests/2026-12-17-recheck/findings/A2-table-rest.md; for after tomorrow.
+- et-19 (34ac118): Settings is a list of topics, each a page with "‹ Settings"/"‹ Groups"; Back one level at a time (`settingsPage`
+  in App.svelte, `pageBelow`); Groups lists the group or offers join/start, then the group's page (name, Rename, "Alias: X" with
+  Change, before that "Pick your alias" with "+ New alias", Invite, Share with Same Wi-Fi/log and By file, Leave); Battlefield and
+  Display unchanged on their own pages; About: build, credits, notice, licence. "Open Settings" and join links open Groups.
+  New back-button test; tap-target and zoom tests visit every page. Open for Norman: "‹ Settings" vs "‹ Back", "Change".

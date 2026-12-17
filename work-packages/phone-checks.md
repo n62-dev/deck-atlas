@@ -228,6 +228,12 @@ becomes a fix.
 - **Connection log (et-18),** both phones: Settings, under sharing over the same Wi-Fi, "Connection log": Clear, search for phones, Copy,
   paste into a note: a start line with a 7-character build (not `local`), relays `open`, `ice … connected, pair …`, the other phone
   joining, the counts; no names, no key, no addresses. Copy after each test (it keeps the newest 500 lines).
+- **Settings as topic pages (et-19),** both phones: Settings shows Groups, Battlefield, Display, About. Groups › your group: the name
+  with Rename, "Alias: Norman" with Change (Change shows "Pick your alias", the names and "+ New alias"; pick yourself again),
+  Invite (Show the key, the QR code), Share (Same Wi-Fi with the connection log, By file), Leave at the end. Back goes one level at a
+  time (Android's button, the iPhone swipe, "‹ Settings"/"‹ Groups" at the top); a "?" closes alone. About: the build matches the
+  commit. On a phone with no group, a QR link and Battlefield's "Open Settings" land on Groups. Open questions: "‹ Settings" or
+  "‹ Back"? Anything besides the name on the Groups row? Is "Change" fine for the alias?
 
 ## Tonight: the hotspot, before the trial move (2026-12-17)
 
@@ -235,6 +241,8 @@ Tomorrow's trial move runs over Norman's hotspot. Known: with Brave providing th
 hotspot and failed 0 of 10 when Brave was already open; an iPhone was never tested. The provider's mobile data must be on (the phones
 find each other through the internet). For each test: Clear the log on both phones first, wait up to 30 s after "search", then Copy
 both logs into a note named after the test (e.g. "2a Fairphone" and "2a iPhone") and pass them on.
+Where the log is: Settings, under "Share over the same Wi-Fi"; once et-19 is live (About shows a newer build), Settings › Groups ›
+your group › Share › Same Wi-Fi.
 
 1. **iPhone provides, Fairphone is the guest.** a) The app already open on both, then the hotspot on, Fairphone joins it, search.
    b) Close the app/browser completely on both (Brave: force stop), hotspot on, Fairphone joins, then open the app, search.
