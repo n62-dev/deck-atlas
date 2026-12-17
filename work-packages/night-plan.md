@@ -89,3 +89,7 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
   can't be edited again; without games the deck is wiped to a marker. Side effect: the stored commander may now be empty (only for a
   wiped deck; the forms still require one). Kept as built, easy to undo: the fold after "No style yet", Restore without a question,
   "Delete for good" asks in an inline box. Atlas.svelte is 308 lines.
+- 2026-12-17 05:05: owner-gap proposal in docs/owner-gap.md (8591f52, doc only); BACKLOG's line points to it. Its recommendation: keep
+  the gap, no code (likely never happens in a weekly group of 6). The one loss that can't be put right is a "delete for good" by a
+  phone that's behind (8a); the cheapest close would be "Delete for good" only on your own decks, a change to an 8a decision, so
+  Norman's call at 07:00. Moving-day guide started (queue item 12).

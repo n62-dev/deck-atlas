@@ -55,7 +55,8 @@ Findings of the pass of 2026-12-16 that wait for a later change. The reports lie
 
 - **The owner's edit can lose** (Norman, 2026-12-16): a phone acting on old data, one that hasn't heard yet that the owner uses the app or one from
   before the owner took their answer back and gave it again, makes an edit that takes over the owner's rank and wins; it can even give the deck away.
-  Accepted until a full fix with a proper design; the case is named in "Which version wins" in [docs/data-and-sync.md](docs/data-and-sync.md).
+  Accepted until a full fix with a proper design; the case is named in "Which version wins" in [docs/data-and-sync.md](docs/data-and-sync.md). The design to decide from, with three ways
+  and a recommendation: [docs/owner-gap.md](docs/owner-gap.md).
 - **Merging duplicates** (Norman, 2026-12-16): the same player or deck added twice. The data can hold a merge (`mergedInto`), but nothing in the app
   offers one yet. Notes for that change: a player who uses the app merged into one who doesn't must not unlock their decks (`data-6`); the page of a
   merged deck must change the kept deck, not the merged-away one (`screens-2`); two merged players seated in the same game count once (`stats-10`).
