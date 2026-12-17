@@ -8,7 +8,7 @@
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
-    freshFrom, fromLast, isEmpty, isReady, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
+    cleared, freshFrom, fromLast, isEmpty, isReady, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
   } from './start'
   import './start.css'
   import type { StartSetup } from './start-setup.svelte'
@@ -65,7 +65,7 @@
 
   function clear() {
     last = setup
-    set(emptyTable())
+    set(cleared(setup))
   }
 
   // Another default in Settings reaches a table nobody has started to fill in.

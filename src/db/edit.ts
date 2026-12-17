@@ -1,11 +1,19 @@
 import { allows, fieldsOf, kindOf, type Kind, type Records } from '../core/fields'
 import { GROUP_ID } from '../core/records'
 import { isGone, type Edit, type Stored } from '../core/merge'
-import { isOwner, mayEdit } from '../core/permission'
+import { isOwner, mayEdit, ownerOf } from '../core/permission'
 import type { Fields } from '../core/values'
 import type { Database } from './database'
 
 type Values<K extends Kind> = Partial<Omit<Records[K], 'id'>>
+
+/** `edit` refused: the record belongs to someone who uses the app, on another phone. Trying again won't help. */
+export class NotOwner extends Error {
+  /** The owner's name. */
+  constructor(readonly owner: string) {
+    super('Only the owner can change this.')
+  }
+}
 
 /** What can still change later. A finished game is final, except for how it was won and its description. */
 export interface Editable {
@@ -81,7 +89,7 @@ async function allowedAsOwner(db: Database, record: Stored, names: string[]): Pr
   // Everyone may rename the group, and nobody as its owner, so the newest name wins.
   if (!hasOwner(record)) return false
   const [person, players] = [(await db.getOwn())?.me ?? null, await db.players.toArray()]
-  if (!mayEdit(record, person, players)) throw new Error('Only the owner can change this.')
+  if (!mayEdit(record, person, players)) throw new NotOwner(players.find(player => player.id === ownerOf(record, players))?.name ?? '')
   return isOwner(record, person, players)
 }
 

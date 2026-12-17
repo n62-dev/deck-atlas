@@ -168,7 +168,7 @@ Agreed with the mockup (2026-12-16)
 - **"Close" is 24 pixels around the finger,** so a dot can be small and still easy to hit. Decks on exactly the same spot are one bigger dot with their
   number, and a tap opens the list.
 - **A tap never moves the page** (Norman found the jumping irritating). On a phone, List and Map are two views of the same search; in the Map view the map
-  takes the height that is left, so map and card fit above the tab bar together. The card is one row (art, name, commander, "Owner · Style · B4",
+  takes the height that is left, so map and card fit above the tab bar together. The card is one row (art, name, commander unless it is the name (et-16), "Owner · Style · B4",
   "List ↗", the style bar; a tap on it opens the deck page). Its place is kept when nothing is chosen ("Tap a dot"), and if it would
   fall off the screen it stays just above the tab bar. "Which one?" has small rows.
 - **Names on a phone:** none until a search or a chip filters the map, then only for the decks found, and for the chosen deck. On a computer every dot
@@ -261,6 +261,12 @@ battlefield-design.md).
   "Its games still count." if it has games).
 - **Form:** labels lost "(optional)" and "(shown in lists and at the table)"; "Someone else’s?" (as at the table), "Add anyway", "Not set",
   "Already in the list", "Not a web address", "Not saved. Try again."; "+ Second commander" and "None found" in the commander fields.
+- **Form, what is missing** (et-16, Norman, 2026-12-17): Add and Save look normal and never dim for what is missing. A tap with something missing
+  marks the empty field with a red ring and says under it "Name the commander", "Pick an owner" (a phone that hasn't said who it is) or "Type
+  their name" (someone new), and goes to the first of these: a field gets the keyboard, the owners scroll into view. A link that isn't one and a
+  name already in the list keep their lines and get the ring too. A save or delete that `edit` refuses because the deck has become someone else's
+  meanwhile (its owner picked their name on another phone) says "Only Sorrel can change this deck now." without "Try again"; the same for
+  Restore and Delete for good (`notSaved` in `src/db/deck-form.ts`).
 - **Style:** "20 left" instead of "20 left to give", and "Clear" instead of "Clear all four".
 
 ### Geometry, taken over from the old page

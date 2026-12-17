@@ -3,12 +3,16 @@
   import CardSearch from './CardSearch.svelte'
   import { searchCommanders, searchSecondaryCommander, secondaryKindFor } from './scryfall'
 
-  /** The commander and a second one, with Scryfall's suggestions; a typed name works offline. Both forms for a deck use it. */
+  /**
+   * The commander and a second one, with Scryfall's suggestions; a typed name works offline. Both forms for a deck use it. `missing` is
+   * said under an empty commander that is needed, and marks the field.
+   */
   let {
     commander = $bindable(''),
     second = $bindable(''),
     wantsSecond = $bindable(false),
-  }: { commander?: string; second?: string; wantsSecond?: boolean } = $props()
+    missing = '',
+  }: { commander?: string; second?: string; wantsSecond?: boolean; missing?: string } = $props()
 
   // The card picked from Scryfall decides what a second commander can be. Typing over it makes it a plain name.
   let picked = $state.raw<CommanderCard | null>(null)
@@ -30,8 +34,10 @@
     onPick={card => { picked = card; commander = card.name }}
     onClear={() => { picked = null; commander = '' }}
     onText={text => { commander = text; if (picked?.name !== text) picked = null }}
+    invalid={!!missing}
   />
 </div>
+{#if missing}<p class="problem" role="alert">{missing}</p>{/if}
 
 {#if wantsSecond}
   <span class="label">Second commander</span>

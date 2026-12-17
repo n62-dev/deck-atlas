@@ -40,12 +40,14 @@
     </div>
   {:else if chosen}
     {@const { deck, ownerName } = chosen}
+    {@const commanders = commanderNamesOf(deck).join(' + ')}
     <div class="card chosen" role="group" aria-label="Chosen deck">
       <button type="button" class="open" onclick={() => onOpen(deck.id)}>
         <span class="art" aria-hidden="true"><CommanderArt pictures={artOf(deck)} /></span>
         <span class="what">
           <b>{deckName(deck)}</b>
-          <small>{commanderNamesOf(deck).join(' + ')}</small>
+          <!-- The name once, when the deck is called by its commander (as on the deck's page). -->
+          {#if commanders !== deckName(deck)}<small>{commanders}</small>{/if}
           <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>
         </span>
       </button>

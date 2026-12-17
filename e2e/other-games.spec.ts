@@ -87,7 +87,7 @@ test('five players have a tile each, and the last table comes back with its type
   await expect(tile(page, 4)).toBeVisible()
   await expect(typeButton(page)).toContainText('Free-for-all')
 
-  // A duel as the last game: the start screen opens on it, "Clear table" goes back to the default, and "Last table" brings the duel back.
+  // A duel as the last game: the start screen opens on it, "Clear table" empties the seats and stays a duel, and "Last table" brings the two back.
   await page.getByRole('button', { name: 'Start game' }).click()
   await discardGame(page)
   await chooseGame(page, { players: 2 }) // the first two stay seated
@@ -95,10 +95,12 @@ test('five players have a tile each, and the last table comes back with its type
   await discardGame(page)
   await expect(typeButton(page)).toContainText('Duel')
   await page.getByRole('button', { name: 'Clear table' }).click()
-  await expect(typeButton(page)).toContainText('Free-for-all')
-  await expect(tile(page, 3)).toBeVisible()
+  await expect(typeButton(page)).toContainText('Duel')
+  await expect(page.locator('.start .seat').filter({ hasText: '+ Player' })).toHaveCount(2)
+  await expect(tile(page, 2)).toBeHidden()
   await page.getByRole('button', { name: 'Last table' }).click()
   await expect(typeButton(page)).toContainText('Duel')
+  await expect(tile(page, 0)).toContainText('Player 1')
   await expect(tile(page, 2)).toBeHidden()
 })
 

@@ -18,9 +18,11 @@
     onClear: () => void
     /** What was typed, also when it isn't a card from the list: a name works without Scryfall. */
     onText?: (text: string) => void
+    /** The field is needed and empty. */
+    invalid?: boolean
   }
 
-  const { selected, text = '', search, label, placeholder, clearLabel, emptyText, badge, onPick, onClear, onText }: Props = $props()
+  const { selected, text = '', search, label, placeholder, clearLabel, emptyText, badge, onPick, onClear, onText, invalid = false }: Props = $props()
 
   const TYPING_PAUSE_MS = 300
 
@@ -93,6 +95,7 @@
       bind:value={query}
       oninput={onInput}
       aria-label={label}
+      aria-invalid={invalid || undefined}
       maxlength="120"
       autocomplete="off"
       {placeholder}

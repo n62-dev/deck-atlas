@@ -39,3 +39,5 @@
 .atlas-deck-form .style-row small { color:var(--soft); font-size:13px; }
 .atlas-deck-form .style-row .go { color:var(--portal); font-weight:600; }
 .atlas-deck-form .problem { margin:8px 2px 0; color:#ff7b72; font-size:14px; }
+/* A needed field that is empty after a tap on Add or Save, and a link that isn't one: a red ring inside it, the colour of the line that says why. */
+.atlas-deck-form .field[aria-invalid='true'], .atlas-deck-form .search input[aria-invalid='true'], .atlas-deck-form .chips.missing .chip { box-shadow:inset 0 0 0 2px #ff7b72; }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { DeckRecord } from '../../core/records'
   import { db, type Database } from '../../db/database'
-  import { deleteDeckForGood, restoreDeck } from '../../db/deck-form'
+  import { deleteDeckForGood, notSaved, restoreDeck } from '../../db/deck-form'
   import { closeOnBack } from '../../ui/close-on-back'
 
   /**
@@ -11,18 +11,18 @@
   const { deck, played, onRestored, onGone }: { deck: DeckRecord; played: boolean; onRestored: () => void; onGone: () => void } = $props()
 
   let asking = $state<'restore' | 'delete' | null>(null)
-  let problem = $state(false)
+  let problem = $state('')
   // Back closes the question as Cancel does.
   $effect(() => (asking ? closeOnBack(() => (asking = null)) : undefined))
 
   async function run(action: (db: Database, id: string) => Promise<void>, then: () => void) {
-    problem = false
+    problem = ''
     try {
       await action(db, deck.id)
       then()
     } catch (error) {
       console.error(error)
-      problem = true
+      problem = notSaved(error)
     }
   }
 </script>
@@ -47,7 +47,7 @@
     <button type="button" class="btn danger" onclick={() => (asking = 'delete')}>Delete for good</button>
   </div>
 {/if}
-{#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
+{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
 <style>
   /* The buttons as on the deck's page; red and quiet as in the form's "Delete this deck?" (deck-form.css). */

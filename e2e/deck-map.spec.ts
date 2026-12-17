@@ -85,6 +85,14 @@ test('a tap picks the dot within 24 pixels, close ones ask "Which one?", and the
   await expect(dots(page)).toHaveCount(7)
 })
 
+test('the card names a deck once when its name is its commander, with owner and style below', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, records(['Wren'], [['Wren', 'Zurgo Bellstriker', 'Zurgo Bellstriker', [60, 0, 0, 40], null]], []))
+  await showMap(page)
+  await tapAt(page, await dotOf(page, 'decks/0'))
+  await expect(card(page).locator('.what > *')).toHaveText(['Zurgo Bellstriker', 'Wren · Aggro'])
+})
+
 test('decks on exactly the same spot are one bigger dot with their number', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, records(['Wren', 'Tobin'], [

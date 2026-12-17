@@ -57,6 +57,9 @@ export function fromLast(last: LastTable, players: string[], decks: string[], pr
 export const chooseLife = (setup: Setup, startingLife: number, prefs = DEFAULT_PREFERENCES): Setup =>
   ({ ...setup, startingLife, ownLife: startingLife !== lifeOf(prefs, setup.type) })
 
+/** "Clear table": nobody seated and nobody first; the type, the number of players, the life and Planechase stay (Norman, 2026-12-17). */
+export const cleared = (setup: Setup): Setup => ({ ...setup, first: null, seats: setup.seats.map(() => emptySeat()) })
+
 export const isEmpty = (setup: Setup): boolean => setup.seats.every(seat => seat.player === null)
 
 /** Every seat needs a player and a deck, because a saved game is final. */

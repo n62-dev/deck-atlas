@@ -3,7 +3,7 @@ import { deckValues, sameDeck, type DeckForm } from '../core/deck-form'
 import { deckRanking, resultsOf } from '../core/ranking'
 import type { Database } from './database'
 import { readDeckList } from './deck-list'
-import { deleteDeck, readDeckForm, saveDeck } from './deck-form'
+import { deleteDeck, notSaved, readDeckForm, saveDeck } from './deck-form'
 import { create } from './edit'
 import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
 
@@ -83,6 +83,9 @@ it('lets only the owner change or delete a deck of someone who uses the app', as
   const before = (await readDeckForm(ben, id)).deck!
   await expect(saveDeck(ben, deckValues(typed(ids.anna, { bracket: 5 })), before)).rejects.toThrow('Only the owner')
   await expect(deleteDeck(ben, id)).rejects.toThrow('Only the owner')
+  // The form says whose it is, without "Try again", which would fail every time.
+  expect(notSaved(await deleteDeck(ben, id).catch((error: unknown) => error))).toBe('Only Anna can change this deck now.')
+  expect(notSaved(new Error('The disk is full.'))).toBe('Not saved. Try again.')
   // Nothing changed is nothing to save.
   await saveDeck(ben, deckValues(typed(ids.anna)), before)
 })

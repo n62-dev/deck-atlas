@@ -10,7 +10,9 @@ export interface GameLine {
   id: string
   /** The winning side's seats, two in Two-Headed Giant; empty in a draw. Names, as are all the others here. */
   winners: { player: string; deck: string }[]
-  /** Everyone else at the table; in a draw everyone. */
+  /** In a draw, who drew; empty otherwise. */
+  drew: string[]
+  /** Everyone else at the table. */
   others: string[]
   seats: number
   /** Teammates shared a side, as in Two-Headed Giant. */
@@ -58,10 +60,12 @@ export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: De
         evening: new Date(night),
         games: games.map(({ id, result: { seats, winners } }) => {
           const won = winners.length === 1 ? seats.filter(seat => seat.side === winners[0]) : []
+          const drew = winners.length > 1 ? seats.filter(seat => winners.includes(seat.side)) : []
           return {
             id,
             winners: won.map(seat => ({ player: nameOf(seat.player), deck: deckNames.get(deckOf(seat.deck)) ?? '' })),
-            others: seats.filter(seat => !won.includes(seat)).map(seat => nameOf(seat.player)),
+            drew: drew.map(seat => nameOf(seat.player)),
+            others: seats.filter(seat => !won.includes(seat) && !drew.includes(seat)).map(seat => nameOf(seat.player)),
             seats: seats.length,
             teams: new Set(seats.map(seat => seat.side)).size < seats.length,
           }

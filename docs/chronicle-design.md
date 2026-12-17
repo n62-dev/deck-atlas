@@ -224,7 +224,8 @@ two simulated phones over the Wi-Fi (`e2e/games.spec.ts`).
 Agreed
 - In Chronicle, not in Battlefield. Grouped by night; a night runs until 6 in the morning, so a game at 00:20 belongs to the evening before.
 - **Each night is one line** with its date, the number of games and the wins per player (draws as "1 draw"). A tap opens the night's games, one line
-  each: who won, with which deck, against whom, and the table size. A tap on a game opens its page. (2026-12-16)
+  each: who won, with which deck, against whom, and the table size; a draw names only who drew, as the game's page does (et-16, Norman,
+  2026-12-17). A tap on a game opens its page. (2026-12-16)
 - Every game was played in Battlefield, or comes from the old page. Two games recorded on two phones are two records and reach every phone.
 - In a finished game only the winning move and the description can be changed (Norman, 2026-12-15). Everything else has to be right before it is
   saved. Two phones recorded the same game, or the winner is wrong: see "Who may change what" in [data-and-sync.md](data-and-sync.md).

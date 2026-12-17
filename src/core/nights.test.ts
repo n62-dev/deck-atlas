@@ -45,16 +45,19 @@ describe('nights', () => {
     ])
   })
 
-  it('give each game its winners with their decks, the others and the table size, in the order they were played', () => {
+  it('give each game its winners with their decks, or who drew, the others and the table size, in the order they were played', () => {
     const [night] = nightsOf([
       game('2026-12-11T21:45', ['ada:regent', 'brik:tide', 'cleo:moth', 'dora:vale'], [1], [0, 0, 1, 1]),
       game('2026-12-11T20:00', three, [2]),
       game('2026-12-11T23:00', ['ada:regent', 'dora:vale'], [0, 1]),
+      game('2026-12-11T23:30', three, [1, 2]),
     ], players, decks)
-    expect(night.games.map(({ winners, others, seats, teams }) => ({ winners, others, seats, teams }))).toEqual([
-      { winners: [{ player: 'Cleo', deck: 'Moth' }], others: ['Ada', 'Brik'], seats: 3, teams: false },
-      { winners: [{ player: 'Cleo', deck: 'Moth' }, { player: 'Dora', deck: 'Vale' }], others: ['Ada', 'Brik'], seats: 4, teams: true },
-      { winners: [], others: ['Ada', 'Dora'], seats: 2, teams: false },
+    expect(night.games.map(({ winners, drew, others, seats, teams }) => ({ winners, drew, others, seats, teams }))).toEqual([
+      { winners: [{ player: 'Cleo', deck: 'Moth' }], drew: [], others: ['Ada', 'Brik'], seats: 3, teams: false },
+      { winners: [{ player: 'Cleo', deck: 'Moth' }, { player: 'Dora', deck: 'Vale' }], drew: [], others: ['Ada', 'Brik'], seats: 4, teams: true },
+      { winners: [], drew: ['Ada', 'Dora'], others: [], seats: 2, teams: false },
+      // Only who drew; Ada went out before.
+      { winners: [], drew: ['Brik', 'Cleo'], others: ['Ada'], seats: 3, teams: false },
     ])
   })
 

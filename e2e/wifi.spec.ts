@@ -134,3 +134,16 @@ test('a deck added in Atlas reaches the other phone by itself, and so do its cha
   await form.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(anna.getByRole('heading', { name: 'No decks yet' })).toBeVisible({ timeout: 20_000 })
 })
+
+test('offline, Settings says "No internet" instead of looking for phones, and the usual line comes back by itself', async ({ browser }) => {
+  const page = await phone(browser)
+  await startGroup(page, 'Wren')
+  await expect(page.getByText('No other phone found yet.')).toBeVisible()
+  await page.context().setOffline(true)
+  await expect(page.getByText('No internet.')).toBeVisible()
+  await expect(page.getByText('No other phone found yet.')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Search again' })).toBeHidden()
+  await page.context().setOffline(false)
+  await expect(page.getByText('No other phone found yet.')).toBeVisible()
+  await expect(page.getByText('No internet.')).toBeHidden()
+})

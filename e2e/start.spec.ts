@@ -154,13 +154,13 @@ test('the draw picks a first player, and the table can still be left without one
   await expect(page.getByRole('button', { name: 'Who starts?' })).toBeVisible()
 })
 
-test('Clear table empties everything and Last table brings it back; after a game everyone is still seated', async ({ page }) => {
+test('Clear table empties the seats and Last table brings them back; after a game everyone is still seated', async ({ page }) => {
   await openStart(page, 4)
   await seatEveryone(page, 4)
   await page.getByRole('button', { name: 'Planechase' }).click()
   await page.getByRole('button', { name: 'Clear table' }).click()
   await expect(page.locator('.start .seat').filter({ hasText: '+ Player' })).toHaveCount(4)
-  await expect(page.getByRole('button', { name: 'Planechase' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Planechase' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Last table' }).click()
   await expect(tile(page, 3)).toContainText('Player 4')
   await expect(page.getByRole('button', { name: 'Planechase' })).toHaveAttribute('aria-pressed', 'true')

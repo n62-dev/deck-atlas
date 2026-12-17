@@ -36,7 +36,7 @@ async function sixAndThirty(page: Page) {
   await openTab(page, 'Battlefield')
 }
 
-test('new defaults reach the next new table at once: a seated table keeps its players, Clear table follows Settings', async ({ page }) => {
+test('new defaults reach the next new table at once: a seated table keeps its players, Clear table only empties the seats', async ({ page }) => {
   await openStart(page, 4)
   await seatEveryone(page, 4)
   await sixAndThirty(page)
@@ -44,9 +44,11 @@ test('new defaults reach the next new table at once: a seated table keeps its pl
   await expect(tile(page, 4)).toBeHidden()
   await expect(page.getByRole('button', { name: /^Starting life 40/ })).toBeVisible()
 
+  // Clear table keeps the table's own players and life (Norman, 2026-12-17); the next new table follows Settings.
   await page.getByRole('button', { name: 'Clear table' }).click()
-  await expect(page.locator('.start .seat').filter({ hasText: '+ Player' })).toHaveCount(6)
-  await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
+  await expect(page.locator('.start .seat').filter({ hasText: '+ Player' })).toHaveCount(4)
+  await expect(tile(page, 4)).toBeHidden()
+  await expect(page.getByRole('button', { name: /^Starting life 40/ })).toBeVisible()
 })
 
 test('after a finished game, with "Start on the last table" off, the new table follows Settings', async ({ page }) => {

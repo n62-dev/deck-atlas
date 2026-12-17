@@ -2,7 +2,7 @@ import { changes, type DeckValues } from '../core/deck-form'
 import { listed, mergeFinder } from '../core/merged-into'
 import type { DeckRecord, PlayerRecord } from '../core/records'
 import type { Database } from './database'
-import { create, edit } from './edit'
+import { create, edit, NotOwner } from './edit'
 
 /** Atlas's form for adding and changing a deck. See "Adding a deck" in docs/atlas-design.md. */
 
@@ -37,6 +37,10 @@ export async function saveDeck(db: Database, values: DeckValues, before: DeckRec
   if (Object.keys(changed).length) await edit(db, before.id, changed)
   return before.id
 }
+
+/** What a failed save, delete or restore of a deck says. One that became someone else's meanwhile can't be changed here, however often it is tried. */
+export const notSaved = (error: unknown): string =>
+  error instanceof NotOwner ? `Only ${error.owner || 'its owner'} can change this deck now.` : 'Not saved. Try again.'
 
 /** Deleting only marks the deck, so that a phone that was away can't bring it back; its games still count. */
 export function deleteDeck(db: Database, id: string): Promise<void> {

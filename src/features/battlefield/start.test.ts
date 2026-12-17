@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../core/preferences'
-import { chooseLife, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
+import { chooseLife, cleared, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -24,6 +24,15 @@ describe('the table before the game', () => {
     expect(isReady(seated(3))).toBe(true)
     expect(isReady(seatPlayer(seated(3), 1, 'x'))).toBe(false) // someone new has no deck yet
     expect(lastOf(seatPlayer(seated(3), 1, 'x'))).toBeNull()
+  })
+
+  it('Clear table empties the seats and keeps the type, the number of players, the life and Planechase', () => {
+    const duel = { ...setFirst(chooseLife(retype(seated(4), 'duel'), 25), 1), planechase: true }
+    const empty = cleared(duel)
+    expect(isEmpty(empty)).toBe(true)
+    expect(empty).toMatchObject({ type: 'duel', startingLife: 25, ownLife: true, planechase: true, first: null })
+    expect(empty.seats).toEqual([{ player: null, deck: null, again: false }, { player: null, deck: null, again: false }])
+    expect(cleared(seated(6)).seats).toHaveLength(6)
   })
 
   it('swaps when someone who is already seated is chosen, and the first player goes with their seat', () => {

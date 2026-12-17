@@ -38,7 +38,7 @@
                   <small>{line.winners.map(winner => winner.deck).join(' + ')} · against {listOf(line.others)}</small>
                 {:else}
                   <b>Draw</b>
-                  <small>{listOf(line.others)}</small>
+                  <small>{listOf(line.drew)}</small>
                 {/if}
               </span>
               <span class="size">{line.teams ? `${line.seats / 2} vs ${line.seats / 2}` : `${line.seats} players`}</span>

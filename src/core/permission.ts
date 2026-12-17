@@ -20,6 +20,7 @@ export function usesApp(player: string, players: PlayerRecord[]): boolean {
   return players.some(other => find(other.id) === find(player) && Object.values(other.phones ?? {}).includes(true))
 }
 
-function ownerOf(record: PlayerRecord | DeckRecord, players: PlayerRecord[]): string {
+/** The player it belongs to, after merges. */
+export function ownerOf(record: PlayerRecord | DeckRecord, players: PlayerRecord[]): string {
   return mergeFinder(players)('player' in record ? record.player : record.id)
 }

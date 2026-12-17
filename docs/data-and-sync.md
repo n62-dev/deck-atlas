@@ -33,7 +33,8 @@ game's result.
 - A person "uses the app" while a phone's answer to "Who are you?" with them stands (Norman, 2026-12-16). Each answer is an entry in the player's
   `phones`, a random id with true, or false once that phone said "That's not me"; so every phone knows, and a phone can take back only its own
   answer. Picking the name again later is a new entry. A player merged into another counts for both: if either uses the app, so do the two.
-- The app doesn't offer what isn't allowed, and `edit` in `src/db/` refuses it.
+- The app doesn't offer what isn't allowed, and `edit` in `src/db/` refuses it (`NotOwner`). A deck's form or a deleted deck's page that was
+  open when the deck became someone else's says "Only Sorrel can change this deck now." instead of "Try again" (et-16).
 - A wrong game can't be deleted in the app either (Norman, 2026-12-15). In an emergency it is repaired in a saved file, by raising the
   time of the repaired field; `deletedAt` is there for that. Opening the file brings it to every phone.
 
@@ -227,7 +228,9 @@ have (since 2026-12-16, below), because sending everything to every phone at eve
   group" instead of "damaged".
 - It ends in `.txt`, because browsers only let a few kinds through the share menu, and `.json` isn't one of them. Without a share menu it is
   downloaded.
-- Importing uses a file picker; an installed web app on an iPhone can't be picked as the target.
+- Importing uses a file picker; an installed web app on an iPhone can't be picked as the target. The picker asks for `.txt` and `text/plain`
+  (`accept` in `ShareFile.svelte`, et-16): without `accept`, Chrome on Android first offered the camera. Both the app and the moving script save
+  `.txt` files as `text/plain`, so the app's own files still show.
 
 ### Over the same Wi-Fi
 Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
@@ -245,7 +248,10 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - **Older browsers** (2026-12-17): the oldest it is built for are Chrome 111 and Safari 16.4 (Vite and Tailwind 4 go no lower). Trystero calls `Promise.withResolvers` (Chrome 119, Safari 17.4) on every message, so `src/polyfills.ts`, imported first, adds it where missing: without it Chrome 113 failed on every save. Nothing else newer is called on the way: Trystero's `Set.difference` only for video and sound, `AbortSignal.any` only with a signal of our own, `Uint8Array.toBase64` only when it exists.
 - Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
   on an open page failed every second time with Trystero 0.27.0 (2026-12-15), a fresh page 10 times out of 10. The app
-  doesn't reload by itself, because it can't tell a failure from nobody being there, and a half-filled setup would be lost.
+  doesn't reload by itself, because online it can't tell a failure from nobody being there, and a half-filled setup would be lost.
+- **Offline** (et-16, Norman, 2026-12-17): while the phone says it has no connection (`navigator.onLine`, the `online` and `offline`
+  events), Settings says "No internet." instead of "No other phone found yet." and offers no "Search again", which couldn't help; the usual
+  line comes back by itself. A Wi-Fi without internet still counts as online, and then looks like nobody being there.
 - The phones need internet to find each other, since a web app can't search the local network. This goes through public
   relays, which see IP addresses but no group data. Use several: they limit how much one address may send.
 - The relays are a fixed list of six in `connection.ts`, also allowed in the security policy; a test compares the two. Of Trystero's 30,

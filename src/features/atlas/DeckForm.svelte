@@ -1,12 +1,12 @@
 <script lang="ts">
   import { sameName } from '../../core/names'
-  import { untrack } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import { ChevronLeft } from '@lucide/svelte'
   import { deckLink, deckValues, sameDeck } from '../../core/deck-form'
   import { deckName, shortNameOf } from '../../core/deck-names'
   import { ARCHETYPES, styleName } from '../../core/styles'
   import { db } from '../../db/database'
-  import { deleteDeck, saveDeck, type DeckFormData } from '../../db/deck-form'
+  import { deleteDeck, notSaved, saveDeck, type DeckFormData } from '../../db/deck-form'
   import { addPlayer } from '../../db/seating'
   import CommanderFields from '../../ui/CommanderFields.svelte'
   import { closeOnBack } from '../../ui/close-on-back'
@@ -50,7 +50,8 @@
   // Back closes "Delete this deck?" as Keep it does, and the form stays; with the style open above it, back closes that first.
   $effect(() => (deleting && !styling ? closeOnBack(() => (deleting = false)) : undefined))
   let saving = $state(false)
-  let problem = $state(false)
+  /** Why the last save or delete failed. */
+  let problem = $state('')
   /** Someone new who was already saved, in case the deck itself failed. */
   let added: string | null = null
 
@@ -62,16 +63,32 @@
   const duplicate = $derived(found && found.id !== anyway ? found : null)
   const ownerName = $derived(players.find(player => player.id === owner)?.name ?? '')
   const linkOk = $derived(deckLink(link) !== null)
-  const valid = $derived(commander.trim() !== '' && linkOk && (newPlayer ? newName.trim() !== '' && !known : owner !== null))
+  const noCommander = $derived(commander.trim() === '')
+  const noOwner = $derived(!newPlayer && owner === null)
+  const noName = $derived(newPlayer && newName.trim() === '')
+  const valid = $derived(!noCommander && !noOwner && !noName && !known && linkOk)
+  /** Add or Save was tapped with something missing: from then on an empty field that is needed is marked and says so. */
+  let tried = $state(false)
+  let form: HTMLFormElement
 
   const focusIfNew = (node: HTMLElement) => {
     if (!deck) focusFirst(node)
   }
 
+  /** Marks what is missing and goes to the first of it: a field gets the keyboard, the owners come into view. */
+  async function showMissing() {
+    tried = true
+    await tick()
+    const first = form.querySelector<HTMLElement>('[aria-invalid="true"], .chips.missing')
+    if (first instanceof HTMLInputElement) first.focus()
+    else if (first) intoView(first)
+  }
+
   async function save() {
-    if (!valid || duplicate || saving) return
+    if (duplicate || saving) return
+    if (!valid) return showMissing()
     saving = true
-    problem = false
+    problem = ''
     try {
       const player = newPlayer ? (added ??= await addPlayer(db, newName.trim())) : owner!
       const values = deckValues({ player, commander, secondCommander: secondName, label: shownLabel, bracket, mix, link })
@@ -79,20 +96,20 @@
       onSaved(deck ? 'Saved' : `Added ${deckName(values)}`, id)
     } catch (error) {
       console.error(error)
-      problem = true
+      problem = notSaved(error)
     } finally {
       saving = false
     }
   }
 
   async function remove() {
-    problem = false
+    problem = ''
     try {
       await deleteDeck(db, deck!.id)
       onDeleted()
     } catch (error) {
       console.error(error)
-      problem = true
+      problem = notSaved(error)
     }
   }
 </script>
@@ -105,21 +122,32 @@
     </div>
 
     <!-- novalidate: the browser would refuse a link without https://, which the form adds itself. -->
-    <form novalidate use:focusIfNew onsubmit={event => { event.preventDefault(); void save() }}>
-      <CommanderFields bind:commander bind:second bind:wantsSecond />
+    <form bind:this={form} novalidate use:focusIfNew onsubmit={event => { event.preventDefault(); void save() }}>
+      <CommanderFields bind:commander bind:second bind:wantsSecond missing={tried && noCommander ? 'Name the commander' : ''} />
 
       {#if asked}
         <span class="label">Whose deck is it?</span>
-        <div class="chips" role="group" aria-label="Whose deck is it?">
+        <div class="chips" class:missing={tried && noOwner} role="group" aria-label="Whose deck is it?">
           {#each players as player (player.id)}
             <button type="button" class="chip" aria-pressed={!newPlayer && owner === player.id} onclick={() => { newPlayer = false; owner = player.id }}>{player.name}</button>
           {/each}
           <button type="button" class="chip" aria-pressed={newPlayer} onclick={() => (newPlayer = true)}>+ Someone new</button>
         </div>
+        {#if tried && noOwner}<p class="problem" role="alert">Pick an owner</p>{/if}
         {#if newPlayer}
           <!-- svelte-ignore a11y_autofocus -->
-          <input class="field new-name" bind:value={newName} maxlength="40" autocomplete="off" placeholder="Their name" aria-label="Their name" autofocus />
+          <input
+            class="field new-name"
+            bind:value={newName}
+            maxlength="40"
+            autocomplete="off"
+            placeholder="Their name"
+            aria-label="Their name"
+            aria-invalid={(tried && noName) || known || undefined}
+            autofocus
+          />
           {#if known}<p class="problem" role="alert">Already in the list</p>{/if}
+          {#if tried && noName}<p class="problem" role="alert">Type their name</p>{/if}
         {/if}
       {:else}
         <button type="button" class="tap-area link" onclick={() => (pickOwner = true)}>Someone else’s?</button>
@@ -161,6 +189,7 @@
         autocomplete="off"
         spellcheck="false"
         placeholder="Moxfield, Archidekt or similar"
+        aria-invalid={!linkOk || undefined}
         bind:value={link}
       />
       {#if !linkOk}<p class="problem" role="alert">Not a web address</p>{/if}
@@ -186,9 +215,9 @@
       </button>
 
       {#if !duplicate}
-        <button class="btn primary save" disabled={!valid || saving}>{deck ? 'Save' : 'Add the deck'}</button>
+        <button class="btn primary save" disabled={saving}>{deck ? 'Save' : 'Add the deck'}</button>
       {/if}
-      {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
+      {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     </form>
 
     {#if deck}

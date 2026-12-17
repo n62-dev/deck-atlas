@@ -22,6 +22,8 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await expect(anna.getByText('Get the group’s data first')).toBeVisible()
   await expect(anna.getByRole('button', { name: 'Add me' })).toBeHidden()
 
+  // The picker asks for what the app saves (a .txt file), so Chrome on Android doesn't offer the camera first.
+  await expect(anna.getByLabel('File to open')).toHaveAttribute('accept', '.txt,text/plain')
   await anna.getByLabel('File to open').setInputFiles(await savedFile(ben))
   await expect(anna.getByRole('status')).toHaveText('New: 1 player, the group’s name.')
   await anna.getByRole('button', { name: 'Ben', exact: true }).click()

@@ -263,7 +263,7 @@ Agreed later
 - The phone's owner sets the type of game, then puts the phone down and the players choose their decks one by one.
 - The lists for a seat (player, deck, seat) face the player who sits there. Typing a name happens upright, like the keyboard.
 - After a game everyone is still seated with their deck, marked "same as last game" (since tx-1 a small clock-arrow icon with that spoken name). Only who goes first is open again.
-- **Clear table** is always there and empties everything; **Last table** then brings it back, so it doesn't ask first.
+- **Clear table** is always there and empties the seats; **Last table** then brings them back, so it doesn't ask first.
 - The arrow lies between the first and second player; a tap reverses the direction. Every tile shows its place in the order.
 
 ### Built in step 5c
@@ -273,7 +273,7 @@ Decided while building the start screen, 2026-12-15. The rest of the screen is a
 - (Until 5f only Free-for-all with 3 or 4 players could be set up; see "Built in step 5f".)
 - The decks to choose from are the player's own, then "Borrow"; a deck that is already seated elsewhere is greyed out. There is no "Choose later".
 - A new player must have a name that isn't in the group yet; if it is, the app says so.
-- The screen opens with the table of the latest game that started, marked "same as last game" (an icon since tx-1). **Clear table** empties it and **Last table** brings it back. Both go back to 4 seats, 40 life and no Planechase, as in the mockup.
+- The screen opens with the table of the latest game that started, marked "same as last game" (an icon since tx-1). **Clear table** empties its seats and **Last table** brings them back. Clear table keeps the type of game, the number of players, the starting life and Planechase (et-16, Norman, 2026-12-17; before, it took Settings' table: `cleared` in `start.ts`).
 - Choosing who goes first and the direction here is the same as choosing at the table: the game starts with those entries, so the table doesn't ask again. Without a choice the table asks, as before.
 
 ### Built in step 5d
@@ -303,7 +303,7 @@ Decided while building the end of the game, 2026-12-16. The rest is as in "End o
 - **Settings** (2026-12-16), kept per phone and never shared (`src/db/preferences.ts`, `localStorage`). Battlefield: starting life (default 40), number of players (3 or 4 then, 3 to 6 now), start on the last table (on),
   warning colours (on) and game timer (off). Display: reduce motion. Warning colours switch off the border and the coloured numbers together; the limits (life below 15, poison above 6,
   commander damage 12 or more) stay as they are. The life limit doesn't follow the starting life: in a 20-life game it lights up after 6 points lost, in a 40-life game after 26. Reduce motion sets `data-reduce-motion` on the page, as the phone's own setting does too; with it there is no transition or animation at all (`src/app.css`, since 2026-12-16: before, every change still ran for 0.01 ms, so AMOLED's wander could measure the old place). Game type came with 5f (below); still to come: turn order balance (5f), commander art, OLED mode and the home screen (5g).
-- **When a changed default applies** (et-9, Norman, 2026-12-17): to the next new table, with no reload. A table with someone seated keeps its players and life; an empty table, "Clear table", and the start screen after a game (an empty table when "Start on the last table" is off) take the current Settings at once. That was already so (`freshFrom(prefs)` in `Start.svelte` reads Settings whenever it makes a table); `e2e/settings.spec.ts` keeps it.
+- **When a changed default applies** (et-9, Norman, 2026-12-17): to the next new table, with no reload. A table with someone seated keeps its players and life; an empty table and the start screen after a game (an empty table when "Start on the last table" is off) take the current Settings at once. "Clear table" only empties the seats and keeps the table's type, players, life and Planechase (et-16). That was already so (`freshFrom(prefs)` in `Start.svelte` reads Settings whenever it makes a table); `e2e/settings.spec.ts` keeps it.
 - The game timer shows the time since the game started as a line on the big button, once someone has been chosen to start. It runs from `startedAt`, so a reload doesn't reset it.
 - Haptics are gone: the phone doesn't vibrate (Norman, 2026-12-16), and there is no setting. The screen stays on while a game runs, also without a setting.
 - (Until 5f the game was saved with turn order balance off, and only 3 and 4 players could be started.)
