@@ -14,8 +14,11 @@ test.use({ serviceWorkers: 'block' })
 /** How far the page and the open screen are scrolled, after a swipe down on home's middle and a try from a script. */
 async function trySwipe(page: Page) {
   const size = page.viewportSize()!
-  await page.mouse.move(size.width / 2, size.height / 2)
-  await page.mouse.wheel(0, 400)
+  // Mobile WebKit has no mouse wheel in Playwright; there the try from a script stands alone.
+  if (page.context().browser()!.browserType().name() !== 'webkit') {
+    await page.mouse.move(size.width / 2, size.height / 2)
+    await page.mouse.wheel(0, 400)
+  }
   await page.evaluate(() => scrollTo(0, 400))
   await page.waitForTimeout(200)
 }

@@ -25,8 +25,10 @@ const underWayBack = (page: Page) =>
       scroller.scrollTop = top
       for (const control of scroller.querySelectorAll('button, input, a')) {
         const box = control.getBoundingClientRect()
-        const shown = Math.min(box.bottom, scroller.getBoundingClientRect().bottom) - box.top
-        if (box.width && shown > 0 && box.bottom > orb.top && box.left < orb.right && box.right > orb.left) found.push(control.textContent!.trim())
+        // Only the part that shows: where the scroller cuts a control off, its hidden rest lies under nothing (WebKit's fonts put the
+        // shown key's edge right there).
+        const bottom = Math.min(box.bottom, scroller.getBoundingClientRect().bottom)
+        if (box.width && bottom > box.top && bottom > orb.top && box.left < orb.right && box.right > orb.left) found.push(control.textContent!.trim())
       }
     }
     scroller.scrollTop = 0
