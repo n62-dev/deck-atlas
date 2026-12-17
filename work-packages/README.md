@@ -70,7 +70,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 23 | ci-1-even-shards.md: done; each browser in three shards instead of two (`fullyParallel` was already on, so Playwright splits by test count, not time). WebKit's slow part, with table-fit.spec.ts (about a third of WebKit's test time), drops from about 8.5 to about 6.3 minutes of tests | 22 |
 | 24 | et-1-menu-back.md: done; Back on "Who won?", "Start over?" and "Discard this game?" goes to the menu's list, on the list it closes the menu (`onBack` of `Overlay.svelte`), see "Middle strip and menu" in docs/battlefield-design.md | the emulator test |
 | 25 | tx-1-less-text.md: done, see the plan step "Less text on every screen" | — |
-| 26 | et-2-older-browsers.md: sharing works on older browsers, `Promise.withResolvers` polyfill (emulator test play-life-1, Norman) | — |
+| 26 | et-2-older-browsers.md: done; `src/polyfills.ts` adds `Promise.withResolvers` where missing (Chrome 113 failed on every save), imported first in `main.ts`; nothing else newer is called, see "Older browsers" under "Over the same Wi-Fi" in docs/data-and-sync.md | — |
 | 27 | et-3-one-press-one-pass.md: two fingers on End turn pass once, 0.6 s ignore after a pass (emulator test 3a, Norman) | 25 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.

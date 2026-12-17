@@ -242,6 +242,7 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
   at a time, and a release that greets differently would keep updated phones from reaching the others without a word. An upgrade is its own
   change, tried with an old phone against a new one.
 - Both phones must have the app open. Settings says so, and that it needs the same Wi-Fi.
+- **Older browsers** (2026-12-17): the oldest it is built for are Chrome 111 and Safari 16.4 (Vite and Tailwind 4 go no lower). Trystero calls `Promise.withResolvers` (Chrome 119, Safari 17.4) on every message, so `src/polyfills.ts`, imported first, adds it where missing: without it Chrome 113 failed on every save. Nothing else newer is called on the way: Trystero's `Set.difference` only for video and sound, `AbortSignal.any` only with a signal of our own, `Uint8Array.toBase64` only when it exists.
 - Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
   on an open page failed every second time with Trystero 0.27.0 (2026-12-15), a fresh page 10 times out of 10. The app
   doesn't reload by itself, because it can't tell a failure from nobody being there, and a half-filled setup would be lost.
