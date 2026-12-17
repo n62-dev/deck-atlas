@@ -12,6 +12,8 @@ The prompt is one line, so neither the coordinator nor the agent loads the other
 Read work-packages/every-agent.md, then do the work package in work-packages/<file>.
 ```
 
+To look for bugs on an Android emulator instead of building a package, follow [docs/emulator-test.md](../docs/emulator-test.md).
+
 ## Rules for the coordinator
 
 - **One package at a time, in order.** Before starting one, check that what it needs is ticked in `PLAN.md`, and run `git status`: if
