@@ -196,3 +196,7 @@ becomes a fix.
   The table's End turn orb unchanged.
 - **Back to game keeps the text (et-11),** both phones: end a game, type a winning move, pick a type, write a description, "Back to
   game", end again: all three still there; Menu, Start over, end again: empty. (Kept only while the app is open; Norman: no reload.)
+- **Tap areas 48 px (et-12),** both phones: a game with 4 and with 6 players: the strip's small round buttons, a window's Close and
+  "Turn to another side", the menu and its questions, the end screen's chips and -/+ are easy to hit and look as before; life taps right
+  next to the orbs and scry/mana land on the right seat, also with several fingers. Settings: choice rows a little further apart
+  ("Type of game" a little taller). (Norman: the 5-6-player middle row stays a bit smaller.)

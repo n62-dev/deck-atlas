@@ -253,3 +253,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   in et-12 to et-16). Emulator test closed: settings checked back (font 1.0, rotation, density 420, airplane off, animations 1), adb
   reverse and forwards removed, atlas-1 and atlas-2 stopped (emu kill), the 4180 and 4181 previews stopped. docs/emulator-test.md
   updated by the coordinator: -gpu host, the Android 36 image, Sonnet workers in short chunks, Chrome zoom for font size.
+- et-12 (6ad27a7): `.tap-area` in app.css adds an invisible 48 px box round smaller controls (look unchanged); chips that cut long
+  names get a clear border instead; scrolling chip rows 3 px more padding; chip rows a little further apart (Settings 12 px). Named
+  exceptions: credit links, a game page's names (32 px rows), the 5-6-player middle row (Norman: leave). New e2e/tap-targets.spec.ts
+  (Chromium only, hit test of every control's middle 48 px) and a two-finger touch test at the edge of a tap area. 832 tests, check,
+  build; coordinator's full Chromium e2e 244. Pushed.
