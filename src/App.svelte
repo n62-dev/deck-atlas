@@ -219,7 +219,7 @@
   {#if !game.running}
     {#if appUpdate.ready}
       <div class="flex items-center justify-between gap-4 border-t border-white/10 px-4 py-2" role="status">
-        <p class="text-sm text-white">A new version is available.</p>
+        <p class="text-sm text-white">New version</p>
         <button
           type="button"
           class="min-h-11 flex-shrink-0 rounded-lg bg-accent px-4 text-sm font-bold text-black"

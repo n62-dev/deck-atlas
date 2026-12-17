@@ -55,7 +55,6 @@
   ]
   const portalTurns = anticlockwiseRound(PORTALS.map(portal => portal.angle))
   const SLOTS = 6
-  const chosenType = $derived(types.find(type => type.id === chosen))
 
   // The rings spin up when the window opens or something is chosen in it, and run out slowly.
   let home: HTMLElement
@@ -113,7 +112,7 @@
       {#each { length: SLOTS }, i (i)}
         <i class="seat-light" class:on={i < lights.length} class:other={lights[i]?.other} style:--a="{lights[i]?.angle ?? 0}deg"></i>
       {/each}
-      <HomeCore {choosing} line={chosenType?.line} onclick={onCore} />
+      <HomeCore {choosing} onclick={onCore} />
       {#each PORTALS as { area, angle }, i (area.id)}
         <span class="beam" style:--a="{angle}deg"></span>
         <button
@@ -127,7 +126,7 @@
           onclick={event => go(area.id, event.currentTarget)}
         >
           <Orb anticlockwise={portalTurns[i]}><area.Icon /></Orb>
-          <span class="tag"><b>{area.label}</b><small>{area.hint}</small></span>
+          <span class="tag"><b>{area.label}</b></span>
         </button>
       {/each}
       {#if choosing}

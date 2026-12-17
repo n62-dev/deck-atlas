@@ -11,7 +11,7 @@ chat. The script's messages quote names too.
 
 - [ ] The phone checks in "Norman's part" of [PLAN.md](../PLAN.md) have passed, and the rest of step 8 is done (the "unofficial fan content"
       notice). The last CI run on `main` is green, so `atlas.n62.dev` has the version to move with.
-- [ ] Everyone's phone has that version: open the app with internet, and if "A new version is available" shows, tap **Update** (it isn't
+- [ ] Everyone's phone has that version: open the app with internet, and if "New version" shows, tap **Update** (it isn't
       offered during a game).
 - [ ] Every phone that is in a test group leaves it: Settings → **Leave the group**. Leaving deletes the test group's decks and games from that
       phone, so first check that every game played in the app is also on the old page. A phone in a group can't join another one, and it

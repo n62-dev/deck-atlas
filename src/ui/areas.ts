@@ -4,8 +4,8 @@ import { Map, ScrollText, Settings, Swords } from '@lucide/svelte'
 export type Area = 'atlas' | 'battlefield' | 'chronicle' | 'settings'
 
 export const AREAS = [
-  { id: 'atlas', label: 'Atlas', hint: 'Decks', Icon: Map },
-  { id: 'battlefield', label: 'Battlefield', hint: 'Start a game', Icon: Swords },
-  { id: 'chronicle', label: 'Chronicle', hint: 'Past games', Icon: ScrollText },
-  { id: 'settings', label: 'Settings', hint: 'Your group', Icon: Settings },
+  { id: 'atlas', label: 'Atlas', Icon: Map },
+  { id: 'battlefield', label: 'Battlefield', Icon: Swords },
+  { id: 'chronicle', label: 'Chronicle', Icon: ScrollText },
+  { id: 'settings', label: 'Settings', Icon: Settings },
 ] as const

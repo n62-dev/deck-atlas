@@ -2,10 +2,9 @@
   import { AREAS } from './areas'
 
   /**
-   * The device's core on home: Battlefield, or "New game" with the chosen type's line while a new game is chosen. It glows inside while
-   * it is pressed.
+   * The device's core on home: Battlefield, or "New game" while a new game is chosen. It glows inside while it is pressed.
    */
-  const { choosing, line, onclick }: { choosing: boolean; line: string | undefined; onclick: () => void } = $props()
+  const { choosing, onclick }: { choosing: boolean; onclick: () => void } = $props()
 
   const battlefield = AREAS[1]
   let pressed = $state(false)
@@ -24,7 +23,7 @@
   onpointerleave={() => (pressed = false)}
 >
   <battlefield.Icon />
-  {#if choosing}<b>New game</b><small>{line}</small>{:else}<b>{battlefield.label}</b><small>{battlefield.hint}</small>{/if}
+  <b>{choosing ? 'New game' : battlefield.label}</b>
 </button>
 
 <style>
@@ -50,10 +49,6 @@
   }
   .core b {
     font-size: 16px;
-  }
-  small {
-    font-size: 12px;
-    color: var(--soft);
   }
   .core.lit {
     scale: 0.96;
@@ -84,9 +79,6 @@
   @media (max-height: 700px) {
     .core b {
       font-size: 13px;
-    }
-    .core small {
-      display: none;
     }
   }
 </style>

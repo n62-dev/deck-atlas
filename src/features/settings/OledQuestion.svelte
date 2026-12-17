@@ -16,8 +16,7 @@
   <div class="oled" role="dialog" aria-modal="true" aria-labelledby="oled-title" aria-describedby="oled-message">
     <h2 id="oled-title">Does this phone have an OLED screen?</h2>
     <p id="oled-message">
-      Most newer iPhones and Android phones do. A life counter stays on for hours, which can leave marks on such a screen. With protection on,
-      the game table turns black and its numbers move slowly.
+      Most newer phones do. The table then turns black and its numbers drift, so nothing burns in.
     </p>
     <button type="button" class="main" bind:this={yes} onclick={() => onAnswer(true)}>Yes, or not sure</button>
     <button type="button" onclick={() => onAnswer(false)}>No</button>
