@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { discardGame, openStart, seatEveryone, startGame } from './helpers.js'
+import { discardGame, knockOut, openStart, seatEveryone, startGame } from './helpers.js'
 import { openSettings, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -26,6 +26,42 @@ test('the starting life and the number of players are the defaults of a new tabl
   await openTab(page, 'Battlefield')
   await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
   await expect(tile(page, 3)).toBeHidden()
+})
+
+/** Settings: Players 6 and life 30, then back to Battlefield. */
+async function sixAndThirty(page: Page) {
+  await openTab(page, 'Settings')
+  await page.getByRole('spinbutton', { name: 'Starting life' }).fill('30')
+  await page.getByRole('group', { name: 'Players' }).getByRole('button', { name: '6', exact: true }).click()
+  await openTab(page, 'Battlefield')
+}
+
+test('new defaults reach the next new table at once: a seated table keeps its players, Clear table follows Settings', async ({ page }) => {
+  await openStart(page, 4)
+  await seatEveryone(page, 4)
+  await sixAndThirty(page)
+  await expect(tile(page, 3)).toContainText('Player 4')
+  await expect(tile(page, 4)).toBeHidden()
+  await expect(page.getByRole('button', { name: /^Starting life 40/ })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Clear table' }).click()
+  await expect(page.locator('.start .seat').filter({ hasText: '+ Player' })).toHaveCount(6)
+  await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
+})
+
+test('after a finished game, with "Start on the last table" off, the new table follows Settings', async ({ page }) => {
+  await openStart(page, 3)
+  await seatEveryone(page, 3)
+  await openTab(page, 'Settings')
+  await toggle(page, 'Start on the last table').click()
+  await sixAndThirty(page)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await knockOut(page, 2, 'Other')
+  await knockOut(page, 1, 'Other')
+  await page.getByRole('region', { name: 'End of the game' }).getByRole('button', { name: 'Done', exact: true }).click()
+
+  await expect(page.locator('.start .seat').filter({ hasText: '+ Player' })).toHaveCount(6)
+  await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
 })
 
 test('a starting life that makes no sense is not kept', async ({ page }) => {

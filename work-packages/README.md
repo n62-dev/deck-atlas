@@ -77,8 +77,9 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 30 | et-6-type-orbs-fade.md: done; the type orbs fade riding along with the device (0.2 s, shrinking a little) instead of flying back into it (Norman); see "Type orbs fade riding along with the device" in docs/battlefield-design.md | — |
 | 31 | et-7-landscape-home.md: done; sideways home puts title, device and last game side by side with Chronicle and Settings beside the device, and the new-game window stands right of the way back with the device left of it (type orbs 50 px or more), see "Landscape (et-7)" in docs/battlefield-design.md | 30 |
 | 32 | et-8-start-over-and-discard.md: done; "Start over?" and "Discard this game?" make "Keep playing" the main, focused button, Start over / Discard plain with red text; Start over keeps who went first and the direction (`startedOver` in `src/core/running.ts`), see "Middle strip and menu" in docs/battlefield-design.md | — |
-| 33 | et-9-defaults-apply.md: Settings defaults apply to the next new table without a reload (emulator test start-1; Norman) | 32 |
+| 33 | et-9-defaults-apply.md: done; nothing to change in the code: a seated table keeps its players and life, an empty table, "Clear table" and the start screen after a game take the current Settings at once (`freshFrom(prefs)` in `Start.svelte`); two tests in `e2e/settings.spec.ts` keep it, see "When a changed default applies" in docs/battlefield-design.md | 32 |
 | 34 | et-10-even-portals.md: the home portals evenly spaced, 120° if it fits (Norman) | 33 |
+| 35 | et-11-back-to-game-keeps-text.md: "Back to game" on the end screen keeps the typed move and description (et-8 agent; Norman) | 34 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
