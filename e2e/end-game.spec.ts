@@ -55,7 +55,7 @@ test('a whole game of four: turns, hits, knock-outs, the winning move and Done',
 
   const turns = Number(await end(page).locator('.turns b').textContent())
   await end(page).getByRole('button', { name: 'One turn more' }).click()
-  await end(page).getByRole('textbox', { name: /what was the winning move/ }).fill('  Ten Shocks  ')
+  await end(page).getByRole('textbox', { name: 'Winning move' }).fill('  Ten Shocks  ')
   await end(page).getByRole('button', { name: 'Combo', exact: true }).click()
   await end(page).getByRole('textbox', { name: /Description/ }).fill('Close one.\nSecond line.')
   await done(page).click()
@@ -101,7 +101,7 @@ test('a draw: the menu ends the game for everyone still in', async ({ page }) =>
   await page.getByRole('button', { name: 'Menu' }).click()
   await menu(page).getByRole('button', { name: /^End game/ }).click()
   await expect(menu(page).getByRole('button', { name: 'Player 4' })).toHaveCount(0)
-  await menu(page).getByRole('button', { name: 'Draw for everyone still in' }).click()
+  await menu(page).getByRole('button', { name: 'Draw', exact: true }).click()
 
   await expect(end(page).getByRole('heading', { name: 'Draw' })).toBeVisible()
   await expect(end(page).getByText('Player 1, Player 2 and Player 3')).toBeVisible()
@@ -164,7 +164,7 @@ test('a reload on the end screen loses nothing, and Done still saves the game on
   await startGame(page, 3)
   await knockOut(page, 1, 'Empty library')
   await knockOut(page, 2, 'Other')
-  await end(page).getByRole('textbox', { name: /what was the winning move/ }).fill('Library of Leng')
+  await end(page).getByRole('textbox', { name: 'Winning move' }).fill('Library of Leng')
   await end(page).getByRole('textbox', { name: /Description/ }).fill('Wrote this before the reload')
   await end(page).getByRole('button', { name: 'One turn more' }).click()
   const turns = await end(page).locator('.turns b').textContent()
@@ -172,7 +172,7 @@ test('a reload on the end screen loses nothing, and Done still saves the game on
   await page.reload()
   await expect(end(page).getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()
   await expect(end(page).locator('header p')).toHaveText('Deck 1')
-  await expect(end(page).getByRole('textbox', { name: /what was the winning move/ })).toHaveValue('Library of Leng')
+  await expect(end(page).getByRole('textbox', { name: 'Winning move' })).toHaveValue('Library of Leng')
   await expect(end(page).getByRole('textbox', { name: /Description/ })).toHaveValue('Wrote this before the reload')
   await expect(end(page).locator('.turns b')).toHaveText(turns!)
   expect(await savedGames(page)).toHaveLength(0)
@@ -202,7 +202,7 @@ test('if saving fails the screen says so, the game stays, and Done can be tried 
   await startGame(page, 3)
   await knockOut(page, 1, 'Other')
   await knockOut(page, 2, 'Other')
-  await end(page).getByRole('textbox', { name: /what was the winning move/ }).fill('Still here')
+  await end(page).getByRole('textbox', { name: 'Winning move' }).fill('Still here')
   await page.evaluate(() => {
     const w = window as unknown as { saveFails: boolean }
     w.saveFails = true
@@ -217,8 +217,8 @@ test('if saving fails the screen says so, the game stays, and Done can be tried 
 
   await page.waitForTimeout(500)
   await done(page).click()
-  await expect(end(page).getByRole('alert')).toContainText('could not be saved')
-  await expect(end(page).getByRole('textbox', { name: /what was the winning move/ })).toHaveValue('Still here')
+  await expect(end(page).getByRole('alert')).toContainText('Not saved')
+  await expect(end(page).getByRole('textbox', { name: 'Winning move' })).toHaveValue('Still here')
   await expect(done(page)).toBeEnabled()
   await page.reload()
   await expect(end(page).getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()

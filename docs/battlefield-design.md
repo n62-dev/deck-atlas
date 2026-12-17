@@ -207,8 +207,8 @@ come from `GAME_TYPES` in `src/core/game-types.ts`, each with its label, icon (`
 entry there. Decided while building, all easy to change:
 - **Planechase stays as set on the start screen** (corrected by Norman, 2026-12-17; it was first built as a switch at the table). If it
    is on when the game starts, it is on for the whole game; the table can't switch it. Until the Planechase window is designed, its orb is
-   dimmed like dice and mana and says "Planes come later." while Planechase is on, "Planechase is off for this game." while it is off. Dice and
-   mana say "Dice come later." / "Mana comes later."; none of the three does anything else yet.
+   dimmed like dice and mana and says "Planes: later" while Planechase is on, "Planechase is off" while it is off. Dice and
+   mana say "Dice: later" / "Mana: later"; none of the three does anything else yet.
 - **Names beside the orbs.** On the tiles beside the round button the name moves over by as much as the orbs reach along the top edge
    (`--reach`), so it stays centred in the room left; the tiles in the middle row beside the slim bar have scry or mana a little smaller
    (38 px) beside an orb, the name moved to the other side and the life a little smaller while there is a bonus. With 5 players the bottom
@@ -259,18 +259,18 @@ Agreed later
 - Whoever picks the first player also decides the direction, clockwise or not, shown by an arrow to the second player.
 - The phone's owner sets the type of game, then puts the phone down and the players choose their decks one by one.
 - The lists for a seat (player, deck, seat) face the player who sits there. Typing a name happens upright, like the keyboard.
-- After a game everyone is still seated with their deck, marked "same as last game". Only who goes first is open again.
+- After a game everyone is still seated with their deck, marked "same as last game" (since tx-1 a small clock-arrow icon with that spoken name). Only who goes first is open again.
 - **Clear table** is always there and empties everything; **Last table** then brings it back, so it doesn't ask first.
 - The arrow lies between the first and second player; a tap reverses the direction. Every tile shows its place in the order.
 
 ### Built in step 5c
 
 Decided while building the start screen, 2026-12-15. The rest of the screen is as above.
-- A phone that is in no group yet doesn't show the table: a short text says to start or join the group first, with a button that opens Settings (Norman's answer).
+- A phone that is in no group yet doesn't show the table: "No group yet", with a button that opens Settings (Norman's answer; shortened in tx-1).
 - (Until 5f only Free-for-all with 3 or 4 players could be set up; see "Built in step 5f".)
-- The decks to choose from are the player's own, then "Borrow a deck"; a deck that is already seated elsewhere is greyed out. There is no "Choose later".
+- The decks to choose from are the player's own, then "Borrow"; a deck that is already seated elsewhere is greyed out. There is no "Choose later".
 - A new player must have a name that isn't in the group yet; if it is, the app says so.
-- The screen opens with the table of the latest game that started, marked "same as last game". **Clear table** empties it and **Last table** brings it back. Both go back to 4 seats, 40 life and no Planechase, as in the mockup.
+- The screen opens with the table of the latest game that started, marked "same as last game" (an icon since tx-1). **Clear table** empties it and **Last table** brings it back. Both go back to 4 seats, 40 life and no Planechase, as in the mockup.
 - Choosing who goes first and the direction here is the same as choosing at the table: the game starts with those entries, so the table doesn't ask again. Without a choice the table asks, as before.
 
 ### Built in step 5d
@@ -323,7 +323,7 @@ Decided while building 2, 5 and 6 players, Duel, turn order balance and Two-Head
 - The corner is the one away from the big button (`strip-left` and `strip-right` in `table.css`); on short tiles the scry loses its word and the − and + step down. On the left and right tiles of 5 and 6 players the scry is its eye only, at every size,
   since the life total grows with the tile and the word reached into it (2026-12-16; its label still says "scry 1"). `e2e/table-fit.spec.ts` tries every first player and both directions at 3 to 6 players.
 - **Checked on a small phone:** `e2e/table-fit.spec.ts` goes through 2 to 6 players at 360×620, 360×640, 375×667, 390×800 and 412×915 and checks that every name, number, small field and sign is inside its tile and is covered by neither the big button nor the menu button, and that gravestones, the window and the menu stay on the screen.
-- **Two-Headed Giant** (`teams` in `src/core/table.ts`): always 4 players and 60 life, so the count buttons other than 4 are greyed out; choosing it makes the table 4 seats and choosing another type brings the usual number of players back. The teams are the two columns, seats 0 and 3 on the left and 1 and 2 on the right (`teamSides` in `table-layout.ts`); they are saved as `side` (teammates have the same side) and the game's `winners` are sides. The start screen calls them "Team A" and "Team B"; "goes first" lights both teammates and there is no direction.
+- **Two-Headed Giant** (`teams` in `src/core/table.ts`): always 4 players and 60 life, so the count buttons other than 4 are greyed out; choosing it makes the table 4 seats and choosing another type brings the usual number of players back. The teams are the two columns, seats 0 and 3 on the left and 1 and 2 on the right (`teamSides` in `table-layout.ts`); they are saved as `side` (teammates have the same side) and the game's `winners` are sides. The start screen calls them "Team A" and "Team B"; the "1st" pill (before tx-1 "goes first") lights both teammates and there is no direction.
 - **At the table:** teammates share life, poison (limit 15) and the question "Out?"; either can tap, and the answer is for both. Commander damage is counted per player, on the player that took it, but the life it takes is the team's; a teammate is not an opponent, so there is no commander damage from them (the window shows "same team" and the shared life). The turn is the team's: both tiles light up and "End turn" passes to the other team, counting a turn when the first team is up again. A knock-out is a team's knock-out, and the team that is out loses together. The small field shows "team" for the teammate's place.
 - **End:** when one team is left, both players win; the player window has "We win" for the team, and the end screen shows places per team ("Player 1 + Player 4"), with "Change result" choosing teams. A draw is every player whose team went out since the turn was last ended. The ranking already counts two sides with a whole win for both winners.
 - `e2e/two-headed-giant.spec.ts` plays it through; `table-fit.spec.ts` has the teams at the five phone sizes.
@@ -434,7 +434,7 @@ Decided while building commander art on the tiles, 2026-12-16. The rest is as in
   ends in "…". It shows only for pictures that have loaded (`shownArt` in `Art.svelte`), so a plain tile names nobody, and with 5 and 6 players,
   whose art lies on the tile's back, it is on the tile all the same. `e2e/table-fit.spec.ts` now runs with art and checks that the line covers
   no life, name, small field, − or +, scry or mana, and lies under no button in the middle, at all its sizes for 2 to 6 players and
-  Two-Headed Giant. The longer credit stays in the player's window, under "Tap adds, hold to correct": "Art by … from Scryfall. ™ & © Wizards
+  Two-Headed Giant. The longer credit stays in the player's window, under its name: "Art by … from Scryfall. ™ & © Wizards
   of the Coast".
 - Tests: `src/ui/card-art.test.ts` (without network) and `e2e/art.spec.ts` with Scryfall faked (`e2e/table-art.ts`, shared with
   `table-fit.spec.ts`): off by default and nothing asked, the switch, one request for the table and none after a reload, the artist in the window
@@ -513,7 +513,7 @@ Decided while building (work package fb-2, with `docs/scaling-review.md` finding
   damage from … to the team". A game keeps the variant it started with.
 - **Settings follows the type of game:** the rows under "Type of game" (players, starting life, commander damage) are about that mode. Starting life is kept
   per mode (it was one number for all, 40 meaning each mode's own; a phone's old number stays for the modes with 40).
-- The window for a new game says what the switch gives at this table ("House rule: 3rd scry 2 · 4th 1 mana").
+- The window for a new game says what the switch gives at this table ("3rd scry 2 · 4th 1 mana"; "House rule:" moved into its "?" in tx-1).
 - `e2e/table-fit.spec.ts` tries every first player and both directions at 3 to 6 players with the new table (scry 2 is wider than scry 1).
 
 ### Built: table rules from the architecture pass (2026-12-16)
@@ -565,6 +565,30 @@ are as before.
   (with 4 players and with Two-Headed Giant: the orb, its ring, the mark, the light on the right tiles, the small orbs and the bars there
   while awake, after a turn and after a tap on the menu, and gone 5 seconds later with the words left), measured once things rest
   (`settled` in `e2e/helpers.ts`).
+
+### Less text (tx-1)
+
+Norman, 2026-12-17: too much text. Self-explanatory things lost their text; what needs explaining went behind the one help part,
+`src/ui/Help.svelte`: a small "?" (48 px) beside the thing, whose tap opens a short panel in the window style (`Overlay`); Back, Escape or a
+tap beside it closes it. It opens as the finger lifts, like `TapButton`, so it works while other fingers are down (`e2e/touch.spec.ts`).
+Inside the player's window the panel opens over that window, facing the player. Warnings that protect data stay, shorter.
+- **Help panels:** "About turn order balance" beside the switch in the window for a new game (what the house rule is; that Settings has all
+  places), and "How to count" in the player's window (tap adds, hold corrects, commander damage takes life), which replaced the line "Tap adds,
+  hold to correct".
+- **Home:** the portals and the core show only the area's name (the lines "Decks", "Start a game", "Past games", "Your group" are gone), and
+  the core shows only "New game" while choosing (the chosen orb keeps "4 players"). "A new version is available." is "New version"; the OLED
+  question explains itself in one sentence.
+- **Start screen:** "Every seat needs a player and a deck." is gone (the empty seats and the greyed-out Start game say it); "same as last
+  game" is an icon; "goes first" is "1st", like the other places. With no group: "No group yet" and Open Settings. Sheets: "+ Someone new",
+  "+ New deck", "Borrow", "Swap with", "swap" beside a seated player, "Nobody yet", "Already in the list", "Not saved. Try again."; the
+  starting life sheet lost "Tap the number to type any amount."
+- **Table and menu:** the menu's items lost their small lines except Undo's; "Changes", "Before turn 1"; "Who won?" lost its paragraph,
+  "Draw for everyone still in" is "Draw"; Start over says "Everything counted is lost. Nothing is saved.", Discard "Nothing is saved.". The
+  orbs say "Planes: later", "Planechase is off", "Dice: later", "Mana: later"; the big button "Tap whoever starts". The player's window lost
+  "The game ends for everyone." and the tax line; the art credit stays.
+- **End screen:** "More than one is a draw.", "Winning move" (or "How did it end?"), "Description" without "optional", and "Not saved. Try
+  Done again." if saving fails.
+- The gravestones' epitaphs stay: they are the design, not instructions.
 
 ## Game table
 

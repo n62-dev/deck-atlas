@@ -7,7 +7,7 @@ test.use({ serviceWorkers: 'block' })
 async function openNewDeck(page: Page) {
   await page.locator('[data-seat="0"]').click()
   await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Player 1', exact: true }).click()
-  await page.getByRole('button', { name: /^Not in the Atlas yet/ }).click()
+  await page.getByRole('button', { name: '+ New deck' }).click()
   await expect(page.getByRole('dialog', { name: /new deck/ })).toBeVisible()
 }
 

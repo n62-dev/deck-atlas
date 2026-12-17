@@ -61,7 +61,7 @@
       <p>{draw ? winners : ending.winners.map(deckOf).filter(Boolean).join(' · ')}</p>
       {#if changing}
         <div class="change">
-          <p>Tap who won. More than one means a draw.</p>
+          <p>More than one is a draw.</p>
           <div class="chips">
             {#each table.seats as _, seat (seat)}
               {#if firstOfUnit(seat)}
@@ -76,7 +76,7 @@
       {/if}
     </header>
 
-    <label class="label" for="end-move">{draw ? 'How did it end?' : `${winners}, what was the winning move?`}</label>
+    <label class="label" for="end-move">{draw ? 'How did it end?' : 'Winning move'}</label>
     <input
       id="end-move"
       maxlength={MOVE_LENGTH}
@@ -128,7 +128,7 @@
       {/each}
     </div>
 
-    <label class="label" for="end-note">Description <small>optional</small></label>
+    <label class="label" for="end-note">Description</label>
     <textarea
       id="end-note"
       rows="3"
@@ -141,7 +141,7 @@
 
   <footer>
     {#if game.saveFailed}
-      <p role="alert">The game could not be saved. It is still here, so try Done again.</p>
+      <p role="alert">Not saved. Try Done again.</p>
     {/if}
     <button type="button" disabled={game.saving} onclick={() => game.backToGame()}>Back to game</button>
     <button type="button" class="main" disabled={game.saving} onclick={() => game.finish()}>{game.saving ? 'Saving…' : 'Done'}</button>

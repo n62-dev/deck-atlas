@@ -273,15 +273,39 @@ test('the orbs round the big button take their tap while other fingers are down:
   await touch('touchStart', [minus])
   await touch('touchStart', [minus, plane])
   await touch('touchEnd', [plane])
-  await expect(said('Planechase is off for this game.')).toBeVisible()
+  await expect(said('Planechase is off')).toBeVisible()
   await touch('touchStart', [minus, dice])
   await touch('touchStart', [minus, dice, mana])
   await touch('touchEnd', [dice])
-  await expect(said('Dice come later.')).toBeVisible()
+  await expect(said('Dice: later')).toBeVisible()
   await touch('touchEnd', [mana])
-  await expect(said('Mana comes later.')).toBeVisible()
+  await expect(said('Mana: later')).toBeVisible()
   await touch('touchEnd', [minus])
   await expect(life(2)).toHaveText('39')
   // No turn was ended.
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
+})
+
+test('the help in a player window opens while another finger is down, and a tap beside its panel closes only the panel', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await startGame(page, 4)
+  await page.getByRole('button', { name: 'Commander damage, poison and counters for Player 1' }).click()
+  const window = page.getByRole('dialog', { name: 'Player 1' })
+  const help = page.getByRole('dialog', { name: 'How to count' })
+  const { finger, touch } = await fingers(page)
+  const heading = (await window.getByRole('heading', { name: 'Player 1' }).boundingBox())!
+  const rest = { x: heading.x + heading.width / 2, y: heading.y + heading.height / 2, id: 1 }
+  const tap = await finger('How to count', 2)
+
+  await touch('touchStart', [rest])
+  await touch('touchStart', [rest, tap])
+  await touch('touchEnd', [tap])
+  await expect(help).toContainText('Hold it to correct it')
+  await touch('touchEnd', [rest])
+  await expect(help).toBeVisible()
+
+  // Beside the panel, still on the player's window.
+  await help.locator('..').click({ position: { x: 4, y: 4 } })
+  await expect(help).toBeHidden()
+  await expect(window).toBeVisible()
 })

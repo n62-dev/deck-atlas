@@ -95,31 +95,30 @@
   {@const seat = open.seat}
   <Sheet title="Who sits here?" {seat} {count} onClose={close}>
     {#if players.length === 0}
-      <p class="note">Nobody in the group yet. Add someone below, or get the group’s data in Settings.</p>
+      <p class="note">Nobody yet</p>
     {/if}
     <div class="list two">
       {#each players as player (player.id)}
         {@const at = setup.seats.findIndex(other => other.player === player.id)}
         <button type="button" class="item" class:on={at === seat} onclick={() => choosePlayer(seat, player.id)}>
           {player.name}
-          {#if at >= 0 && at !== seat}<small>seated, tap to swap</small>{/if}
+          {#if at >= 0 && at !== seat}<small>swap</small>{/if}
         </button>
       {/each}
     </div>
-    <h3>Not in the list</h3>
     <div class="list">
-      <button type="button" class="item" onclick={() => onOpen({ kind: 'new-player', seat })}>Someone new or a guest<small>Type a name</small></button>
+      <button type="button" class="item" onclick={() => onOpen({ kind: 'new-player', seat })}>+ Someone new</button>
     </div>
   </Sheet>
 {:else if open.kind === 'new-player'}
   {@const seat = open.seat}
-  <Sheet title="Someone new or a guest" {seat} {count} upright onClose={close}>
+  <Sheet title="Someone new" {seat} {count} upright onClose={close}>
     <form class="write" use:focusFirst onsubmit={event => { event.preventDefault(); if (name.trim() && !known) void addGuest(seat) }}>
       <input bind:value={name} maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name" />
       <button disabled={!name.trim() || known}>Add</button>
     </form>
-    {#if known}<p class="problem" role="alert">This name is already in the list. Choose it there.</p>{/if}
-    {#if problem}<p class="problem" role="alert">That couldn’t be saved. Try again.</p>{/if}
+    {#if known}<p class="problem" role="alert">Already in the list</p>{/if}
+    {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
   </Sheet>
 {:else if open.kind === 'deck'}
   {@const seat = open.seat}
@@ -127,10 +126,10 @@
   <Sheet title="{nameOf(setup.seats[seat].player)}’s deck" {seat} {count} onClose={close}>
     <div class="list wide">
       {#each own as deck (deck.id)}{@render deckItem(seat, deck)}{/each}
-      <button type="button" class="item" onclick={() => onOpen({ kind: 'new-deck', seat })}>Not in the Atlas yet<small>Add a new deck</small></button>
+      <button type="button" class="item" onclick={() => onOpen({ kind: 'new-deck', seat })}>+ New deck</button>
     </div>
     {#if others.length > 0}
-      <h3>Borrow a deck</h3>
+      <h3>Borrow</h3>
       <div class="list wide">
         {#each others as deck (deck.id)}{@render deckItem(seat, deck)}{/each}
       </div>
@@ -140,7 +139,7 @@
   {@const seat = open.seat}
   <Sheet title="{nameOf(setup.seats[seat].player)}’s new deck" {seat} {count} upright onClose={close}>
     <NewDeck owner={setup.seats[seat].player!} {players} onAdd={(owner, commander, second) => addNewDeck(seat, owner, commander, second)} />
-    {#if problem}<p class="problem" role="alert">That couldn’t be saved. Try again.</p>{/if}
+    {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
   </Sheet>
 {:else if open.kind === 'seat'}
   {@const seat = open.seat}
@@ -148,7 +147,7 @@
   <Sheet title={nameOf(at.player)} {seat} {count} onClose={close}>
     <div class="list wide">
       <button type="button" class="item" onclick={() => onOpen({ kind: 'deck', seat })}>
-        {at.deck ? deckText(at.deck) : 'No deck chosen'}<small>{at.deck ? 'Change deck' : 'Choose a deck'}</small>
+        {at.deck ? deckText(at.deck) : 'Choose a deck'}{#if at.deck}<small>Change deck</small>{/if}
       </button>
       <button type="button" class="item" onclick={() => onOpen({ kind: 'player', seat })}>{nameOf(at.player)}<small>Change player</small></button>
       <button type="button" class="item" onclick={() => { onSetup(setFirst(setup, seat)); close() }}>
@@ -156,7 +155,7 @@
       </button>
       <button type="button" class="item" onclick={() => { onSetup(clearSeat(setup, seat)); close() }}>Empty this seat</button>
     </div>
-    <h3>Swap seats with</h3>
+    <h3>Swap with</h3>
     <div class="list two">
       {#each setup.seats as other, k (k)}
         {#if k !== seat}

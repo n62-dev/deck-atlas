@@ -26,5 +26,4 @@
       <button type="button" class="item" onclick={() => { set(n); onClose() }}>{n}</button>
     {/each}
   </div>
-  <p class="note">Tap the number to type any amount.</p>
 </Sheet>

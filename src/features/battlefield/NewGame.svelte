@@ -2,6 +2,7 @@
   import { balanceFor, canHave, GAME_TYPES, hasBalance, MODES, PLAYER_COUNTS } from '../../core/game-types'
   import type { Preferences } from '../../core/preferences'
   import { balanceWords } from '../../core/turn-order'
+  import Help from '../../ui/Help.svelte'
   import { resize, type Setup } from './start'
 
   /**
@@ -33,16 +34,22 @@
       <button type="button" aria-pressed={n === count} disabled={!canHave(setup.type, n)} onclick={() => onSetup(resize(setup, n, prefs))}>{n}</button>
     {/each}
   </div>
-  <button
-    type="button"
-    class="check"
-    role="switch"
-    aria-checked={prefs.turnOrderBalance}
-    disabled={!hasBalance(setup.type)}
-    onclick={() => onPrefs({ turnOrderBalance: !prefs.turnOrderBalance })}
-  >
-    <i aria-hidden="true"></i><span>Turn order balance<small>{row ? `House rule: ${balanceWords(row)}` : `House rule for ${withBalance}`}</small></span>
-  </button>
+  <div class="balance">
+    <button
+      type="button"
+      class="check"
+      role="switch"
+      aria-checked={prefs.turnOrderBalance}
+      disabled={!hasBalance(setup.type)}
+      onclick={() => onPrefs({ turnOrderBalance: !prefs.turnOrderBalance })}
+    >
+      <i aria-hidden="true"></i><span>Turn order balance<small>{row ? balanceWords(row) : `${withBalance} only`}</small></span>
+    </button>
+    <Help label="About turn order balance">
+      <p>House rule: the first player draws their extra card only after turn 1; later places get a scry or one mana.</p>
+      <p>All places are in Settings.</p>
+    </Help>
+  </div>
   <button type="button" class="go" onclick={onTable}>To the table</button>
 </div>
 
@@ -107,13 +114,17 @@
     opacity: 0.25;
   }
 
-  .check {
+  .balance {
     display: flex;
     align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 56px;
     margin: 8px 0;
+  }
+  .check {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
     padding: 0 4px;
     background: none;
     text-align: left;

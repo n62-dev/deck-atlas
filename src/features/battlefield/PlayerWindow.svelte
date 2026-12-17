@@ -4,6 +4,7 @@
   import type { Running } from '../../core/running'
   import { isAsking, limitsReached, sameSide, shownLife, teamOf } from '../../core/table'
   import { MARKERS, type Change, type KnockOutHow } from '../../core/timeline'
+  import Help from '../../ui/Help.svelte'
   import HoldButton from '../../ui/HoldButton.svelte'
   import Overlay from '../../ui/Overlay.svelte'
   import { HOW } from '../../ui/game-words'
@@ -83,10 +84,10 @@
   <div class="pw {side}" style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label={name}>
     <div class="head">
       <h2>{name}</h2>
-      <p>
-        {panel === null && !asking ? 'Tap adds, hold to correct' : ''}
-        {#if artists}<small class="artist">Art by {artists}, from Scryfall. ™ & © Wizards of the Coast</small>{/if}
-      </p>
+      <p>{#if artists}<small class="artist">Art by {artists}, from Scryfall. ™ & © Wizards of the Coast</small>{/if}</p>
+      {#if panel === null && !asking}
+        <Help label="How to count">A tap on a number adds to it. Hold it to correct it. Commander damage also takes life.</Help>
+      {/if}
       <TapButton class="round" aria-label="Close" onTap={onClose}><X /></TapButton>
     </div>
 
@@ -113,7 +114,6 @@
       {:else if panel === 'win'}
         <div class="panel">
           <h3>{together} {teams ? 'win' : 'wins'} the game?</h3>
-          <small>The game ends for everyone.</small>
           <div class="row">
             <TapButton class="pill" onTap={() => (panel = null)}>Not yet</TapButton>
             <TapButton class="pill main" onTap={() => { game.endGame(team); onClose() }}>{teams ? 'Yes, we won' : 'Yes, I won'}</TapButton>
@@ -127,7 +127,7 @@
             <b data-panel-value>{valueOf(target, seat)}</b>
             <HoldButton class="step" aria-label="More" onPress={amount => add(target, amount * stepOf(target))}>+</HoldButton>
           </div>
-          <small>{target.kind === 'damage' ? `${shownLife(seat)} life left` : target.kind === 'tax' ? 'extra mana to cast it next time' : ''}</small>
+          <small>{target.kind === 'damage' ? `${shownLife(seat)} life left` : ''}</small>
           <TapButton class="pill main" onTap={() => (panel = null)}>Done</TapButton>
         </div>
       {:else}

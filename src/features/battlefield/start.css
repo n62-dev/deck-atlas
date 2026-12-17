@@ -48,7 +48,6 @@
 .start .go { flex:1; min-height:54px; border-radius:14px; background:var(--strong); color:var(--on-strong); font-size:18px; font-weight:800; }
 .start .go:disabled { background:var(--raised); color:var(--soft); }
 .start .again { min-height:54px; border-radius:14px; background:var(--raised); padding:0 16px; font-weight:600; }
-.start .hint { margin:-2px 2px 0; font-size:13px; color:var(--soft); text-align:center; }
 
 /* Sheets: they sit at the bottom, and the lists for one seat face the player who sits there. Typing stays upright, like the phone's keyboard. */
 .start .sheet { align-self:flex-end; width:100%; max-width:520px; margin:0 auto env(safe-area-inset-bottom); max-height:86dvh; overflow-y:auto; overscroll-behavior:contain;

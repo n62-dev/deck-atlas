@@ -11,7 +11,7 @@ const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat
 test('a phone that is in no group is sent to Settings', async ({ page }) => {
   await page.goto('/')
   await openTab(page, 'Battlefield')
-  await expect(page.getByRole('heading', { name: 'Start or join your group' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No group yet' })).toBeVisible()
   await page.getByRole('button', { name: 'Open Settings' }).click()
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'The group’s name' })).toBeVisible()
@@ -19,7 +19,6 @@ test('a phone that is in no group is sent to Settings', async ({ page }) => {
 
 test('every seat needs a player and a deck before the game can start', async ({ page }) => {
   await openStart(page, 4)
-  await expect(page.getByText('Every seat needs a player and a deck.')).toBeVisible()
   await expect(startButton(page)).toBeDisabled()
 
   await seat(page, 0, 'Player 1', 'Deck 1')
@@ -30,7 +29,6 @@ test('every seat needs a player and a deck before the game can start', async ({ 
   await expect(startButton(page)).toBeDisabled() // the fourth seat is empty
   await chooseGame(page, { players: 3 })
   await expect(startButton(page)).toBeEnabled()
-  await expect(page.getByText('Every seat needs a player and a deck.')).toBeHidden()
 
   // Someone new has no deck yet.
   await tile(page, 1).click()
@@ -45,16 +43,16 @@ test('every seat needs a player and a deck before the game can start', async ({ 
 test('a guest and their new deck are added at the table, and are there for the next game', async ({ page }) => {
   await openStart(page, 3)
   await tile(page, 2).click()
-  await page.getByRole('button', { name: /Someone new or a guest/ }).click()
+  await page.getByRole('button', { name: '+ Someone new' }).click()
   const name = page.getByRole('textbox', { name: 'Name', exact: true })
   await name.fill('player 2')
-  await expect(page.getByRole('alert')).toContainText('already in the list')
+  await expect(page.getByRole('alert')).toContainText('Already in the list')
   await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
   await name.fill('Gorge')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   // The deck sheet follows by itself. Gorge has no deck yet, so it is a new one.
-  await page.getByRole('button', { name: /^Not in the Atlas yet/ }).click()
+  await page.getByRole('button', { name: '+ New deck' }).click()
   await page.getByRole('textbox', { name: 'Commander', exact: true }).fill('Edgar Markov')
   await expect(page.getByText('Gorge’s deck.')).toBeVisible()
   await page.getByRole('button', { name: 'Add deck' }).click()
@@ -64,7 +62,7 @@ test('a guest and their new deck are added at the table, and are there for the n
   // Somebody else's new deck: ask whose it is. It is Player 2's, borrowed by Player 1.
   await tile(page, 0).click()
   await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Player 1', exact: true }).click()
-  await page.getByRole('button', { name: /^Not in the Atlas yet/ }).click()
+  await page.getByRole('button', { name: '+ New deck' }).click()
   await page.getByRole('textbox', { name: 'Commander', exact: true }).fill('Krenko, Mob Boss')
   await page.getByRole('button', { name: 'Someone else’s?' }).click()
   await page.getByLabel('Whose deck is it?').selectOption({ label: 'Player 2' })
@@ -125,7 +123,7 @@ test('who goes first and which way: chosen here, so the table does not ask again
 
   await tile(page, 1).click()
   await page.getByRole('dialog', { name: 'Player 2' }).getByRole('button', { name: 'Goes first' }).click()
-  await expect(tile(page, 1)).toContainText('goes first')
+  await expect(tile(page, 1).locator('.pill')).toHaveText('1st')
   await expect(tile(page, 2)).toContainText('2nd')
   await expect(tile(page, 0)).toContainText('4th')
   await page.getByRole('button', { name: /Player 3 is second/ }).click()
@@ -145,13 +143,13 @@ test('the draw picks a first player, and the table can still be left without one
   await openStart(page, 4)
   await seatEveryone(page, 4)
   await page.getByRole('button', { name: 'Draw who goes first' }).click()
-  await expect(page.getByText('goes first')).toHaveCount(1)
+  await expect(page.getByText('1st', { exact: true })).toHaveCount(1)
   await expect(page.getByRole('button', { name: /is second/ })).toBeVisible()
 
   await page.getByRole('button', { name: 'Draw who goes first' }).click()
-  await page.getByText('goes first').click()
+  await page.getByText('1st', { exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Doesn’t go first' }).click()
-  await expect(page.getByText('goes first')).toHaveCount(0)
+  await expect(page.getByText('1st', { exact: true })).toHaveCount(0)
   await startButton(page).click()
   await expect(page.getByRole('button', { name: 'Who starts?' })).toBeVisible()
 })
@@ -172,13 +170,13 @@ test('Clear table empties everything and Last table brings it back; after a game
   // Planechase stays on for the whole game: its orb is dimmed and can't switch it.
   const said = (words: string) => page.locator('.table').getByRole('status').filter({ hasText: words })
   await page.getByRole('button', { name: 'Planechase' }).click()
-  await expect(said('Planes come later.')).toBeVisible()
+  await expect(said('Planes: later')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Planechase' })).not.toHaveAttribute('aria-pressed')
   // A reload while it runs: the names come from the database, and Planechase is kept with the game.
   await page.reload()
   await expect(page.getByRole('button', { name: "Decrease Player 4's life" })).toBeVisible()
   await page.getByRole('button', { name: 'Planechase' }).click()
-  await expect(said('Planes come later.')).toBeVisible()
+  await expect(said('Planes: later')).toBeVisible()
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: /^Discard game/ }).click()
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Discard', exact: true }).click()

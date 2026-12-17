@@ -50,26 +50,25 @@
     {#if page === 'menu'}
       <div class="items">
         <TapButton class="item" disabled={!game.canUndo} onTap={() => game.undo()}>
-          Undo<small>{last && game.canUndo ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing has happened yet'}</small>
+          Undo<small>{last && game.canUndo ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing yet'}</small>
         </TapButton>
-        <TapButton class="item" onTap={() => (page = 'end')}>End game<small>Say who won, or that it is a draw</small></TapButton>
-        <TapButton class="item" onTap={() => (page = 'start-over')}>Start over<small>Same players, nothing is saved</small></TapButton>
-        <TapButton class="item" onTap={() => (page = 'discard')}>Discard game<small>Back to the start screen without saving</small></TapButton>
+        <TapButton class="item" onTap={() => (page = 'end')}>End game</TapButton>
+        <TapButton class="item" onTap={() => (page = 'start-over')}>Start over</TapButton>
+        <TapButton class="item" onTap={() => (page = 'discard')}>Discard game</TapButton>
       </div>
       <div class="log">
-        <h3>Latest changes</h3>
+        <h3>Changes</h3>
         {#if log.length === 0}
           <p>Nothing yet</p>
         {/if}
         {#each log as item, i (log.length - i)}
-          {#if i === 0 || log[i - 1].turn !== item.turn}<h3>{item.turn === 0 ? 'Before the first turn' : `Turn ${item.turn}`}</h3>{/if}
+          {#if i === 0 || log[i - 1].turn !== item.turn}<h3>{item.turn === 0 ? 'Before turn 1' : `Turn ${item.turn}`}</h3>{/if}
           <p>{item.text}</p>
         {/each}
       </div>
     {:else if page === 'end'}
       <div class="ask-panel">
         <h2>Who won?</h2>
-        <p>The game ends for everyone. You can still change the result on the next screen.</p>
         <div class="row">
           {#each sidesIn as seat (seat)}
             <TapButton onTap={() => { game.endGame(teamOf(running.table, seat).filter(mate => stillIn.includes(mate))); onClose() }}>{game.teamName(seat)}</TapButton>
@@ -78,7 +77,7 @@
         <div class="row">
           <TapButton onTap={() => (page = 'menu')}>Keep playing</TapButton>
           {#if sidesIn.length > 1}
-            <TapButton onTap={() => { game.endGame(stillIn); onClose() }}>Draw for everyone still in</TapButton>
+            <TapButton onTap={() => { game.endGame(stillIn); onClose() }}>Draw</TapButton>
           {/if}
         </div>
       </div>
@@ -87,7 +86,7 @@
         <h2>{page === 'start-over' ? 'Start over?' : 'Discard this game?'}</h2>
         <p>
           {page === 'start-over'
-            ? 'Same players and seats. Everything counted in this game is lost and nothing is saved.'
+            ? 'Everything counted is lost. Nothing is saved.'
             : 'Nothing is saved.'}
         </p>
         <div class="row">

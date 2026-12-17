@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowRight, Dices } from '@lucide/svelte'
+  import { ArrowRight, Dices, History } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import { BONUSES, ordinal, turnPosition, type Balance } from '../../core/turn-order'
   import type { Seat, Setup } from './start'
@@ -125,11 +125,11 @@
         {#if seat.player}
           <span class="name">{nameOf(seat.player)}</span>
           <span class="deck">{seat.deck ? deckLine(seat) : 'Choose a deck'}</span>
-          {#if seat.again && seat.deck}<span class="small">same as last game</span>{/if}
+          {#if seat.again && seat.deck}<span class="small again"><History size={13} aria-hidden="true" /><span class="sr-only">same as last game</span></span>{/if}
         {:else}
           <span class="add">+ Player</span>
         {/if}
-        {#if at === 0}<span class="pill">goes first</span>{:else if at !== null}<span class="pill later">{ordinal(at + 1)}{#if balance?.[at]}{` · ${BONUSES[balance[at]!].words}`}{/if}</span>{/if}
+        {#if at !== null}<span class="pill" class:later={at > 0}>{ordinal(at + 1)}{#if at > 0 && balance?.[at]}{` · ${BONUSES[balance[at]!].words}`}{/if}</span>{/if}
       </span>
     </button>
   {/each}

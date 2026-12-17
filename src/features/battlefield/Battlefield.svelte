@@ -47,10 +47,7 @@
   {/if}
 {:else if $group === null}
   <div class="flex h-full flex-col items-center justify-center px-6 text-center">
-    <h1 class="text-3xl font-bold text-white">Start or join your group</h1>
-    <p class="mt-2 max-w-sm text-sm text-white/55">
-      The table seats players and decks from your group, so the group comes first. Do it once in Settings.
-    </p>
+    <h1 class="text-3xl font-bold text-white">No group yet</h1>
     <button type="button" class="mt-5 min-h-11 rounded-lg bg-accent px-5 text-sm font-bold text-black" onclick={onOpenSettings}>Open Settings</button>
   </div>
 {:else if $group && $decks}

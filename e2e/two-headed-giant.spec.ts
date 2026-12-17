@@ -33,8 +33,8 @@ test('the start screen: four players in two teams, 60 life, and a whole team goe
 
   await seatTile(page, 1).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Goes first' }).click()
-  await expect(seatTile(page, 1).locator('.pill')).toHaveText('goes first')
-  await expect(seatTile(page, 2).locator('.pill')).toHaveText('goes first')
+  await expect(seatTile(page, 1).locator('.pill')).toHaveText('1st')
+  await expect(seatTile(page, 2).locator('.pill')).toHaveText('1st')
   await expect(page.locator('[data-seat="0"] .pill, [data-seat="3"] .pill')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /is second/ })).toHaveCount(0) // no direction to choose
 

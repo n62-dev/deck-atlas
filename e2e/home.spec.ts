@@ -353,7 +353,7 @@ test('a draw at home names who drew', async ({ browser }) => {
 test('without a group Battlefield opens without the window', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Start or join your group' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No group yet' })).toBeVisible()
   await expect(newGame(page)).toBeHidden()
 })
 

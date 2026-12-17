@@ -30,6 +30,11 @@ test('the switch is in Settings and in the window for a new game, off at first, 
   await expect(balanceSwitch(page)).toHaveAttribute('aria-checked', 'false')
   await balanceSwitch(page).click()
   await expect(balanceSwitch(page)).toHaveAttribute('aria-checked', 'true')
+  // What it is, behind the "?" beside it. Escape closes only the panel.
+  await page.getByRole('button', { name: 'About turn order balance' }).click()
+  await expect(page.getByRole('dialog', { name: 'About turn order balance' })).toContainText('House rule')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'About turn order balance' })).toBeHidden()
   await page.getByRole('button', { name: 'To the table' }).click()
 
   // Kept for the next games, and the same switch in Settings.
@@ -42,7 +47,7 @@ test('the switch is in Settings and in the window for a new game, off at first, 
   // Set the first seat, then the pills say who gets what.
   await page.locator('[data-seat="0"]').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Goes first' }).click()
-  await expect(page.locator('[data-seat="0"] .pill')).toHaveText('goes first')
+  await expect(page.locator('[data-seat="0"] .pill')).toHaveText('1st')
   await expect(page.locator('[data-seat="2"] .pill')).toHaveText('3rd · scry 2')
   await expect(page.locator('[data-seat="3"] .pill')).toHaveText('4th · 1 mana')
   await expect(page.locator('[data-seat="1"] .pill')).toHaveText('2nd')

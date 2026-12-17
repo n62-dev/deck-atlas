@@ -143,7 +143,6 @@
     onReverse={() => set(reverse(setup))}
   />
 
-  {#if !ready}<p class="hint">Every seat needs a player and a deck.</p>{/if}
   <div class="actions">
     {#if nobody && last && !isEmpty(last)}
       <button type="button" class="again" onclick={() => set({ ...last!, first: null })}>Last table</button>
