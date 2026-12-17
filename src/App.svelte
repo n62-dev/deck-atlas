@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte'
+  import { onDestroy, tick } from 'svelte'
   import { appUpdate } from './app-update.svelte'
   import { ChronicleScreens } from './chronicle-screens.svelte'
   import { countFor, GAME_TYPES, lineFor, MODES, teamsInColumns, type GameType } from './core/game-types'
@@ -18,6 +18,7 @@
   import { HomeLines } from './home-lines.svelte'
   import { nearby } from './nearby.svelte'
   import { preferences } from './preferences.svelte'
+  import { screenLevels } from './screen-levels'
   import type { Area } from './ui/areas'
   import { guardBack } from './ui/back-button'
   import ExitHint from './ui/ExitHint.svelte'
@@ -143,23 +144,27 @@
   // (a player's or a game's) goes to the one below it, the last to the first screen. A page in Settings goes one level down: the group's page to
   // Groups, a topic's page to the list of topics.
   let exitHint = $state(false)
-  $effect(() =>
-    guardBack({
-      atHome: () => (game.running ? !game.ending : choosing === null && area === (tabs ? 'battlefield' : null)),
-      goBack: () => {
-        if (game.ending) game.backToGame()
-        else if (choosing) closeWindow()
-        else if (area === 'atlas' && stylingDeck) stylingDeck = false
-        else if (area === 'atlas' && editingDeck) editingDeck = false
-        else if (area === 'atlas' && openDeck !== null) openDeck = null
-        else if (area === 'chronicle' && chronicle.back()) return
-        else if (area === 'settings' && settingsPage) settingsPage = pageBelow(settingsPage)
-        else if (area === 'battlefield' && !tabs && startSetup.current) chooseGame('home')
-        else go(null)
-      },
-      showExitHint: shown => (exitHint = shown),
-    })
-  )
+  const backButton = guardBack({
+    atHome: () => (game.running ? !game.ending : choosing === null && area === (tabs ? 'battlefield' : null)),
+    goBack: () => {
+      if (game.ending) game.backToGame()
+      else if (choosing) closeWindow()
+      else if (area === 'atlas' && stylingDeck) stylingDeck = false
+      else if (area === 'atlas' && editingDeck) editingDeck = false
+      else if (area === 'atlas' && openDeck !== null) openDeck = null
+      else if (area === 'chronicle' && chronicle.back()) return
+      else if (area === 'settings' && settingsPage) settingsPage = pageBelow(settingsPage)
+      else if (area === 'battlefield' && !tabs && startSetup.current) chooseGame('home')
+      else go(null)
+    },
+    showExitHint: shown => (exitHint = shown),
+  })
+  onDestroy(backButton.stop)
+
+  // Screens above home, each one press of back; outside Chrome the history keeps an entry for each.
+  const levels = $derived(screenLevels({ game, tabs, startTable: startSetup.current !== null, committing, choosing, area, chronicle, openDeck,
+    editingDeck, stylingDeck, settingsPage, pageBelow }))
+  $effect(() => backButton.follow(levels))
 
   // Read by the stylesheets, which have no other way to know the settings. With the way back, the areas keep room for it at their end.
   $effect(() => {

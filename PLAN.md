@@ -204,11 +204,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     an overlay is open (sheet, menu, player window, dialog, QR scanner): it closes, and the scanner's camera goes off. In an area that is not home
     (Atlas, Chronicle, Settings): home. On an inner screen, today only Battlefield's end screen: what "Back to game" does (Norman 2026-12-16). At home (the
     Battlefield tab, also during a game): "Press back again to exit" for 2 seconds; a second press in that time leaves, a tap or the end of the 2 seconds puts the guard back.
-    `src/ui/back-button.ts` keeps one guard entry on top of the history, pushed after the first tap (on pointerup, when a touch counts as a tap for the browser)
+    `src/ui/back-button.ts` adds history entries only after the first tap (on pointerup, when a touch counts as a tap for the browser)
     and without the address's #, so a join link never returns; a step back onto an address with a # is a link being opened, no back press. Home is "the first screen":
-    `App.svelte` answers "am I at home?", so 5g changes only that answer. Overlays and open cards add no entries: back closes the newest through `close-on-back.ts`.
-    In Chrome back goes to the app's one CloseWatcher, opened again after each press; Chrome skips an entry added without a tap, so with entries alone a second
-    Back in a row left the app (et-5). The message is a tap-through pill low on the screen, above the tab bar or, in a game, between the big numbers
+    `App.svelte` answers "am I at home?", so 5g changes only that answer. Back closes the newest overlay or open card through `close-on-back.ts`.
+    In Chrome back goes to the app's one CloseWatcher, opened again after each press, and one guard entry waits for the press that leaves; Chrome skips an
+    entry added without a tap, so with entries alone a second Back in a row left the app (et-5). Outside Chrome (Safari, Firefox) the history holds one
+    entry per level, screens (`src/screen-levels.ts`), overlays and cards, so Safari's swipe shows the screen below (et-24). The message is a tap-through pill low on the screen, above the tab bar or, in a game, between the big numbers
     and the small fields. Tested with simulated back presses (`e2e/back-button.spec.ts`), also with several fingers down and during a hold.
   - [x] **5g. Look:** the atlas device as home screen and its window for a new game, the first-start OLED question, AMOLED mode, commander art on
     the tiles. Settings gets the switches for OLED mode, the home screen (atlas device or tab bar) and commander art.

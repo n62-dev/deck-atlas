@@ -860,6 +860,18 @@ Agreed
   `src/ui/back-button.ts` opens again after each press, as a page may hold one without a tap; the guard entry in the history, put back
   without a tap, was skipped by the next press, which left the app. Back also closes an open card or question with a Cancel (a game's
   winning move and note, Rename, "Delete this deck?", a deleted deck's questions, "Change result") as Cancel does (chronicle-2).
+- **Safari's swipe shows the screen below** (Norman, 2026-12-17, iPhone; et-24): outside Chrome (no CloseWatcher: Safari, also the
+  home-screen app, and Firefox) the history holds one entry per back step: the one the app started on (for "Press back again to exit"), home's,
+  and one for each screen, overlay and card above home. During the swipe Safari shows the picture of the entry below, taken when that entry
+  was left, so it now shows the screen one comes back to; before, one guard entry stayed on top and the picture was of whatever was on screen
+  when it was last put back (the battlefield, the first-start OLED question). Opening a level adds its entry on the tap; a press (the swipe)
+  goes one step and adds nothing; the app's own way back (Back, "‹ Settings", Cancel, Escape, a tap beside, home from deep inside, Discard)
+  steps the history back as many entries with `history.go`, and that step is no press. `src/screen-levels.ts` counts the screens (the
+  start table lies above the window for a new game, which lies above home; in a game the table is home and its end screen one above),
+  `close-on-back.ts` the overlays and cards, `src/ui/back-button.ts` keeps the history in step, once the screens have settled after a tap or
+  a press. After a reload the app stays above the entries of the load before. Chrome keeps its CloseWatcher and one guard entry, unchanged.
+  Tests: `src/ui/back-button.test.ts`, `src/screen-levels.test.ts`, `e2e/back-steps.spec.ts` (in Chromium without its CloseWatcher, and
+  in WebKit on CI).
 
 ## End of game
 
