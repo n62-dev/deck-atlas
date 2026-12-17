@@ -245,4 +245,12 @@ your group › Share › Same Wi-Fi.
   left, Atlas right, sideways too; the way back's fan: Chronicle, Settings, Battlefield, Atlas. The motion of portals, type orbs, the
   fan, the start screen opening and the table's turn mark (E3, 2-8 % settle). Ten quick taps on the title roll the credits; a tap or
   Back closes. iPhone: quick taps on the title don't zoom the page. Smooth on the Fairphone (home at rest costs ~1 ms/s now, was 55).
+- **Home doesn't scroll (et-27),** Fairphone (Brave): swipe up and down on home: nothing moves; Chrome/Brave zoom 200 %: open each orb,
+  each opens at its top, the way back at the bottom. iPhone: home and areas as before, the way back above the home indicator, typing in
+  a deck field with the keyboard open as before.
+- **The group page (et-26),** both phones: Settings shows your group first ("Alias: …", phones connected); one tap opens it, Back returns.
+  Pencils rename the group and change the alias; the alias list: tap a name, "That's me"; Cancel leaves it. Invite · Show the key: hold
+  or tap the key → "Copied." for 2 s, no Copy button. Local network "?" (hotspot hint), Searching… → Connected. By file: Send names the
+  file after the group; Open shows its result right under the buttons. Connection log: one Send. Leave (red): the dialog wants the name
+  letter for letter (a capitals variant is refused), **then Cancel**. Nothing under the way-back orb.
 

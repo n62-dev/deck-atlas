@@ -348,4 +348,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   the installed app by QR and got the data over the hotspot: worked. First real group on Deck Atlas. Tomorrow: the friends join.
 - Norman: et-26 live tonight if checks pass; fan order stays; the file name carries the group's name (changes decision 10 for files);
   several groups now (changes decision 12) → et-28, after et-26 lands, on a branch, live 2026-12-19 after the trial. et-27 running.
+- 23:35 et-27 (dbe9db3: main fixed to the window, the page never scrolls) and et-26 (1f39cf9 + a786772: the group first in Settings,
+  one tight page, icons, Local network with the hotspot hint, red Leave with the name typed letter for letter, the plain alias list)
+  checked together with et-22: 869 unit tests, check, build, 299/299 Chromium. Pushed. Mockups done: add-group (A2, a plain +, a dashed
+  placeholder without a group), merge (Norman reshaping M2), Planechase (P1-P3, O1-O3, waiting for his pick). et-28 building.
 
