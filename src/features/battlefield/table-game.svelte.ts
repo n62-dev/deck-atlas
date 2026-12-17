@@ -26,6 +26,8 @@ export class TableGame {
   startedAt = 0
   /** Set once the game is over, until Done saves it. "Back to game" clears it again. */
   ending = $state.raw<Ending | null>(null)
+  /** What was typed on the end screen before "Back to game", for when the game ends again. A new game and Start over clear it. */
+  protected typed: Pick<Ending, 'move' | 'moveType' | 'note'> | null = null
   /** Done is saving the game, or couldn't. */
   saving = $state(false)
   saveFailed = $state(false)
@@ -74,9 +76,9 @@ export class TableGame {
       byTable,
       endedAt: Date.now(),
       turns: endedIn(this.current, winners),
-      move: '',
-      moveType: byTable && !isDraw(this.current.table, winners) ? moveTypeOf(this.current) : null,
-      note: '',
+      move: this.typed?.move ?? '',
+      moveType: this.typed?.moveType ?? (byTable && !isDraw(this.current.table, winners) ? moveTypeOf(this.current) : null),
+      note: this.typed?.note ?? '',
     }
     this.announcement = isDraw(this.current.table, winners) ? 'The game is a draw.' : `${this.teamName(winners[0])} ${this.teams ? 'win' : 'wins'}.`
   }
@@ -96,10 +98,15 @@ export class TableGame {
     if (this.ending) this.ending = { ...this.ending, ...changes, turns: turnsWithin(changes.turns ?? this.ending.turns) }
   }
 
-  /** Takes the ending back, and with it the change that caused it, if the table ended the game by itself. */
+  /**
+   * Takes the ending back, and with it the change that caused it, if the table ended the game by itself. What was typed stays for the next
+   * ending; a type the table chose by itself doesn't, as the game may end another way next time.
+   */
   backToGame(): void {
     const ending = this.ending
     if (!ending || this.saving) return
+    const chosen = ending.byTable && ending.moveType === moveTypeOf(this.current!) ? null : ending.moveType
+    this.typed = { move: ending.move, moveType: chosen, note: ending.note }
     this.ending = null
     this.saveFailed = false
     if (ending.byTable) this.undo()

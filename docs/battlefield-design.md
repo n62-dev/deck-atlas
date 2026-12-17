@@ -750,6 +750,10 @@ Agreed
 - **Saving:** closing the app loses nothing, also on this screen. **Done** stores the game and shares it (changed 2026-12-15); until then "Back to
   game", the winner and the number of turns can be corrected. After Done only the winning move and the description can change.
 - **Back to game** takes back the ending, including the knock-out that caused it.
+  What was typed stays for the next time the game ends (et-11, Norman 2026-12-17): the winning move, its type and the description come back
+  on the end screen, without asking; the winner and result are chosen again. A type the table filled in by itself doesn't stay, since the
+  game may end another way. Start over, Discard and a new game start with nothing typed. The kept text lives only while the app is open
+  (`typed` in `table-game.svelte.ts`), not in the stored running game, so a reload after "Back to game" loses it.
 - If the last player is being asked "Out?" too, the game waits for the answer. If they go out, everyone who went out since
   the turn was last ended with the big button draws.
 - Whoever was still in when someone won shares second place. In Two-Headed Giant places are per team.

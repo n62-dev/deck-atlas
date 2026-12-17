@@ -85,6 +85,7 @@ export class RunningGame extends TableGame {
     this.planechase = planechase
     this.startedAt = Date.now()
     this.ending = null
+    this.typed = null
     const running = begin(setupFor(type, choices))
     this.current = first ? chosenFirst(running, first.seat, first.direction, this.startedAt) : running
     this.announcement = ''
@@ -96,6 +97,7 @@ export class RunningGame extends TableGame {
     if (!this.current) return
     this.startedAt = Date.now()
     this.current = startedOver(this.current, this.startedAt)
+    this.typed = null
     this.announcement = 'Game started over.'
     this.clearQuick()
   }
@@ -109,6 +111,7 @@ export class RunningGame extends TableGame {
   private drop(): void {
     this.current = null
     this.ending = null
+    this.typed = null
     this.announcement = ''
     this.clearQuick()
   }

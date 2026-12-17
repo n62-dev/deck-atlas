@@ -95,6 +95,40 @@ test('Back to game takes the last knock-out back, and the game can end again', a
   await expect(end(page).getByRole('heading', { name: 'Player 3 wins' })).toBeVisible()
 })
 
+test('Back to game keeps the typed move, its type and the description for the next ending; Start over clears them', async ({ page }) => {
+  const move = () => end(page).getByRole('textbox', { name: 'Winning move' })
+  const description = () => end(page).getByRole('textbox', { name: /Description/ })
+  const combo = () => end(page).getByRole('button', { name: 'Combo', exact: true })
+  await startGame(page, 3)
+  await knockOut(page, 1, 'Other')
+  await knockOut(page, 2, 'Other')
+  await move().fill('Thassa\'s Oracle')
+  await combo().click()
+  await description().fill('Typed before Back to game')
+  await end(page).getByRole('button', { name: 'Back to game' }).click()
+  await expect(end(page)).toBeHidden()
+
+  // Ended again another way, by someone saying so.
+  await field(page, 0).click()
+  await page.getByRole('button', { name: 'I win' }).click()
+  await window(page, 'Player 1').getByRole('button', { name: 'Yes, I won' }).click()
+  await expect(end(page).getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()
+  await expect(move()).toHaveValue('Thassa\'s Oracle')
+  await expect(combo()).toHaveAttribute('aria-pressed', 'true')
+  await expect(description()).toHaveValue('Typed before Back to game')
+
+  await end(page).getByRole('button', { name: 'Back to game' }).click()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: /^Start over/ }).click()
+  await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
+  await knockOut(page, 1, 'Other')
+  await knockOut(page, 2, 'Other')
+  await expect(end(page).getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()
+  await expect(move()).toHaveValue('')
+  await expect(combo()).toHaveAttribute('aria-pressed', 'false')
+  await expect(description()).toHaveValue('')
+})
+
 test('a draw: the menu ends the game for everyone still in', async ({ page }) => {
   await startGame(page, 4)
   await knockOut(page, 3, 'Other')
