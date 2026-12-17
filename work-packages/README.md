@@ -92,6 +92,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 45 | et-21-home-look-mockup.md: done; `mockups/home-look.html` shows the real home in frames (`home-frame.html`) with options: sockets S0-S3, background B0-B4 (moving, Reduce motion, burn-in protection), title font F0-F6 (OFL, in `mockups/fonts/` with their licences), ring detail R0-R4 with the seat lights (R1, R2 collide; R3 clear; R4 clear from a 194 px device), Two-Headed Giant's lights all blue, layout L0-L2, easing E1-E3 with replays (E3's `linear()` on the page), and pitfalls for et-22; left: Norman picks | 44 |
 | 46 | et-24-ios-back-steps.md: outside Chrome one history step per screen and layer, so Safari's swipe shows the screen below (Norman's case: battlefield → Discard → home → Chronicle, the swipe showed the battlefield or the OLED question); Chrome unchanged (Norman) | 43 |
 | 47 | et-23-polish-audit.md: screenshots of every screen outside Settings rated finished / plain but fine / unfinished, `mockups/polish-audit.html` with proposals (P1…) for Norman to pick; no app code (Norman) | 45 |
+| 48 | et-25-background-flows-mockup.md: home's background as flowing strands between the orbs, after Norman's picture; variants B5a… in `mockups/home-look.html`, drawn as real lines, moving very slowly; no app code (Norman) | 45 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
