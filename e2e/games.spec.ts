@@ -296,7 +296,7 @@ test('the winning move and the note written on one phone reach the other', async
   await addPlayersWithDecks(ben, 3)
   const anna = await phone(browser, relays)
   await join(anna, key)
-  await expect(anna.getByText('Connected to 1 phone.')).toBeVisible({ timeout: 20_000 })
+  await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
 
   // Ben plays a game and saves it; Anna wasn't at the table, and may still write how it was won.
   await openTab(ben, 'Battlefield')

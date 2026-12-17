@@ -5,22 +5,26 @@
 
   /**
    * What "Show the key" shows (et-20): the QR code in the middle of the page, in its white card, the line how to scan it, and the key. A tap
-   * or a long press on the key copies it (Norman), as does Copy beside it; the key can't be selected, so the phone shows no selection or
+   * or a long press on the key copies it (Norman; no Copy button since et-26); the key can't be selected, so the phone shows no selection or
    * callout. It copies as the finger lifts: a phone only lets a page write to the clipboard after a release (or a click, or a key), not on
-   * touching down. A scroll that starts on the key cancels the press and copies nothing.
+   * touching down. A scroll that starts on the key cancels the press and copies nothing. "Copied." shows for two seconds, anew each time.
    */
   const { groupKey }: { groupKey: string } = $props()
 
   // A link to this app, so the phone's own camera also opens it. Scanning inside the app is what joins the right storage on an iPhone.
   const link = $derived(keyLink(groupKey, location.href))
   let message = $state('')
+  let shown: ReturnType<typeof setTimeout> | undefined
   const presses = new PressTracker()
-  onDestroy(() => presses.cancelAll())
+  onDestroy(() => (presses.cancelAll(), clearTimeout(shown)))
 
   async function copy() {
+    clearTimeout(shown)
+    message = ''
     try {
       await navigator.clipboard.writeText(groupKey)
       message = 'Copied.'
+      shown = setTimeout(() => (message = ''), 2000)
     } catch {
       message = 'Couldn’t copy. Use the QR code instead.'
     }
@@ -36,7 +40,7 @@
     <path d={svgPath(modules)} fill="#000" />
   </svg>
 {/await}
-<p class="scan mt-2!">Scan with the other phone’s camera or with this app.</p>
+<p class="scan mt-2!">Scan with the other phone’s camera or with this app. Hold the key to copy it.</p>
 <div class="key">
   <!-- A finger's click is left out (`detail`): the release copied already. Keys' clicks copy. -->
   <button
@@ -52,8 +56,6 @@
   >
     <code>{groupKey}</code>
   </button>
-  <!-- The same as a tap on the key, for whoever looks for a button; screen readers and keys have the key itself. -->
-  <button type="button" class="tap-area settings-button" aria-hidden="true" tabindex="-1" onclick={copy}>Copy</button>
 </div>
 {#if message}
   <p role="status" class="settings-message">{message}</p>

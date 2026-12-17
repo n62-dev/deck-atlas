@@ -1,6 +1,6 @@
 import { joinPhones } from '../core/fields'
 import { listed, mergeFinder } from '../core/merged-into'
-import { usesApp } from '../core/permission'
+import { phonesOf } from '../core/permission'
 import { GROUP_ID, type PlayerRecord } from '../core/records'
 import type { Database, Own } from './database'
 import { create, edit } from './edit'
@@ -16,8 +16,8 @@ export interface Group {
   me: PlayerRecord | null
   /** Everyone to choose from, by name. */
   players: PlayerRecord[]
-  /** The players a phone already belongs to, so picking one of them asks first. */
-  usingApp: Set<string>
+  /** How many other phones each player is picked on (players on none left out): shown in the list, and picking one asks first. */
+  otherPhones: Map<string, number>
 }
 
 /** The group for the screens; null while this phone is in none. */
@@ -30,7 +30,9 @@ export async function readGroup(db: Database): Promise<Group | null> {
     name: await readGroupName(db),
     me: all.find(player => player.id === me) ?? null,
     players: listed(all).sort((a, b) => a.name.localeCompare(b.name)),
-    usingApp: new Set(all.filter(player => usesApp(player.id, all)).map(player => player.id)),
+    otherPhones: new Map(
+      all.map(player => [player.id, phonesOf(player.id, all).filter(answer => answer !== own.answer).length] as const).filter(([, count]) => count > 0)
+    ),
   }
 }
 
@@ -75,6 +77,15 @@ export async function chooseMe(db: Database, player: string): Promise<void> {
     const answer = crypto.randomUUID()
     await db.own.update('own', { me: player, answer })
     await setAnswer(db, player, answer, true)
+  })
+}
+
+/** Answers "Who are you?" anew, with a player of the group or someone new by name, in one step: the old answer goes only if the new one is saved. */
+export async function changeMe(db: Database, to: { player: string } | { name: string }): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    await forgetMe(db)
+    if ('player' in to) await chooseMe(db, to.player)
+    else await addMe(db, to.name)
   })
 }
 

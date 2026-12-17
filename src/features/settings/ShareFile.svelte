@@ -1,12 +1,25 @@
 <script lang="ts">
+  import { FileText, Info, Send } from '@lucide/svelte'
   import { db } from '../../db/database'
   import { everything, receive } from '../../db/receive'
   import { FileProblem, pack, unpack } from '../../sync/file'
-  import { sendFile } from './send-file'
+  import { fileName, sendFile } from './send-file'
   import Help from '../../ui/Help.svelte'
   import { summaryOf } from './summary'
 
-  const { groupKey }: { groupKey: string } = $props()
+  /**
+   * Sharing by file: a row with Send a file and Open a file, or (`openOnly`) only Open a file, where a phone that has just joined gets the
+   * group's data. What opening said stays right under the button, in a box (D-1 of the move rehearsal); `button` false hides the button
+   * and keeps that box, once the data has come.
+   */
+  interface Props {
+    groupKey: string
+    groupName: string | null
+    openOnly?: boolean
+    button?: boolean
+  }
+
+  const { groupKey, groupName, openOnly = false, button = true }: Props = $props()
 
   let picker: HTMLInputElement
   let message = $state('')
@@ -15,7 +28,7 @@
   async function send() {
     message = problem = ''
     try {
-      await sendFile(await pack(await everything(db), groupKey))
+      await sendFile(await pack(await everything(db), groupKey), fileName(groupName))
     } catch (error) {
       console.error(error)
       problem = 'No file made, nothing sent. Try again.'
@@ -35,23 +48,39 @@
   }
 </script>
 
-<div class="settings-head">
-  <h3>By file</h3>
-  <Help label="About sharing by file">
-    <p>The file holds everything this phone knows, and only your group can open it.</p>
-    <p>Opening one adds what this phone doesn’t have yet; nothing newer is lost.</p>
-  </Help>
-</div>
-<p>It is also your backup.</p>
-<div class="settings-actions">
-  <button type="button" class="tap-area settings-button" onclick={send}>Send a file</button>
-  <button type="button" class="tap-area settings-button" onclick={() => picker.click()}>Open a file</button>
+{#snippet openButton()}
+  <button type="button" class="tap-area settings-button" onclick={() => picker.click()}><FileText aria-hidden="true" />Open a file</button>
   <!-- The app saves .txt as text/plain (send-file.ts). Without accept, Chrome on Android first asks for the camera. -->
   <input bind:this={picker} type="file" accept=".txt,text/plain" hidden aria-label="File to open" onchange={open} />
-</div>
+{/snippet}
+
+{#if openOnly}
+  {#if button}
+    <div class="settings-actions">{@render openButton()}</div>
+  {/if}
+{:else}
+  <div class="settings-row settings-item">
+    <span class="label">
+      By file
+      <Help label="About sharing by file">
+        <p>The file holds everything this phone knows, and only your group can open it.</p>
+        <p>Opening one adds what this phone doesn’t have yet; nothing newer is lost.</p>
+        <p>It is also your backup.</p>
+      </Help>
+    </span>
+    <button type="button" class="tap-area settings-button" onclick={send}><Send aria-hidden="true" />Send a file</button>
+    {@render openButton()}
+  </div>
+{/if}
 {#if message}
-  <p role="status" class="settings-message">{message}</p>
+  <div role="status" class="settings-result"><Info aria-hidden="true" />{message}</div>
 {/if}
 {#if problem}
-  <p role="alert" class="settings-problem">{problem}</p>
+  <div role="alert" class="settings-result problem"><Info aria-hidden="true" />{problem}</div>
 {/if}
+
+<style>
+  .label :global(.help) {
+    margin-block: -2px;
+  }
+</style>

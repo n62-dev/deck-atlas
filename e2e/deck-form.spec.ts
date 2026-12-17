@@ -147,8 +147,17 @@ test('on a phone that hasn’t said who it is, Add without an owner says so and 
   const page = await phone(browser)
   await offline(page)
   await groupWith(page, FRIDAY)
+  // As before an alias is picked: Settings has no way back there (et-26), so straight in the phone's database.
+  await page.evaluate(async () => {
+    const idb = await new Promise<IDBDatabase>(resolve => (indexedDB.open('deck-atlas').onsuccess = event => resolve((event.target as IDBOpenDBRequest).result)))
+    const writing = idb.transaction('own', 'readwrite')
+    const own = writing.objectStore('own')
+    own.get('own').onsuccess = event => own.put({ ...(event.target as IDBRequest).result, me: null, answer: null })
+    await new Promise(resolve => (writing.oncomplete = resolve))
+    idb.close()
+  })
+  await page.reload()
   await openGroup(page)
-  await page.getByRole('button', { name: 'Change', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Pick your alias' })).toBeVisible()
   await openTab(page, 'Atlas')
   await page.getByRole('button', { name: '+ Deck' }).click()

@@ -1,12 +1,13 @@
 import { expect, type Page } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { join, phone, startGroup, test } from './phones.js'
+import { join, nameInList, phone, startGroup, test } from './phones.js'
 
-/** What Copy puts on the clipboard. */
+/** What the log's one button, Send, puts on the clipboard on a phone without a share menu (a test phone has none), and says so. */
 async function copied(page: Page): Promise<string> {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.getByRole('button', { name: 'Copy', exact: true }).click()
-  await expect(page.getByText('Copied.')).toBeVisible()
+  await page.evaluate(() => navigator.clipboard.writeText('-'))
+  await page.getByRole('button', { name: 'Send the connection log' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'copied it, paste it in a message' })).toBeVisible()
   return page.evaluate(() => navigator.clipboard.readText())
 }
 
@@ -18,8 +19,8 @@ test('each phone logs the join, the lists and the records, without key, names or
   const key = await startGroup(ben, 'Bartholomew', 'Moonlit Cellar')
   const anna = await phone(browser, relays)
   await join(anna, key)
-  await expect(anna.getByText('Connected to 1 phone.')).toBeVisible({ timeout: 20_000 })
-  await expect(anna.getByRole('button', { name: 'Bartholomew', exact: true })).toBeVisible({ timeout: 20_000 })
+  await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
+  await expect(nameInList(anna, 'Bartholomew')).toBeVisible({ timeout: 20_000 })
 
   for (const page of [ben, anna]) {
     const log = await copied(page)
@@ -33,9 +34,8 @@ test('each phone logs the join, the lists and the records, without key, names or
     const events = log.split('\n').slice(1).map(line => line.slice(13))
     for (const event of events) expect(event).not.toMatch(/\d+\.\d+\.\d+\.\d+|[0-9a-f]*:[0-9a-f]*:/)
   }
-  // Anna's phone got Ben's records; Ben's sent them.
+  // Anna's phone got Ben's records; Ben's sent them. One button for the log, no Copy or Clear beside it.
   expect(await copied(anna)).toMatch(/ records received \w{4} \d+$/m)
-
-  await ben.getByRole('button', { name: 'Clear', exact: true }).click()
-  await expect(ben.getByText(/^[0-2] lines$/)).toBeVisible()
+  await expect(ben.getByText(/^\d+ lines$/)).toBeVisible()
+  for (const name of ['Copy', 'Clear']) await expect(ben.getByRole('button', { name, exact: true })).toHaveCount(0)
 })

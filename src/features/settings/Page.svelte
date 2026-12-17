@@ -4,20 +4,29 @@
 
   /**
    * One of Settings' pages: the way back, named after the page below as on an iPhone ("‹ Settings", "‹ Groups"), the title, then the page.
-   * Android's back button goes the same way (App.svelte). A "?" goes beside the row or heading it explains, not the title.
+   * Android's back button goes the same way (App.svelte). A "?" goes beside the row or heading it explains, not the title; `action` is an
+   * icon right after the title, such as the group's Rename (et-26).
    */
   interface Props {
     title: string
     below: string
     onBack: () => void
+    action?: Snippet
     children: Snippet
   }
 
-  const { title, below, onBack, children }: Props = $props()
+  const { title, below, onBack, action, children }: Props = $props()
 </script>
 
 <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />{below}</button>
-<h1>{title}</h1>
+{#if action}
+  <div class="title">
+    <h1>{title}</h1>
+    {@render action()}
+  </div>
+{:else}
+  <h1>{title}</h1>
+{/if}
 {@render children()}
 
 <style>
@@ -45,5 +54,22 @@
     font-weight: 700;
     color: white;
     overflow-wrap: break-word;
+  }
+
+  /* The icon after the title's last word, in the middle of its line. */
+  .title {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.125rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .title h1 {
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  .title > :global(button) {
+    margin-bottom: -6px;
   }
 </style>

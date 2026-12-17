@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
 import { addPlayersWithDecks, chooseGame, knockOut, savedGames, seat } from './helpers.js'
-import { join, newAlias, openGroup, openTab, phone, startGroup, test } from './phones.js'
+import { join, nameInList, newAlias, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 test('phones on the same Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
@@ -10,7 +10,9 @@ test('phones on the same Wi-Fi share by themselves, also during a game', async (
 
   const ben = await phone(browser, relays)
   const key = await startGroup(ben, 'Ben')
-  await expect(ben.getByText('No other phone found yet')).toBeVisible()
+  // "Searching…" for the first seconds, then this.
+  await expect(ben.getByText('Searching…')).toBeVisible()
+  await expect(ben.getByText('None found')).toBeVisible({ timeout: 15_000 })
   // Two more players, so that there is a table. Ben is "Player 1" here too.
   await addPlayersWithDecks(ben, 3)
   await openTab(ben, 'Battlefield')
@@ -23,19 +25,19 @@ test('phones on the same Wi-Fi share by themselves, also during a game', async (
   const [anna, gorge] = [await phone(browser, relays), await phone(browser, relays)]
   for (const page of [anna, gorge]) {
     await join(page, key)
-    await expect(page.getByRole('button', { name: 'Ben', exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(nameInList(page, 'Ben')).toBeVisible({ timeout: 20_000 })
   }
-  await expect(gorge.getByText('Connected to 2 phones.')).toBeVisible({ timeout: 20_000 })
+  await expect(gorge.getByText('Connected to 2 phones')).toBeVisible({ timeout: 20_000 })
 
   // After that, each change as it is saved.
   await newAlias(anna, 'Anna')
-  await expect(gorge.getByRole('button', { name: 'Anna', exact: true })).toBeVisible()
+  await expect(nameInList(gorge, 'Anna')).toBeVisible()
 
   // Ben's game went on undisturbed, and his phone passes on what it got from Anna's.
   await Promise.all([anna.context().close(), gorge.context().close()])
   const dora = await phone(browser, relays)
   await join(dora, key)
-  await expect(dora.getByRole('button', { name: 'Anna', exact: true })).toBeVisible({ timeout: 20_000 })
+  await expect(nameInList(dora, 'Anna')).toBeVisible({ timeout: 20_000 })
   await expect(ben.locator('[data-player-id="0"] [data-life-total]')).toHaveText('39')
   await expect(ben.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
 })
@@ -56,14 +58,14 @@ test('a second tab of the same phone does not count as a phone', async ({ browse
 
   const anna = await phone(browser, relays)
   await join(anna, key)
-  for (const page of [ben, secondTab]) await expect(page.getByText('Connected to 1 phone.')).toBeVisible({ timeout: 20_000 })
-  await expect(anna.getByText('Connected to 1 phone.')).toBeVisible()
+  for (const page of [ben, secondTab]) await expect(page.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
+  await expect(anna.getByText('Connected to 1 phone')).toBeVisible()
   // Time for Ben's tabs to find each other too.
   await anna.waitForTimeout(3000)
-  for (const page of [ben, secondTab, anna]) await expect(page.getByText('Connected to 1 phone.')).toBeVisible()
+  for (const page of [ben, secondTab, anna]) await expect(page.getByText('Connected to 1 phone')).toBeVisible()
 
   await anna.context().close()
-  for (const page of [ben, secondTab]) await expect(page.getByText('No other phone found yet')).toBeVisible({ timeout: 30_000 })
+  for (const page of [ben, secondTab]) await expect(page.getByText('None found')).toBeVisible({ timeout: 30_000 })
 })
 
 test('a game that is saved with Done reaches the other phone by itself', async ({ browser, browserName }) => {
@@ -81,7 +83,7 @@ test('a game that is saved with Done reaches the other phone by itself', async (
 
   const anna = await phone(browser, relays)
   await join(anna, key)
-  await expect(anna.getByText('Connected to 1 phone.')).toBeVisible({ timeout: 20_000 })
+  await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
   await expect(ben.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
 
   // Nothing of the game is on Anna's phone while it is played, and all of it once it is saved.
@@ -102,7 +104,7 @@ test('a deck added in Atlas reaches the other phone by itself, and so do its cha
   const key = await startGroup(ben, 'Ben')
   const anna = await phone(browser, relays)
   await join(anna, key)
-  await expect(anna.getByText('Connected to 1 phone.')).toBeVisible({ timeout: 20_000 })
+  await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
   await ben.route('https://api.scryfall.com/**', route => route.abort('internetdisconnected'))
 
   await openTab(ben, 'Atlas')
@@ -138,12 +140,12 @@ test('a deck added in Atlas reaches the other phone by itself, and so do its cha
 test('offline, Settings says "No internet" instead of looking for phones, and the usual line comes back by itself', async ({ browser }) => {
   const page = await phone(browser)
   await startGroup(page, 'Wren')
-  await expect(page.getByText('No other phone found yet.')).toBeVisible()
+  await expect(page.getByText('None found')).toBeVisible({ timeout: 15_000 })
   await page.context().setOffline(true)
-  await expect(page.getByText('No internet.')).toBeVisible()
-  await expect(page.getByText('No other phone found yet.')).toBeHidden()
+  await expect(page.getByText('No internet')).toBeVisible()
+  await expect(page.getByText('None found')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Search again' })).toBeHidden()
   await page.context().setOffline(false)
-  await expect(page.getByText('No other phone found yet.')).toBeVisible()
-  await expect(page.getByText('No internet.')).toBeHidden()
+  await expect(page.getByText('None found')).toBeVisible()
+  await expect(page.getByText('No internet')).toBeHidden()
 })

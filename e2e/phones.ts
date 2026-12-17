@@ -28,7 +28,7 @@ export async function phoneContext(browser: Browser, options: BrowserContextOpti
 }
 
 /**
- * A phone with Settings' Groups open, where a group is joined or started. It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
+ * A phone with Settings' "Join or start a group" open. It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
  * answers for it with `page.route`, which goes before the context's routes. Without the service worker: once it controls the page (after
  * a reload), WebKit sends the page's requests past Playwright's routes, to the real Scryfall.
  */
@@ -42,7 +42,8 @@ export async function phone(
   const page = await context.newPage()
   // Without a share menu the file is downloaded, which a test can catch.
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }))
-  await openSettings(page, 'Groups')
+  await openSettings(page)
+  await openGroupRow(page)
   return page
 }
 
@@ -67,7 +68,7 @@ export async function openSettings(page: Page, topic?: string) {
   if (topic) await openTopic(page, topic)
 }
 
-/** One of Settings' topics (Groups, Battlefield, Display, About), from the list Settings opens on. */
+/** One of Settings' topics (Battlefield, Display, About), from Settings' first page. */
 export async function openTopic(page: Page, name: string) {
   await page.getByRole('list', { name: 'Topics' }).getByRole('button', { name, exact: true }).click()
 }
@@ -85,18 +86,44 @@ export async function openSettingsTopic(page: Page, name: string) {
   await openTopic(page, name)
 }
 
-/** Settings, Groups, then the group's page. */
-export async function openGroup(page: Page) {
-  await openTab(page, 'Settings')
-  await openTopic(page, 'Groups')
+/** The group's row on Settings' first page, or "Join or start a group" on a phone without one: one tap to its page (et-26). */
+export async function openGroupRow(page: Page) {
   await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
 }
 
-/** From Settings' list of topics to Groups, if Groups isn't open yet. */
+/** Settings, then the group's page. */
+export async function openGroup(page: Page) {
+  await openTab(page, 'Settings')
+  await openGroupRow(page)
+}
+
+/** From Settings' first page to joining or starting a group, if that isn't open yet. */
 async function toGroups(page: Page) {
-  const topics = page.getByRole('list', { name: 'Topics' })
-  await expect(topics.or(page.getByRole('heading', { name: 'Groups', exact: true }))).toBeVisible()
-  if (await topics.isVisible()) await openTopic(page, 'Groups')
+  const row = page.getByRole('button', { name: 'Join or start a group' })
+  await expect(row.or(page.getByRole('heading', { name: 'Join or start a group' }))).toBeVisible()
+  if (await row.isVisible()) await row.click()
+}
+
+/** The alias shown on the group's page. */
+export async function expectAlias(page: Page, name: string) {
+  await expect(page.getByRole('group', { name: 'Alias' })).toContainText(name)
+}
+
+/** Picks an alias on the group's page from the list of names: the name, then "That’s me". */
+export async function pickAlias(page: Page, name: string) {
+  await nameInList(page, name).click()
+  await page.getByRole('button', { name: 'That’s me', exact: true }).click()
+}
+
+/** A name in the alias's list; its button also says "your alias" or "on 1 other phone". */
+export const nameInList = (page: Page, name: string) =>
+  page.getByRole('list', { name: 'Names' }).getByRole('button').filter({ has: page.getByText(name, { exact: true }) })
+
+/** On the group's page: Leave the group, the group's name typed, Leave. */
+export async function leaveGroup(page: Page, groupName: string) {
+  await page.getByRole('button', { name: 'Leave the group' }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill(groupName)
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave', exact: true }).click()
 }
 
 /** Picks a new alias on the group's page, one not in the group yet. */
@@ -113,7 +140,7 @@ export async function startGroup(page: Page, name: string, groupName = 'Friday t
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('textbox', { name: 'Your name' }).fill(name)
   await page.getByRole('button', { name: 'Start', exact: true }).click()
-  await expect(page.getByRole('heading', { name: `Alias: ${name}` })).toBeVisible()
+  await expectAlias(page, name)
   await page.getByText('Show the key').click()
   return (await page.locator('code').textContent())!
 }

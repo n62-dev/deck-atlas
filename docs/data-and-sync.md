@@ -385,12 +385,12 @@ line is `HH:MM:SS.mmm event details`.
 - **What it never records:** the key, the room name or anything made from it, names, decks, games or any record's content, error messages
   (they can hold the room), IP addresses or ports. Only counts, states, codes and candidate types. A unit test in `connection.test.ts` syncs
   a made-up group and checks the log holds none of them; `e2e/connection-log.spec.ts` checks the same on two simulated phones.
-- **Passing it on:** Settings → Groups → the group → Share, under "Same Wi-Fi", "Connection log": **Copy** (paste it in a message or note), **Send** (the
-  share menu, `connection-log-<date>.txt`), **Clear** (before a test, so the log holds only that test). The line count beside them updates
-  every second.
+- **Passing it on:** Settings → the group → Share, the row "Connection log" with its line count (updated every second) and one button, **Send**:
+  the share menu with `connection-log-<date>.txt`; a phone without a share menu copies the log instead and says so (et-26). No Copy and no
+  Clear since et-26: every start of the app writes a line with the time, so a test is found by its time.
 - **How to remove it:** delete `src/sync/log.ts`, `src/sync/log.test.ts`, `src/features/settings/ConnectionLog.svelte`,
   `e2e/connection-log.spec.ts` and the test "logs the join…" in `connection.test.ts` (with `getRelaySockets` and `onError` in its mock);
-  then the `note(…)` calls and `rtcPolyfill` in `connection.ts`, `logStart()` in `main.ts`, `<ConnectionLog />` in `SameWifi.svelte`, and
+  then the `note(…)` calls and `rtcPolyfill` in `connection.ts`, `logStart()` in `main.ts`, `<ConnectionLog />` in `Group.svelte`, and
   `define` in `vite.config.ts`. `sendFile`'s `name` may stay. Phones keep a `connection-log` item in localStorage; it is small and harmless.
 
 Why not a library such as Yjs, Automerge or Evolu: the merge rule is a few lines, and none of them knows that owners win.
@@ -406,7 +406,7 @@ native one; `sync` is separate so it can be swapped.
 - **The key** is 128 random bits, shown as 36 characters in groups of four. The last four are a check, so a typo is noticed instead of
   opening an empty group. Entering it as text is the basic way to join; the QR code is only faster. In a link it goes after `#`, so it isn't
   sent to the host.
-- **The QR code** (built on 2026-12-16) is under "Show the key" in Settings → Groups → the group → Invite: black on white, a quiet zone of four squares, error correction M.
+- **The QR code** (built on 2026-12-16) is under "Show the key" in Settings → the group → Invite: black on white, a quiet zone of four squares, error correction M.
   It holds a link to the app, `https://atlas.n62.dev/#join=` and the key without spaces (`src/sync/key-link.ts`). "Scan QR code" beside the
   key field reads it with the camera inside the app and joins the same way as typing. Another code says "That isn't a Deck Atlas key" and it
   keeps looking. The camera stops when the scanner closes, when it has read a key and when the app goes to the background. Without a camera

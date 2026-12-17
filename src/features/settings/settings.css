@@ -1,0 +1,238 @@
+/* Settings' look, for all of its pages (Settings.svelte). Global, since its pages are other components. */
+
+/*
+ * One look for all of Settings' pages (et-20). The title, then 0.75rem to what follows. A section (h2) has 2rem above it, a part of one
+ * (h3) 1.5rem; a hint line sits right under what it explains, in one size and colour; buttons are one style and height, side by side in
+ * `.settings-actions` 0.75rem below; rows ("›", switches, chips) are one height with a line under each. Dialogs bring their own look.
+ */
+.settings {
+  --settings-hint: rgb(255 255 255 / 0.7);
+  --settings-line: rgb(255 255 255 / 0.08);
+}
+
+/* Above the way back, which lies over the area's last --way-room; where the page goes on, its edge fades. Only a page taller than this
+   scrolls (Chrome's zoom, small phones). */
+.settings-scroller {
+  height: calc(100% - var(--way-room));
+  mask-image: linear-gradient(to bottom, black calc(100% - 0.75rem), transparent);
+}
+
+/* The group first, then the topics. */
+.settings .topics {
+  margin-top: 1.5rem;
+}
+
+.settings > h2 {
+  margin-top: 2rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  color: white;
+  overflow-wrap: anywhere;
+}
+
+.settings > h3 {
+  margin-top: 1.5rem;
+}
+
+/* The first part right under its section's heading. */
+.settings > h2 + h3 {
+  margin-top: 0.5rem;
+}
+
+/* The "?" is 48 px high, half of it above the heading's line, so the heading's words stand where an h3's do. */
+.settings > .settings-head {
+  margin-top: 0.75rem;
+}
+
+.settings h3 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: white;
+}
+
+/* A heading with the "?" beside it. */
+.settings .settings-head {
+  display: flex;
+  align-items: center;
+}
+
+.settings .settings-row {
+  min-height: 3rem;
+  border-bottom: 1px solid var(--settings-line);
+  font-size: 1rem;
+  color: white;
+}
+
+.settings > p,
+.settings .settings-form p {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: var(--settings-hint);
+}
+
+.settings .settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.settings > .settings-button {
+  margin-top: 0.75rem;
+}
+
+.settings .settings-form {
+  margin-top: 0.75rem;
+}
+
+.settings .settings-form label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: white;
+}
+
+.settings .settings-form div {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.settings .settings-form input {
+  min-width: 0;
+  flex: 1;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: white;
+  /* Below 16 pixels iPhones zoom in on the field. */
+  font-size: 1rem;
+}
+
+.settings .settings-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 0.5rem;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: white;
+}
+
+/* An icon with the word beside it, one size everywhere (et-26); a button that is only an icon has a spoken name instead. */
+.settings .settings-button svg,
+.settings .settings-icon svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.settings .settings-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--settings-hint);
+}
+
+.settings .settings-icon:active {
+  background: var(--raised);
+}
+
+/* What can't be undone, as in Atlas's "Delete this deck"; it asks first. */
+.settings .settings-button.danger {
+  border-color: rgb(255 123 114 / 0.45);
+  color: #ff7b72;
+}
+
+/*
+ * A row with its label first and what belongs to it at the end: a value, a status, buttons. Where they don't fit beside the label (Chrome's
+ * zoom), they go under it, at the end.
+ */
+.settings .settings-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 0.5rem;
+}
+
+.settings .settings-item > .label {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  max-width: 100%;
+  min-height: 3rem;
+  overflow-wrap: anywhere;
+}
+
+.settings .settings-item .value {
+  font-size: 0.875rem;
+  color: var(--settings-hint);
+}
+
+/* Buttons at a row's end keep 2px from its line. */
+.settings .settings-item .settings-button {
+  margin-block: 2px;
+}
+
+/* The answer to what was just tapped, right under it, in a box that can't be missed (a file's result, D-1 of the move rehearsal). */
+.settings .settings-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  color: white;
+}
+
+.settings .settings-result svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--color-accent);
+}
+
+.settings .settings-result.problem {
+  border-color: color-mix(in srgb, var(--color-accent-2) 50%, transparent);
+  background: color-mix(in srgb, var(--color-accent-2) 10%, transparent);
+}
+
+.settings .settings-result.problem svg {
+  color: var(--color-accent-2);
+}
+
+.settings .settings-button:disabled {
+  opacity: 0.4;
+}
+
+.settings > .settings-message,
+.settings > .settings-problem,
+.settings .settings-form .settings-problem {
+  margin-top: 0.5rem;
+  color: var(--color-accent);
+}
+
+.settings > .settings-problem,
+.settings .settings-form .settings-problem {
+  color: var(--color-accent-2);
+}

@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test'
 import encodeQR from 'qr'
-import { openGroup, openSettings, openTab, openTopic, phone, phoneContext, startGroup, test } from './phones.js'
+import { openGroupRow, openSettings, openTab, phone, phoneContext, startGroup, test } from './phones.js'
 
 /* The key as a QR code on one phone, scanned in the app on another. A canvas stands in for the camera. */
 
@@ -55,7 +55,7 @@ async function scanningPhone(browser: Browser, picture: string, url = '/'): Prom
   await page.goto(url)
   if (url === '/') {
     await openTab(page, 'Settings')
-    await openTopic(page, 'Groups')
+    await openGroupRow(page)
   }
   return page
 }
@@ -136,7 +136,8 @@ test('the back button closes the scanner', async ({ browser, browserName }) => {
       }
     }
   })
-  await openSettings(anna, 'Groups')
+  await openSettings(anna)
+  await openGroupRow(anna)
   await scanButton(anna).click()
   await expect(scanner(anna)).toBeVisible()
   await anna.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
@@ -166,17 +167,21 @@ test('a link with the key fills in the field, leaves the address and doesn’t j
   // The history entry itself lost the key.
   await anna.reload()
   await openTab(anna, 'Settings')
-  await openTopic(anna, 'Groups')
+  await openGroupRow(anna)
   await expect(keyField(anna)).toHaveValue('')
   await keyField(anna).fill(`http://192.168.1.5:5173/#join=${ben.key.replaceAll(' ', '')}`)
   await anna.getByRole('button', { name: 'Join' }).click()
   await expect(anna.getByText('Get the group’s data first')).toBeVisible()
 
-  // A phone that already has a group ignores such a link. It opens the app anew, as a link from the camera does.
+  // A phone that already has a group ignores such a link, and its group's page says why (et-26). It opens the app anew, as a link from
+  // the camera does. Once that page is left, the message is gone.
   await anna.goto('about:blank')
   await anna.goto(`/#join=${(await groupPhone(browser)).key.replaceAll(' ', '')}`)
   expect(anna.url()).not.toContain('#')
-  await openGroup(anna)
+  await expect(anna.getByRole('status')).toHaveText('This phone is already in a group. To join another group, leave this one first.')
+  await anna.getByRole('button', { name: 'Settings', exact: true }).click()
+  await openGroupRow(anna)
+  await expect(anna.getByText('This phone is already in')).toBeHidden()
   await anna.getByText('Show the key').click()
   await expect(anna.locator('code')).toHaveText(ben.key)
 })

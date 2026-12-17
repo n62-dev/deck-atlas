@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { knockOut, openStart, startGame } from './helpers.js'
-import { openTab, openTopic, phone, startGroup, test as phoneTest } from './phones.js'
+import { expectAlias, openGroupRow, openTab, openTopic, phone, startGroup, test as phoneTest } from './phones.js'
 
 /* Android's back button, as a step back in the history. Chrome on a phone sends it to the app's CloseWatcher instead, and only the press
    that leaves goes to the history; Escape is the same close request on a computer, so the tests of two presses in a row press it in
@@ -290,20 +290,16 @@ phoneTest('Settings: each topic opens its page, back goes one level at a time, a
   await startGroup(page, 'Wren')
   await expect(heading('Friday table is ready')).toBeVisible()
 
-  // The group's page lies above Groups, Groups above the list of topics.
-  await press(page, browserName)
-  await expect(heading('Groups')).toBeVisible()
+  // The group's page lies right above Settings' first page, which lists the group, then the topics (et-26).
   await press(page, browserName)
   await expect(heading('Settings')).toBeVisible()
-  await expect(topics.getByRole('button')).toHaveText(['Groups', 'Battlefield', 'Display', 'About'])
+  await expect(page.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveText(/^Friday table\s*Alias: Wren\s*$/)
+  await expect(topics.getByRole('button')).toHaveText(['Battlefield', 'Display', 'About'])
 
-  // The pages' own way back goes the same way.
-  await openTopic(page, 'Groups')
-  await page.getByRole('list', { name: 'Your groups' }).getByRole('button', { name: 'Friday table' }).click()
+  // One tap to the group's page; its own way back goes the same way.
+  await openGroupRow(page)
   await expect(page.getByRole('heading', { name: /^Friday table/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Alias: Wren' })).toBeVisible()
-  await page.getByRole('button', { name: 'Groups', exact: true }).click()
-  await expect(heading('Groups')).toBeVisible()
+  await expectAlias(page, 'Wren')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(topics).toBeVisible()
 

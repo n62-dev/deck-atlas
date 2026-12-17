@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { SettingsPage } from './features/settings/Settings.svelte'
 import { screenLevels, type Shown } from './screen-levels'
 
-const pageBelow = (page: SettingsPage): SettingsPage => (page === 'group' ? 'groups' : page === 'game-types' ? 'battlefield' : null)
+const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' ? 'battlefield' : null)
 const home: Shown = {
   game: { running: false, ending: null },
   tabs: false,
@@ -49,6 +49,6 @@ it('counts a deck\'s page, its form and its style, also above Chronicle\'s pages
 
 it('counts Settings\' pages one level each', () => {
   expect(levels({ area: 'settings', settingsPage: 'display' })).toBe(2)
-  expect(levels({ area: 'settings', settingsPage: 'group' })).toBe(3)
+  expect(levels({ area: 'settings', settingsPage: 'group' })).toBe(2)
   expect(levels({ area: 'settings', settingsPage: 'game-types' })).toBe(3)
 })

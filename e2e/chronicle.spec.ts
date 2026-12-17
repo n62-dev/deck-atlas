@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { join as joinGroup, openTab, phone, test } from './phones.js'
+import { expectAlias, join as joinGroup, openTab, phone, pickAlias, test } from './phones.js'
 
 /* Chronicle's ranking: the made-up backup moved over by the script, compared with the old page's standings; a made-up group for the rest. */
 
@@ -31,11 +31,11 @@ test('games and wins of the backup the script moved over are those of the old pa
   const file = join(home, readdirSync(home)[0])
   const page = await phone(browser)
   await joinGroup(page, stdout.match(/Group key: (.*)/)![1])
-  await page.getByLabel('File to open').setInputFiles(file)
+  await page.getByLabel('File to open').first().setInputFiles(file)
   await expect(page.getByRole('status')).toContainText('7 games')
   rmSync(home, { recursive: true })
-  await page.getByRole('button', { name: 'Ada', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Alias: Ada' })).toBeVisible()
+  await pickAlias(page, 'Ada')
+  await expectAlias(page, 'Ada')
   await openTab(page, 'Chronicle')
   await expect(page.getByText('7 games on 3 nights')).toBeVisible()
 

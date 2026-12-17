@@ -18,10 +18,6 @@ export function readLog(): string[] {
   return storage()?.getItem(KEY)?.split('\n') ?? []
 }
 
-export function clearLog(): void {
-  storage()?.removeItem(KEY)
-}
-
 /** Adds a line `HH:MM:SS.mmm event details`. Read and written each time, so two tabs of the app don't drop each other's lines. */
 export function note(event: string, details: string | number = ''): void {
   const now = new Date()

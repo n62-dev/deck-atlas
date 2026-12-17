@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { expectApart, expectFits, homeBoxes, layoutProblems, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
 import { openStart, passTurn, seatEveryone, startGame } from './helpers.js'
-import { openTab, openTopic, phone, test } from './phones.js'
+import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 
 /*
  * Chrome's own zoom, which a friend who needs bigger text uses (ZOOM_150 and ZOOM_200 in fit.ts; Norman, et-13 and et-17): at 150 % everything
@@ -177,13 +177,15 @@ test('Settings at 150 % and 200 %, each page, also with a "?" open', async ({ br
   await groupWith(page, FRIDAY)
   await openTab(page, 'Settings')
   await usable(page, '.settings', 'Settings')
-  for (const [topic, help] of [['Battlefield', 'How turn order balance works'], ['Display', 'About burn-in protection'], ['About', ''], ['Groups', 'About sharing by file']]) {
-    await openTopic(page, topic)
-    if (topic === 'Groups') await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
+  for (const [topic, help] of [['Battlefield', 'How turn order balance works'], ['Display', 'About burn-in protection'], ['About', ''], ['Group', 'About sharing by file']]) {
+    if (topic === 'Group') await openGroupRow(page)
+    else await openTopic(page, topic)
     await usable(page, '.settings', `Settings, ${topic}`)
-    if (topic === 'Groups') {
+    if (topic === 'Group') {
       await page.getByRole('button', { name: 'Show the key' }).click()
       await usable(page, '.settings', 'Settings, the key')
+      await page.getByRole('button', { name: 'Change your alias' }).click()
+      await usable(page, '.settings', 'Settings, the list of names')
     }
     if (topic === 'Display') {
       await page.getByRole('switch', { name: 'Burn-in protection' }).click()

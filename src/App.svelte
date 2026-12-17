@@ -41,7 +41,7 @@
   let editingDeck = $state(false)
   /** The style is being entered, above the deck's form; back goes to the form. */
   let stylingDeck = $state(false)
-  /** The page open in Settings above its list of topics; back goes one level down. */
+  /** The page open in Settings above its first page; back goes one level down. */
   let settingsPage = $state<SettingsPage>(null)
   /** Chronicle's inner screens: its pages, and a deck's page opened from there in Atlas, which goes back there when it closes. */
   const chronicle = new ChronicleScreens((to, deck) => ((area = to), (openDeck = deck ?? null)))
@@ -57,10 +57,10 @@
     chronicle.leave()
     area = to ?? (tabs ? 'battlefield' : null)
   }
-  /** To Settings' Groups, where a group is joined or started. */
-  function openGroups() {
+  /** To Settings' page where a group is joined or started, or another of its pages. */
+  function openGroups(page: SettingsPage = 'groups') {
     go('settings')
-    settingsPage = 'groups'
+    settingsPage = page
   }
   $effect(() => {
     if (openDeck === null) chronicle.deckClosed()
@@ -124,14 +124,14 @@
     if (tabs && area === null && choosing === null) area = 'battlefield'
   })
 
-  // A link from a group's QR code, opened on a phone without a group. In a tab that already shows the app such a link only changes the
-  // address after the #, so the app listens for that too, and opens Settings' Groups anew to take the key.
+  // A link from a group's QR code: joining, with the key; on a phone in a group, the group's page, which says why not. In a tab that already
+  // shows the app such a link only changes the address after the #, so the app listens for that too, and opens Settings anew.
   let joinLinks = $state(0)
   const openedByLink = location.hash.startsWith('#join=')
   const followJoinLink = () =>
-    void openedToJoin().then(join => {
-      if (!join) return
-      openGroups()
+    void openedToJoin().then(link => {
+      if (!link) return
+      openGroups(link === 'join' ? 'groups' : 'group')
       joinLinks++
     })
   followJoinLink()
@@ -140,8 +140,8 @@
   // Android's back button. Home is the atlas device (with the tab bar, the Battlefield tab), and a running game, whose end is a screen above
   // the table. From the start table back goes to the window for a new game, and from there home. A deck's style goes back to its form,
   // the form to the deck's page or the list, and a deck's page to the list, or to Chronicle if it was opened there. A page in Chronicle
-  // (a player's or a game's) goes to the one below it, the last to the first screen. A page in Settings goes one level down: the group's page to
-  // Groups, a topic's page to the list of topics.
+  // (a player's or a game's) goes to the one below it, the last to the first screen. A page in Settings goes one level down: the list of modes
+  // to Battlefield, any other page to Settings' first page.
   let exitHint = $state(false)
   const backButton = guardBack({
     atHome: () => (game.running ? !game.ending : choosing === null && area === (tabs ? 'battlefield' : null)),
@@ -207,7 +207,7 @@
         {game}
         prefs={preferences.values}
         table={startSetup}
-        onOpenSettings={openGroups}
+        onOpenSettings={() => openGroups()}
         onChooseGame={() => chooseGame('table')}
       />
     </div>

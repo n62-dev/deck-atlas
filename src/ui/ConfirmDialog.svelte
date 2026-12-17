@@ -1,12 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { sameName } from '../core/names'
   import Overlay from './Overlay.svelte'
 
+  /**
+   * A question before something is done, with Cancel and the action. With `typeToConfirm` the action waits until that text is typed (as
+   * GitHub asks before deleting a repository; leaving a group, et-26): spaces, capitals, accents and the kind of apostrophe don't count,
+   * since a phone's keyboard changes them on its own. Enter confirms once it matches.
+   */
   interface Props {
     title: string
     message: string
     confirmLabel: string
     destructive?: boolean
+    typeToConfirm?: string
     onCancel: () => void
     onConfirm: () => void
   }
@@ -16,13 +23,22 @@
     message,
     confirmLabel,
     destructive = false,
+    typeToConfirm,
     onCancel,
     onConfirm,
   }: Props = $props()
 
   let confirmButton: HTMLButtonElement
+  let field = $state<HTMLInputElement>()
+  let typed = $state('')
+  const ready = $derived(typeToConfirm === undefined || sameName(typed, typeToConfirm))
 
-  onMount(() => confirmButton.focus())
+  onMount(() => (field ?? confirmButton).focus())
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault()
+    if (ready) onConfirm()
+  }
 </script>
 
 <Overlay onClose={onCancel}>
@@ -33,28 +49,40 @@
     aria-labelledby="confirmation-title"
     aria-describedby="confirmation-message"
   >
-    <h2 id="confirmation-title" class="text-base font-semibold">{title}</h2>
-    <p id="confirmation-message" class="mt-1 text-sm leading-5 text-white/55">{message}</p>
+    <form onsubmit={submit}>
+      <h2 id="confirmation-title" class="text-base font-semibold">{title}</h2>
+      <p id="confirmation-message" class="mt-1 text-sm leading-5 text-white/55">{message}</p>
+      {#if typeToConfirm !== undefined}
+        <label for="type-to-confirm" class="mt-4 block text-sm leading-5 text-white/75">Type <b class="text-white">{typeToConfirm}</b> to confirm</label>
+        <input
+          id="type-to-confirm"
+          bind:this={field}
+          bind:value={typed}
+          autocomplete="off"
+          spellcheck="false"
+          class="mt-2 min-h-11 w-full rounded-lg border border-white/15 bg-bg px-3 text-base text-white"
+        />
+      {/if}
 
-    <div class="mt-5 grid grid-cols-2 gap-2">
-      <button
-        type="button"
-        class="tap-area confirm-action border-white/15 text-white/75 hover:bg-white/10 hover:text-white"
-        onclick={onCancel}
-      >
-        Cancel
-      </button>
-      <button
-        bind:this={confirmButton}
-        type="button"
-        class="tap-area confirm-action border-transparent text-white {destructive
-          ? 'bg-red-600 hover:bg-red-500'
-          : 'bg-cyan-700 hover:bg-cyan-600'}"
-        onclick={onConfirm}
-      >
-        {confirmLabel}
-      </button>
-    </div>
+      <div class="mt-5 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          class="tap-area confirm-action border-white/15 text-white/75 hover:bg-white/10 hover:text-white"
+          onclick={onCancel}
+        >
+          Cancel
+        </button>
+        <button
+          bind:this={confirmButton}
+          disabled={!ready}
+          class="tap-area confirm-action border-transparent text-white disabled:opacity-40 {destructive
+            ? 'bg-red-600 hover:bg-red-500'
+            : 'bg-cyan-700 hover:bg-cyan-600'}"
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    </form>
   </div>
 </Overlay>
 

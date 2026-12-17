@@ -15,9 +15,16 @@ export function mayEdit(record: PlayerRecord | DeckRecord, me: string | null, pl
 
 /** A phone belongs to this player, or to one that was merged into them, whichever way round the two were merged. */
 export function usesApp(player: string, players: PlayerRecord[]): boolean {
+  return phonesOf(player, players).length > 0
+}
+
+/** The phones that belong to this player or to one merged with them: each phone's answer (`Own.answer`). */
+export function phonesOf(player: string, players: PlayerRecord[]): string[] {
   const find = mergeFinder(players)
   // Players stored before `phones` existed have none.
-  return players.some(other => find(other.id) === find(player) && Object.values(other.phones ?? {}).includes(true))
+  return players
+    .filter(other => find(other.id) === find(player))
+    .flatMap(other => Object.entries(other.phones ?? {}).filter(([, standing]) => standing).map(([answer]) => answer))
 }
 
 /** The player it belongs to, after merges. */

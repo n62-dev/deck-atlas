@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { mayEdit, usesApp } from '../core/permission'
 import type { Database } from './database'
 import { create, edit } from './edit'
-import { chooseMe, forgetMe, joinGroup, readGroup } from './group'
+import { changeMe, chooseMe, forgetMe, joinGroup, readGroup } from './group'
 import { aPhone, at, exchange, expectSame, group, send } from './test-phones'
 
 /* "Uses the app" is kept per phone: each answer to "Who are you?" is an entry of the player, and "That's not me" takes back only this phone's. */
@@ -77,7 +77,7 @@ it('gives a guest back to everyone once both phones that answered with him took 
   await send(x, y)
   at('19:10')
   // Asked first, since x's answer is there, and confirmed anyway.
-  expect((await readGroup(y))?.usingApp.has(guest)).toBe(true)
+  expect((await readGroup(y))?.otherPhones.get(guest)).toBe(1)
   await chooseMe(y, guest)
   await exchange(x, y)
   expect(await usesAppOn(ben, guest)).toBe(false) // Ben's phone hasn't heard of either yet
@@ -121,7 +121,7 @@ it('keeps Anna’s decks hers when she is merged into a second “Anna” that s
   await exchange(anna, ben)
 
   expect((await readGroup(anna))?.me?.id).toBe(twin)
-  expect((await readGroup(ben))?.usingApp.has(twin)).toBe(true)
+  expect((await readGroup(ben))?.otherPhones.get(twin)).toBe(1)
   for (const id of [deck, twinsDeck]) {
     expect(await mayEditOn(anna, id)).toBe(true)
     expect(await mayEditOn(ben, id)).toBe(false)
@@ -136,4 +136,23 @@ it('keeps Anna’s decks hers when she is merged into a second “Anna” that s
   await exchange(ben2, anna2)
   expect(await mayEditOn(ben2, secondsDeck)).toBe(false)
   expect(await mayEditOn(anna2, secondsDeck)).toBe(true)
+})
+
+it('changes the alias in one step, to a player or someone new, and counts only the other phones a name is picked on', async () => {
+  const { ben, anna, ids } = await group()
+  // Anna's own phone doesn't count for her; Ben's sees hers.
+  expect((await readGroup(anna))?.otherPhones.has(ids.anna)).toBe(false)
+  expect((await readGroup(ben))?.otherPhones.get(ids.anna)).toBe(1)
+
+  await changeMe(anna, { player: ids.ben })
+  expect((await readGroup(anna))?.me?.id).toBe(ids.ben)
+  expect((await readGroup(anna))?.otherPhones.get(ids.ben)).toBe(1)
+  expect((await readGroup(anna))?.otherPhones.has(ids.anna)).toBe(false)
+  await exchange(anna, ben)
+  expect(await usesAppOn(ben, ids.anna)).toBe(false)
+
+  await changeMe(anna, { name: 'Sorrel' })
+  expect((await readGroup(anna))?.me?.name).toBe('Sorrel')
+  // Ben's name is left to Ben's own phone.
+  expect((await readGroup(anna))?.otherPhones.get(ids.ben)).toBe(1)
 })

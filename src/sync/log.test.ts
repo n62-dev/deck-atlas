@@ -16,15 +16,13 @@ it('keeps the newest lines, each with the time to the millisecond', async () => 
   expect(lines.at(-1)).toMatch(/ phones 519$/)
 })
 
-it('is still there after a reload, and Clear empties it', async () => {
+it('is still there after a reload', async () => {
   const storage = fakeStorage()
   vi.stubGlobal('localStorage', storage)
   ;(await import('./log')).note('join')
   vi.resetModules()
   const reloaded = await import('./log')
   expect(reloaded.readLog()).toEqual([expect.stringMatching(/ join$/)])
-  reloaded.clearLog()
-  expect(reloaded.readLog()).toEqual([])
 })
 
 it('names an error by its kind, never by its message', async () => {

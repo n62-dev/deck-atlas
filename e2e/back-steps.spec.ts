@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { discardGame, openStart, startGame } from './helpers.js'
-import { openTab, openTopic, startGroup } from './phones.js'
+import { openGroupRow, openTab, startGroup } from './phones.js'
 
 /* Back outside Chrome (Safari's swipe back, Firefox): one history entry per screen, overlay and card, so Safari's swipe shows the screen
    one comes back to (et-24). Chromium takes this way too once its CloseWatcher is gone; WebKit takes it anyway. */
@@ -28,11 +28,11 @@ const level = (page: Page) => page.evaluate(() => (history.state as { level?: nu
 /** Entries in the history, those in front of the current one included, minus its level: the same whenever no entry lies in front. */
 const entriesBelowLevels = (page: Page) => page.evaluate(() => history.length - ((history.state as { level?: number } | null)?.level ?? 0))
 
-/** Settings' Groups, where a group is joined or started. */
+/** Settings' page where a group is joined or started. */
 async function openGroups(page: Page) {
   await page.goto('/')
   await openTab(page, 'Settings')
-  await openTopic(page, 'Groups')
+  await openGroupRow(page)
 }
 
 /** Expects the history `count` levels above `from` (an entry read before), with a step back by the browser first if `back`. */
@@ -137,28 +137,24 @@ test('a deck\'s page and its form: one step each, by back and by their own butto
   await expect(home(page)).toBeVisible()
 })
 
-test('Settings › Groups › the group: one step each, and its "‹ Groups" and "‹ Settings" step the history back', async ({ page }) => {
+test('Settings › the group in one tap (et-26), and its "‹ Settings" and the browser step the history back', async ({ page }) => {
   await openGroups(page)
   await startGroup(page, 'Wren')
   await expect(heading(page, 'Friday table is ready')).toBeVisible()
   const group = await level(page)
 
+  // Started from joining: Back goes to Settings' first page, where the group is listed now.
   await levelIs(page, group, -1, true)
-  await expect(heading(page, 'Groups')).toBeVisible()
-  await levelIs(page, group, -2, true)
   await expect(page.getByRole('list', { name: 'Topics' })).toBeVisible()
 
-  await openTopic(page, 'Groups')
-  await page.getByRole('list', { name: 'Your groups' }).getByRole('button', { name: 'Friday table' }).click()
+  await openGroupRow(page)
+  await expect(heading(page, 'Friday table is ready')).toBeVisible()
   await levelIs(page, group, 0)
-  await page.getByRole('button', { name: 'Groups', exact: true }).click()
-  await expect(heading(page, 'Groups')).toBeVisible()
-  await levelIs(page, group, -1)
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Topics' })).toBeVisible()
-  await levelIs(page, group, -2)
+  await levelIs(page, group, -1)
 
-  await levelIs(page, group, -3, true)
+  await levelIs(page, group, -2, true)
   await expect(home(page)).toBeVisible()
   await expect(exitHint(page)).toBeHidden()
   await page.goBack()

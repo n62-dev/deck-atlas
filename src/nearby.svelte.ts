@@ -2,11 +2,18 @@ import { db, live } from './db/database'
 import { inPieces, onSaved, receive } from './db/receive'
 import { connect, PIECE, type Connection } from './sync/connection'
 
-/** Sharing with phones on the same Wi-Fi: how many are connected, and whether one sent something that this version can't read. */
-export const nearby = $state({ phones: 0, outdated: false })
+/**
+ * Sharing with phones on the local network: how many are connected, whether it has only just started looking, and whether one sent something
+ * that this version can't read.
+ */
+export const nearby = $state({ phones: 0, searching: false, outdated: false })
+
+/** How long "Searching…" shows after the start (or Search again, which loads the page anew): phones usually meet within a few seconds. */
+const SEARCHING = 8000
 
 let groupKey: string | undefined
 let connection: Promise<Connection> | undefined
+let searching: ReturnType<typeof setTimeout> | undefined
 
 // Connected for as long as this phone is in a group.
 live(async () => (await db.getOwn())?.key).subscribe(key => {
@@ -15,6 +22,9 @@ live(async () => (await db.getOwn())?.key).subscribe(key => {
   void connection?.then(old => old.leave())
   nearby.phones = 0
   nearby.outdated = false
+  clearTimeout(searching)
+  nearby.searching = key !== undefined
+  searching = setTimeout(() => (nearby.searching = false), SEARCHING)
   connection = key ? join(key) : undefined
   connection?.catch(error => console.error('Sharing over Wi-Fi is not available', error))
 })

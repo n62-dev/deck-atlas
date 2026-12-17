@@ -150,11 +150,11 @@ test('About: the build, the credits, and Wizards’ fan content notice, its poli
   await expect(page.getByRole('link', { name: 'Fan Content Policy' })).toHaveAttribute('href', 'https://company.wizards.com/en/legal/fancontentpolicy')
 })
 
-test('what needs explaining is behind a "?": burn-in protection and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
+test('what needs explaining is behind a "?": burn-in protection, the local network and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
   await openStart(page, 4)
-  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'lasting shadow'], ['Groups', 'About sharing by file', 'nothing newer is lost']]) {
-    await openSettingsTopic(page, topic)
-    if (topic === 'Groups') await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
+  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'lasting shadow'], ['Group', 'About the local network', 'hotspot'], ['Group', 'About sharing by file', 'nothing newer is lost']]) {
+    if (topic === 'Group') await openGroup(page)
+    else await openSettingsTopic(page, topic)
     const help = page.getByRole('button', { name })
     expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(48)
     await help.click()
@@ -183,7 +183,7 @@ test('Type of game is a row that opens the list of modes, each with its line; a 
   await expect(page.getByRole('button', { name: /^Type of game/ })).toContainText('Two-Headed Giant')
 })
 
-test('Invite: the QR code in the middle of the page; a tap or a long press on the key, or Copy, puts the key on the clipboard', async ({ page, browserName }) => {
+test('Invite: the QR code in the middle of the page; a tap or a long press on the key puts the key on the clipboard', async ({ page, browserName }) => {
   await openStart(page, 2)
   await openGroup(page)
   await expect(page.locator('code')).toBeHidden()
@@ -204,8 +204,9 @@ test('Invite: the QR code in the middle of the page; a tap or a long press on th
 
   const key = (await page.locator('code').textContent())!
   expect(key).toMatch(/^[0-9a-f]{4}( [0-9a-f]{4})+$/)
-  // The key itself is the button (Norman: a long press must copy it), and its words can't be selected.
+  // The key itself is the button (Norman: a long press must copy it, so no Copy beside it), and its words can't be selected.
   const keyBox = page.getByRole('button', { name: 'Copy the key' })
+  await expect(page.getByRole('button', { name: 'Copy', exact: true })).toHaveCount(0)
   await expect(keyBox.locator('code')).toHaveText(key)
   expect(await keyBox.evaluate(box => getComputedStyle(box).userSelect)).toBe('none')
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit can’t be given clipboard permissions or touches')
@@ -217,7 +218,7 @@ test('Invite: the QR code in the middle of the page; a tap or a long press on th
     await expect.poll(clipboard).toBe(key)
     await expect(page.getByText('Copied.')).toBeVisible()
   }
-  // A tap, and a long press (700 ms) with a finger; then Copy beside it, and Enter on the key.
+  // A tap, and a long press (700 ms) with a finger, and Enter on the key.
   const client = await page.context().newCDPSession(page)
   await keyBox.scrollIntoViewIfNeeded()
   const keyMiddle = (await keyBox.boundingBox())!
@@ -228,7 +229,8 @@ test('Invite: the QR code in the middle of the page; a tap or a long press on th
     await page.waitForTimeout(700)
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   })
-  await copied(() => page.locator('.key .settings-button', { hasText: 'Copy' }).click())
+  // "Copied." goes after two seconds.
+  await expect(page.getByText('Copied.')).toBeHidden({ timeout: 4000 })
   await copied(async () => {
     await keyBox.focus()
     await page.keyboard.press('Enter')

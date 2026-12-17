@@ -20,3 +20,14 @@ function download(file: File) {
   // Later, because some browsers only start reading it after the click.
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
+
+/** The name a group's file starts with: the app's, then the group's, so files of several groups and phones can be told apart (D-4 of the move rehearsal). */
+export function fileName(groupName: string | null): string {
+  const words = (groupName ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  return words ? `deck-atlas-${words}` : 'deck-atlas'
+}

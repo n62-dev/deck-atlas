@@ -26,7 +26,8 @@ Where the group shows up:
   who this phone's owner is (`me`) and this phone's entry in that player's `phones` (`answer`). It is never shared. The records carry **no group id**: the database is the
   group, because a phone has only one.
 - **Records.** Ids are random, `players/…`, `decks/…`, `games/…`. Nothing in a record names the group.
-- **Files.** `{ app, format, group, iv, data }`: the group id readable, the records encrypted. The file name is `deck-atlas-<date>.txt`.
+- **Files.** `{ app, format, group, iv, data }`: the group id readable, the records encrypted. The file name is `deck-atlas-<date>.txt`
+  (since et-26 `deck-atlas-<the group's name>-<date>.txt`, section 9).
   The file is also the backup.
 - **Wi-Fi.** Trystero joins the room with the key as password. The relays see a hash of app and room and an encrypted connection offer, plus
   IP addresses. Every message is packed like a file.
@@ -332,3 +333,38 @@ Norman: consistency and clean design, "make it all fit"; the settings may be mun
   with a line under each, labels 1rem, chips 0.875rem. **Leave the group** stands a section's distance below Share.
 - **Share:** "Same Wi-Fi" and "By file" are its parts (h3). The connection log is a small part of Same Wi-Fi: the line "Connection log: 17
   lines" and Copy, Send, Clear.
+
+### The group first, one tight page (et-26, 2026-12-17)
+
+Norman: the group's page felt "dumped" (Share, then "Same Wi-Fi", then "Connected …" stacked; three buttons for the log), and the group was two
+taps away. From the mockup `mockups/group-page.html` he picked T2 and G1, with changes. This replaces the group's parts of section 9 and its details above.
+
+- **Settings' first page** lists the group first (`Groups.svelte`, the list "Your groups" of group rows, one today; several groups come
+  next, each one more row): its name, with "Alias: Wren" (or "Pick your alias") and "Connected to 2
+  phones" under it; one tap opens its page, whose way back is "‹ Settings". Without a group the row is **Join or start a group**, a page of
+  that name (`JoinOrStart.svelte`, unchanged). Several groups later: one row each. Battlefield, Display and About follow.
+- **The group's page** (`Group.svelte`), one page, each part a row with what belongs to it at its end: the name as the title with a pencil after
+  it (**Rename the group**, the form under the title); right after starting, **Add your decks** and **Invite the others**; **Alias** with the
+  name and a pencil (**Change your alias**); **Invite** with **Show the key** (QR icon); **Share**: **Local network** with its "?" (the same
+  Wi-Fi or a phone's hotspot) and where it stands ("Searching…" for the first 8 seconds, "Connected to 2 phones", "None found" with **Search
+  again**, "No internet"), **By file** with its "?" and **Send a file** (send icon), **Open a file** (file icon), **Connection log** with its line
+  count and **Send** (send icon); **Leave the group** in red. Icons are Lucide's, 18 px, always with their word or a spoken name.
+- **The key:** no Copy button; a tap or a hold on the key copies it, "Copied." shows for two seconds, anew each time.
+- **A file's result** ("New: …", "Nothing new.", "This file is from another group.") stands right under the buttons, in a box. Right after
+  joining, **Open a file** is inside "Pick your alias", so its result stays in view above the names that it brought (D-1 of the move
+  rehearsal). The file is named after the group: `deck-atlas-friday-table-<date>.txt` (`fileName` in `send-file.ts`). Norman, 2026-12-17:
+  this changes decision 10 of section 5 for the file name, so files of several groups and phones can be told apart; the QR code still
+  carries no name.
+- **The alias:** the group's names in a plain list, one per line; a tap marks one (in the accent colour, with a check), **That's me** takes it.
+  The current one is marked from the start and says "your alias"; **Cancel** or Back leaves it as it was. "+ New alias" stands apart, dashed,
+  "only for someone not in the list". Changing goes in one step (`changeMe`): the old answer is taken back only together with the new one.
+  It stays trust (whoever has the key is trusted): a name picked on other phones says so quietly ("on 1 other phone", `otherPhones` in
+  `readGroup`, this phone left out), and taking it asks "Are you Ben? … Go on only if you are Ben: one person may use several phones." There
+  is no way back to "no alias" any more; nobody needed it.
+- **Leaving** asks for the group's name to be typed (as GitHub does before deleting a repository): **Leave** is greyed out until it matches,
+  then Enter leaves too. Capitals, spaces, accents and the kind of apostrophe don't count (`sameName`), since a phone's keyboard changes them
+  on its own. During a game, "Leave after the game." as before.
+- **A join link on a phone in a group** opens the group's page with "This phone is already in Friday table. To join another group, leave this
+  one first." (D-3), once.
+- **Nothing under the way back** (D-2): Settings' pages end above it (`--way-room`), with a short fade where a page goes on; only a page taller
+  than that scrolls.
