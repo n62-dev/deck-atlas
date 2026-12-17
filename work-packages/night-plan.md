@@ -353,3 +353,11 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   checked together with et-22: 869 unit tests, check, build, 299/299 Chromium. Pushed. Mockups done: add-group (A2, a plain +, a dashed
   placeholder without a group), merge (Norman reshaping M2), Planechase (P1-P3, O1-O3, waiting for his pick). et-28 building.
 
+- 00:00 CI for 54ca49b failed on WebKit only (no deploy): mobile WebKit has no mouse wheel in Playwright (no-stray-scroll), and the
+  group page's "under the way back" check counted the hidden rest of a control the scroller cuts off (CI screenshot: the key's box
+  edge right at the fade, nothing under the orb). Both test fixes, 43c2070, pushed. Builders told about the WebKit traps.
+- Norman to bed, handing over the night (report at 06:30): recommended options or "what would Norman do" for decisions, push when
+  checked, keep the workers busy, then the tester battle-hardens the new things. He decided: **et-28 goes live overnight** once every
+  check passes; his real group in `deck-atlas` on the Fairphone and iPhone must come through the update intact; how groups are kept
+  may still change if it makes several groups better (passed to et-28 with: keep `deck-atlas` in place unless a named gain, never
+  delete before a verified copy, the upgrade spec checks every table, key, alias, name, settings and a running game, after a reload too).
