@@ -76,8 +76,9 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 29 | et-5-back-twice.md: done; two Backs in a row stay in the app (Chrome: one CloseWatcher in `back-button.ts`, opened again after each press), Back closes an open card first as Cancel does; see "Middle strip and menu" in docs/battlefield-design.md | 28 |
 | 30 | et-6-type-orbs-fade.md: done; the type orbs fade riding along with the device (0.2 s, shrinking a little) instead of flying back into it (Norman); see "Type orbs fade riding along with the device" in docs/battlefield-design.md | — |
 | 31 | et-7-landscape-home.md: done; sideways home puts title, device and last game side by side with Chronicle and Settings beside the device, and the new-game window stands right of the way back with the device left of it (type orbs 50 px or more), see "Landscape (et-7)" in docs/battlefield-design.md | 30 |
-| 32 | et-8-start-over-and-discard.md: "Keep playing" highlighted; Start over keeps who went first (emulator test; Norman) | — |
+| 32 | et-8-start-over-and-discard.md: done; "Start over?" and "Discard this game?" make "Keep playing" the main, focused button, Start over / Discard plain with red text; Start over keeps who went first and the direction (`startedOver` in `src/core/running.ts`), see "Middle strip and menu" in docs/battlefield-design.md | — |
 | 33 | et-9-defaults-apply.md: Settings defaults apply to the next new table without a reload (emulator test start-1; Norman) | 32 |
+| 34 | et-10-even-portals.md: the home portals evenly spaced, 120° if it fits (Norman) | 33 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
