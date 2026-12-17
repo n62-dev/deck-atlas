@@ -41,8 +41,8 @@ test.describe('service worker', () => {
     const update = page.getByRole('button', { name: 'Update' })
     await page.goto(app.url)
     await page.evaluate(() => navigator.serviceWorker.ready)
-    // Another address, so a first start that asks the OLED question.
-    await page.getByRole('dialog', { name: 'Does this phone have an OLED screen?' }).getByRole('button', { name: 'No', exact: true }).click()
+    // Another address, so a first start that asks about burn-in.
+    await page.getByRole('dialog', { name: 'Protect this screen from burn-in?' }).getByRole('button', { name: 'No', exact: true }).click()
     await startGame(page, 3, null)
 
     app.publishNewVersion()

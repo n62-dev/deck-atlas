@@ -304,8 +304,29 @@ first, as every other layer does; then home. The open page is `settingsPage` in 
 - **Alias** (`Alias.svelte`, was "Who are you?" in `WhoAreYou.svelte`; what it does is unchanged): before one is chosen, "Pick your alias" with
   the group's names as chips and **+ New alias** at the end, which opens a field "New alias" with **Add** and **Cancel** (Back closes it).
   "Change" is the old "That's not me".
-- **Battlefield** and **Display:** today's rows on their own pages; Display's "?" sits beside its title.
+- **Battlefield** and **Display:** today's rows on their own pages. Since et-20: Battlefield's "Type of game: Free-for-all ›" opens a page of its
+  own, the list of every mode that can be played (`GameTypes.svelte`, from `MODES`, each with its line `about`), so it holds any number of
+  them; a tap picks one and goes back. Display has "Home navigation" (Atlas · Bar with 4 tabs), "Burn-in protection" with its "?", and
+  "Commander art" with its "?", greyed out while protection is on (docs/battlefield-design.md, "Built in step 5g, part 2").
 - **About:** "Build" with the commit the app was built from (`__BUILD__`, as in the connection log; "local" on a computer), the credits,
-  Wizards' notice unchanged (`docs/fan-content.md`), the licence.
+  Wizards' notice unchanged (`docs/fan-content.md`), the licence. Since et-20: Credits as a short list (each link and what it gave), Notice,
+  Licence as a row that opens, and the build as a small line at the end.
 - **Ways in:** Battlefield's "Open Settings" (no group yet) and a QR code's join link open Groups; a tap on Settings (portal or tab) opens the
   list. Atlas's "Add your decks" goes from the group's page to Atlas as before.
+
+### Details and one look (et-20, 2026-12-17)
+
+Norman: consistency and clean design, "make it all fit"; the settings may be mundane, but finished.
+
+- **Invite:** **Show the key** (then **Hide the key**) opens, under it: the QR code in the middle of the page, black on white with its quiet
+  zone of four modules as a rounded white card, three quarters of the page wide up to 20rem; the line "Scan with the other phone's camera or
+  with this app."; the key in a calm monospace box that can be selected, with **Copy** beside it (its spoken name "Copy the key", so it isn't
+  taken for the connection log's Copy). `Invite.svelte`, was `KeyQrCode.svelte`.
+- **A "?" that belongs to a row** stands beside the row's label, not at its end, so the switch or chips line up with the other rows
+  (`Switch.svelte`'s `help`; then only the switch itself toggles, since a button can't hold the "?"). The title of a page has no "?" any more.
+- **One set of rules** (the style in `Settings.svelte`): after the title 0.75rem; a section (h2, 1.125rem) 2rem above it, a part of one (h3,
+  1rem) 1.5rem; hint lines 0.875rem in white at 70 %, right under what they explain; messages in the accent colour, problems in the second one;
+  buttons one style and 44 px high (48 px tap areas), side by side in `.settings-actions`; rows ("›", switches, chips, the starting life) 48 px
+  with a line under each, labels 1rem, chips 0.875rem. **Leave the group** stands a section's distance below Share.
+- **Share:** "Same Wi-Fi" and "By file" are its parts (h3). The connection log is a small part of Same Wi-Fi: the line "Connection log: 17
+  lines" and Copy, Send, Clear.

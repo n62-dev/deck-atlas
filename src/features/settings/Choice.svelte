@@ -10,7 +10,7 @@
   const { label, options, value, onChange }: Props = $props()
 </script>
 
-<div class="choice" role="group" aria-label={label}>
+<div class="choice settings-row" role="group" aria-label={label}>
   <span>{label}</span>
   <div>
     {#each options as option (option.value)}
@@ -30,9 +30,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 0 1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
-    font-size: 0.875rem;
-    color: white;
   }
 
   /* As high as a row, so that a label above its chips keeps clear of a "?" that reaches down from the heading above. */
@@ -61,6 +58,7 @@
     border-radius: 0.5rem;
     background: none;
     color: white;
+    font-size: 0.875rem;
     font-weight: 600;
     white-space: nowrap;
   }

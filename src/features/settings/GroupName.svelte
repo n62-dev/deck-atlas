@@ -32,7 +32,7 @@
 </script>
 
 {#if started}
-  <div class="mt-3 flex flex-wrap gap-2">
+  <div class="settings-actions">
     <button type="button" class="tap-area settings-button" onclick={onAddDecks}>Add your decks</button>
     <button type="button" class="tap-area settings-button" onclick={onInvite}>Invite the others</button>
   </div>
@@ -48,6 +48,6 @@
     <p>Others see it once they share with this phone.</p>
   </form>
 {:else}
-  <button type="button" class="tap-area settings-button mt-3" onclick={() => ((newName = name), (renaming = true))}>Rename</button>
+  <button type="button" class="tap-area settings-button" onclick={() => ((newName = name), (renaming = true))}>Rename</button>
 {/if}
 <NotSaved {saving} />

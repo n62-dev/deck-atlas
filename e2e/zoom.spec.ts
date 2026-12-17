@@ -177,15 +177,27 @@ test('Settings at 150 % and 200 %, each page, also with a "?" open', async ({ br
   await groupWith(page, FRIDAY)
   await openTab(page, 'Settings')
   await usable(page, '.settings', 'Settings')
-  for (const [topic, help] of [['Battlefield', 'How turn order balance works'], ['Display', 'About Display'], ['About', ''], ['Groups', 'About sharing by file']]) {
+  for (const [topic, help] of [['Battlefield', 'How turn order balance works'], ['Display', 'About burn-in protection'], ['About', ''], ['Groups', 'About sharing by file']]) {
     await openTopic(page, topic)
     if (topic === 'Groups') await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
     await usable(page, '.settings', `Settings, ${topic}`)
+    if (topic === 'Groups') {
+      await page.getByRole('button', { name: 'Show the key' }).click()
+      await usable(page, '.settings', 'Settings, the key')
+    }
+    if (topic === 'Display') {
+      await page.getByRole('switch', { name: 'Burn-in protection' }).click()
+      await usable(page, '.settings', 'Settings, Display with burn-in protection')
+    }
     if (help) {
       await page.getByRole('button', { name: help }).click()
       await usable(page, '.help-panel', help)
       await page.mouse.click(2, 2)
       await expect(page.getByRole('dialog', { name: help })).toBeHidden()
+    }
+    if (topic === 'Battlefield') {
+      await page.getByRole('button', { name: /^Type of game/ }).click()
+      await usable(page, '.settings', 'Settings, the types of game')
     }
     await openTab(page, 'Settings')
   }

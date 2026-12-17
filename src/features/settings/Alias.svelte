@@ -49,7 +49,7 @@
   {#if players.length === 0}
     <p>Get the group’s data first: same Wi-Fi, or open a file.</p>
   {:else}
-    <div class="mt-3 flex flex-wrap gap-2">
+    <div class="settings-actions">
       {#each players as player (player.id)}
         <button type="button" class="tap-area settings-button" onclick={() => choose(player)}>{player.name}</button>
       {/each}
@@ -98,11 +98,14 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 1rem;
-    margin-top: 1.5rem;
+    margin-top: 2rem;
   }
 
+  /* As the other sections' headings (Settings.svelte). */
   h2 {
     min-width: 0;
+    font-size: 1.125rem;
+    line-height: 1.75rem;
     font-weight: 600;
     color: white;
     overflow-wrap: anywhere;

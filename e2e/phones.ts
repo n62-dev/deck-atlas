@@ -72,6 +72,13 @@ export async function openTopic(page: Page, name: string) {
   await page.getByRole('list', { name: 'Topics' }).getByRole('button', { name, exact: true }).click()
 }
 
+/** On Settings' Battlefield page: "Type of game ›", then the mode by its label in the list, which goes back to Battlefield. */
+export async function pickGameType(page: Page, label: string) {
+  await page.getByRole('button', { name: /^Type of game/ }).click()
+  await page.getByRole('list', { name: 'Types of game' }).getByRole('button', { name: label }).click()
+  await expect(page.getByRole('button', { name: /^Type of game/ })).toContainText(label)
+}
+
 /** Settings from the screen that is open, then one of its topics. */
 export async function openSettingsTopic(page: Page, name: string) {
   await openTab(page, 'Settings')

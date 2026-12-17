@@ -4,27 +4,92 @@
 </script>
 
 <script lang="ts">
+  import { ChevronRight } from '@lucide/svelte'
   import licence from '../../../LICENSE?raw'
+
+  const CREDITS = [
+    { name: 'forty-life', by: ' by slicedearth', what: 'where the life counter started', href: 'https://github.com/slicedearth/forty-life' },
+    { name: 'Scryfall', by: '', what: 'card data and art', href: 'https://scryfall.com' },
+    { name: 'qr', by: ' by Paul Miller', what: 'the QR codes', href: 'https://github.com/paulmillr/qr' },
+  ]
 </script>
 
-<p class="mt-4!">Build <b class="text-white select-text">{__BUILD__}</b></p>
-
 <h2>Credits</h2>
-<p>
-  Started from
-  <a class="text-accent underline" href="https://github.com/slicedearth/forty-life" target="_blank" rel="noreferrer">forty-life</a>
-  by slicedearth. Card data and art:
-  <a class="text-accent underline" href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>. QR codes:
-  <a class="text-accent underline" href="https://github.com/paulmillr/qr" target="_blank" rel="noreferrer">qr</a> by Paul Miller.
-</p>
+<ul class="credits">
+  {#each CREDITS as { name, by, what, href } (name)}
+    <li><a class="tap-area text-accent underline" {href} target="_blank" rel="noreferrer">{name}</a>{by}: {what}</li>
+  {/each}
+</ul>
+
+<h2>Notice</h2>
 <!-- Wizards' required wording, unchanged (docs/fan-content.md). -->
-<p class="mt-4!">
+<p>
   Deck Atlas is unofficial Fan Content permitted under the
   <a class="tap-area text-accent underline" href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noreferrer">Fan Content Policy</a>.
   Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 </p>
 
-<details class="mt-7">
-  <summary class="tap-area cursor-pointer font-semibold text-white">Licence</summary>
-  <p class="text-xs! leading-5! whitespace-pre-line">{licence}</p>
+<details class="licence">
+  <summary class="settings-row">Licence<ChevronRight size={20} aria-hidden="true" /></summary>
+  <p>{licence}</p>
 </details>
+
+<div class="build">Build <span class="select-text">{__BUILD__}</span></div>
+
+<style>
+  .credits {
+    margin-top: -0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    color: var(--settings-hint);
+  }
+
+  /* A row each, as high as a finger's tap on its link. */
+  .credits li {
+    padding-block: 0.75rem;
+  }
+
+  /* A row like the others, its "›" turned down while it is open. */
+  .licence {
+    margin-top: 2rem;
+    border-top: 1px solid var(--settings-line);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary :global(svg) {
+    margin-right: -4px;
+    color: var(--settings-hint);
+    transition: rotate 0.15s;
+  }
+
+  [open] summary :global(svg) {
+    rotate: 90deg;
+  }
+
+  .licence p {
+    padding-block: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    color: var(--settings-hint);
+    white-space: pre-line;
+  }
+
+  /* A small line at the end, as a hint. */
+  .build {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    color: var(--settings-hint);
+    text-align: center;
+  }
+</style>

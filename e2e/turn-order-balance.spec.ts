@@ -129,3 +129,18 @@ test('Settings shows how it works behind the "?" beside the switch: Norman\'s ta
   await expect(table.getByRole('row', { name: /^4th/ }).getByRole('cell')).toHaveText(['', '1 mana', 'scry 2', 'scry 1'])
   await expect(fold).toContainText('* Draws 7, plays turn 1, draws the extra card after turn 1 ends.')
 })
+
+test('the "?" stands beside the label, so the switch lines up with the switches below it (et-20)', async ({ page }) => {
+  await openStart(page, 4)
+  await openSettingsTopic(page, 'Battlefield')
+  const box = async (name: string | RegExp, role: 'switch' | 'button' = 'switch') => (await page.getByRole(role, { name }).boundingBox())!
+  const balance = await box(/^Turn order balance/)
+  for (const other of ['Start on the last table', 'Warning colours', 'Game timer']) {
+    expect(Math.abs(balance.x + balance.width - ((await box(other)).x + (await box(other)).width))).toBeLessThanOrEqual(1)
+  }
+  // The switch's knob, not only its tap area, ends where the others' do.
+  const knobs = await page.locator('[role="switch"] i').evaluateAll(knobs => knobs.map(knob => Math.round(knob.getBoundingClientRect().right)))
+  expect(new Set(knobs).size).toBe(1)
+  const help = await box('How turn order balance works', 'button')
+  expect(help.x + help.width).toBeLessThan(balance.x)
+})

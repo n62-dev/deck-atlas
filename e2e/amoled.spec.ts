@@ -3,21 +3,22 @@ import { expectFits, resize, SIZES, wideFont } from './fit.js'
 import { knockOut, openStart, seatEveryone, settled } from './helpers.js'
 import { openSettingsTopic, openTab } from './phones.js'
 
-/* AMOLED mode: the first start's OLED question, the setting, and the table that is black, hides what nobody needs and wanders. */
+/* AMOLED mode: the first start's question about burn-in, the setting (Burn-in protection), and the table that is black, hides what nobody needs and wanders. */
 
 test.use({ serviceWorkers: 'block' })
 
 const tile = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"]`)
 const life = (page: Page, seat: number) => tile(page, seat).locator('[data-life-total]')
 const amoled = (page: Page) => page.evaluate(() => document.documentElement.hasAttribute('data-amoled'))
-const oledSetting = (page: Page) => page.getByRole('group', { name: 'OLED screen' })
+const protection = (page: Page) => page.getByRole('switch', { name: 'Burn-in protection' })
 
 /** A game of `count` in AMOLED mode, switched on in Settings, on a clock the test moves on; seat 0 goes first. */
 async function amoledGame(page: Page, count: number) {
   await page.clock.install({ time: new Date('2026-12-18T20:00:00') })
   await openStart(page, count)
   await openSettingsTopic(page, 'Display')
-  await oledSetting(page).getByRole('button', { name: 'Yes', exact: true }).click()
+  await protection(page).click()
+  await expect(protection(page)).toHaveAttribute('aria-checked', 'true')
   await openTab(page, 'Battlefield')
   await seatEveryone(page, count)
   await page.getByRole('button', { name: 'Start game' }).click()
@@ -60,9 +61,9 @@ const tapAreas = (page: Page) =>
 test.describe('the first start', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test('asks once whether the phone has an OLED screen, and Settings can change the answer', async ({ page }) => {
+  test('asks once whether to protect the screen from burn-in, and Settings can change the answer', async ({ page }) => {
     await page.goto('/')
-    const question = page.getByRole('dialog', { name: 'Does this phone have an OLED screen?' })
+    const question = page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })
     await expect(question).toBeVisible()
     await expect(question.getByRole('button').first()).toHaveText('Yes, or not sure')
     expect(await amoled(page)).toBe(true)
@@ -74,28 +75,29 @@ test.describe('the first start', () => {
     await expect(page.getByRole('button', { name: 'Battlefield', exact: true })).toBeVisible()
     await expect(question).toBeHidden()
     await openSettingsTopic(page, 'Display')
-    await expect(oledSetting(page).getByRole('button', { name: 'No', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await oledSetting(page).getByRole('button', { name: 'Yes', exact: true }).click()
+    await expect(protection(page)).toHaveAttribute('aria-checked', 'false')
+    await protection(page).click()
+    await expect(protection(page)).toHaveAttribute('aria-checked', 'true')
     expect(await amoled(page)).toBe(true)
   })
 
   test('closing it without an answer protects the screen', async ({ page }) => {
     await page.goto('/')
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog', { name: 'Does this phone have an OLED screen?' })).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
     expect(await amoled(page)).toBe(true)
     await page.reload()
     await expect(page.getByRole('button', { name: 'Battlefield', exact: true })).toBeVisible()
-    await expect(page.getByRole('dialog', { name: 'Does this phone have an OLED screen?' })).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
   })
 
   test('is not in the way of a QR code link, and asks at the next start', async ({ page }) => {
     await page.routeWebSocket(/^wss:/, () => {})
     await page.goto('/#join=not-a-key')
     await expect(page.getByRole('button', { name: 'Battlefield', exact: true })).toBeVisible()
-    await expect(page.getByRole('dialog', { name: 'Does this phone have an OLED screen?' })).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
     await page.goto('/')
-    await expect(page.getByRole('dialog', { name: 'Does this phone have an OLED screen?' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeVisible()
   })
 })
 
@@ -104,7 +106,7 @@ test('never during a game: a game that runs keeps AMOLED mode on until the quest
   await page.evaluate(() => localStorage.setItem('deck-atlas-preferences', JSON.stringify({ oled: null })))
   await page.reload()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
-  await expect(page.getByRole('dialog', { name: 'Does this phone have an OLED screen?' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
   expect(await amoled(page)).toBe(true)
 })
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { chooseGame, knockOut, openStart, passTurn, savedGames, seatEveryone, settled } from './helpers.js'
-import { openSettingsTopic, openTab } from './phones.js'
+import { openSettingsTopic, openTab, pickGameType } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -158,7 +158,7 @@ test('15 poison asks "Out?" on both tiles of the team, and a team can win by say
 test('Settings keeps its own starting life and commander damage for Two-Headed Giant', async ({ page }) => {
   await openStart(page, 4)
   await openSettingsTopic(page, 'Battlefield')
-  await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Two-Headed Giant' }).click()
+  await pickGameType(page, 'Two-Headed Giant')
   const lifeField = page.getByRole('spinbutton', { name: 'Starting life' })
   await expect(lifeField).toHaveValue('60')
   await lifeField.fill('30')
@@ -166,10 +166,10 @@ test('Settings keeps its own starting life and commander damage for Two-Headed G
   await expect(damage.getByRole('button', { name: 'Team total' })).toHaveAttribute('aria-pressed', 'true')
   await damage.getByRole('button', { name: 'Per player' }).click()
   // Free-for-all keeps its own life, and has no choice for commander damage.
-  await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Free-for-all' }).click()
+  await pickGameType(page, 'Free-for-all')
   await expect(lifeField).toHaveValue('40')
   await expect(page.getByRole('group', { name: 'Commander damage' })).toHaveCount(0)
-  await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Two-Headed Giant' }).click()
+  await pickGameType(page, 'Two-Headed Giant')
   await expect(lifeField).toHaveValue('30')
 
   await openTab(page, 'Battlefield')

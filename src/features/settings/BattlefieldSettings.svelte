@@ -4,14 +4,17 @@
   import Help from '../../ui/Help.svelte'
   import BalanceTables from './BalanceTables.svelte'
   import Choice from './Choice.svelte'
+  import PageRow from './PageRow.svelte'
   import Switch from './Switch.svelte'
 
   interface Props {
     prefs: Preferences
     onChange: (change: Partial<Preferences>) => void
+    /** To the list of modes, a page of its own: it has to fit any number of them (et-20). */
+    onOpenTypes: () => void
   }
 
-  const { prefs, onChange }: Props = $props()
+  const { prefs, onChange, onOpenTypes }: Props = $props()
 
   /** The rows below "Type of game" are about that mode. */
   const type = $derived(prefs.gameType)
@@ -26,15 +29,9 @@
   }
 </script>
 
-<Choice
-  label="Type of game"
-  options={GAME_TYPES.map(type => ({ value: type, label: MODES[type].label }))}
-  value={type}
-  onChange={gameType => {
-    typed = null
-    onChange({ gameType })
-  }}
-/>
+<ul>
+  <PageRow label="Type of game" value={MODES[type].label} onOpen={onOpenTypes} />
+</ul>
 
 {#if MODES[type].counts.length > 1}
   <Choice
@@ -45,7 +42,7 @@
   />
 {/if}
 
-<div class="row">
+<div class="row settings-row">
   <label for="starting-life">Starting life</label>
   <input
     id="starting-life"
@@ -68,38 +65,25 @@
   />
 {/if}
 
-<div class="balance">
-  <Switch
-    label="Turn order balance ({withBalance.map(type => MODES[type].label).join(', ')})"
-    checked={prefs.turnOrderBalance}
-    onChange={turnOrderBalance => onChange({ turnOrderBalance })}
-  />
-  <Help label="How turn order balance works"><BalanceTables types={withBalance} /></Help>
-</div>
+<Switch
+  label="Turn order balance ({withBalance.map(type => MODES[type].label).join(', ')})"
+  checked={prefs.turnOrderBalance}
+  onChange={turnOrderBalance => onChange({ turnOrderBalance })}
+>
+  {#snippet help()}
+    <Help label="How turn order balance works"><BalanceTables types={withBalance} /></Help>
+  {/snippet}
+</Switch>
 <Switch label="Start on the last table" checked={prefs.openLastTable} onChange={openLastTable => onChange({ openLastTable })} />
 <Switch label="Warning colours" checked={prefs.warnings} onChange={warnings => onChange({ warnings })} />
 <Switch label="Game timer" checked={prefs.timer} onChange={timer => onChange({ timer })} />
 
 <style>
-  .balance {
-    display: flex;
-    align-items: center;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  }
-
-  .balance :global(.switch) {
-    border-bottom: 0;
-  }
-
   .row {
     display: flex;
-    min-height: 3rem;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
-    font-size: 0.875rem;
-    color: white;
   }
 
   input {

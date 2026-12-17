@@ -43,7 +43,7 @@
   </Help>
 </div>
 <p>It is also your backup.</p>
-<div class="mt-3 flex flex-wrap gap-2">
+<div class="settings-actions">
   <button type="button" class="tap-area settings-button" onclick={send}>Send a file</button>
   <button type="button" class="tap-area settings-button" onclick={() => picker.click()}>Open a file</button>
   <!-- The app saves .txt as text/plain (send-file.ts). Without accept, Chrome on Android first asks for the camera. -->

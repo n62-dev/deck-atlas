@@ -22,7 +22,7 @@ test('switched on in Settings: every tile shows its commander, looked up in one 
   await openSettingsTopic(page, 'Display')
   const art = page.getByRole('switch', { name: 'Commander art' })
   await expect(art).toHaveAttribute('aria-checked', 'false')
-  await expect(page.getByText(/Not with an OLED screen/)).toBeVisible()
+  await expect(page.getByText('Turn off burn-in protection to show art.')).toBeHidden()
   await art.click()
   await expect(art).toHaveAttribute('aria-checked', 'true')
 
@@ -161,7 +161,7 @@ test.describe('with art switched on', () => {
   })
 })
 
-test.describe('with art switched on and an OLED screen', () => {
+test.describe('with art switched on and burn-in protection on', () => {
   test.use(preferences({ oled: true, commanderArt: true }))
 
   test('AMOLED mode has no art, and Scryfall is never asked', async ({ page }) => {
@@ -172,5 +172,26 @@ test.describe('with art switched on and an OLED screen', () => {
     await expect(page.locator('.table .art')).toHaveCount(0)
     await expect(page.locator('.table .artist')).toHaveCount(0)
     expect(asked).toEqual([])
+  })
+
+  test('Settings greys the art switch out with the way to it, and it works again once protection is off', async ({ page }) => {
+    await page.goto('/')
+    await openSettingsTopic(page, 'Display')
+    const art = page.getByRole('switch', { name: 'Commander art' })
+    const line = page.getByText('Turn off burn-in protection to show art.')
+    await expect(art).toBeDisabled()
+    await expect(art).toHaveAttribute('aria-checked', 'false')
+    await expect(line).toBeVisible()
+    // The "?" beside it still opens.
+    await page.getByRole('button', { name: 'About commander art' }).click()
+    await expect(page.getByRole('dialog', { name: 'About commander art' })).toContainText('Scryfall')
+    await page.mouse.click(5, 5)
+
+    await page.getByRole('switch', { name: 'Burn-in protection' }).click()
+    await expect(line).toBeHidden()
+    await expect(art).toBeEnabled()
+    await expect(art).toHaveAttribute('aria-checked', 'true')
+    await art.click()
+    await expect(art).toHaveAttribute('aria-checked', 'false')
   })
 })

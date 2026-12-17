@@ -6,7 +6,7 @@
   import Alias from './Alias.svelte'
   import { Attempt } from './attempt.svelte'
   import GroupName from './GroupName.svelte'
-  import KeyQrCode from './KeyQrCode.svelte'
+  import Invite from './Invite.svelte'
   import NotSaved from './NotSaved.svelte'
   import SameWifi, { type Nearby } from './SameWifi.svelte'
   import Page from './Page.svelte'
@@ -37,12 +37,12 @@
   /** What the dialog for leaving says; null while it is closed. */
   let leaving = $state<string | null>(null)
   let keyShown = $state(false)
-  let keyBox = $state<HTMLElement>()
+  let inviteHead = $state<HTMLElement>()
 
   async function invite() {
     keyShown = true
     await tick()
-    keyBox?.scrollIntoView({ block: 'start' })
+    inviteHead?.scrollIntoView({ block: 'start' })
   }
 
   async function askToLeave() {
@@ -60,23 +60,24 @@
     {/if}
     <Alias alias={own.me ? (me?.name ?? '') : null} {players} {usingApp} />
 
-    <h2>Invite</h2>
+    <h2 bind:this={inviteHead}>Invite</h2>
     <p>Only for your group.</p>
-    <details class="mt-2 text-sm text-white/70" bind:open={keyShown} bind:this={keyBox}>
-      <summary class="tap-area cursor-pointer py-2 text-accent">Show the key</summary>
-      <code class="block py-2 text-base text-white select-text">{own.key}</code>
-      <KeyQrCode groupKey={own.key} />
-      <p>Scan it with this app on the other phone.</p>
-    </details>
+    <button type="button" class="tap-area settings-button" aria-expanded={keyShown} onclick={() => (keyShown = !keyShown)}>
+      {keyShown ? 'Hide the key' : 'Show the key'}
+    </button>
+    {#if keyShown}
+      <Invite groupKey={own.key} />
+    {/if}
 
     <h2>Share</h2>
     <SameWifi {nearby} />
     <ShareFile groupKey={own.key} />
 
+    <!-- Apart from Share, as far as a section. -->
     {#if gameRunning}
-      <p class="mt-7!">Leave after the game.</p>
+      <p class="mt-8!">Leave after the game.</p>
     {:else}
-      <button type="button" class="tap-area settings-button mt-7" onclick={() => void askToLeave()}>Leave the group</button>
+      <button type="button" class="tap-area settings-button mt-8!" onclick={() => void askToLeave()}>Leave the group</button>
     {/if}
     <NotSaved saving={leave} />
   </Page>

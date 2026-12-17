@@ -17,7 +17,7 @@
 {#if $group === null}
   <JoinOrStart {onStarted} onJoined={onOpen} />
 {:else if $group}
-  <ul class="mt-4" aria-label="Your groups">
+  <ul aria-label="Your groups">
     <PageRow label={$group.name ?? 'Your group'} {onOpen} />
   </ul>
 {/if}

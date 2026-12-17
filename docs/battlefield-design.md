@@ -384,6 +384,11 @@ Decided while building the OLED question and AMOLED mode, 2026-12-16. The rest i
   it comes once the game is over) and not when a QR code's link opened the app (then at the next start). Until it is answered AMOLED mode is on.
 - **Settings, Display:** "OLED screen", Yes or No, with a line that says what it does. Per phone, never shared (`oled` in `src/core/preferences.ts`:
   null until answered; `amoledMode` is on unless it is false). `App.svelte` sets `data-amoled` on the page, as it does for Reduce motion.
+- **The names since et-20 (Norman, 2026-12-17):** what players see is **Burn-in protection**, a switch on Display with a "?" ("On OLED screens,
+  which most newer phones have, pixels that stay lit for a long time can leave a lasting shadow: burn-in. With this on, the game table turns
+  black, shows less, and its numbers move slightly."). The question at first start is "Protect this screen from burn-in?", its answers
+  "Yes, or not sure" and "No" as before. While it is on, the switch "Commander art" is greyed out and off, with the line "Turn off burn-in
+  protection to show art." under it. Inside the code it stays AMOLED mode and the stored `oled`; no data changed.
 - **Black:** in AMOLED mode the whole app's background is `#000`, and so are the tiles, the player window, the menu and the end screen; their
   buttons are a very dark grey (`#1b1b1d`). Everything is in `src/features/battlefield/amoled.css`.
 - **What is hidden** (back for 5 seconds after a touch on the tile: `Lights` in `lights.svelte.ts`): − and +, the zeros, "me" and "team" and the

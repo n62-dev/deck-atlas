@@ -13,6 +13,8 @@ export const MAX_PLAYERS = 6
 
 export interface Mode {
   label: string
+  /** What it is, in one short line, for Settings' list of modes. */
+  about: string
   /** Its symbol on the orb round the atlas device: the inside of a 24 by 24 SVG, drawn with lines (mockups/device-family.js). */
   icon: string
   /** It can be started, and its games are read. A mode that isn't built is only listed; its games from a newer phone wait for an update. */
@@ -64,27 +66,33 @@ const ICON = {
 
 const LIST = {
   'free-for-all': {
-    label: 'Free-for-all', icon: ICON.freeForAll, built: true, counts: [3, 4, 5, 6], countPicksMode: true, life: 40, ...NONE, poison: 10,
+    label: 'Free-for-all', about: 'Everyone against everyone.',
+    icon: ICON.freeForAll, built: true, counts: [3, 4, 5, 6], countPicksMode: true, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'chosen', balance: FREE_FOR_ALL_BALANCE,
   },
   duel: {
-    label: 'Duel', icon: ICON.duel, built: true, counts: [2], countPicksMode: true, life: 40, ...NONE, poison: 10,
+    label: 'Duel', about: 'One against one.',
+    icon: ICON.duel, built: true, counts: [2], countPicksMode: true, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'player', firstPlayer: 'chosen', balance: {},
   },
   'two-headed-giant': {
-    label: 'Two-Headed Giant', icon: ICON.teams, built: true, counts: [4], countPicksMode: false, life: 60, teams: 'columns', shares: ['life', 'poison', 'turns'],
+    label: 'Two-Headed Giant', about: 'Two teams of two; each team shares its life and its turns.',
+    icon: ICON.teams, built: true, counts: [4], countPicksMode: false, life: 60, teams: 'columns', shares: ['life', 'poison', 'turns'],
     poison: 15, commanderDamage: ['team', 'player'], firstDrawSkip: 'team', firstPlayer: 'chosen', balance: {},
   },
   archenemy: {
-    label: 'Archenemy', icon: ICON.archenemy, built: false, counts: [4, 5, 6], countPicksMode: false, life: 60, teams: 'one-against-rest', shares: ['life', 'turns'],
+    label: 'Archenemy', about: 'One player against all the others.',
+    icon: ICON.archenemy, built: false, counts: [4, 5, 6], countPicksMode: false, life: 60, teams: 'one-against-rest', shares: ['life', 'turns'],
     poison: 10, commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'archenemy', balance: {},
   },
   emperor: {
-    label: 'Emperor', icon: ICON.emperor, built: false, counts: [6], countPicksMode: false, life: 40, teams: 'columns', shares: [], poison: 10,
+    label: 'Emperor', about: 'Two teams of three, each led by the emperor in its middle.',
+    icon: ICON.emperor, built: false, counts: [6], countPicksMode: false, life: 40, teams: 'columns', shares: [], poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'emperor', balance: {},
   },
   star: {
-    label: 'Star', icon: ICON.star, built: false, counts: [5], countPicksMode: false, life: 40, ...NONE, poison: 10,
+    label: 'Star', about: 'Five players; you win when both of your enemies are out.',
+    icon: ICON.star, built: false, counts: [5], countPicksMode: false, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'white', balance: {},
   },
 } satisfies Record<string, Mode>

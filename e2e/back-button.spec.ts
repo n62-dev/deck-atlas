@@ -315,12 +315,21 @@ phoneTest('Settings: each topic opens its page, back goes one level at a time, a
     await expect(topics).toBeVisible()
   }
 
-  // Display with its "?" open: back closes only the "?", then the page, then Settings.
-  await openTopic(page, 'Display')
-  await page.getByRole('button', { name: 'About Display' }).click()
-  await expect(page.getByRole('dialog', { name: 'About Display' })).toBeVisible()
+  // Battlefield's list of modes lies above Battlefield.
+  await openTopic(page, 'Battlefield')
+  await page.getByRole('button', { name: /^Type of game/ }).click()
+  await expect(heading('Type of game')).toBeVisible()
   await press(page, browserName)
-  await expect(page.getByRole('dialog', { name: 'About Display' })).toBeHidden()
+  await expect(heading('Battlefield')).toBeVisible()
+  await press(page, browserName)
+  await expect(topics).toBeVisible()
+
+  // Display with a "?" open: back closes only the "?", then the page, then Settings.
+  await openTopic(page, 'Display')
+  await page.getByRole('button', { name: 'About burn-in protection' }).click()
+  await expect(page.getByRole('dialog', { name: 'About burn-in protection' })).toBeVisible()
+  await press(page, browserName)
+  await expect(page.getByRole('dialog', { name: 'About burn-in protection' })).toBeHidden()
   await expect(heading('Display')).toBeVisible()
   await press(page, browserName)
   await expect(topics).toBeVisible()

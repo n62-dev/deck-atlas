@@ -81,7 +81,7 @@
       <button class="tap-area settings-button" disabled={!myName.trim()}>Start</button>
     </div>
   </form>
-  <button type="button" class="tap-area settings-button mt-3" onclick={() => (secondStep = false)}>Back</button>
+  <button type="button" class="tap-area settings-button" onclick={() => (secondStep = false)}>Back</button>
 {:else}
   <h2>Your group</h2>
   <form class="settings-form" onsubmit={join}>

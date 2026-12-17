@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { discardGame, knockOut, openStart, seatEveryone, startGame } from './helpers.js'
-import { openSettings, openSettingsTopic, openTab } from './phones.js'
+import { openGroup, openSettings, openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -150,9 +150,9 @@ test('About: the build, the credits, and Wizards’ fan content notice, its poli
   await expect(page.getByRole('link', { name: 'Fan Content Policy' })).toHaveAttribute('href', 'https://company.wizards.com/en/legal/fancontentpolicy')
 })
 
-test('what needs explaining is behind a "?": Display and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
+test('what needs explaining is behind a "?": burn-in protection and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
   await openStart(page, 4)
-  for (const [topic, name, words] of [['Display', 'About Display', 'nothing burns in'], ['Groups', 'About sharing by file', 'nothing newer is lost']]) {
+  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'lasting shadow'], ['Groups', 'About sharing by file', 'nothing newer is lost']]) {
     await openSettingsTopic(page, topic)
     if (topic === 'Groups') await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
     const help = page.getByRole('button', { name })
@@ -162,4 +162,54 @@ test('what needs explaining is behind a "?": Display and sharing by file, each c
     await page.mouse.click(5, 5)
     await expect(page.getByRole('dialog', { name })).toBeHidden()
   }
+})
+
+test('Type of game is a row that opens the list of modes, each with its line; a tap picks one and the new table follows it', async ({ page }) => {
+  await openStart(page, 4)
+  await openSettingsTopic(page, 'Battlefield')
+  const row = page.getByRole('button', { name: /^Type of game/ })
+  await expect(row).toHaveText(/Free-for-all/)
+  await row.click()
+  const modes = page.getByRole('list', { name: 'Types of game' }).getByRole('button')
+  await expect(modes).toHaveText([/^Free-for-all\s*Everyone against everyone\./, /^Duel\s*One against one\./, /^Two-Headed Giant\s*Two teams of two/])
+  await expect(modes.first()).toHaveAttribute('aria-pressed', 'true')
+  await modes.filter({ hasText: 'Two-Headed Giant' }).click()
+  await expect(page.getByRole('heading', { name: 'Battlefield', exact: true })).toBeVisible()
+  await expect(row).toHaveText(/Two-Headed Giant/)
+  await expect(page.getByRole('spinbutton', { name: 'Starting life' })).toHaveValue('60')
+
+  // An empty table follows Settings (et-9).
+  await openTab(page, 'Battlefield')
+  await expect(page.getByRole('button', { name: /^Type of game/ })).toContainText('Two-Headed Giant')
+})
+
+test('Invite: the QR code in the middle of the page, the key in its box, and Copy puts the key on the clipboard', async ({ page, browserName }) => {
+  await openStart(page, 2)
+  await openGroup(page)
+  await expect(page.locator('code')).toBeHidden()
+  await page.getByRole('button', { name: 'Show the key' }).click()
+  const code = page.getByRole('img', { name: 'The group key as a QR code' })
+  const box = (await code.boundingBox())!
+  const middle = await page.locator('.settings').evaluate(settings => {
+    const r = settings.getBoundingClientRect()
+    const style = getComputedStyle(settings)
+    return r.x + parseFloat(style.paddingLeft) + (r.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / 2
+  })
+  expect(Math.abs(box.x + box.width / 2 - middle)).toBeLessThanOrEqual(2)
+  expect(Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(2)
+  // Not edge to edge, not tiny.
+  expect(box.width).toBeGreaterThan(200)
+  expect(box.width).toBeLessThan(page.viewportSize()!.width - 64)
+  await expect(page.getByText('Scan with the other phone’s camera or with this app.')).toBeVisible()
+
+  const key = (await page.locator('code').textContent())!
+  expect(key).toMatch(/^[0-9a-f]{4}( [0-9a-f]{4})+$/)
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit can’t be given clipboard permissions')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'Copy the key' }).click()
+  await expect(page.getByText('Copied.')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key)
+
+  await page.getByRole('button', { name: 'Hide the key' }).click()
+  await expect(page.locator('code')).toBeHidden()
 })

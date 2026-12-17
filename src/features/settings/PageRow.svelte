@@ -1,30 +1,42 @@
 <script lang="ts">
   import { ChevronRight } from '@lucide/svelte'
 
-  /** A row in a list of Settings that opens a page: its name, and "›" at the end. */
-  const { label, onOpen }: { label: string; onOpen: () => void } = $props()
+  /** A row in a list of Settings that opens a page: its name, what is chosen there if it is a setting, and "›" at the end. */
+  const { label, value, onOpen }: { label: string; value?: string; onOpen: () => void } = $props()
 </script>
 
-<li>
-  <button type="button" onclick={onOpen}><span>{label}</span><ChevronRight size={20} aria-hidden="true" /></button>
+<li class="settings-row">
+  <button type="button" onclick={onOpen}>
+    <span>{label}</span>
+    {#if value}<span class="value">{value}</span>{/if}
+    <ChevronRight size={20} aria-hidden="true" />
+  </button>
 </li>
 
 <style>
   button {
     display: flex;
     width: 100%;
-    min-height: 3rem;
+    min-height: inherit;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    gap: 0.5rem;
     color: white;
     text-align: left;
     overflow-wrap: anywhere;
   }
 
+  span:first-child {
+    flex: 1;
+  }
+
+  .value {
+    color: var(--settings-hint);
+    text-align: right;
+  }
+
   button :global(svg) {
     flex: none;
-    color: rgb(255 255 255 / 0.45);
+    margin-right: -4px;
+    color: var(--settings-hint);
   }
 </style>

@@ -4,7 +4,7 @@
 
   /**
    * Asked once at first start, since a web app can't find out which screen a phone has. Closing it without an answer (beside it, Escape,
-   * back) counts as the first answer, which protects the screen. Settings, Display can change it.
+   * back) counts as the first answer, which protects the screen. Settings, Display can change it ("Burn-in protection").
    */
   const { onAnswer }: { onAnswer: (oled: boolean) => void } = $props()
 
@@ -14,9 +14,10 @@
 
 <Overlay onClose={() => onAnswer(true)}>
   <div class="oled" role="dialog" aria-modal="true" aria-labelledby="oled-title" aria-describedby="oled-message">
-    <h2 id="oled-title">Does this phone have an OLED screen?</h2>
+    <h2 id="oled-title">Protect this screen from burn-in?</h2>
     <p id="oled-message">
-      Most newer phones do. The table then turns black and its numbers drift, so nothing burns in.
+      On OLED screens, which most newer phones have, what stays lit for long can leave a lasting shadow. Protected, the game table turns
+      black and its numbers move slightly.
     </p>
     <button type="button" class="main" bind:this={yes} onclick={() => onAnswer(true)}>Yes, or not sure</button>
     <button type="button" onclick={() => onAnswer(false)}>No</button>

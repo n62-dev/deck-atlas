@@ -12,8 +12,6 @@ import { openTab, openTopic, phone, test } from './phones.js'
 
 /** The allowed exceptions, as where they are and why. */
 const EXCEPTIONS = {
-  // forty-life, Scryfall and qr in the credits.
-  '.settings p a:not(.tap-area)': 'links in a sentence keep their line height, as a 48 px box would cover the links on the lines round them',
   '.seat .who button': 'a game’s player and deck are two to a row of 64 px, so each has half of it',
   // The tiles of the middle row with 5 and 6 players.
   '.table.slim :is(.left, .right):not(.column-left, .column-right) :is(.name.may-start, .bonus)':
@@ -196,10 +194,21 @@ test('home, Atlas, Chronicle and Settings', async ({ browser }) => {
     await look(`settings, ${topic}`)
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
   }
+  await openTopic(page, 'Battlefield')
+  await page.getByRole('button', { name: /^Type of game/ }).click()
+  await look('settings, the types of game')
+  await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await openTopic(page, 'Display')
+  await page.getByRole('switch', { name: 'Burn-in protection' }).click()
+  await look('settings, Display with burn-in protection')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await openTopic(page, 'Groups')
   await look('settings, groups')
   await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
   await look('settings, the group')
+  await page.getByRole('button', { name: 'Show the key' }).click()
+  await look('settings, the key')
   await page.getByRole('button', { name: 'Change', exact: true }).click()
   await page.getByRole('button', { name: '+ New alias' }).click()
   await look('settings, a new alias')

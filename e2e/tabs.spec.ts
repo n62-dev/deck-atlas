@@ -8,7 +8,7 @@ test.use({ serviceWorkers: 'block' })
 
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const wayBack = (page: Page) => page.getByRole('button', { name: /^Back to the atlas/ })
-const homeScreen = (page: Page) => page.getByRole('group', { name: 'Home screen' })
+const homeScreen = (page: Page) => page.getByRole('group', { name: 'Home navigation' })
 
 async function useTabBar(page: Page) {
   await openSettingsTopic(page, 'Display')
