@@ -94,3 +94,32 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
   phone that's behind (8a); the cheapest close would be "Delete for good" only on your own decks, a change to an 8a decision, so
   Norman's call at 07:00. Moving-day guide started (queue item 12).
 - 2026-12-17 05:15: CI green on 17a9d50 (8a). Deploy green: live with everything up to 8a. Both night milestones done.
+- 2026-12-17 05:30: moving-day guide in docs/moving-day.md (51c69ad): the dry run on the made-up backup found nothing broken (all 5
+  players and 8 decks match, less the draw); the script now prints the next step after the key. Not pushed (docs and one printed line;
+  goes along with the next push). The night queue is done; the workers stop here.
+
+## Morning summary for Norman (07:00)
+
+**Live on atlas.n62.dev (17a9d50, CI green):** the new look (fb-3), Chronicle (ranking, player page, games by night), the group's name
+(g-1), restoring deleted decks (8a), plus yesterday's table fixes, turn order balance, cleanup. What to try: `phone-checks.md`.
+
+**Local, not pushed:** the owner-gap proposal, the moving-day guide, logs. They go along with the next push.
+
+**CI tonight:** two red runs, both fixed in the tests (the app was right every time): orbs measured while moving, WebKit scrolling a row
+out of the way-back room, browser windows from earlier tests never closed (WebKit now 2–5 min faster), a map counted before it was
+drawn. New rule for e2e: specs that open phones import `test` from ./phones.js.
+
+**Questions, recommendation first:**
+1. Owner gap (docs/owner-gap.md): keep it as it is, no code? Or "Delete for good" only on your own decks (changes an 8a decision)?
+2. Fan content notice (docs/fan-content.md): take Wizards' wording unchanged, in Settings → Credits and the README? Five more small points
+   in the doc (an art credit line under the Atlas list and the standings; read Scryfall's two pages yourself).
+3. Moving day (docs/moving-day.md): six questions at its end: how to make the old page read-only; typing the 36-character key on the
+   first phone; sending link + key to someone not at the table; how to get the file onto the phone; Fairphone first; the "Add me"
+   duplicate warning.
+4. CLAUDE.md says "one database": change to "one database per group (several groups later)", as you decided on 2026-12-16?
+5. The way back ignores taps for ~0.5 s while the start screen opens out of the device: keep (as now)?
+6. Kept as built, easy to change if you don't like them: Planechase orb switches Planechase during a game; dice and mana orbs dimmed
+   ("come later"); type orbs don't fly back into the device; Against leaves draws out; opponent pages stack; Restore doesn't ask.
+7. Dependabot #1, #3 (vitest 5, a major) and #5 all have green checks (on yesterday's main). Merging is yours; #3 is a separate change.
+
+**For later:** Home.svelte 343, App.svelte 311, Atlas.svelte 308, core/table.ts 321 lines (over ~300): a split package when you like.
