@@ -209,3 +209,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - et-7 (6ec10db): landscape at most 560 px high: home title, device and last game side by side, Chronicle/Settings at 100° (were 140°);
   the new-game window right of the way back, the device with type orbs left (orbs 50 px at 304 high). Portrait pixel-identical.
   827 tests, check, build; agent's Chromium e2e 234 (new e2e/landscape.spec.ts fails on the old code). Pushed.
+- et-7 pushed: CI green (all 7 jobs). et-8 (e6b148e): "Start over?" and "Discard this game?" make Keep playing the main, focused
+  button (Enter keeps the game), Start over / Discard plain with red text; Start over keeps the first player and direction
+  (`startedOver`, `chosenFirst` shared with the start screen); asks again if nobody had started or the second wasn't chosen. Row 32
+  went into the coordinator's 2545653 (whole README). 830 tests, check, build; agent's Chromium e2e 236. Pushed.

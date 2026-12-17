@@ -183,3 +183,7 @@ becomes a fix.
   Chronicle and Settings with labels visible (Chronicle and Settings now stand beside the device; say if you prefer the portrait angles);
   tap each. Tap the Battlefield core: window right, device with type orbs left, big enough; choose Duel, then Two-Headed Giant; "To the
   table" works. Close with the way back: the orbs fade riding along, the fan works. Back to portrait: as before.
+- **Start over and Discard (et-8),** both phones: in a game, Menu, "Start over": "Keep playing" is the blue main button, "Start over"
+  grey with red text; tap Keep playing: the menu. Choose a starter (and the second player counterclockwise), count some life, Menu,
+  Start over: turn 1, starting life, the same player starts the same way round, no "Who starts?". Menu, "Discard game": "Keep playing"
+  highlighted. Norman: on the end screen, "Back to game" drops a winning move already typed without asking; should it ask?
