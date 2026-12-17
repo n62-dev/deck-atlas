@@ -260,6 +260,10 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     motion with 2 to 8 % overshoot by a rule (`src/ui/settle.ts`); the credits roll after ten taps on the title. The small orbs' rings now
     turn on the compositor (home at rest 1 ms/s of main thread, was 55). Tried in Chromium (`e2e/home-look.spec.ts`, `e2e/home.spec.ts`);
     left: Norman tries it on a phone. Details in [docs/battlefield-design.md](docs/battlefield-design.md#homes-look-from-normans-picks-et-22).
+  - [x] **No stray scroll** (et-27, 2026-12-17): the app (`main`) is fixed to the window instead of 100dvh tall, so the page itself never
+    scrolls (on the Fairphone in Brave 100dvh was taller than the window: home scrolled a little, and the screen opened from it opened scrolled
+    as far); each screen scrolls inside itself, as before. Tried in Chromium with a 100dvh 56 px taller than the window
+    (`e2e/no-stray-scroll.spec.ts`); left: Norman tries it on a phone.
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

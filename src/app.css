@@ -7,6 +7,9 @@
   --color-accent-2: #f59e0b;
 }
 
+/* The app (main in App.svelte) is fixed to the window, as the way back is, so the page itself never scrolls; each screen scrolls inside
+   itself. It was 100dvh tall, which on Norman's Fairphone (Brave) was taller than the window: home scrolled a little, and the next screen
+   opened scrolled as far (et-27). */
 html,
 body,
 #app {

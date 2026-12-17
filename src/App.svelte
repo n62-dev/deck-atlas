@@ -179,7 +179,7 @@
 
 <main
   inert={committing}
-  class="flex h-dvh w-full flex-col overflow-hidden bg-bg"
+  class="fixed inset-0 flex flex-col overflow-hidden bg-bg"
   style="padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"
 >
   <!-- Moving between areas is a quick plain fade, with the atlas device; none with the tab bar or with reduce motion. -->
