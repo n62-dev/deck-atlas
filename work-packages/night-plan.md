@@ -271,3 +271,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   stands side by side, 48 px rows, scrolls; end screen bar at the end of the page. Standing pixel for pixel unchanged (2-6 players).
   New e2e/sideways-table.spec.ts (863x304, 640x300, 783x412); gameOn/unreachable moved to e2e/fit.ts. Norman: don't turn the table
   back by 90°. Not tested: partners with 5-6 players sideways (tight); 6 players with commander art, the window scrolls a little.
+- et-15 (0668bb0): cause: the turned player window's "?" panel covers only the window, so a tap beside landed on the window's own
+  backdrop and closed both. Overlay.svelte now closes only the newest layer on a tap beside or Escape (`isNewest` in close-on-back.ts),
+  for every window and sheet. TableMenu takes its side once as it opens (the arrows still turn it). A tap beside on the menu's question
+  pages still closes the whole menu (et-8). New tests in player-window.spec.ts and gameplay.spec.ts (failed before, pass now).

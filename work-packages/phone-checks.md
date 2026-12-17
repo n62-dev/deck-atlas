@@ -210,3 +210,6 @@ becomes a fix.
   game too (the end tile: name left, scry right, life total the whole height). Open a player's window sideways: buttons easy to tap, it
   scrolls if needed. End a game sideways: the form uses the screen, Back to game and Done at the end of the page. Stand the phone up
   again: as before. (Norman: the table is not turned back by 90°; a phone lying flat that rotates by accident: rotation lock.)
+- **One layer at a time, the menu keeps its side (et-15),** both phones: a player's window, "?", tap the table beside the window: only
+  the help closes; a second tap closes the window. Pass two turns, Menu, Undo, Undo on the same spot: both turns taken back, the menu
+  stays where it was; close it and open it again: it faces whoever's turn it is.
