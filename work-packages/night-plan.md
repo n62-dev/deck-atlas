@@ -93,3 +93,4 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
   the gap, no code (likely never happens in a weekly group of 6). The one loss that can't be put right is a "delete for good" by a
   phone that's behind (8a); the cheapest close would be "Delete for good" only on your own decks, a change to an 8a decision, so
   Norman's call at 07:00. Moving-day guide started (queue item 12).
+- 2026-12-17 05:15: CI green on 17a9d50 (8a). Deploy green: live with everything up to 8a. Both night milestones done.
