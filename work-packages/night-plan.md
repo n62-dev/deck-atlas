@@ -258,3 +258,10 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   exceptions: credit links, a game page's names (32 px rows), the 5-6-player middle row (Norman: leave). New e2e/tap-targets.spec.ts
   (Chromium only, hit test of every control's middle 48 px) and a two-finger touch test at the edge of a tap area. 832 tests, check,
   build; coordinator's full Chromium e2e 244. Pushed.
+- et-12 CI green, live 16:30. et-13 (e6671ad): look-21's cause: life size `(h - 108px)/.76` went negative on a 95 px tile; now at least
+  18 px. Pill under the name (gives up its letters beside the slim bar); duel button down to 60 px, orbs two and two when narrow
+  (`orbSlots` takes the width); low menu two to a row, low player window stacked, both scroll (buttons `touch-action: manipulation` only
+  there); start screen wraps; end screen footer grid; ranking record under the percentage below 300 px. New e2e/zoom.spec.ts (275x522,
+  206x392). 300 before/after screenshots at normal sizes: same except a whole name with the pill under it at 360 wide (Norman: keep).
+  Left: Atlas look-1/2b, Settings look-10/28, Chronicle player page and games list at 200 %, home at 200 %. 832 tests, check, build;
+  coordinator's full Chromium e2e 254. Pushed.

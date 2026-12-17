@@ -200,3 +200,8 @@ becomes a fix.
   "Turn to another side", the menu and its questions, the end screen's chips and -/+ are easy to hit and look as before; life taps right
   next to the orbs and scry/mana land on the right seat, also with several fingers. Settings: choice rows a little further apart
   ("Type of game" a little taller). (Norman: the 5-6-player middle row stays a bit smaller.)
+- **Large text (et-13),** both phones, Chrome menu > Settings > Accessibility > zoom. 150 %: a game with 4 and with 6 players: names at
+  least a few letters, "starts" under or beside the name, - and + clear of the orbs; player window, menu (items two to a row), who-won,
+  end screen (both buttons on one row), start screen (top buttons on two lines). 200 %: life totals on every tile; every button reachable,
+  scrolling inside the menu and player window with a finger that starts on a button; 2 players: orbs two and two; Start game and Clear
+  table above the way back. Back to 100 %: as before (on a 360 px phone a long name now shows whole with "starts" under it; Norman: keep).
