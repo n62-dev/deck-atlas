@@ -4,7 +4,7 @@
  */
 
 /** The lowest places round the device: the portals of Settings and Chronicle, and the outermost orbs for the type of game. */
-export const LOWEST = 140
+export const LOWEST = 120
 
 /** At most this many orbs stand round the device; with more types of game the last place is "More", which turns to the next ones. */
 export const RING = 6

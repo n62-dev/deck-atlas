@@ -1,7 +1,7 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { resize, wideFont } from './fit.js'
+import { expectApart, homeBoxes, inside, resize, wideFont, type HomeBox } from './fit.js'
 import { openSettings, phone, startGroup, test } from './phones.js'
 
 /* A phone lying sideways on the table: home and the window for a new game fit in the short height, and everything on them can be pressed.
@@ -9,41 +9,6 @@ import { openSettings, phone, startGroup, test } from './phones.js'
 
 const SIDEWAYS = [{ width: 863, height: 304 }, { width: 640, height: 300 }, { width: 844, height: 390 }, { width: 915, height: 412 }]
 const TYPES = ['Free-for-all', 'Duel', 'Two-Headed Giant']
-
-interface Box { what: string; x: number; y: number; width: number; height: number }
-
-/** What home shows, as boxes on the screen; for words the letters themselves. */
-function homeBoxes(page: Page): Promise<Box[]> {
-  return page.evaluate(() => {
-    const box = (what: string, r: DOMRect) => ({ what, x: r.x, y: r.y, width: r.width, height: r.height })
-    const text = (what: string, element: Element) => {
-      const range = document.createRange()
-      range.selectNodeContents(element)
-      return box(what, range.getBoundingClientRect())
-    }
-    const home = document.querySelector('.home')!
-    return [
-      text('the title', home.querySelector('h1')!),
-      text('the group', home.querySelector('header p')!),
-      box('the device', home.querySelector('.device')!.getBoundingClientRect()),
-      ...[...home.querySelectorAll('.portal')].flatMap(portal => [
-        box(`the orb of ${portal.getAttribute('aria-label')}`, portal.querySelector('.orb')!.getBoundingClientRect()),
-        text(`the name of ${portal.getAttribute('aria-label')}`, portal.querySelector('.tag')!),
-      ]),
-      box('the last game', home.querySelector('.last')!.getBoundingClientRect()),
-    ]
-  })
-}
-
-const overlap = (a: Box, b: Box) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
-const inside = (a: Box, size: { width: number; height: number }) => a.x >= 0 && a.y >= 0 && a.x + a.width <= size.width && a.y + a.height <= size.height
-
-function expectApart(boxes: Box[], size: { width: number; height: number }, label: string) {
-  const problems: string[] = []
-  for (const a of boxes) if (!inside(a, size)) problems.push(`${a.what} is cut off`)
-  boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => overlap(a, b) && problems.push(`${a.what} and ${b.what} overlap`)))
-  expect(problems, label).toEqual([])
-}
 
 test.beforeEach(async ({ page }) => wideFont(page))
 
@@ -87,7 +52,7 @@ test('sideways, the window for a new game stands beside the device, and each typ
       await type(chosen).click()
       await expect(type(chosen), label).toHaveAttribute('aria-pressed', 'true')
       // Each orb, with its name, on the screen, clear of the window and of the way back; at least 48 px.
-      const boxes: Box[] = [
+      const boxes: HomeBox[] = [
         { what: 'the window', ...(await window.boundingBox())! },
         { what: 'the way back', ...(await wayBack.boundingBox())! },
       ]
@@ -98,7 +63,7 @@ test('sideways, the window for a new game stands beside the device, and each typ
       }
       // The way back lies half below the edge, as it should.
       expectApart(boxes, { ...size, height: size.height + 48 }, `${label}, ${chosen} chosen`)
-      for (const { what, ...box } of boxes.filter(b => b.what !== 'the way back')) expect(inside({ what, ...box }, size), `${label}: ${what}`).toBe(true)
+      for (const { what, ...box } of boxes.filter(b => b.what !== 'the way back')) expect(inside(box, size), `${label}: ${what}`).toBe(true)
     }
     await expect(window.getByRole('button', { name: 'To the table' })).toBeInViewport({ ratio: 1 })
     await wayBack.click()

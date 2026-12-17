@@ -47,8 +47,9 @@
     height: 26px;
     color: var(--portal);
   }
+  /* "Battlefield" grows with the core, so it fits in it on any phone: 13 px in a core of 100 px, 16 px from 123 px. */
   .core b {
-    font-size: 16px;
+    font-size: clamp(13px, var(--core) * 0.13, 16px);
   }
   .core.lit {
     scale: 0.96;
@@ -73,12 +74,6 @@
   @media (hover: hover) {
     .core:not(:disabled):hover::before {
       opacity: 1;
-    }
-  }
-
-  @media (max-height: 700px) {
-    .core b {
-      font-size: 13px;
     }
   }
 </style>

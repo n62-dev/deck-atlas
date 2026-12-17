@@ -48,12 +48,8 @@
   const { choosing, lights, groupName, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
 
   const [atlas, , chronicle, settings] = AREAS
-  /** Atlas at the top; Settings and Chronicle right and left, at --a1 clockwise from the top: low, or beside the device sideways (style). */
-  const PORTALS = [
-    { area: atlas, side: 0 },
-    { area: settings, side: 1 },
-    { area: chronicle, side: -1 },
-  ]
+  /** Atlas at the top; Settings and Chronicle right and left, at --a1 clockwise from the top: evenly round, or beside the device sideways (style). */
+  const PORTALS = [{ area: atlas, side: 0 }, { area: settings, side: 1 }, { area: chronicle, side: -1 }]
   const portalTurns = anticlockwiseRound(PORTALS.map(portal => portal.side * LOWEST))
   const SLOTS = 6
 
@@ -193,12 +189,17 @@
     width: 100%;
     display: grid;
     place-items: center;
+    container-type: size;
   }
-  /* The portals (orbs of --o) stand 22 px clear of the device, Settings and Chronicle down at --a1. The group of device and portals is taller
-     above than below, so the device moves down by the difference. */
+  /* The portals (orbs of --o) stand 22 px clear of the device (on a ring of radius --r), Settings and Chronicle down at --a1, evenly round
+     it. The group is taller above than below, so the device moves down by the difference. The device (--d, 150 to 280 px) is as big as the
+     room in .middle allows the ring: across, the side portals' names up to 88 px wide, 8 px from the screen's edge (12 px into home's
+     padding); down, the orbs, a 24 px name above Atlas and below the others, and the 18 px taken off margin-top. */
   .map {
     --o: 72px;
-    --a1: 140deg; /* LOWEST in orbs.ts */
+    --a1: 120deg; /* LOWEST in orbs.ts */
+    --d: clamp(150px, 2 * min((100cqw - 64px) / 2 / sin(var(--a1)), (100cqh - var(--o) - 66px) / (1 - cos(var(--a1)))) - var(--o) - 44px, 280px);
+    --core: calc(var(--d) * 0.56);
     --r: calc(var(--d) / 2 + var(--o) / 2 + 22px);
     position: relative;
     width: var(--d);
@@ -269,11 +270,10 @@
   }
 
   /* Sideways (SIDEWAYS in fit-map.ts), down to about 300 px high: title, device, last game side by side. Chronicle and Settings stand beside
-     the device (100°, not 140°), so it stays big enough for "Battlefield" in its core; the group is centred in the height. */
+     the device (100°, not 120°), so it stays big enough for "Battlefield" in its core; the group is centred in the height. */
   @media (orientation: landscape) and (max-height: 560px) {
     .home {
       --d: min(50dvh, 280px);
-      --core: calc(var(--d) * 0.56);
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
@@ -292,6 +292,7 @@
     }
     .map {
       --a1: 100deg;
+      --d: inherit; /* the size above */
       margin-top: calc(var(--r) * (1 + cos(var(--a1))));
     }
   }

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-/** Whether the table fits: shared by table-fit.spec.ts and amoled.spec.ts. */
+/** Whether the table fits (table-fit.spec.ts, amoled.spec.ts) and home (home.spec.ts, landscape.spec.ts). */
 
 /** The font CI has, wider than most phones' own: what fits in it fits on the phones too, and the test finds the same on every computer. */
 export async function wideFont(page: Page): Promise<void> {
@@ -132,5 +132,41 @@ export async function expectFits(page: Page, label: string) {
       }
     }
   })
+  expect(problems, label).toEqual([])
+}
+
+/** Something on home, with what it is. */
+export interface HomeBox extends Box { what: string }
+
+/** What home shows, as boxes on the screen; for words the letters themselves. */
+export function homeBoxes(page: Page): Promise<HomeBox[]> {
+  return page.evaluate(() => {
+    const box = (what: string, r: DOMRect) => ({ what, x: r.x, y: r.y, width: r.width, height: r.height })
+    const text = (what: string, element: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return box(what, range.getBoundingClientRect())
+    }
+    const home = document.querySelector('.home')!
+    return [
+      text('the title', home.querySelector('h1')!),
+      text('the group', home.querySelector('header p')!),
+      box('the device', home.querySelector('.device')!.getBoundingClientRect()),
+      ...[...home.querySelectorAll('.portal')].flatMap(portal => [
+        box(`the orb of ${portal.getAttribute('aria-label')}`, portal.querySelector('.orb')!.getBoundingClientRect()),
+        text(`the name of ${portal.getAttribute('aria-label')}`, portal.querySelector('.tag')!),
+      ]),
+      box('the last game', home.querySelector('.last')!.getBoundingClientRect()),
+    ]
+  })
+}
+
+export const inside = (a: Box, size: { width: number; height: number }) => a.x >= 0 && a.y >= 0 && a.x + a.width <= size.width && a.y + a.height <= size.height
+
+/** Everything on the screen, and nothing on something else. */
+export function expectApart(boxes: HomeBox[], size: { width: number; height: number }, label: string) {
+  const problems: string[] = []
+  for (const a of boxes) if (!inside(a, size)) problems.push(`${a.what} is cut off`)
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => overlap(a, b) && problems.push(`${a.what} and ${b.what} overlap`)))
   expect(problems, label).toEqual([])
 }

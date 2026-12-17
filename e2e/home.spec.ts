@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
+import { expectApart, homeBoxes, inside, resize, SIZES, wideFont } from './fit.js'
 import { expectNoPageOverflow, openStart, settled, startGame } from './helpers.js'
 import { openTab, phone, startGroup, test } from './phones.js'
 
@@ -355,6 +356,57 @@ test('the latest game at the bottom: when, who won with which deck, or a draw; a
   await friday.getByRole('button', { name: 'Battlefield', exact: true }).click()
   await expect(newGame(friday)).toBeVisible()
   await expect(lastGame(friday)).toHaveCSS('pointer-events', 'none')
+})
+
+// Norman, 2026-12-17 (et-10): evenly round the device, at 120°. The device takes its size from the room the whole group needs (Home.svelte).
+test('standing, Atlas, Settings and Chronicle stand evenly round the device, and the whole group fits on every phone', async ({ browser }) => {
+  const page = await phone(browser)
+  await wideFont(page)
+  await groupWith(page, FRIDAY)
+  await wayBack(page).click()
+  for (const size of SIZES) {
+    const label = `${size.width}×${size.height}`
+    await resize(page, size)
+    await settled(page)
+    await expect(lastGame(page)).toBeVisible()
+    // The device is round: the boxes of the portals below its sides meet its box, so it is measured as a circle.
+    const boxes = await homeBoxes(page)
+    const round = boxes.find(box => box.what === 'the device')!
+    expectApart(boxes.filter(box => box !== round), size, label)
+    expect(inside(round, size), label).toBe(true)
+    const [cx, cy, radius] = [round.x + round.width / 2, round.y + round.height / 2, round.width / 2]
+    for (const { what, x, y, width, height } of boxes.filter(box => box !== round)) {
+      expect(Math.hypot(Math.max(x - cx, 0, cx - x - width), Math.max(y - cy, 0, cy - y - height)), `${label}: ${what} clear of the device`).toBeGreaterThan(radius)
+    }
+    await expectNoPageOverflow(page)
+    const { device, portals, battlefield } = await page.evaluate(() => {
+      const middle = (element: Element) => {
+        const r = element.getBoundingClientRect()
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2, size: r.width }
+      }
+      const device = middle(document.querySelector('.home .device')!)
+      const core = middle(document.querySelector('.home .core')!)
+      const word = document.createRange()
+      word.selectNodeContents(document.querySelector('.home .core b')!)
+      const text = word.getBoundingClientRect()
+      return {
+        device,
+        // Degrees clockwise from the top, and how far from the device's middle.
+        portals: [...document.querySelectorAll('.home .portal')].map(portal => {
+          const orb = middle(portal.querySelector('.orb')!)
+          return { angle: (Math.atan2(orb.x - device.x, device.y - orb.y) * 180) / Math.PI, away: Math.hypot(orb.x - device.x, orb.y - device.y), size: orb.size }
+        }),
+        // How far the farthest corner of "Battlefield" is from the core's middle, in core radii.
+        battlefield: Math.max(...[text.left, text.right].flatMap(x => [text.top, text.bottom].map(y => Math.hypot(x - core.x, y - core.y)))) / (core.size / 2),
+      }
+    })
+    for (const [i, portal] of portals.entries()) {
+      expect(portal.angle, label).toBeCloseTo([0, 120, -120][i], 0)
+      expect(portal.away, label).toBeCloseTo(device.size / 2 + 36 + 22, 0)
+      expect(portal.size, label).toBeGreaterThanOrEqual(48)
+    }
+    expect(battlefield, `${label}: "Battlefield" inside the core`).toBeLessThan(1)
+  }
 })
 
 test('a draw at home names who drew', async ({ browser }) => {

@@ -143,11 +143,11 @@ Changed after the approval, from Norman's notes of the same day:
 
 **More game types.** The mockup tab's "More game types" shows 3 to 7 type orbs; the four after Two-Headed Giant (Archenemy, Star, Emperor,
 Planechase only) are examples marked "Example only", not plans. The placement works from the length of the type list alone:
-- **Places.** With *n* orbs, they stand evenly on the arc from −a1 to +a1 through the top (a1 = 140°, the portals' lowest places; clockwise
-   from the top): place *k* (0 to *n*−1, left to right) is at −a1 + k·2a1/(n−1); with an odd *n* one stands at the top. The bottom 80° stays free for
-   the window below. All stand on the portals' ring, radius = device/2 + orb/2 + 22 px, with orbs of 72 px.
+- **Places.** With *n* orbs, they stand evenly on the arc from −a1 to +a1 through the top (a1 = 120° since et-10, before 140°, the portals'
+   lowest places; clockwise from the top): place *k* (0 to *n*−1, left to right) is at −a1 + k·2a1/(n−1); with an odd *n* one stands at the
+   top. The bottom 120° stays free for the window below. All stand on the portals' ring, radius = device/2 + orb/2 + 22 px, with orbs of 72 px.
 - **Order.** The first type takes the place nearest the top (with an even *n* the two either side of it, right first), then right, left,
-   right… going down. So the list is ordered by how often the group plays it; Free-for-all first. With 3 that gives today's places: 0°, 140°, 220°.
+   right… going down. So the list is ordered by how often the group plays it; Free-for-all first. With 3 that gives today's places: 0°, 120°, 240°.
 - **Names.** Above an orb in the upper half (|angle| < 90°), below it otherwise. The chosen one grows to 1.32 times and shows its second line.
 - **Fit.** Device and orbs shrink together, as far as needed and never larger than 1: the scale is the smallest of 1, (room between the top
    of the screen and the window) / (how far the orbs and their names reach above and below the device's middle), and (half the screen width
@@ -558,7 +558,7 @@ From the emulator test (2026-12-17, home-1 and home-2; Norman: a phone on the ta
 560 px high (`SIDEWAYS` in `src/ui/fit-map.ts`; the styles of `Home.svelte` and `NewGame.svelte` repeat the query). Portrait is unchanged, and so
 is the table, which already handled landscape.
 - **Home** puts the title (with the group's name), the device and the last game side by side, the device in the middle. Atlas stays at the
-  top; Chronicle and Settings stand beside the device (100° from the top instead of 140°), so the device can be half the height
+  top; Chronicle and Settings stand beside the device (100° from the top instead of 120°), so the device can be half the height
   (`min(50dvh, 280px)`, 152 px on a page 304 px high) and "Battlefield" still fits in its core. The orbs keep their 72 px. It fits down to
   about 300 px high.
 - **The window for a new game** stands right of the way back (56 px clear of the middle), in the middle of the height; the device with its
@@ -567,6 +567,26 @@ is the table, which already handled landscape.
 - Tested in `e2e/landscape.spec.ts` at 863×304, 640×300, 844×390 and 915×412 with the wide font of CI: nothing on home overlaps or is cut
   off and every portal opens its area; the type orbs are at least 48 px, clear of the window and the way back, and each can be chosen;
   back to portrait the window is below the device again.
+
+### Portals evenly round the device (et-10)
+
+Norman, 2026-12-17: standing, Atlas, Settings and Chronicle stand evenly round the device, at 0°, 120° and 240° (`--a1` in `Home.svelte`,
+`LOWEST` in `src/ui/orbs.ts`; before 140°, which put the two lower ones closer to each other than to Atlas). 120° fits everywhere, so no other
+angle was needed. Sideways keeps its 100° (et-7).
+- **Fits by construction.** The device on home no longer takes `min(60vw, 33vh, 280px)` but the size the whole group leaves room for, at the
+  angle: `.middle` (between the title and the last game) is a size container, and `--d` is the largest device whose ring fits it across
+  (the side portals with names up to 88 px wide, 8 px from the screen's edge) and down (the orbs, a 24 px name above Atlas and below the
+  others), between 150 and 280 px. The orbs keep their 72 px. At 120° the width decides on every phone: the side orbs stand 16 px from the
+  edge, and the device is 180 px at 360 wide (before 211), 197 at 375, 214 at 390, 240 at 412 (before 247), 260 at 430. Below about 334 px
+  wide it stays at 150 px and the names come closer to the edge.
+- **"Battlefield" grows with the core** (`HomeCore.svelte`): 13% of the core, 13 to 16 px, instead of 13 px on screens up to 700 px high
+  and 16 px above. With the old rule a 360 px wide phone taller than 700 px (many Androids) put 16 px into a 101 px core, which touched its
+  rim. Sideways it stays 13 px up to a device of 178 px.
+- **The types of game** still come out where the portals stand (3 at 0°, 120° and 240°); with more types they spread from −120° to 120°.
+- **The table's End turn** keeps its size: `--d` and `--core` in `app.css` are now only the table's.
+- Tested in `e2e/home.spec.ts` at the five phone sizes of `e2e/fit.ts` (360×620 to 412×915) with the wide font of CI: the portals at 0°,
+  120° and 240° and 22 px clear of the device; title, group, portals, names and last game on the screen and apart, and clear of the round
+  device; orbs at least 48 px; "Battlefield" inside the core's circle.
 
 ### Built: the table's look from Norman's phone checks (fb-6, 2026-12-17)
 

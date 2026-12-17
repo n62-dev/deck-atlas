@@ -28,8 +28,8 @@ html {
   --on-strong: #0b1b22;
   --portal: #7fd0f0;
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
-  /* The atlas device on the home screen (mockups/device.css). Its core, 56% of it, is also the big button of the table. The width limit
-     keeps the portals off the screen edge. */
+  /* The table's big button (--core), 56% of what was the atlas device on home (mockups/device.css). Home sizes its own device from the room
+     its portals need (Home.svelte). */
   --d: min(60vw, 33vh, 280px);
   --core: calc(var(--d) * 0.56);
   /* The way back lies over the areas at the bottom (App.svelte sets data-way-back); every list keeps this much room at its end, so its last

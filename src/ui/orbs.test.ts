@@ -2,32 +2,32 @@ import { describe, expect, it } from 'vitest'
 import { anticlockwiseRound, ringPage, RING, typeAngles } from './orbs'
 
 describe('where the orbs stand round the device', () => {
-  it('puts 3 types where the portals stand: the first at the top, then right and left down at 140°', () => {
-    expect(typeAngles(3)).toEqual([0, 140, -140])
+  it('puts 3 types where the portals stand: the first at the top, then right and left down at 120°', () => {
+    expect(typeAngles(3)).toEqual([0, 120, -120])
   })
 
   it('puts the first two of an even number either side of the top, right first, then right, left going down', () => {
-    expect(typeAngles(4).map(Math.round)).toEqual([47, -47, 140, -140])
-    expect(typeAngles(6)).toEqual([28, -28, 84, -84, 140, -140])
+    expect(typeAngles(4)).toEqual([40, -40, 120, -120])
+    expect(typeAngles(6)).toEqual([24, -24, 72, -72, 120, -120])
   })
 
-  it('spreads any number evenly from −140° to 140°, and leaves the bottom free', () => {
+  it('spreads any number evenly from −120° to 120°, and leaves the bottom free', () => {
     for (let n = 2; n <= RING; n++) {
       const angles = typeAngles(n)
       expect(angles).toHaveLength(n)
       const sorted = [...angles].sort((a, b) => a - b)
-      expect(sorted[0]).toBe(-140)
-      expect(sorted[n - 1]).toBe(140)
+      expect(sorted[0]).toBe(-120)
+      expect(sorted[n - 1]).toBe(120)
       const steps = sorted.slice(1).map((a, i) => a - sorted[i])
-      for (const step of steps) expect(step).toBeCloseTo(280 / (n - 1))
+      for (const step of steps) expect(step).toBeCloseTo(240 / (n - 1))
     }
     expect(typeAngles(1)).toEqual([0])
   })
 })
 
 describe('which way the rings turn', () => {
-  it('turns neighbours opposite ways; with three portals Atlas and Chronicle match across the widest gap', () => {
-    expect(anticlockwiseRound([0, 140, 220])).toEqual([false, true, false])
+  it('turns neighbours opposite ways; with three portals evenly round, Atlas and Chronicle match across the gap between them', () => {
+    expect(anticlockwiseRound([0, 120, 240])).toEqual([false, true, false])
   })
 
   it('alternates going round for an even number', () => {
