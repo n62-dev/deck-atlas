@@ -164,3 +164,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - s-3 (0891416): one src/ui/Message.svelte (prop `fixed` for the game's page), Atlas's copy and GameNotes' copy gone; own files only;
   819 tests, check, build; agent's Chromium e2e 223. Pushed with this entry. Norman: the emulator-test workers all run on Sonnet
   (one at a time); the image is downloaded.
+- 02cf173 pushed (s-3): CI all green, live 08:32 (the s-2 run was cancelled by that push, as CI cancels older runs). ci-1 (8df3bc1):
+  three shards per browser; from job logs table-fit.spec.ts is a third of WebKit's time and Playwright splits by test count; expected
+  slowest job about 6.3 min instead of 8.5. 819 tests, check, build; agent's Chromium e2e 223. Pushed with this entry.
+- Emulator: `-gpu swiftshader_indirect` (docs/emulator-test.md step 4) segfaults qemu here; `-gpu host` boots atlas-1 in 36 s. Fix the
+  doc after the test.
