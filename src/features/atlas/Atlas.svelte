@@ -96,7 +96,7 @@
               <p class="off-map">
                 {#if offMap}{offMap} without style, not on the map{/if}
               </p>
-              <div class="card-place">
+              <div class="card-place" class:stick={chosenDeck !== null || whichDecks !== null}>
                 <MapCard chosen={chosenDeck} which={whichDecks} {artOf} onOpen={id => (openDeck = id)} onPick={choose} />
               </div>
             </div>
@@ -166,8 +166,10 @@
     margin: 0 auto;
     padding: 22px 18px max(24px, var(--way-room));
   }
+  /* "+ Deck" goes under the title where both don't fit side by side (Chrome's zoom, et-17). */
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
@@ -242,10 +244,14 @@
     line-height: 1.4;
     text-align: center;
   }
-  /* The card stays just above the bottom edge when the map pushes it off the screen, so a tap never scrolls the page. */
+  /* The card stays just above the bottom edge when the map pushes it off the screen, so a tap never scrolls the page. "Tap a dot" stays in its
+     place, so that on a short screen it doesn't lie over the triangle (et-17). */
   .card-place {
-    position: sticky;
+    position: relative;
     z-index: 1;
+  }
+  .card-place.stick {
+    position: sticky;
     bottom: 12px;
   }
 
@@ -275,7 +281,8 @@
     .map {
       height: clamp(340px, calc(100dvh - 300px), 640px);
     }
-    .card-place {
+    .card-place,
+    .card-place.stick {
       position: static;
     }
   }

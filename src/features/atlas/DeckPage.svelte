@@ -128,11 +128,13 @@
     margin: 0 auto;
     padding: 16px 18px max(24px, var(--way-room));
   }
+  /* The title goes under Back where its longest word doesn't fit beside it (Chrome's zoom, et-17). */
   .top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 14px -10px;
+    gap: 0 8px;
+    margin: 0 0 14px;
   }
   .back {
     display: inline-flex;
@@ -140,6 +142,7 @@
     align-items: center;
     gap: 4px;
     min-height: 48px;
+    margin-left: -10px;
     padding: 0 12px;
     border: 0;
     border-radius: 14px;
@@ -148,11 +151,12 @@
     font-weight: 600;
   }
   h2 {
-    min-width: 0;
+    flex: 1 1 0;
+    max-width: 100%;
     margin: 0;
     font-size: 20px;
     font-weight: 700;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .art {
     height: 128px;

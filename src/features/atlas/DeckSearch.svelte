@@ -62,14 +62,16 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
+  /* List | Map goes under the search where the search would be narrower than 10em beside it (Chrome's zoom, et-17). */
   .search-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .search {
     display: block;
-    width: 100%;
+    flex: 1 1 10em;
+    min-width: 0;
     min-height: 48px;
     padding: 0 14px;
     border: 0;
@@ -87,6 +89,7 @@
   .views {
     display: flex;
     flex: none;
+    margin-left: auto;
     gap: 3px;
     padding: 3px;
     border-radius: 14px;

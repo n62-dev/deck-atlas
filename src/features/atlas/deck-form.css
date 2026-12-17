@@ -3,15 +3,18 @@
 .atlas-deck-form { position:absolute; inset:0; z-index:2; overflow-y:auto; overscroll-behavior:contain; border-bottom:var(--way-room) solid var(--color-bg); background:var(--color-bg); color:var(--text); animation:atlas-deck-form-in .22s ease-out; }
 @keyframes atlas-deck-form-in { from { opacity:0; translate:0 18px; } }
 .atlas-deck-form .inner { max-width:620px; margin:0 auto; padding:16px 18px 32px; }
-.atlas-deck-form .top { display:flex; align-items:center; gap:8px; margin:0 0 6px -10px; }
-.atlas-deck-form .back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal); font-weight:600; }
-.atlas-deck-form h2 { min-width:0; margin:0; font-size:20px; font-weight:700; }
+/* The title goes under Back where its longest word doesn't fit beside it (Chrome's zoom, et-17). */
+.atlas-deck-form .top { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:0 0 6px; }
+.atlas-deck-form .back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; margin-left:-10px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal); font-weight:600; }
+.atlas-deck-form h2 { flex:1 1 0; max-width:100%; margin:0; font-size:20px; font-weight:700; overflow-wrap:break-word; }
 .atlas-deck-form form { display:flex; flex-direction:column; align-items:stretch; }
 .atlas-deck-form .label { display:block; margin:18px 2px 7px; color:var(--soft); font-size:14px; font-weight:600; }
 .atlas-deck-form .label small { font-weight:400; }
 /* The commander fields (CardSearch) look like the others. */
 .atlas-deck-form .field, .atlas-deck-form .search input { display:block; width:100%; min-height:48px; padding:0 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); font-size:16px; }
 .atlas-deck-form .field::placeholder { color:var(--soft); }
+/* Narrower than 300 px (Chrome's zoom, et-17) a little less room inside, so that "Commander or deck name" still fits. */
+@media (max-width: 300px) { .atlas-deck-form .field, .atlas-deck-form .search input { padding:0 10px; } }
 .atlas-deck-form .field:focus-visible, .atlas-deck-form .search input:focus-visible { outline:2px solid var(--portal); }
 .atlas-deck-form .new-name { margin-top:8px; }
 .atlas-deck-form .link { align-self:flex-start; min-height:44px; margin-top:6px; padding:0 4px; border:0; background:none; color:var(--portal); font-size:15px; font-weight:600; }

@@ -174,5 +174,34 @@
       grid-column: -2;
       grid-row: auto;
     }
+    /* A deck's row has the art too, which leaves the name no room beside it (et-17): percentage and record stand beside the art, and the
+       name and owner under them, wrapped instead of cut. */
+    .rank.art-row {
+      grid-template-columns: 20px 36px minmax(0, 1fr) auto;
+    }
+    .rank.unranked.art-row {
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+    }
+    .rank.art-row > :global(*) {
+      grid-row: 1;
+    }
+    .rank.art-row > .pct {
+      grid-column: -3;
+    }
+    .rank.art-row > .rec {
+      grid-column: -2;
+    }
+    .rank.art-row > .who {
+      grid-row: 2;
+      grid-column: 2 / -1;
+    }
+    .rank.unranked.art-row > .who {
+      grid-column: 1 / -1;
+    }
+    .art-row b,
+    .art-row small {
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
   }
 </style>

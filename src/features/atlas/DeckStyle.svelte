@@ -37,7 +37,7 @@
   <div class="inner">
     <div class="top">
       <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />Deck</button>
-      <h2>Style of {name}</h2>
+      <h2 class="title">Style of {name}</h2>
       <Help label="About the style">
         <p>Share out 100 points, in steps of 5, by how the deck wins.</p>
         <p>Aggro wins by attacking. Control answers threats and wins late. Combo has cards that win on the spot. Midrange is a bit of everything.</p>
@@ -51,17 +51,19 @@
         <div class="share">
           <i style:background="var(--{archetype})"></i>
           <span class="what"><b>{archetypeName(archetype)}</b></span>
-          <HoldButton
-            class="tap-area step"
-            aria-label="Less {archetype}"
-            disabled={shares[archetype] === 0}
-            oneFinger={presses}
-            onPress={() => step(archetype, -1)}>−</HoldButton
-          >
-          <output aria-label={archetypeName(archetype)}>{shares[archetype]}</output>
-          <HoldButton class="tap-area step" aria-label="More {archetype}" disabled={left === 0} oneFinger={presses} onPress={() => step(archetype, 1)}
-            >+</HoldButton
-          >
+          <span class="steps">
+            <HoldButton
+              class="tap-area step"
+              aria-label="Less {archetype}"
+              disabled={shares[archetype] === 0}
+              oneFinger={presses}
+              onPress={() => step(archetype, -1)}>−</HoldButton
+            >
+            <output aria-label={archetypeName(archetype)}>{shares[archetype]}</output>
+            <HoldButton class="tap-area step" aria-label="More {archetype}" disabled={left === 0} oneFinger={presses} onPress={() => step(archetype, 1)}
+              >+</HoldButton
+            >
+          </span>
         </div>
       {/each}
     </div>
@@ -76,6 +78,10 @@
 <style>
   .deck-style {
     z-index: 3;
+  }
+  /* "?" right after the title, not at the end of the line. */
+  .title {
+    max-width: max-content;
   }
   .card {
     margin-top: 6px;
@@ -95,9 +101,10 @@
   .left.done {
     color: #4ade80;
   }
+  /* − and + go under the name where both don't fit side by side (Chrome's zoom, et-17). */
   .share {
-    display: grid;
-    grid-template-columns: 12px minmax(0, 1fr) 46px 40px 46px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 8px 0;
@@ -106,13 +113,20 @@
     border-top: 1px solid var(--line);
   }
   .share i {
+    flex: none;
     width: 12px;
     height: 12px;
     border-radius: 50%;
   }
   .what {
+    flex: 1 0 auto;
+  }
+  .steps {
     display: grid;
-    min-width: 0;
+    grid-template-columns: 46px 40px 46px;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
   }
   output {
     font-size: 20px;

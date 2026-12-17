@@ -163,10 +163,10 @@
     font-size: 1.25rem;
     font-weight: 700;
   }
+  /* Three equal buttons; where their words don't fit side by side (Chrome's zoom, et-17), the last goes to a second line. */
   .views {
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
+    display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     margin-bottom: 12px;
     padding: 4px;
@@ -174,7 +174,10 @@
     background: var(--tile);
   }
   .views button {
+    flex: 1 1 0;
+    min-width: max-content;
     min-height: 44px;
+    padding: 0 10px;
     border: 0;
     border-radius: 12px;
     background: none;

@@ -689,8 +689,31 @@ show and every button can be reached, even if cramped. Rules that hold at any si
   number of players and every turn, and no name is cut to fewer than two letters; at 200 % every life total is at least 18 px; at both every
   button of the table, the player window, the menu, who won, the end screen and the start screen can be pressed (scrolled to if need be), and
   the ranking shows its names.
-- **Left for later:** Atlas (map card over the triangle, search box, look-1, look-2b), Settings rows and the turn-order help table (look-10,
-  look-28), a player's page and the games list in Chronicle at 200 % (look-11), home at 200 % (et-7's family), landscape (et-14).
+- **The rest (et-17):** Atlas, Settings, Chronicle's pages and home, by the same kind of rules: what doesn't fit beside goes under.
+  - **Home:** where even the smallest device (150 px) leaves no room for the portals and their names, the whole group shrinks until it fits
+    between the title and the last game, names 8 px from the screen's edges (`fitMap` in `src/ui/fit-map.ts`; at 200 % to about half, which
+    the zoom brings back to about the normal size). Standing only; sideways is et-7's.
+  - **Atlas:** "+ Deck" goes under the title, List | Map under the search where the search would be narrower than 10em; narrower than 300 px
+    a deck's record goes under its name, and name and line wrap instead of ending in "…". "Tap a dot" stays in its place under the map
+    and no longer sticks to the bottom over the triangle (look-1; it did so on a 360 × 620 phone too); a chosen deck's card still does. On the
+    style screen − and + go under the name where both don't fit. The link field's hint is now "Moxfield, Archidekt …", and narrower than
+    300 px the fields keep 10 px inside instead of 14, so "Commander or deck name" fits.
+  - **Pages with Back** (a deck, its form and style, a player, a game): the title goes under Back where its longest word doesn't fit beside
+    it, instead of breaking inside a word.
+  - **Settings:** a label keeps its line; the chips go under it where even the widest chip doesn't fit beside it, and chips don't wrap their
+    words (look-10). "?" panels where the turn-order table doesn't fit (narrower than 20em) show one line per number of players instead,
+    places without a bonus left out (look-28).
+  - **Chronicle:** Players, Decks and Games wrap onto a second line instead of touching; narrower than 300 px a night's winners go under its
+    date and a game's table size under the game, a deck's row puts its percentage and record beside the art and the name under them, and
+    a player's Against puts the name above the three numbers (look-11).
+  - **Looks different at normal size:** "Type of game" in Settings on one line (it was squeezed to two), the map's "Tap a dot" on a short
+    phone (above), the link field's hint.
+  - **Test:** `e2e/zoom.spec.ts` with `layoutProblems` in `e2e/fit.ts`: at 150 % nothing on Atlas's list and map, a deck's page, its form,
+    a new deck, the style, Settings and its three "?" panels, Chronicle's ranking of decks, a player's page and the games list is off the
+    screen, cut with "…", a hint too long for its field, running out of its box, or lying on something else (only chip rows scroll
+    sideways); on the map the corner names stay clear of the card's place; home as in `e2e/home.spec.ts`. At 200 % every button there can be
+    pressed and the names show.
+- **Left for later:** landscape (et-14).
 
 ### The table sideways (et-14)
 

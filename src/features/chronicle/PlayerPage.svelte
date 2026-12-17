@@ -166,4 +166,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Narrower than 300 px (Chrome's zoom, et-17) the name stands above the numbers, which share the width. */
+  @media (max-width: 300px) {
+    .vs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 6px 14px;
+    }
+    .vs b {
+      grid-column: 1 / -1;
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
+    .vs.head span:first-child {
+      display: none;
+    }
+  }
 </style>

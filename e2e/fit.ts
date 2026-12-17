@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test'
 
-/** Whether the table fits (table-fit.spec.ts, amoled.spec.ts, zoom.spec.ts, sideways-table.spec.ts) and home (home.spec.ts, landscape.spec.ts). */
+/**
+ * Whether the table fits (table-fit.spec.ts, amoled.spec.ts, zoom.spec.ts, sideways-table.spec.ts), home (home.spec.ts, landscape.spec.ts) and
+ * the other screens (zoom.spec.ts).
+ */
 
 /** The font CI has, wider than most phones' own: what fits in it fits on the phones too, and the test finds the same on every computer. */
 export async function wideFont(page: Page): Promise<void> {
@@ -216,5 +219,56 @@ export function unreachable(page: Page, scope: string): Promise<string[]> {
       else if (!button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) problems.push(`${name} is under something else`)
     }
     return problems
+  }, scope)
+}
+
+/**
+ * What is cut or lies on something else in `scope`, a screen other than the table (et-17): words or controls off the screen's sides, words
+ * cut short with "…", a field too narrow for its hint, a box whose content runs out of it or scrolls sideways, and words or controls on
+ * each other. Words inside a control count as the control. Only the rows of chips (`.chips`) scroll sideways, by design.
+ */
+export function layoutProblems(page: Page, scope: string): Promise<string[]> {
+  return page.evaluate(scope => {
+    const root = document.querySelector(scope)!
+    const problems: string[] = []
+    const chips = (element: Element) => element.closest('.chips') !== null
+    const named = (element: Element) => (element.getAttribute('aria-label') || element.textContent!.trim().replace(/\s+/g, ' ') || element.tagName).slice(0, 40)
+    const items: { what: string; element: Element; box: DOMRect }[] = []
+    for (const control of root.querySelectorAll('button, input, textarea, a, summary')) {
+      const box = control.getBoundingClientRect()
+      if (control.checkVisibility() && box.width > 0) items.push({ what: named(control), element: control, box })
+    }
+    const words = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let node = words.nextNode(); node; node = words.nextNode()) {
+      const element = node.parentElement!
+      if (!node.textContent!.trim() || !element.checkVisibility() || element.closest('button, a, summary')) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      for (const box of range.getClientRects()) if (box.width > 0) items.push({ what: `"${node.textContent!.trim().slice(0, 40)}"`, element, box })
+    }
+    for (const { what, element, box } of items) {
+      if (!chips(element) && (box.left < -1 || box.right > innerWidth + 1)) problems.push(`${what} runs off the screen`)
+    }
+    for (const element of [root, ...root.querySelectorAll('*')]) {
+      if (!element.checkVisibility() || chips(element) || element instanceof SVGElement) continue
+      const style = getComputedStyle(element)
+      const over = element.scrollWidth > element.clientWidth + 1
+      if (over && style.textOverflow === 'ellipsis') problems.push(`${named(element)} is cut short`)
+      // A field's own text scrolls in it.
+      else if (over && style.overflowX !== 'visible' && !(element instanceof HTMLInputElement)) problems.push(`${named(element)} runs out of its box sideways`)
+      if (element instanceof HTMLInputElement && element.placeholder && !element.value) {
+        const measure = document.createElement('canvas').getContext('2d')!
+        measure.font = style.font
+        const room = element.getBoundingClientRect().width - ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight'].reduce((sum, side) => sum + parseFloat(style[side as 'paddingLeft']), 0)
+        if (measure.measureText(element.placeholder).width > room + 1) problems.push(`the hint "${element.placeholder}" is cut`)
+      }
+    }
+    const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+    items.forEach((a, i) => items.slice(i + 1).forEach(b => {
+      // A drawing (the triangle) places its own words, some turned, whose boxes are bigger than they are.
+      const drawn = a.element.closest('svg') !== null && a.element.closest('svg') === b.element.closest('svg')
+      if (!drawn && !a.element.contains(b.element) && !b.element.contains(a.element) && overlap(a.box, b.box)) problems.push(`${a.what} and ${b.what} overlap`)
+    }))
+    return [...new Set(problems)]
   }, scope)
 }

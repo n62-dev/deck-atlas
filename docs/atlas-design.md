@@ -170,7 +170,8 @@ Agreed with the mockup (2026-12-16)
 - **A tap never moves the page** (Norman found the jumping irritating). On a phone, List and Map are two views of the same search; in the Map view the map
   takes the height that is left, so map and card fit above the tab bar together. The card is one row (art, name, commander unless it is the name (et-16), "Owner · Style · B4",
   "List ↗", the style bar; a tap on it opens the deck page). Its place is kept when nothing is chosen ("Tap a dot"), and if it would
-  fall off the screen it stays just above the tab bar. "Which one?" has small rows.
+  fall off the screen it stays just above the tab bar; "Tap a dot" stays in its place, so that on a short screen it doesn't lie over the
+  triangle (et-17). "Which one?" has small rows.
 - **Names on a phone:** none until a search or a chip filters the map, then only for the decks found, and for the chosen deck. On a computer every dot
   gets its name where it fits. Either way a name goes only where it covers no other name or dot; the chosen deck goes first, then found ones.
   With a filter on, a found deck's name may cover faded dots, the decks not found (Norman, 2026-12-16); never another name or a found dot.

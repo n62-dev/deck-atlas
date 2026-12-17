@@ -1,12 +1,12 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
-import { expectFits, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
+import { expectApart, expectFits, homeBoxes, layoutProblems, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
 import { openStart, passTurn, seatEveryone, startGame } from './helpers.js'
 import { openTab, phone, test } from './phones.js'
 
 /*
- * Chrome's own zoom, which a friend who needs bigger text uses (ZOOM_150 and ZOOM_200 in fit.ts; Norman, et-13): at 150 % everything is
- * usable, at 200 % the life totals show and every button can be reached, if need be by scrolling its window.
+ * Chrome's own zoom, which a friend who needs bigger text uses (ZOOM_150 and ZOOM_200 in fit.ts; Norman, et-13 and et-17): at 150 % everything
+ * is usable, at 200 % everything can be read (the life totals show) and every button can be reached, if need be by scrolling its window.
  */
 
 test.use({ serviceWorkers: 'block' })
@@ -103,4 +103,101 @@ test('the Chronicle ranking shows the names at 150 % and 200 %', async ({ browse
     await resize(page, size)
     expect(await cutNames(page, '.rank b'), `${size.width}x${size.height}`).toEqual([])
   }
+})
+
+const NORMAL = { width: 412, height: 783 }
+
+/** At 150 % nothing in `scope` is cut or lies on something else; at 200 % every button there can be pressed, and the `names` in it show. */
+async function usable(page: Page, scope: string, label: string, names?: string) {
+  await resize(page, ZOOM_150)
+  expect(await layoutProblems(page, scope), `${label} at 150 %`).toEqual([])
+  await resize(page, ZOOM_200)
+  expect(await unreachable(page, scope), `${label} at 200 %`).toEqual([])
+  if (names) expect(await cutNames(page, `${scope} :is(${names})`), `${label} at 200 %`).toEqual([])
+  await resize(page, NORMAL)
+}
+
+test('home at 150 % and 200 %: title, portals, their names and the last game on the screen and apart, every button reachable', async ({ browser }) => {
+  const page = await phone(browser)
+  await wideFont(page)
+  await groupWith(page, FRIDAY)
+  await page.getByRole('button', { name: /^Back to the atlas/ }).click()
+  await expect(page.locator('.home .last')).toBeVisible()
+  for (const size of [ZOOM_150, ZOOM_200]) {
+    await resize(page, size)
+    // The device is round, so its box may touch the portals' boxes below its sides.
+    expectApart((await homeBoxes(page)).filter(box => box.what !== 'the device'), size, `${size.width}x${size.height}`)
+    expect(await unreachable(page, '.home'), `${size.width}x${size.height}`).toEqual([])
+  }
+})
+
+test('Atlas at 150 % and 200 %: the list, the map, a deck’s page, its form and the style', async ({ browser }) => {
+  const page = await phone(browser)
+  await wideFont(page)
+  await groupWith(page, FRIDAY)
+  await usable(page, '.atlas > .list', 'the list', '.deck b')
+
+  // Nothing chosen: the triangle's corner names and the place of the card are apart, also scrolled to the end.
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click()
+  await usable(page, '.atlas > .list', 'the map')
+  for (const size of [ZOOM_150, ZOOM_200]) {
+    await resize(page, size)
+    for (const end of [false, true]) {
+      await page.locator('.atlas > .list').evaluate((list, end) => list.scrollTo(0, end ? list.scrollHeight : 0), end)
+      const covered = await page.evaluate(() => {
+        const card = document.querySelector('.card-place')!.getBoundingClientRect()
+        return [...document.querySelectorAll('.deck-map text')].filter(name => {
+          const r = name.getBoundingClientRect()
+          return r.left < card.right && card.left < r.right && r.top < card.bottom && card.top < r.bottom
+        }).map(name => name.textContent)
+      })
+      expect(covered, `${size.width}x${size.height}, ${end ? 'scrolled to the end' : 'at the top'}`).toEqual([])
+    }
+  }
+  await resize(page, NORMAL)
+
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'List' }).click()
+  await page.locator('.deck', { hasText: 'Thrasios' }).click()
+  await usable(page, '.deck-page', 'a deck’s page', 'h2')
+  await page.locator('.deck-page').getByRole('button', { name: 'Change the deck' }).click()
+  await usable(page, 'section[aria-label="Change the deck"]', 'its form', 'h2')
+  await page.getByRole('region', { name: 'Change the deck' }).getByRole('button', { name: 'Deck', exact: true }).click()
+  await page.locator('.deck-page').getByRole('button', { name: 'Back', exact: true }).click()
+
+  await page.getByRole('button', { name: '+ Deck' }).click()
+  await usable(page, 'section[aria-label="New deck"]', 'a new deck', 'h2')
+  await page.getByRole('region', { name: 'New deck' }).getByRole('textbox', { name: 'Commander', exact: true }).fill('Kraum, Ludevic’s Opus')
+  await page.getByRole('button', { name: 'Add the style' }).click()
+  await usable(page, 'section[aria-label="Style"]', 'the style', 'h2, .what b')
+})
+
+test('Settings at 150 % and 200 %, also with a "?" open', async ({ browser }) => {
+  const page = await phone(browser)
+  await wideFont(page)
+  await groupWith(page, FRIDAY)
+  await openTab(page, 'Settings')
+  await usable(page, '.settings', 'Settings')
+  for (const name of ['How turn order balance works', 'About Display', 'About sharing by file']) {
+    await page.getByRole('button', { name }).click()
+    await usable(page, '.help-panel', name)
+    await page.mouse.click(2, 2)
+    await expect(page.getByRole('dialog', { name })).toBeHidden()
+  }
+})
+
+test('Chronicle at 150 % and 200 %: the ranking of decks, a player’s page and the games', async ({ browser }) => {
+  const page = await phone(browser)
+  await wideFont(page)
+  await groupWith(page, FRIDAY)
+  await openTab(page, 'Chronicle')
+  const show = (name: string) => page.getByRole('group', { name: 'Show' }).getByRole('button', { name }).click()
+  await show('Decks')
+  await usable(page, '.chronicle .ranking', 'the ranking of decks', '.rank b')
+  await show('Players')
+  await page.locator('[data-player="players/wren"]').click()
+  await usable(page, 'section[aria-label="Player"]', 'a player’s page', '.rank b, .vs b, h2')
+  await page.getByRole('region', { name: 'Player' }).getByRole('button', { name: 'Back', exact: true }).click()
+  await show('Games')
+  await page.locator('.night-head').first().click()
+  await usable(page, '.chronicle .ranking', 'the games', '.night-head b, .game b')
 })

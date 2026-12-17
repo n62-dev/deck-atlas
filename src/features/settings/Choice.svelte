@@ -22,22 +22,34 @@
 </div>
 
 <style>
+  /* The label keeps its line; the chips go under it where even the widest of them doesn't fit beside it (Chrome's zoom, et-17). */
   .choice {
     display: flex;
+    flex-wrap: wrap;
     min-height: 3rem;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0 1rem;
     border-bottom: 1px solid rgb(255 255 255 / 0.08);
     font-size: 0.875rem;
     color: white;
   }
 
+  /* As high as a row, so that a label above its chips keeps clear of a "?" that reaches down from the heading above. */
+  span {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 3rem;
+  }
+
   /* The chips' tap areas are 48 px high (et-12): wrapped rows stand 12px apart, and the padding keeps them inside the row. */
   div div {
     display: flex;
+    flex: 1 1 0;
     flex-wrap: wrap;
     justify-content: flex-end;
+    min-width: min-content;
     gap: 0.75rem 0.5rem;
     padding-block: 6px;
   }
@@ -50,6 +62,7 @@
     background: none;
     color: white;
     font-weight: 600;
+    white-space: nowrap;
   }
 
   .word {

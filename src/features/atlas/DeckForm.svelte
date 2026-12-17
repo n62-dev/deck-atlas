@@ -188,7 +188,7 @@
         autocapitalize="off"
         autocomplete="off"
         spellcheck="false"
-        placeholder="Moxfield, Archidekt or similar"
+        placeholder="Moxfield, Archidekt …"
         aria-invalid={!linkOk || undefined}
         bind:value={link}
       />

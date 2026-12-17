@@ -103,4 +103,21 @@
     right: 14px;
     bottom: 6px;
   }
+  /* Narrower than 300 px (Chrome's zoom, et-17) the record goes under the name, and name and line wrap instead of being cut. */
+  @media (max-width: 300px) {
+    button {
+      grid-template-columns: 52px minmax(0, 1fr);
+    }
+    .art {
+      grid-row: 1 / 3;
+    }
+    .record {
+      grid-column: 2;
+    }
+    b,
+    small {
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
+  }
 </style>

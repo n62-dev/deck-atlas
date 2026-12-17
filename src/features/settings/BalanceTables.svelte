@@ -3,7 +3,7 @@
 
   /**
    * The help panel beside the switch: one table per mode that has turn order balance, built from the list of modes, so it can't go out of
-   * date.
+   * date. Where the panel is too narrow for the table (Chrome's zoom, et-17), one line per number of players instead.
    */
   interface Props {
     types: GameType[]
@@ -27,12 +27,25 @@
         {/each}
       </tbody>
     </table>
+    <div class="by-count">
+      <p class="caption">{MODES[type].label}</p>
+      <dl>
+        {#each counts as count, i (count)}
+          <dt>{count} players</dt>
+          <!-- Places that get nothing ("–") are left out. -->
+          <dd>
+            {#each rows.filter(row => row.cells[i] && row.cells[i] !== '–') as { place, cells }, k (place)}{#if k}{' · '}{/if}<span>{place} {cells[i]}</span>{/each}
+          </dd>
+        {/each}
+      </dl>
+    </div>
     {#each notes as note (note)}<p class="note">{note}</p>{/each}
   {/each}
 </div>
 
 <style>
   .tables {
+    container-type: inline-size;
     font-size: 0.875rem;
   }
 
@@ -43,7 +56,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  caption {
+  caption,
+  .caption {
     padding-bottom: 0.25rem;
     text-align: left;
     font-weight: 600;
@@ -61,6 +75,38 @@
   th[scope='row'],
   thead th:first-child {
     text-align: left;
+  }
+
+  .by-count {
+    display: none;
+    margin-top: 0.75rem;
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  dt {
+    margin-top: 0.4rem;
+    color: var(--soft);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  dd span {
+    white-space: nowrap;
+  }
+
+  @container (width < 20em) {
+    table {
+      display: none;
+    }
+
+    .by-count {
+      display: block;
+    }
   }
 
   .note {

@@ -5,26 +5,21 @@
 const SIDEWAYS = '(orientation: landscape) and (max-height: 560px)'
 /** Half the way back (96 px wide, in the middle of the bottom edge) and 8 px: the window and the device keep this far from the middle. */
 const WAY_CLEAR = 56
+/** The smallest device on home (the clamp of --d in Home.svelte). */
+const SMALLEST = 150
 
 /**
- * Home while a new game is chosen: the atlas device and its orbs move up and shrink as far as needed to stay clear of the window below, which
- * takes `windowRoom` px of the bottom of home. Sideways the window stands on the right, so they move left of the way back instead and keep the
- * whole height. Otherwise they go back to their place.
+ * How far the orbs round the device reach above, below and to the side of its middle, with their names. Each orb stands at `a` degrees
+ * clockwise from the top, `grow` times its size (the chosen type of game is bigger).
  */
-export function fitMap(map: HTMLElement, home: HTMLElement, choosing: boolean, windowRoom: number): void {
-  if (!choosing) {
-    map.style.translate = map.style.scale = ''
-    return
-  }
+function reach(map: HTMLElement, orbs: { orb: HTMLElement; a: number; grow: number }[]) {
   const d = map.offsetWidth
   const o = parseFloat(getComputedStyle(map).getPropertyValue('--o'))
   const r = d / 2 + o / 2 + 22
-  // How far the orbs reach above, below and to the side of the device's middle, with their names; the chosen one grown.
   let [above, below, side] = [d / 2 + 20, d / 2 + 20, 0]
-  for (const orb of map.querySelectorAll<HTMLElement>('.typeorb')) {
-    const a = (parseFloat(orb.style.getPropertyValue('--a')) * Math.PI) / 180
-    const grow = orb.classList.contains('chosen') ? 1.32 : 1
-    const [x, y, half] = [r * Math.sin(a), -r * Math.cos(a), (o * grow) / 2]
+  for (const { orb, a, grow } of orbs) {
+    const turn = (a * Math.PI) / 180
+    const [x, y, half] = [r * Math.sin(turn), -r * Math.cos(turn), (o * grow) / 2]
     const tag = orb.querySelector<HTMLElement>('.tag')!
     const name = tag.offsetHeight + 6 * grow
     const up = orb.classList.contains('up')
@@ -32,7 +27,39 @@ export function fitMap(map: HTMLElement, home: HTMLElement, choosing: boolean, w
     below = Math.max(below, y + half + (up ? 0 : name))
     side = Math.max(side, Math.abs(x) + Math.max(half, tag.offsetWidth / 2))
   }
+  return { above, below, side }
+}
+
+/**
+ * Home while a new game is chosen: the atlas device and its orbs move up and shrink as far as needed to stay clear of the window below, which
+ * takes `windowRoom` px of the bottom of home. Sideways the window stands on the right, so they move left of the way back instead and keep the
+ * whole height. Otherwise they go back to their place, unless even the smallest device leaves no room for the portals and their names (Chrome's
+ * zoom, et-17): then the whole group shrinks until it fits between the title and the last game, its names 8 px from the screen's edges.
+ */
+export function fitMap(map: HTMLElement, home: HTMLElement, choosing: boolean, windowRoom: number): void {
+  const d = map.offsetWidth
   const sideways = matchMedia(SIDEWAYS).matches
+  if (!choosing) {
+    const a1 = parseFloat(getComputedStyle(map).getPropertyValue('--a1'))
+    const portals = [...map.querySelectorAll<HTMLElement>('.portal')].map(orb => ({ orb, a: orb.classList.contains('up') ? 0 : a1, grow: 1 }))
+    const { above, below, side } = reach(map, portals)
+    const middle = map.parentElement!
+    const s = Math.min(1, (home.clientWidth - 16) / (2 * side), middle.clientHeight / (above + below))
+    if (sideways || d > SMALLEST + 0.5 || s > 0.999) {
+      map.style.translate = map.style.scale = ''
+      return
+    }
+    const y = middle.offsetTop + (middle.clientHeight - (above + below) * s) / 2 + above * s - (map.offsetTop + d / 2)
+    map.style.translate = `${home.clientWidth / 2 - (map.offsetLeft + d / 2)}px ${y}px`
+    map.style.scale = String(s)
+    return
+  }
+  const typeOrbs = [...map.querySelectorAll<HTMLElement>('.typeorb')].map(orb => ({
+    orb,
+    a: parseFloat(orb.style.getPropertyValue('--a')),
+    grow: orb.classList.contains('chosen') ? 1.32 : 1,
+  }))
+  const { above, below, side } = reach(map, typeOrbs)
   // The room across, from home's left edge: the whole width, or sideways up to the way back (which stands in the middle of the screen).
   const right = sideways ? innerWidth / 2 - WAY_CLEAR - home.getBoundingClientRect().left : home.clientWidth
   const [top, bottom] = [12, home.clientHeight - (sideways ? 0 : windowRoom) - 10]

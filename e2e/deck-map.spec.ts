@@ -122,7 +122,7 @@ function many() {
   return records(players, decks, [])
 }
 
-test('a tap never moves the page, also on a small phone where the card stays above the bottom edge', async ({ browser }) => {
+test('a tap never moves the page, also on a small phone where the chosen deck’s card stays above the bottom edge', async ({ browser }) => {
   const page = await phone(browser)
   await page.setViewportSize({ width: 360, height: 560 })
   await groupWith(page, many())
@@ -130,16 +130,20 @@ test('a tap never moves the page, also on a small phone where the card stays abo
   const list = page.locator('.atlas .list')
   const bottom = async () => (await list.boundingBox())!.y + (await list.boundingBox())!.height
 
-  // At the top the map goes on below the screen; the card's place stays just above the bottom edge.
+  // At the top the map goes on below the screen, and so does "Tap a dot", which doesn't lie over the triangle (et-17).
   expect(await list.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true)
-  const place = (await page.locator('.card-place').boundingBox())!
-  expect(place.y + place.height).toBeLessThanOrEqual(await bottom())
+  const placeBottom = async () => {
+    const place = (await page.locator('.card-place').boundingBox())!
+    return place.y + place.height
+  }
+  expect(await placeBottom()).toBeGreaterThan(await bottom())
   const before = await scrolled(page)
-  // The highest dot, clear of the card.
+  // The highest dot; once chosen, its card stays just above the bottom edge.
   const tops = await Promise.all((await page.locator('.deck-map .dot circle:not(.halo)').all()).map(dot => dot.boundingBox()))
   const top = tops.sort((a, b) => a!.y - b!.y)[0]!
   await tapAt(page, { x: top.x + top.width / 2, y: top.y + top.height / 2 })
   await expect(hint(page)).toBeHidden()
+  expect(await placeBottom()).toBeLessThanOrEqual(await bottom())
   expect(await scrolled(page)).toEqual(before)
 
   // Scrolled down, every dot can be tapped; none of the taps moves the page.

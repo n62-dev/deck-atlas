@@ -150,4 +150,12 @@
       grid-template-columns: 84px minmax(0, 1fr);
     }
   }
+  /* Narrower still (Chrome's zoom, et-17), who won goes under the night, and the size of the table under the game. */
+  @media (max-width: 300px) {
+    .night-head,
+    .game {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+  }
 </style>

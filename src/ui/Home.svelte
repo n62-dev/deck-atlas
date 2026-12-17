@@ -67,13 +67,11 @@
     shown = now
   })
 
-  /** While choosing, the device and its orbs move up and shrink as far as needed to stay clear of the window below. */
+  /** While choosing, the device and its orbs move up and shrink to stay clear of the window below; otherwise only where nothing else fits. */
   const fit = () => map && fitMap(map, home, choosing, windowRoom)
   const refit = () => void tick().then(fit)
   $effect(() => {
-    choosing
-    chosen
-    windowRoom
+    void [choosing, chosen, windowRoom, groupName, lastGame]
     refit()
   })
 
@@ -194,7 +192,8 @@
   /* The portals (orbs of --o) stand 22 px clear of the device (on a ring of radius --r), Settings and Chronicle down at --a1, evenly round
      it. The group is taller above than below, so the device moves down by the difference. The device (--d, 150 to 280 px) is as big as the
      room in .middle allows the ring: across, the side portals' names up to 88 px wide, 8 px from the screen's edge (12 px into home's
-     padding); down, the orbs, a 24 px name above Atlas and below the others, and the 18 px taken off margin-top. */
+     padding); down, the orbs, a 24 px name above Atlas and below the others, and the 18 px taken off margin-top. Where even 150 px is too big
+     (Chrome's zoom), fit-map.ts shrinks the whole group. */
   .map {
     --o: 72px;
     --a1: 120deg; /* LOWEST in orbs.ts */
