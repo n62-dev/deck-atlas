@@ -97,6 +97,10 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 50 | et-26-group-page.md: phase 1 done, waiting for Norman's pick (`mockups/group-page.html`: T1/T2, G1-G3, recommendation T1 + G2); the group's page tight and thought through (Norman: "everything feels so dumped"): phase 1 a mockup `mockups/group-page.html` with G1-G3 and a recommendation, then Norman picks; phase 2 the app; also one tap from Settings to the group, Settings' first page not scrolling when it fits | 46 |
 | 51 | et-27-no-stray-scroll.md: done; the page itself scrolled where 100dvh is taller than the window (the Fairphone in Brave), and kept that scroll for the next screen; `main` is fixed to the window (`fixed inset-0`, App.svelte), so the page never scrolls and each screen scrolls inside itself; home's orbits and inner screens weren't the cause (home is clipped, inner pages are keyed); `e2e/no-stray-scroll.spec.ts` simulates a 100dvh 56 px taller than the window; left: Norman tries it on the Fairphone | 49 |
 | 52 | et-28-several-groups.md: several groups on one phone, a database per group (docs/groups-design.md §3; Norman, 2026-12-17: build now); the moved group's `deck-atlas` untouched; on a branch, live after the trial (2026-12-19) | 50 |
+| 53 | et-29-planechase.md: Planechase at the table, mockup P1-P3 first, then the app (cards from Scryfall, the window, the die, planeswalking) | 52 |
+| 54 | et-30-merge-duplicates.md: merging a player or deck added twice, mockup first (data-6, screens-2, stats-10) | 52 |
+| 55 | et-31-data-safety.md: storage protection asked and kept (build-7), stats-11, data-5, build-4, build-8 | 52 |
+| 56 | et-32-zoom-leftovers.md: the table and start screen at 150/200 % (A2-1 to A2-4, look-5, the player window at 200 %) | 52 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
