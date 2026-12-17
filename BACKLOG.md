@@ -20,8 +20,6 @@ when Brave on the phone that provides the hotspot was already open before the ho
 after allowing the camera for the page, it connected. Reloading the page doesn't help. Part of step 4; nothing else waits for it,
 because files work everywhere.
 
-- Decide what the app does: a hint in Settings ("close the browser completely and open the app again"), and/or the camera step
-  before searching (the QR scanner needs the camera anyway, step 8). Don't add a server. Test it with the real app, not only the test page.
 - Test the Jelly Star (Firefox) as the provider.
 - Test an iPhone as the provider and as the guest.
 - Test whether two **guests** of a hotspot can connect. Then the person with the hotspot could still use a file.

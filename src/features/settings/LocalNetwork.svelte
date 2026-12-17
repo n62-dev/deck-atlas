@@ -24,6 +24,8 @@
     Local network
     <Help label="About the local network">
       <p>The same Wi-Fi, or a phone’s hotspot that the others join. Phones on it find each other and share by themselves.</p>
+      <p>On the phone with the hotspot: turn on the hotspot and mobile data first, then open the app. If it was already open, close the app or
+        browser completely and open it again.</p>
     </Help>
   </span>
   {#if nearby.phones}

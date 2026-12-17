@@ -361,9 +361,10 @@ taps away. From the mockup `mockups/group-page.html` he picked T2 and G1, with c
   It stays trust (whoever has the key is trusted): a name picked on other phones says so quietly ("on 1 other phone", `otherPhones` in
   `readGroup`, this phone left out), and taking it asks "Are you Ben? … Go on only if you are Ben: one person may use several phones." There
   is no way back to "no alias" any more; nobody needed it.
-- **Leaving** asks for the group's name to be typed (as GitHub does before deleting a repository): **Leave** is greyed out until it matches,
-  then Enter leaves too. Capitals, spaces, accents and the kind of apostrophe don't count (`sameName`), since a phone's keyboard changes them
-  on its own. During a game, "Leave after the game." as before.
+- **Leaving** asks for the group's name to be typed (as GitHub does before deleting a repository), the name shown in the dialog: **Leave**
+  is greyed out until it matches, then Enter leaves too. Letter for letter, capitals and accents included (Norman: "the letters must match
+  1:1, otherwise it's pointless"); only spaces at the ends and the kind of apostrophe (' and ’, which an iPhone swaps by itself) don't count.
+  The field asks the keyboard not to capitalise or correct. During a game, "Leave after the game." as before.
 - **A join link on a phone in a group** opens the group's page with "This phone is already in Friday table. To join another group, leave this
   one first." (D-3), once.
 - **Nothing under the way back** (D-2): Settings' pages end above it (`--way-room`), with a short fade where a page goes on; only a page taller

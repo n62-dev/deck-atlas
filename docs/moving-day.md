@@ -13,9 +13,10 @@ chat. The script's messages quote names too.
       notice). The last CI run on `main` is green, so `atlas.n62.dev` has the version to move with.
 - [ ] Everyone's phone has that version: open the app with internet, and if "New version" shows, tap **Update** (it isn't
       offered during a game).
-- [ ] Every phone that is in a test group leaves it: Settings → the group → **Leave the group** (red), then type the group's name and tap
-      **Leave**. Leaving deletes the test group's decks and games from that phone, so first check that every game played in the app is also
-      on the old page. A phone in a group can't join another one: a QR link opens its group's page, which says to leave first.
+- [ ] Every phone that is in a test group leaves it: Settings → the group → **Leave the group** (red), then type the group's name exactly as
+      shown, capitals included, and tap **Leave**. Leaving deletes the test group's decks and games from that phone, so first check that
+      every game played in the app is also on the old page. A phone in a group can't join another one: a QR link opens its group's page,
+      which says to leave first.
 - [ ] Everything is entered on the old page, and every game there has a winner or is a draw (the script stops on one that hasn't). Then make
       **a last backup** on the old page. From now on nobody enters anything there.
 - [ ] A private folder for the day on the computer, outside this repo and not synced anywhere shared, for example `~/moving-day/`. The backup
@@ -100,7 +101,7 @@ their data from anyone over the Wi-Fi later, or a file.
 - **A wrong name was tapped:** Settings → the group → the pencil after the alias, then the right name and **That's me**.
 - **Starting over** (only on moving day, before a game is played in the new group, since it is lost):
   1. On every phone that joined, yours included: Settings → the group → **Leave the group** (not offered during a game), type the group's
-     name, **Leave**. On an iPhone inside the installed app. The old page and the backup still have everything.
+     name exactly as shown, **Leave**. On an iPhone inside the installed app. The old page and the backup still have everything.
   2. On the computer: delete the file the script wrote.
   3. Run the script again: a new file and a new key. Start again at "On your phone".
 

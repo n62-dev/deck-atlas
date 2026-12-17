@@ -366,9 +366,12 @@ What this says:
 - **Why only the provider is affected:** the guest uses an ordinary Wi-Fi network, which the browser follows.
 
 Not tested: the Jelly Star (Firefox) as the provider, an iPhone at either end, two guests of one hotspot, the camera on the guest only versus the
-provider only, the app installed on the home screen and open all evening, and the failure with the real app instead of the test page. What the
-app should do (a hint in Settings such as "if connecting through a hotspot fails, close the browser completely and open the app again", or
-a camera step before searching) is not decided; see [BACKLOG.md](../BACKLOG.md).
+provider only, the app installed on the home screen and open all evening, and the failure with the real app instead of the test page; see
+[BACKLOG.md](../BACKLOG.md).
+
+What the app does (Norman, et-26): a hint, no camera step. The "?" beside "Local network" on the group's page says, for the phone with the
+hotspot: turn on the hotspot and mobile data first, then open the app; if it was already open, close the app or browser completely and open
+it again.
 
 ### Connection log (et-18)
 Built on 2026-12-17 for the hotspot tests and the trial move (Norman): each phone keeps a log of what happened between it and the others, so

@@ -77,16 +77,17 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   await page.getByRole('button', { name: 'Rename' }).click()
   await field.fill('  ')
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
-  await field.fill(' Tuesday pod ')
+  await field.fill(" Tobin's pod ")
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(heading(page, 'Tuesday pod')).toBeVisible()
-  await expect(await nameAtHome(page)).toHaveText('Tuesday pod')
+  await expect(heading(page, "Tobin's pod")).toBeVisible()
+  await expect(await nameAtHome(page)).toHaveText("Tobin's pod")
 
-  // It stays after a reload, and leaving takes it away with the rest.
+  // It stays after a reload, and leaving takes it away with the rest. The name is typed letter for letter; an iPhone turns ' into ’ by
+  // itself, which counts as the same.
   await page.reload()
-  await expect(page.locator('header p')).toHaveText('Tuesday pod')
+  await expect(page.locator('header p')).toHaveText("Tobin's pod")
   await openGroup(page)
-  await leaveGroup(page, 'Tuesday pod')
+  await leaveGroup(page, 'Tobin’s pod')
   // On joining or starting one.
   await expect(heading(page, 'Join or start a group')).toBeVisible()
   await expect(heading(page, 'Your group')).toBeVisible()

@@ -54,18 +54,28 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await anna.reload()
   await openGroup(anna)
   await expectAlias(anna, 'Anna')
-  // Leaving asks for the group's name; Leave waits until it is typed, capitals and spaces aside, and Enter leaves then.
+  // Leaving asks for the group's name, shown in the dialog, typed letter for letter (Norman): capitals count, only spaces at the ends don't.
+  // Leave waits until it matches, and Enter leaves then.
   await anna.getByRole('button', { name: 'Leave the group' }).click()
   const dialog = anna.getByRole('dialog')
+  const field = dialog.getByRole('textbox')
+  const leave = dialog.getByRole('button', { name: 'Leave', exact: true })
   await expect(dialog).toContainText('No decks or games on this phone.')
-  await expect(dialog.getByRole('textbox')).toBeFocused()
-  await expect(dialog.getByRole('button', { name: 'Leave', exact: true })).toBeDisabled()
-  await dialog.getByRole('textbox').fill('Friday')
-  await dialog.getByRole('textbox').press('Enter')
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('textbox').fill(' friday TABLE ')
-  await expect(dialog.getByRole('button', { name: 'Leave', exact: true })).toBeEnabled()
-  await dialog.getByRole('textbox').press('Enter')
+  await expect(dialog.locator('code')).toHaveText('Friday table')
+  await expect(field).toBeFocused()
+  for (const [attribute, value] of [['autocapitalize', 'off'], ['autocorrect', 'off'], ['spellcheck', 'false'], ['autocomplete', 'off']]) {
+    await expect(field).toHaveAttribute(attribute, value)
+  }
+  await expect(leave).toBeDisabled()
+  for (const wrong of ['Friday', 'friday table', 'Friday Table']) {
+    await field.fill(wrong)
+    await expect(leave).toBeDisabled()
+    await field.press('Enter')
+    await expect(dialog).toBeVisible()
+  }
+  await field.fill(' Friday table ')
+  await expect(leave).toBeEnabled()
+  await field.press('Enter')
   await expect(anna.getByRole('textbox', { name: 'Join your group' })).toBeVisible()
 })
 

@@ -1,12 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { sameName } from '../core/names'
   import Overlay from './Overlay.svelte'
 
   /**
    * A question before something is done, with Cancel and the action. With `typeToConfirm` the action waits until that text is typed (as
-   * GitHub asks before deleting a repository; leaving a group, et-26): spaces, capitals, accents and the kind of apostrophe don't count,
-   * since a phone's keyboard changes them on its own. Enter confirms once it matches.
+   * GitHub asks before deleting a repository; leaving a group, et-26): letter for letter, capitals and accents included (Norman). Only spaces
+   * at the ends and the kind of apostrophe don't count, since an iPhone turns ' into ’ on its own. Enter confirms once it matches.
    */
   interface Props {
     title: string
@@ -31,7 +30,8 @@
   let confirmButton: HTMLButtonElement
   let field = $state<HTMLInputElement>()
   let typed = $state('')
-  const ready = $derived(typeToConfirm === undefined || sameName(typed, typeToConfirm))
+  const plain = (text: string) => text.trim().replace(/[‘’]/g, "'")
+  const ready = $derived(typeToConfirm === undefined || plain(typed) === plain(typeToConfirm))
 
   onMount(() => (field ?? confirmButton).focus())
 
@@ -53,12 +53,15 @@
       <h2 id="confirmation-title" class="text-base font-semibold">{title}</h2>
       <p id="confirmation-message" class="mt-1 text-sm leading-5 text-white/55">{message}</p>
       {#if typeToConfirm !== undefined}
-        <label for="type-to-confirm" class="mt-4 block text-sm leading-5 text-white/75">Type <b class="text-white">{typeToConfirm}</b> to confirm</label>
+        <label for="type-to-confirm" class="mt-4 block text-sm leading-5 text-white/75">To confirm, type the name exactly as written</label>
+        <code class="mt-1 block rounded-md bg-bg px-2 py-1 font-mono text-sm leading-6 break-words text-white select-text">{typeToConfirm}</code>
         <input
           id="type-to-confirm"
           bind:this={field}
           bind:value={typed}
           autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
           spellcheck="false"
           class="mt-2 min-h-11 w-full rounded-lg border border-white/15 bg-bg px-3 text-base text-white"
         />
