@@ -99,3 +99,8 @@ becomes a fix.
   - Add or change a winning move with its type, and a note: it appears on the other phone over the same Wi-Fi.
   - On a game's page tap a player and a deck; back (Android's button, iPhone swipe) goes up one screen at a time, ending at the list
     with its night still open. Tap night and game lines with two fingers at once.
+- **Group name (g-1),** two phones:
+  - On a phone with no group: Settings, the group's name, Next, Back (the name is still there), Next, your name, Start. "<name> is
+    ready" appears; Add your decks opens the new-deck form; Invite the others shows the key and QR code; home shows the name.
+  - Join on the second phone: the name appears in Settings and at home once the data has arrived. Rename there: the first phone
+    shows it after the next exchange. Android back in the second step leaves Settings; the start begins again at the name.

@@ -73,3 +73,10 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
 - 2026-12-17 02:05: the agent found the test wrong, not the app: since fb-3 the start screen opens out of the core (~0.5 s, no taps on purpose) and the test pressed during that. Test fixed (3823088), 20 of 20 and the whole suite (209) pass. For Norman: should the way back take a press during that half second? Today it doesn't, on purpose.
 - 2026-12-17 02:10: pushed 3823088 (14 commits: fb-3, 7b, 7c, 7d, the test fix). CI running. g-1 started.
 - 2026-12-17 02:40: CI red on 3823088 (deploy skipped, live stays 3e23e5e): home.spec type orbs (Chromium and WebKit, measured positions), atlas.spec scroll place after Back 22 px off (WebKit), settings.spec warning colours 30 s timeout (WebKit). An agent fixes them, in parallel with g-1 (told each other's files). Norman's rule: if still red after about an hour, leave it red and go on.
+- 2026-12-17 03:05: g-1 done in 1af7237 (group name) and cbac892 (Home.svelte 372 → 343 lines, App.svelte 311). Own files; on the
+  committed tree 797 tests and check pass; Chromium e2e 212. Stored data: a new kind `group` (one record `group/this`), Dexie version 2
+  adds the table; this was the package's own decision by Norman. Kept as built, easy to undo: the Settings wording ("Or start a new
+  group", "The group's name", "Your name", Back, the rename line). Question for 07:00: CLAUDE.md says "one database"; should it say
+  "one database per group (several groups later)", as Norman decided on 2026-12-16? Not edited.
+  Note: tools/move-old-data/command.test.ts failed once while e2e ran next to it, passed 3 of 3 alone and in the full run: load, watch it.
+- 2026-12-17 03:05: the fan content notice draft started (docs only), while the CI fix runs; 8a waits for the CI fix (both touch e2e/atlas.spec.ts).
