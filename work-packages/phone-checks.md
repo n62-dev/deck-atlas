@@ -127,14 +127,18 @@ becomes a fix.
 
 ## Norman's findings, walkthrough 2026-12-17 (Fairphone)
 
-- **Bug, fix running:** a tap on the way back hops, the screen flickers, and it stays in the area (every area). The fan works.
+- **Bug, fixed in c329f6b:** a tap on the way back hops, the screen flickers, and it stays in the area (every area). The fan works.
+  Cause: the browser's click after the tap landed on the portal flying home under the finger. Try on both phones once pushed:
+  one tap on the orb from Atlas, Chronicle and Settings (also high on the orb, near "Last game") goes home and stays; the fan and
+  Android back as before; in a game Menu, "Discard game", "Discard": the start screen with no player list open; Menu, "End game",
+  a winner, the end screen, "Start over"; several fingers on the table still count once each.
 - **Two-Headed Giant:** the blue halo that marks the team's turn should be about twice as big (or more), so it covers more of the two
   players it points to.
 - Fine: home portals, switching areas by the fan; the new-game window, type orbs flying back, Undo greyed, starting life, Planechase orb.
 - Table: ending the turn with the big orb while a finger holds a player's life works; Norman finds that fine as it is. The rest of
   the table round fine.
 - Settings round fine (fan notice and link, room above the orb, group name, Reduce motion). Atlas and Chronicle skipped for now.
-- **Bug, also on the iPhone:** the way back's tap (fix running).
+- **Bug, also on the iPhone:** the way back's tap (fixed in c329f6b, see above).
 - **AMOLED table:** after the turn passes (or a tap on the orbs) the orbs' grey bars show, but the middle blue orb doesn't (the design
   leaves the turn mark out in AMOLED), and bars around an empty middle look bad. Norman: show the middle blue orb too, briefly, with
   the bars and orbs; then everything fades together and only the "End turn" text stays. A tap on the orbs shows everything briefly too.
