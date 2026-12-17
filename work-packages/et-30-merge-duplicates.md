@@ -16,6 +16,22 @@ happens (games, decks, records move to the kept one), who may do it (the rules f
 not using the app by anyone), and maybe a gentle hint when a new name looks like an existing one ("Tobin is already here") so
 duplicates don't happen. Your recommendation, questions for Norman. Commit by name, report, **stop**.
 
+## Norman's design (2026-12-17, 23:40, after `mockups/merge.html`)
+
+Not M2's permanent card ("auto messages assume stuff; the group knows its duplicates, the problem is knowing that merging exists"):
+- **Merge options on every player's and deck's page** (M1's quiet buttons: a player's page in Chronicle; a deck's in "Change the deck"
+  beside Delete). The flow as in the mockup: pick the other one, choose which stays, the red "Merge for good" question.
+- **One notice at the first possible duplicate** (exact same name for players; the same owner and commander for decks; never played
+  together): e.g. "Two players are called Tobin." with **Check** (not "Merge them"): Check opens the two side by side, from where merging
+  is one step, or close. The notice also teaches: "Every player and deck has merge options on its page." And it asks whether to mention
+  possible duplicates again: **Keep mentioning** / **Don't mention again** (per phone; changeable in Settings, e.g. under Battlefield
+  or the group's page: say where). Never more than one notice at a time; dismissed duplicates aren't mentioned again on this phone.
+- **No near-name guesses** ("Looks like Tobin…" is out); the existing exact-name block on one phone ("Already in the list") stays, and
+  may offer to take the existing one if that is simple.
+- Rules as recommended: anyone may merge a guest (not using the app) into another player; only the person themselves can merge their own
+  player away or two of their own decks; two who played in the same game are refused (stats-10); decks only with the same commander; the
+  kept deck stays as it is, nothing copied.
+
 ## Phase 2: the app
 
 Build the pick on the existing `mergedInto`, with the three notes above as tests (data-6, screens-2, stats-10), sync to other phones
