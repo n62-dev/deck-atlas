@@ -83,6 +83,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 36 | et-12-tap-targets.md: every tap target at least 48 px, the look unchanged (emulator test atlas-3, look-7a/7b/8/9; Norman) | 35 |
 | 37 | et-13-large-text.md: usable at Chrome zoom 150 %, readable at 200 %: life totals, menu, windows, start screen, ranking (look-*; Norman) | 36 |
 | 38 | et-14-landscape-table.md: the table usable sideways, no new layout (look-25 to 27; Norman) | 37 |
+| 39 | et-15-one-layer-and-menu-side.md: a tap beside closes one layer like Back; the open menu keeps facing its opener (checker v1; Norman) | 38 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.

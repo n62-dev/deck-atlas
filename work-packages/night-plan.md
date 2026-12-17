@@ -239,3 +239,9 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   (areas 1-3, Sonnet, atlas-2) started; v2 (Atlas, tally, Chronicle, share, data) and v3 (look) follow.
 - Norman decided (look findings): et-12 tap areas 48 px with the same look; et-13 usable at Chrome zoom 150 %, readable at 200 %;
   et-14 the table usable sideways, not designed; pinch zoom stays off (several fingers on the table must never zoom).
+- et-10 and et-11 CI green, live 15:39. Checker v1 (areas 1-3, atlas-2): 5 reproduced (home-3 gesture strip: Android's zone, slides
+  from y >= 2320 go to the launcher; start-1 is et-9's by-design case; Start over forgets the starter: fixed by et-8; tap beside closes
+  panel and window; Undo turns the open menu), 1 not reproduced (Back on an ask: fixed by et-1). Norman: a tap beside closes one layer
+  like Back; the open menu keeps facing its opener: package et-15 (row 39). Checker v2 (areas 4-6): 5 reproduced (atlas-3 tap targets
+  = et-12; atlas-4, atlas-5, Clear table resets type and players, a draw's list line names all three players), 8 not checked (share-*
+  need two phones; data-2 camera permission already answered on atlas-2). Left on atlas-2: one soft-deleted test deck "Zorg".
