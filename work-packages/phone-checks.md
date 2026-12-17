@@ -225,3 +225,21 @@ becomes a fix.
   Chronicle and the games list with a night open; home: nothing cut or overlapping. 200 %: everything readable and reachable; home
   shows the whole device smaller (Norman: shrink to fit); Chronicle's switch "Players" / "Decks Games" on two lines (keep). 100 %: as
   before, except "Type of game" on one line and the link hint "Moxfield, Archidekt …" (keep).
+- **Connection log (et-18),** both phones: Settings, under sharing over the same Wi-Fi, "Connection log": Clear, search for phones, Copy,
+  paste into a note: a start line with a 7-character build (not `local`), relays `open`, `ice … connected, pair …`, the other phone
+  joining, the counts; no names, no key, no addresses. Copy after each test (it keeps the newest 500 lines).
+
+## Tonight: the hotspot, before the trial move (2026-12-17)
+
+Tomorrow's trial move runs over Norman's hotspot. Known: with Brave providing the hotspot it worked 10 of 10 when Brave started after the
+hotspot and failed 0 of 10 when Brave was already open; an iPhone was never tested. The provider's mobile data must be on (the phones
+find each other through the internet). For each test: Clear the log on both phones first, wait up to 30 s after "search", then Copy
+both logs into a note named after the test (e.g. "2a Fairphone" and "2a iPhone") and pass them on.
+
+1. **iPhone provides, Fairphone is the guest.** a) The app already open on both, then the hotspot on, Fairphone joins it, search.
+   b) Close the app/browser completely on both (Brave: force stop), hotspot on, Fairphone joins, then open the app, search.
+2. **Fairphone provides, iPhone is the guest.** a) and b) the same way.
+3. If any a) failed: on the phone that provides the hotspot, Settings, "Scan QR code" once (allow the camera, then Back), search again.
+4. **Two guests of one hotspot** (the most important for tomorrow: friends' phones as guests of Norman's): Jelly Star and one of the
+   others both join the third's hotspot; do the two guests connect to each other?
+5. **The fallback:** with everyone on the hotspot, "Send a file" from one phone and "Open a file" on the other: same data afterwards.

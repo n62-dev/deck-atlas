@@ -289,3 +289,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - Evening: Norman's friends' place has no Wi-Fi; tomorrow (2026-12-18) is a **trial move** over his hotspot (old page stays the
   record). Package et-18: connection log for tonight's hotspot tests, easy to remove later. Emulator re-check started (brief in
   ~/Documents/source99/deck-atlas-tests/2026-12-17-recheck/), chunk A the table.
+- et-17 CI green, live 18:39. et-18 (a862f25): connection log in `src/sync/log.ts` (newest 500 lines in localStorage), `note()` calls
+  in connection.ts, `rtcPolyfill` that notes ICE states and candidate types (never addresses), relay sockets watched via
+  `getRelaySockets()`, build hash via `__BUILD__` (vite define, GITHUB_SHA); Settings ConnectionLog.svelte: Copy, Send, Clear.
+  Redaction test in connection.test.ts. How to remove: docs/data-and-sync.md "Connection log (et-18)". Hotspot test steps for tonight
+  in phone-checks.md.
