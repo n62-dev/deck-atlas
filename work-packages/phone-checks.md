@@ -187,3 +187,7 @@ becomes a fix.
   grey with red text; tap Keep playing: the menu. Choose a starter (and the second player counterclockwise), count some life, Menu,
   Start over: turn 1, starting life, the same player starts the same way round, no "Who starts?". Menu, "Discard game": "Keep playing"
   highlighted. Norman: on the end screen, "Back to game" drops a winning move already typed without asking; should it ask?
+- **Defaults (et-9),** both phones: seat a few players, Settings: Players 6, life 30; back in Battlefield the seated table stays; "Clear
+  table": 6 seats, 30 life, no reload. With "Start on the last table" off, finish a game: the start screen is empty with 6 seats and 30
+  life. Norman: with "Start on the last table" on, the start screen after a game shows the last table; switching the setting off then
+  keeps that table. Right, or should it empty a last table nobody has touched?

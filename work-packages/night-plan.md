@@ -213,3 +213,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   button (Enter keeps the game), Start over / Discard plain with red text; Start over keeps the first player and direction
   (`startedOver`, `chosenFirst` shared with the start screen); asks again if nobody had started or the second wasn't chosen. Row 32
   went into the coordinator's 2545653 (whole README). 830 tests, check, build; agent's Chromium e2e 236. Pushed.
+- et-9 (c389b0a): nothing to change: every new table takes the current Settings (`freshFrom(prefs)` in Start.svelte); a seated table
+  keeps its players (the tester's start-1 case). Two e2e tests in settings.spec.ts pass on the old code and keep it. 830 tests, check,
+  build; agent's Chromium e2e 238. Norman decided et-11: "Back to game" keeps the typed move and description (found by the et-8 agent);
+  its row 35 went into et-9's commit. Pushed.
