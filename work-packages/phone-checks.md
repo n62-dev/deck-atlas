@@ -220,3 +220,8 @@ becomes a fix.
   - A draw in Chronicle's games list names only who drew; the map card of "Zurgo Bellstriker" shows the name once.
   - Airplane mode: Settings says "No internet." without "Search again" (Norman: hidden while offline); both come back by themselves.
   - "Open a file" opens the picker without asking for the camera (a phone that never answered it); the app's saved .txt files show.
+- **Large text, the rest (et-17),** both phones, Chrome zoom. 150 %: Atlas list, the map with nothing chosen ("Tap a dot" under the
+  map; Norman: keep) and after a tap, a deck's page, its form, the style screen; Settings and the turn-order "?"; a player's page in
+  Chronicle and the games list with a night open; home: nothing cut or overlapping. 200 %: everything readable and reachable; home
+  shows the whole device smaller (Norman: shrink to fit); Chronicle's switch "Players" / "Decks Games" on two lines (keep). 100 %: as
+  before, except "Type of game" on one line and the link hint "Moxfield, Archidekt …" (keep).

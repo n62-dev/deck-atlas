@@ -281,3 +281,11 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   `NotOwner` from edit gives "Only <owner> can change this deck now." (deck form, deleted deck's page); file input
   `accept=".txt,text/plain"`. Left: Battlefield's own "Add deck" sheet still dims; an empty cleared table still follows a Settings
   change (et-9).
+- et-16 CI green, live 17:37. et-17 (d543bee): rules, not zoom levels: home's portal group shrinks to fit (`fit-map.ts`, standing
+  only); Atlas "+ Deck" and List|Map wrap, record under the name below 300 px, "Tap a dot" stays below the map (look-1; Norman: keep),
+  style -/+ under the name; titles go under Back when their longest word doesn't fit; Settings chips under the label (look-10), the
+  turn-order "?" one line per player count when narrow (look-28); Chronicle switch wraps, rows stack below 300 px, Against name
+  above numbers. New `layoutProblems` in e2e/fit.ts, four zoom tests (fail on the old code). Norman kept all four of its questions.
+- Evening: Norman's friends' place has no Wi-Fi; tomorrow (2026-12-18) is a **trial move** over his hotspot (old page stays the
+  record). Package et-18: connection log for tonight's hotspot tests, easy to remove later. Emulator re-check started (brief in
+  ~/Documents/source99/deck-atlas-tests/2026-12-17-recheck/), chunk A the table.
