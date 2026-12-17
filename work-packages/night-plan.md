@@ -232,3 +232,10 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - et-11 (b3a2f67): "Back to game" keeps the typed move, its type and the description for the next ending (`typed` in
   table-game.svelte.ts); a type the table chose itself is let go; Start over, Discard, a new game and Done clear it. Not stored: Norman
   decided a reload may lose it (keep it simple). 832 tests, check, build; coordinator's full Chromium e2e 240. Pushed.
+- et-10's CI run cancelled by the et-11 push (concurrency); the et-11 run covers both. Chunk 7b "look gaps" (atlas-1, ~110 calls,
+  settings restored): S2 1, S3 6, S4 3. Worst: look-21, at Chrome zoom 200 % the 4-player table draws no life totals (font-size 0);
+  at 200 % the menu's Start over/Discard, the player window's right column and who-won's Keep playing/Draw are off screen; 6 players
+  at 150 %/560 cut names to one letter; landscape table keeps the portrait layout (names hidden, counters 30 px high). Checker v1
+  (areas 1-3, Sonnet, atlas-2) started; v2 (Atlas, tally, Chronicle, share, data) and v3 (look) follow.
+- Norman decided (look findings): et-12 tap areas 48 px with the same look; et-13 usable at Chrome zoom 150 %, readable at 200 %;
+  et-14 the table usable sideways, not designed; pinch zoom stays off (several fingers on the table must never zoom).

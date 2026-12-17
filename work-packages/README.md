@@ -80,6 +80,9 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 33 | et-9-defaults-apply.md: done; nothing to change in the code: a seated table keeps its players and life, an empty table, "Clear table" and the start screen after a game take the current Settings at once (`freshFrom(prefs)` in `Start.svelte`); two tests in `e2e/settings.spec.ts` keep it, see "When a changed default applies" in docs/battlefield-design.md | 32 |
 | 34 | et-10-even-portals.md: done; standing, the portals stand evenly at 0°, 120° and 240° (`--a1`, `LOWEST`), and home's device takes its size from the room the whole group needs (`.middle` a size container, 150 to 280 px; 180 px at 360 wide), "Battlefield" grows with the core; see "Portals evenly round the device (et-10)" in docs/battlefield-design.md | 33 |
 | 35 | et-11-back-to-game-keeps-text.md: done; "Back to game" keeps the typed move, its type (unless the table chose it) and the description for the next ending, Start over, Discard and a new game clear them (`typed` in `table-game.svelte.ts`, not stored, so a reload after Back to game loses it); see "Back to game" under the end screen in docs/battlefield-design.md | 34 |
+| 36 | et-12-tap-targets.md: every tap target at least 48 px, the look unchanged (emulator test atlas-3, look-7a/7b/8/9; Norman) | 35 |
+| 37 | et-13-large-text.md: usable at Chrome zoom 150 %, readable at 200 %: life totals, menu, windows, start screen, ranking (look-*; Norman) | 36 |
+| 38 | et-14-landscape-table.md: the table usable sideways, no new layout (look-25 to 27; Norman) | 37 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
