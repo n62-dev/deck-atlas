@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { join, openTab, phone, startGroup, test } from './phones.js'
+import { join, newAlias, openGroup, phone, startGroup, test } from './phones.js'
 
 /* The group's name: starting a group in two steps, the name at home, renaming it, and a rename reaching another phone. */
 
@@ -49,9 +49,9 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   await page.getByRole('textbox', { name: 'Your name' }).fill('Wren')
   await page.getByRole('button', { name: 'Start', exact: true }).click()
 
-  // Ready: invite the others with the key, and add decks.
+  // Ready, on the group's page: invite the others with the key, and add decks.
   await expect(heading(page, 'Friday table is ready')).toBeVisible()
-  await expect(heading(page, 'You are Wren')).toBeVisible()
+  await expect(heading(page, 'Alias: Wren')).toBeVisible()
   await expect(page.locator('code')).toBeHidden()
   await page.getByRole('button', { name: 'Invite the others' }).click()
   await expect(page.locator('code')).toBeInViewport()
@@ -65,7 +65,7 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   expect(await stored(page)).toEqual({ groups: ['Friday table'], players: ['Wren'] })
 
   // Rename, with Cancel first.
-  await openTab(page, 'Settings')
+  await openGroup(page)
   await expect(heading(page, 'Friday table')).toBeVisible()
   await page.getByRole('button', { name: 'Rename' }).click()
   const field = page.getByRole('textbox', { name: 'The group’s name' })
@@ -85,9 +85,11 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   // It stays after a reload, and leaving takes it away with the rest.
   await page.reload()
   await expect(page.locator('header p')).toHaveText('Tuesday pod')
-  await openTab(page, 'Settings')
+  await openGroup(page)
   await page.getByRole('button', { name: 'Leave the group' }).click()
   await page.getByRole('button', { name: 'Leave', exact: true }).click()
+  // Back on Groups, which offers joining or starting one.
+  await expect(heading(page, 'Groups')).toBeVisible()
   await expect(heading(page, 'Your group')).toBeVisible()
   await expect(await nameAtHome(page)).toBeHidden()
 })
@@ -103,11 +105,11 @@ test('a phone that joins gets the name with the data, and a rename there reaches
   await join(tobin, key)
   await expect(heading(tobin, 'Friday table')).toBeVisible({ timeout: 20_000 })
   await tobin.getByRole('button', { name: 'Wren', exact: true }).waitFor()
-  await tobin.getByRole('textbox', { name: 'Not in the list?' }).fill('Tobin')
-  await tobin.getByRole('button', { name: 'Add me' }).click()
+  await newAlias(tobin, 'Tobin')
+  await expect(heading(tobin, 'Alias: Tobin')).toBeVisible()
   await expect(await nameAtHome(tobin)).toHaveText('Friday table')
 
-  await openTab(tobin, 'Settings')
+  await openGroup(tobin)
   await tobin.getByRole('button', { name: 'Rename' }).click()
   await tobin.getByRole('textbox', { name: 'The group’s name' }).fill('Tuesday pod')
   await tobin.getByRole('button', { name: 'Save' }).click()
@@ -143,8 +145,8 @@ test('Next and Start pressed with several fingers at once start one group with o
   await page.getByRole('textbox', { name: 'Your name' }).fill('Wren')
   await pressTwice('Start')
   // The second tap may land on what replaced Start.
-  if (await heading(page, 'New deck').isVisible()) await openTab(page, 'Settings')
-  await expect(heading(page, 'You are Wren')).toBeVisible()
+  if (await heading(page, 'New deck').isVisible()) await openGroup(page)
+  await expect(heading(page, 'Alias: Wren')).toBeVisible()
   await expect(page.getByText('Couldn’t save')).toBeHidden()
   expect(await stored(page)).toEqual({ groups: ['Friday table'], players: ['Wren'] })
 })

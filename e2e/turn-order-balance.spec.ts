@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { chooseGame, knockOut, openStart, passTurn, savedGames, seatEveryone } from './helpers.js'
-import { openTab } from './phones.js'
+import { openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -17,7 +17,7 @@ async function chooseFirst(page: Page) {
 }
 
 async function switchOn(page: Page) {
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await balanceSwitch(page).click()
   await expect(balanceSwitch(page)).toHaveAttribute('aria-checked', 'true')
   await openTab(page, 'Battlefield')
@@ -38,7 +38,7 @@ test('the switch is in Settings and in the window for a new game, off at first, 
 
   // Kept for the next games, and the same switch in Settings.
   await page.reload()
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await expect(balanceSwitch(page)).toHaveAttribute('aria-checked', 'true')
   await openTab(page, 'Battlefield')
   await seatEveryone(page, 4)
@@ -119,7 +119,7 @@ test('a game with turn order balance records it, and the scry and the mana', asy
 
 test('Settings shows how it works behind the "?" beside the switch: Norman\'s table, and the malus only there', async ({ page }) => {
   await openStart(page, 4)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   const fold = page.getByRole('dialog', { name: 'How turn order balance works' })
   await expect(page.getByRole('table')).toHaveCount(0)
   await page.getByRole('button', { name: 'How turn order balance works' }).click()

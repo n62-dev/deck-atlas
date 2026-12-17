@@ -36,7 +36,7 @@
 </script>
 
 <div class="settings-head">
-  <h2>Share by file</h2>
+  <h3>By file</h3>
   <Help label="About sharing by file">
     <p>The file holds everything this phone knows, and only your group can open it.</p>
     <p>Opening one adds what this phone doesn’t have yet; nothing newer is lost.</p>

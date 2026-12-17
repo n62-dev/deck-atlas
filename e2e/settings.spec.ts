@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { discardGame, knockOut, openStart, seatEveryone, startGame } from './helpers.js'
-import { openSettings, openTab } from './phones.js'
+import { openSettings, openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -12,7 +12,7 @@ test('the starting life and the number of players are the defaults of a new tabl
   await expect(page.getByRole('button', { name: /^Starting life 40/ })).toBeVisible()
   await expect(tile(page, 3)).toBeVisible()
 
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await page.getByRole('spinbutton', { name: 'Starting life' }).fill('30')
   await page.getByRole('group', { name: 'Players' }).getByRole('button', { name: '3', exact: true }).click()
   await openTab(page, 'Battlefield')
@@ -30,7 +30,7 @@ test('the starting life and the number of players are the defaults of a new tabl
 
 /** Settings: Players 6 and life 30, then back to Battlefield. */
 async function sixAndThirty(page: Page) {
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await page.getByRole('spinbutton', { name: 'Starting life' }).fill('30')
   await page.getByRole('group', { name: 'Players' }).getByRole('button', { name: '6', exact: true }).click()
   await openTab(page, 'Battlefield')
@@ -54,7 +54,7 @@ test('new defaults reach the next new table at once: a seated table keeps its pl
 test('after a finished game, with "Start on the last table" off, the new table follows Settings', async ({ page }) => {
   await openStart(page, 3)
   await seatEveryone(page, 3)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await toggle(page, 'Start on the last table').click()
   await sixAndThirty(page)
   await page.getByRole('button', { name: 'Start game' }).click()
@@ -68,7 +68,7 @@ test('after a finished game, with "Start on the last table" off, the new table f
 
 test('a starting life that makes no sense is not kept', async ({ page }) => {
   await openStart(page, 4)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   const field = page.getByRole('spinbutton', { name: 'Starting life' })
   await field.fill('0')
   await field.blur()
@@ -80,7 +80,7 @@ test('the table opens on the last game unless Settings says otherwise', async ({
   await discardGame(page)
   await expect(tile(page, 0)).toContainText('Player 1')
 
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await expect(toggle(page, 'Start on the last table')).toBeChecked()
   await toggle(page, 'Start on the last table').click()
   await page.reload()
@@ -102,7 +102,7 @@ test('warning colours can be switched off', async ({ page }) => {
 
   // The tab bar is hidden while a game runs, so the setting changes between games.
   await discardGame(page)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await toggle(page, 'Warning colours').click()
   await openTab(page, 'Battlefield')
   await page.getByRole('button', { name: 'Start game' }).click()
@@ -112,7 +112,7 @@ test('warning colours can be switched off', async ({ page }) => {
 
 test('the game timer is off until it is switched on', async ({ page }) => {
   await openStart(page, 3)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await toggle(page, 'Game timer').click()
   await openTab(page, 'Battlefield')
   await seatEveryone(page, 3)
@@ -131,18 +131,19 @@ test.describe('without less motion asked for by the phone', () => {
   test('reduce motion is set on the page', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('html')).not.toHaveAttribute('data-reduce-motion', /.*/)
-    await openTab(page, 'Settings')
+    await openSettingsTopic(page, 'Display')
     await toggle(page, 'Reduce motion').click()
     await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', '')
     await page.reload()
-    await openTab(page, 'Settings')
+    await openSettingsTopic(page, 'Display')
     await expect(toggle(page, 'Reduce motion')).toBeChecked()
   })
 })
 
-test('Credits end with Wizards’ fan content notice, its policy a link', async ({ page }) => {
-  await openSettings(page)
-  await expect(page.getByRole('heading', { name: 'About' })).toBeVisible()
+test('About: the build, the credits, and Wizards’ fan content notice, its policy a link', async ({ page }) => {
+  await openSettings(page, 'About')
+  await expect(page.getByText(/^Build \w+$/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Credits' })).toBeVisible()
   await expect(page.locator('.settings > p', { hasText: 'Fan Content' })).toHaveText(
     'Deck Atlas is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.'
   )
@@ -151,8 +152,9 @@ test('Credits end with Wizards’ fan content notice, its policy a link', async 
 
 test('what needs explaining is behind a "?": Display and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
   await openStart(page, 4)
-  await openTab(page, 'Settings')
-  for (const [name, words] of [['About Display', 'nothing burns in'], ['About sharing by file', 'nothing newer is lost']]) {
+  for (const [topic, name, words] of [['Display', 'About Display', 'nothing burns in'], ['Groups', 'About sharing by file', 'nothing newer is lost']]) {
+    await openSettingsTopic(page, topic)
+    if (topic === 'Groups') await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
     const help = page.getByRole('button', { name })
     expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(48)
     await help.click()

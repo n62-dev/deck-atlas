@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test'
 import encodeQR from 'qr'
-import { openSettings, openTab, phone, phoneContext, startGroup, test } from './phones.js'
+import { openGroup, openSettings, openTab, openTopic, phone, phoneContext, startGroup, test } from './phones.js'
 
 /* The key as a QR code on one phone, scanned in the app on another. A canvas stands in for the camera. */
 
@@ -20,7 +20,7 @@ async function groupPhone(browser: Browser) {
 }
 
 /**
- * A phone with Settings open whose camera sees `picture` (a data URL), until `window.showToCamera` changes it. 'denied' refuses the
+ * A phone with Settings' Groups open whose camera sees `picture` (a data URL), until `window.showToCamera` changes it. 'denied' refuses the
  * camera, 'none' has no camera. The stream is `window.cameraStream`.
  */
 async function scanningPhone(browser: Browser, picture: string, url = '/'): Promise<Page> {
@@ -53,7 +53,10 @@ async function scanningPhone(browser: Browser, picture: string, url = '/'): Prom
     })
   }, picture)
   await page.goto(url)
-  if (url === '/') await openTab(page, 'Settings')
+  if (url === '/') {
+    await openTab(page, 'Settings')
+    await openTopic(page, 'Groups')
+  }
   return page
 }
 
@@ -133,7 +136,7 @@ test('the back button closes the scanner', async ({ browser, browserName }) => {
       }
     }
   })
-  await openSettings(anna)
+  await openSettings(anna, 'Groups')
   await scanButton(anna).click()
   await expect(scanner(anna)).toBeVisible()
   await anna.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
@@ -163,6 +166,7 @@ test('a link with the key fills in the field, leaves the address and doesn’t j
   // The history entry itself lost the key.
   await anna.reload()
   await openTab(anna, 'Settings')
+  await openTopic(anna, 'Groups')
   await expect(keyField(anna)).toHaveValue('')
   await keyField(anna).fill(`http://192.168.1.5:5173/#join=${ben.key.replaceAll(' ', '')}`)
   await anna.getByRole('button', { name: 'Join' }).click()
@@ -172,7 +176,7 @@ test('a link with the key fills in the field, leaves the address and doesn’t j
   await anna.goto('about:blank')
   await anna.goto(`/#join=${(await groupPhone(browser)).key.replaceAll(' ', '')}`)
   expect(anna.url()).not.toContain('#')
-  await openTab(anna, 'Settings')
+  await openGroup(anna)
   await anna.getByText('Show the key').click()
   await expect(anna.locator('code')).toHaveText(ben.key)
 })
@@ -182,7 +186,7 @@ test('a link opened in a tab that already shows the app fills in the field too, 
   const anna = await scanningPhone(browser, 'none')
   const link = `#join=${ben.key.replaceAll(' ', '')}`
 
-  // Settings is already open: it opens anew, with the key.
+  // Settings' Groups is already open: it opens anew, with the key.
   await anna.evaluate(link => (location.hash = link), link)
   await expect(keyField(anna)).toHaveValue(ben.key)
   expect(anna.url()).not.toContain('#')

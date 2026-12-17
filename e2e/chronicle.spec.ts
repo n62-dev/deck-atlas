@@ -35,7 +35,7 @@ test('games and wins of the backup the script moved over are those of the old pa
   await expect(page.getByRole('status')).toContainText('7 games')
   rmSync(home, { recursive: true })
   await page.getByRole('button', { name: 'Ada', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'You are Ada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Alias: Ada' })).toBeVisible()
   await openTab(page, 'Chronicle')
   await expect(page.getByText('7 games on 3 nights')).toBeVisible()
 

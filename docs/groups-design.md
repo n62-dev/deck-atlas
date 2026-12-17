@@ -280,8 +280,32 @@ battlefield-design.md); warnings that protect data stay, shorter.
   "No decks or games on this phone.").
 - **Joining and starting:** "Key incomplete or mistyped"; "iPhone: add the app to the Home Screen first, and join there."; no "You are the
   group's first player."; renaming says "Others see it once they share with this phone."
-- **Who are you:** "Already in the list"; the question for a player who uses another phone says "Only if this is their new one."
+- **Who are you** (the alias since et-19, section 9): "Already in the list"; the question for a player who uses another phone says "Only if this is their new one."
 - **Same Wi-Fi:** the line "Open the app on both phones, on the same Wi-Fi." is gone; an update is asked for with "Another phone sent something
   newer. Update the app."
 - **Messages:** "Couldn’t save. Try again.", "Nothing new.", "No file made, nothing sent. Try again.", "Couldn’t open it. Nothing changed. Try
   again."; the scanner says "Point it at “Show the key” on a phone in the group."
+
+## 9. Settings as topic pages (et-19, 2026-12-17)
+
+Norman: Settings was one long page and things were hard to find. Now a short list of topics, each opening its own page, as a phone's own
+settings do (not folds). Back (Android's button, Safari's swipe, Escape, the page's own "‹") goes one level at a time, a "?" or an open form
+first, as every other layer does; then home. The open page is `settingsPage` in `App.svelte` (`pageBelow` in `Settings.svelte`).
+
+- **Settings:** Groups · Battlefield · Display · About, each a row ending in "›" (`PageRow.svelte`). A page's top is "‹ Settings" (or
+  "‹ Groups"), named after the page below as on an iPhone, then its title (`Page.svelte`).
+- **Groups:** the phone's group as a row with its name ("Your group" until the data has brought it). Without a group: joining or starting one, as
+  before (`JoinOrStart.svelte`, unchanged); after Start or Join the group's page opens, so joining still ends by asking for the alias. A second
+  group would be one more row (section 3), nothing built for it.
+- **The group's page** (`Group.svelte`): the name as the title ("Friday table is ready" right after Start, with **Add your decks** and **Invite the
+  others**), **Rename**; **Alias: Wren** with **Change**; **Invite**: "Only for your group.", **Show the key** with the QR code; **Share**: "Same
+  Wi-Fi" (found phones, Search again, the connection log), "By file" with its "?" (Send a file, Open a file); **Leave the group** (hidden during a
+  game: "Leave after the game."). Once the group is gone, Groups shows joining and starting again.
+- **Alias** (`Alias.svelte`, was "Who are you?" in `WhoAreYou.svelte`; what it does is unchanged): before one is chosen, "Pick your alias" with
+  the group's names as chips and **+ New alias** at the end, which opens a field "New alias" with **Add** and **Cancel** (Back closes it).
+  "Change" is the old "That's not me".
+- **Battlefield** and **Display:** today's rows on their own pages; Display's "?" sits beside its title.
+- **About:** "Build" with the commit the app was built from (`__BUILD__`, as in the connection log; "local" on a computer), the credits,
+  Wizards' notice unchanged (`docs/fan-content.md`), the licence.
+- **Ways in:** Battlefield's "Open Settings" (no group yet) and a QR code's join link open Groups; a tap on Settings (portal or tab) opens the
+  list. Atlas's "Add your decks" goes from the group's page to Atlas as before.

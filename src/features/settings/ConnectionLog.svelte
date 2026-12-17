@@ -26,7 +26,7 @@
   }
 </script>
 
-<h3 class="mt-4 text-sm font-semibold text-white">Connection log</h3>
+<h3>Connection log</h3>
 <div class="mt-2 flex flex-wrap items-center gap-2">
   <button type="button" class="tap-area settings-button" onclick={copy}>Copy</button>
   <button type="button" class="tap-area settings-button" onclick={() => void sendFile(readLog().join('\n'), 'connection-log')}>Send</button>

@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
 import { addPlayersWithDecks, chooseGame, knockOut, savedGames, seat } from './helpers.js'
-import { join, openSettings, openTab, phone, startGroup, test } from './phones.js'
+import { join, newAlias, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 test('phones on the same Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
@@ -28,8 +28,7 @@ test('phones on the same Wi-Fi share by themselves, also during a game', async (
   await expect(gorge.getByText('Connected to 2 phones.')).toBeVisible({ timeout: 20_000 })
 
   // After that, each change as it is saved.
-  await anna.getByRole('textbox', { name: 'Not in the list?' }).fill('Anna')
-  await anna.getByRole('button', { name: 'Add me' }).click()
+  await newAlias(anna, 'Anna')
   await expect(gorge.getByRole('button', { name: 'Anna', exact: true })).toBeVisible()
 
   // Ben's game went on undisturbed, and his phone passes on what it got from Anna's.
@@ -52,7 +51,8 @@ test('a second tab of the same phone does not count as a phone', async ({ browse
   const ben = await phone(browser, relays)
   const key = await startGroup(ben, 'Ben')
   const secondTab = await ben.context().newPage()
-  await openSettings(secondTab)
+  await secondTab.goto('/')
+  await openGroup(secondTab)
 
   const anna = await phone(browser, relays)
   await join(anna, key)

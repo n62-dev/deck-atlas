@@ -1,14 +1,33 @@
-<script lang="ts">
-  import licence from '../../../LICENSE?raw'
-  import type { Preferences } from '../../core/preferences'
-  import BattlefieldSettings from './BattlefieldSettings.svelte'
-  import Choice from './Choice.svelte'
-  import Help from '../../ui/Help.svelte'
-  import Group from './Group.svelte'
-  import type { Nearby } from './SameWifi.svelte'
-  import Switch from './Switch.svelte'
+<script module lang="ts">
+  /** Settings' pages above its list of topics; null is the list. The group's page lies above Groups. */
+  export type SettingsPage = 'groups' | 'group' | 'battlefield' | 'display' | 'about' | null
 
+  /** The page one level back, where Back goes. */
+  export const pageBelow = (page: SettingsPage): SettingsPage => (page === 'group' ? 'groups' : null)
+
+  const TOPICS = [
+    { page: 'groups', label: 'Groups' },
+    { page: 'battlefield', label: 'Battlefield' },
+    { page: 'display', label: 'Display' },
+    { page: 'about', label: 'About' },
+  ] as const
+</script>
+
+<script lang="ts">
+  import type { Preferences } from '../../core/preferences'
+  import Help from '../../ui/Help.svelte'
+  import About from './About.svelte'
+  import BattlefieldSettings from './BattlefieldSettings.svelte'
+  import DisplaySettings from './DisplaySettings.svelte'
+  import Group from './Group.svelte'
+  import Groups from './Groups.svelte'
+  import Page from './Page.svelte'
+  import PageRow from './PageRow.svelte'
+  import type { Nearby } from './SameWifi.svelte'
+
+  /** A list of topics, each opening its own page, as on a phone's own settings (Norman, et-19). `page` is the open one. */
   interface Props {
+    page?: SettingsPage
     nearby: Nearby
     prefs: Preferences
     onChange: (change: Partial<Preferences>) => void
@@ -17,74 +36,66 @@
     onAddDecks: () => void
   }
 
-  const { nearby, prefs, onChange, gameRunning, onAddDecks }: Props = $props()
+  let { page = $bindable(null), nearby, prefs, onChange, gameRunning, onAddDecks }: Props = $props()
+
+  /** The group has just started on this phone: on its page, what to do next comes first. */
+  let started = $state(false)
+  const back = () => (page = pageBelow(page))
 </script>
 
-<div class="h-full overflow-y-auto" style:scroll-padding-bottom="var(--way-room)">
-  <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8" style:padding-bottom="max(1.5rem, var(--way-room))">
-    <h1 class="text-3xl font-bold text-white">Settings</h1>
-
-    <Group {nearby} {gameRunning} {onAddDecks} />
-
-    <BattlefieldSettings {prefs} {onChange} />
-
-    <div class="settings-head">
-      <h2>Display</h2>
-      <Help label="About Display">
-        <p>OLED screen: the game table turns black and its numbers drift, so nothing burns in.</p>
-        <p>Commander art: the commander's picture from Scryfall on each tile; its artist is in the player's window.</p>
-      </Help>
+<!-- Each page starts at its top. -->
+{#key page}
+  <div class="h-full overflow-y-auto" style:scroll-padding-bottom="var(--way-room)">
+    <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8" style:padding-bottom="max(1.5rem, var(--way-room))">
+      {#if page === null}
+        <h1 class="text-3xl font-bold text-white">Settings</h1>
+        <ul class="mt-4" aria-label="Topics">
+          {#each TOPICS as topic (topic.page)}
+            <PageRow label={topic.label} onOpen={() => (page = topic.page)} />
+          {/each}
+        </ul>
+      {:else if page === 'groups'}
+        <Page title="Groups" below="Settings" onBack={back}>
+          <Groups onOpen={() => (page = 'group')} onStarted={() => ((started = true), (page = 'group'))} />
+        </Page>
+      {:else if page === 'group'}
+        <Group {nearby} {gameRunning} {started} {onAddDecks} onBack={back} onLeft={() => (page = 'groups')} />
+      {:else if page === 'battlefield'}
+        <Page title="Battlefield" below="Settings" onBack={back}>
+          <BattlefieldSettings {prefs} {onChange} />
+        </Page>
+      {:else if page === 'display'}
+        <Page title="Display" below="Settings" onBack={back}>
+          {#snippet help()}
+            <Help label="About Display">
+              <p>OLED screen: the game table turns black and its numbers drift, so nothing burns in.</p>
+              <p>Commander art: the commander's picture from Scryfall on each tile; its artist is in the player's window.</p>
+            </Help>
+          {/snippet}
+          <DisplaySettings {prefs} {onChange} />
+        </Page>
+      {:else}
+        <Page title="About" below="Settings" onBack={back}>
+          <About />
+        </Page>
+      {/if}
     </div>
-    <Choice
-      label="Home screen"
-      options={[
-        { value: 'atlas', label: 'Atlas' },
-        { value: 'tabs', label: 'Bar with 4 tabs' },
-      ]}
-      value={prefs.home}
-      onChange={home => onChange({ home })}
-    />
-    <Choice
-      label="OLED screen"
-      options={[
-        { value: 'yes', label: 'Yes' },
-        { value: 'no', label: 'No' },
-      ]}
-      value={prefs.oled === false ? 'no' : 'yes'}
-      onChange={answer => onChange({ oled: answer === 'yes' })}
-    />
-    <Switch label="Commander art" checked={prefs.commanderArt} onChange={commanderArt => onChange({ commanderArt })} />
-    <p>Not with an OLED screen: a still picture would burn in.</p>
-    <Switch label="Reduce motion" checked={prefs.reduceMotion} onChange={reduceMotion => onChange({ reduceMotion })} />
-
-    <h2>Credits</h2>
-    <p>
-      Started from
-      <a class="text-accent underline" href="https://github.com/slicedearth/forty-life" target="_blank" rel="noreferrer">forty-life</a>
-      by slicedearth. Card data and art:
-      <a class="text-accent underline" href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>. QR codes:
-      <a class="text-accent underline" href="https://github.com/paulmillr/qr" target="_blank" rel="noreferrer">qr</a> by Paul Miller.
-    </p>
-    <!-- Wizards' required wording, unchanged (docs/fan-content.md). -->
-    <h3 class="mt-4 text-sm font-semibold text-white">About</h3>
-    <p>
-      Deck Atlas is unofficial Fan Content permitted under the
-      <a class="tap-area text-accent underline" href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noreferrer">Fan Content Policy</a>.
-      Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
-    </p>
-
-    <details class="mt-7">
-      <summary class="tap-area cursor-pointer font-semibold text-white">Licence</summary>
-      <p class="text-xs! leading-5! whitespace-pre-line">{licence}</p>
-    </details>
   </div>
-</div>
+{/key}
 
 <style>
   /* Shared by the parts of this screen. Dialogs opened from it bring their own look. */
   .settings > :global(h2),
   .settings :global(.settings-head h2) {
     margin-top: 1.75rem;
+    font-weight: 600;
+    color: white;
+  }
+
+  /* A small heading inside a part of a page. */
+  .settings :global(h3) {
+    margin-top: 1rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: white;
   }
@@ -97,7 +108,7 @@
     margin-bottom: -0.5rem;
   }
 
-  .settings :global(.settings-head h2) {
+  .settings :global(.settings-head :is(h2, h3)) {
     margin-top: 0;
   }
 

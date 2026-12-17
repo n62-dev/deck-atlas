@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow, mockScryfall } from './helpers.js'
-import { openTab, phone, startGroup, test } from './phones.js'
+import { openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 /* Adding and changing a deck in Atlas. The phone's own player is Mira, who owns no deck in the made-up group. */
 
@@ -147,8 +147,9 @@ test('on a phone that hasn’t said who it is, Add without an owner says so and 
   const page = await phone(browser)
   await offline(page)
   await groupWith(page, FRIDAY)
-  await openTab(page, 'Settings')
-  await page.getByRole('button', { name: 'That’s not me' }).click()
+  await openGroup(page)
+  await page.getByRole('button', { name: 'Change', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Pick your alias' })).toBeVisible()
   await openTab(page, 'Atlas')
   await page.getByRole('button', { name: '+ Deck' }).click()
   await commander(page).fill('Yuriko, the Tiger’s Shadow')

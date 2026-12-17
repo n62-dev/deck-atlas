@@ -13,7 +13,7 @@ chat. The script's messages quote names too.
       notice). The last CI run on `main` is green, so `atlas.n62.dev` has the version to move with.
 - [ ] Everyone's phone has that version: open the app with internet, and if "New version" shows, tap **Update** (it isn't
       offered during a game).
-- [ ] Every phone that is in a test group leaves it: Settings → **Leave the group**. Leaving deletes the test group's decks and games from that
+- [ ] Every phone that is in a test group leaves it: Settings → Groups → the group → **Leave the group**. Leaving deletes the test group's decks and games from that
       phone, so first check that every game played in the app is also on the old page. A phone in a group can't join another one, and it
       ignores a QR link.
 - [ ] Everything is entered on the old page, and every game there has a winner or is a draw (the script stops on one that hasn't). Then make
@@ -42,9 +42,9 @@ node tools/move-old-data/run.mjs ~/moving-day/old-backup.json "The group's name"
 Do it on the Fairphone: an iPhone opens files less easily (see below).
 
 1. Bring the file to the phone: a USB cable, or send it to yourself. It is encrypted with the key, so never send the key with it.
-2. In the app: Settings → **Join your group**, type the key, **Join**. Spaces and capitals don't matter; a typo is caught.
+2. In the app: Settings → Groups → **Join your group**, type the key, **Join**. Spaces and capitals don't matter; a typo is caught.
 3. **Open a file** and pick the file. It says "New: … games, … decks, … players, the group's name."
-4. **Who are you?** → tap your name. Never "Add me" for someone who is in the list, and never "Or start a new group".
+4. **Pick your alias** → tap your name. Never "+ New alias" for someone who is in the list, and never "Or start a new group".
 
 ## Checking
 
@@ -63,7 +63,7 @@ anyone (see "If something goes wrong").
 
 ## Inviting the others
 
-Best at the table, everyone on the same Wi-Fi, with your app open in Settings. Show the key there: **Group key → Show the key** shows it with its
+Best at the table, everyone on the same Wi-Fi, with your app open in Settings → Groups → the group. Show the key there: **Invite → Show the key** shows it with its
 QR code.
 
 Each person:
@@ -72,9 +72,9 @@ Each person:
 |---|---|---|
 | **Install** | open `atlas.n62.dev` in the browser, menu → "Add to Home screen" or "Install app" | open `atlas.n62.dev` in Safari, Share → "Add to Home Screen" |
 | **Open** | the app from the home screen | the app from the Home Screen. Everything happens inside it, never in Safari: Safari keeps its own storage |
-| **Join** | Settings → the QR button beside the key field ("Scan QR code"), point it at your code; or type the key and tap Join | the same, inside the app. Not with the Camera app: it opens Safari |
+| **Join** | Settings → Groups → the QR button beside the key field ("Scan QR code"), point it at your code; or type the key and tap Join | the same, inside the app. Not with the Camera app: it opens Safari |
 | **Get the data** | comes over the Wi-Fi ("Connected to 1 phone"); if not, **Search again** on both, or you **Send a file** and they **Open a file** | the same; a file has to be saved to Files first |
-| **Who are you?** | tap their own name | the same |
+| **Pick your alias** | tap their own name | the same |
 
 The first start asks whether the phone has an OLED screen; either answer is fine and can be changed in Settings. Someone with two phones picks
 the same name on both and answers "That's me". Someone who isn't at the table gets `atlas.n62.dev` and the key in a message to them alone, and
@@ -95,9 +95,9 @@ their data from anyone over the Wi-Fi later, or a file.
 - **"This file is from another group."** The file and the key come from different runs. Use the key printed with that file.
 - **Chronicle doesn't match the old page:** keep the old page as it is, invite nobody, and start over once the cause is found. Describe the
   difference to an agent without the group's data.
-- **A wrong name was tapped:** Settings → **That's not me**, then the right one.
+- **A wrong name was tapped:** Settings → Groups → the group → **Alias: …** → **Change**, then the right one.
 - **Starting over** (only on moving day, before a game is played in the new group, since it is lost):
-  1. On every phone that joined, yours included: Settings → **Leave the group** (not offered during a game). On an iPhone inside the installed
+  1. On every phone that joined, yours included: Settings → Groups → the group → **Leave the group** (not offered during a game). On an iPhone inside the installed
      app. The old page and the backup still have everything.
   2. On the computer: delete the file the script wrote.
   3. Run the script again: a new file and a new key. Start again at "On your phone".

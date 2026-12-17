@@ -28,7 +28,7 @@ export async function phoneContext(browser: Browser, options: BrowserContextOpti
 }
 
 /**
- * A phone with Settings open. It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
+ * A phone with Settings' Groups open, where a group is joined or started. It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
  * answers for it with `page.route`, which goes before the context's routes. Without the service worker: once it controls the page (after
  * a reload), WebKit sends the page's requests past Playwright's routes, to the real Scryfall.
  */
@@ -42,7 +42,7 @@ export async function phone(
   const page = await context.newPage()
   // Without a share menu the file is downloaded, which a test can catch.
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }))
-  await openSettings(page)
+  await openSettings(page, 'Groups')
   return page
 }
 
@@ -60,23 +60,60 @@ export async function openTab(page: Page, name: string) {
   if (name === 'Battlefield' && (await toTable.isVisible())) await toTable.click()
 }
 
-export async function openSettings(page: Page) {
+/** The app from its start, then Settings, and one of its topics if given. */
+export async function openSettings(page: Page, topic?: string) {
   await page.goto('/')
   await openTab(page, 'Settings')
+  if (topic) await openTopic(page, topic)
 }
 
-/** Starts a group, the made-up "Friday table" unless another name is given, and returns its key. */
+/** One of Settings' topics (Groups, Battlefield, Display, About), from the list Settings opens on. */
+export async function openTopic(page: Page, name: string) {
+  await page.getByRole('list', { name: 'Topics' }).getByRole('button', { name, exact: true }).click()
+}
+
+/** Settings from the screen that is open, then one of its topics. */
+export async function openSettingsTopic(page: Page, name: string) {
+  await openTab(page, 'Settings')
+  await openTopic(page, name)
+}
+
+/** Settings, Groups, then the group's page. */
+export async function openGroup(page: Page) {
+  await openTab(page, 'Settings')
+  await openTopic(page, 'Groups')
+  await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
+}
+
+/** From Settings' list of topics to Groups, if Groups isn't open yet. */
+async function toGroups(page: Page) {
+  const topics = page.getByRole('list', { name: 'Topics' })
+  await expect(topics.or(page.getByRole('heading', { name: 'Groups', exact: true }))).toBeVisible()
+  if (await topics.isVisible()) await openTopic(page, 'Groups')
+}
+
+/** Picks a new alias on the group's page, one not in the group yet. */
+export async function newAlias(page: Page, name: string) {
+  await page.getByRole('button', { name: '+ New alias' }).click()
+  await page.getByRole('textbox', { name: 'New alias' }).fill(name)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+}
+
+/** Starts a group in Settings' Groups, the made-up "Friday table" unless another name is given, and returns its key. */
 export async function startGroup(page: Page, name: string, groupName = 'Friday table'): Promise<string> {
+  await toGroups(page)
   await page.getByRole('textbox', { name: 'The group’s name' }).fill(groupName)
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('textbox', { name: 'Your name' }).fill(name)
   await page.getByRole('button', { name: 'Start', exact: true }).click()
-  await expect(page.getByRole('heading', { name: `You are ${name}` })).toBeVisible()
+  await expect(page.getByRole('heading', { name: `Alias: ${name}` })).toBeVisible()
   await page.getByText('Show the key').click()
   return (await page.locator('code').textContent())!
 }
 
+/** Joins a group in Settings' Groups; the group's page follows. */
 export async function join(page: Page, key: string) {
+  await toGroups(page)
   await page.getByRole('textbox', { name: 'Join your group' }).fill(key)
   await page.getByRole('button', { name: 'Join' }).click()
 }

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { join, openSettings, phone, startGroup, test } from './phones.js'
+import { join, openGroup, phone, startGroup, test } from './phones.js'
 
 /* Two phones in real browsers: the unit tests run on an imitation of IndexedDB. */
 
@@ -19,8 +19,9 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await expect(anna.getByRole('alert')).toContainText('mistyped')
   await join(anna, key)
   // She can't add herself before she has the group's data, or there might be two of her.
+  await expect(anna.getByRole('heading', { name: 'Pick your alias' })).toBeVisible()
   await expect(anna.getByText('Get the group’s data first')).toBeVisible()
-  await expect(anna.getByRole('button', { name: 'Add me' })).toBeHidden()
+  await expect(anna.getByRole('button', { name: '+ New alias' })).toBeHidden()
 
   // The picker asks for what the app saves (a .txt file), so Chrome on Android doesn't offer the camera first.
   await expect(anna.getByLabel('File to open')).toHaveAttribute('accept', '.txt,text/plain')
@@ -29,12 +30,14 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await anna.getByRole('button', { name: 'Ben', exact: true }).click()
   await expect(anna.getByRole('dialog')).toContainText('Ben already uses another phone')
   await anna.getByRole('button', { name: 'Cancel' }).click()
-  const nameField = anna.getByRole('textbox', { name: 'Not in the list?' })
+  await anna.getByRole('button', { name: '+ New alias' }).click()
+  const nameField = anna.getByRole('textbox', { name: 'New alias' })
+  await expect(nameField).toBeFocused()
   await nameField.fill('ben')
-  await expect(anna.getByRole('button', { name: 'Add me' })).toBeDisabled()
+  await expect(anna.getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
   await nameField.fill('Anna')
-  await anna.getByRole('button', { name: 'Add me' }).click()
-  await expect(anna.getByRole('heading', { name: 'You are Anna' })).toBeVisible()
+  await anna.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(anna.getByRole('heading', { name: 'Alias: Anna' })).toBeVisible()
 
   const fromAnna = await savedFile(anna)
   await ben.getByLabel('File to open').setInputFiles(fromAnna)
@@ -42,8 +45,9 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await ben.getByLabel('File to open').setInputFiles(fromAnna)
   await expect(ben.getByRole('status')).toHaveText('Nothing new.')
 
-  await openSettings(anna)
-  await expect(anna.getByRole('heading', { name: 'You are Anna' })).toBeVisible()
+  await anna.reload()
+  await openGroup(anna)
+  await expect(anna.getByRole('heading', { name: 'Alias: Anna' })).toBeVisible()
   await anna.getByRole('button', { name: 'Leave the group' }).click()
   await expect(anna.getByRole('dialog')).toContainText('No decks or games on this phone.')
   await anna.getByRole('button', { name: 'Leave', exact: true }).click()
@@ -59,7 +63,7 @@ test('Ben on a new phone takes his name with "That’s me"', async ({ browser })
   await newPhone.getByRole('button', { name: 'Ben', exact: true }).click()
   await expect(newPhone.getByRole('dialog')).toContainText('Ben already uses another phone')
   await newPhone.getByRole('button', { name: 'That’s me' }).click()
-  await expect(newPhone.getByRole('heading', { name: 'You are Ben' })).toBeVisible()
+  await expect(newPhone.getByRole('heading', { name: 'Alias: Ben' })).toBeVisible()
   await expect(newPhone.getByText('Couldn’t save')).toBeHidden()
 })
 

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { knockOut, openStart, startGame } from './helpers.js'
-import { openTab, phone, test as phoneTest } from './phones.js'
+import { openTab, openTopic, phone, startGroup, test as phoneTest } from './phones.js'
 
 /* Android's back button, as a step back in the history. Chrome on a phone sends it to the app's CloseWatcher instead, and only the press
    that leaves goes to the history; Escape is the same close request on a computer, so the tests of two presses in a row press it in
@@ -281,6 +281,52 @@ phoneTest('two presses in a row, with no tap between, go one screen each and the
   await expect(exitHint(page)).toBeHidden()
   await press(page, browserName)
   await expect(exitHint(page)).toBeVisible()
+})
+
+phoneTest('Settings: each topic opens its page, back goes one level at a time, and a "?" closes alone', async ({ browser, browserName }) => {
+  const page = await phone(browser)
+  const heading = (name: string) => page.getByRole('heading', { name, exact: true })
+  const topics = page.getByRole('list', { name: 'Topics' })
+  await startGroup(page, 'Wren')
+  await expect(heading('Friday table is ready')).toBeVisible()
+
+  // The group's page lies above Groups, Groups above the list of topics.
+  await press(page, browserName)
+  await expect(heading('Groups')).toBeVisible()
+  await press(page, browserName)
+  await expect(heading('Settings')).toBeVisible()
+  await expect(topics.getByRole('button')).toHaveText(['Groups', 'Battlefield', 'Display', 'About'])
+
+  // The pages' own way back goes the same way.
+  await openTopic(page, 'Groups')
+  await page.getByRole('list', { name: 'Your groups' }).getByRole('button', { name: 'Friday table' }).click()
+  await expect(page.getByRole('heading', { name: /^Friday table/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Alias: Wren' })).toBeVisible()
+  await page.getByRole('button', { name: 'Groups', exact: true }).click()
+  await expect(heading('Groups')).toBeVisible()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(topics).toBeVisible()
+
+  for (const [topic, row] of [['Battlefield', 'Starting life'], ['Display', 'Reduce motion'], ['About', 'Licence']]) {
+    await openTopic(page, topic)
+    await expect(heading(topic)).toBeVisible()
+    await expect(page.getByText(row, { exact: true })).toBeVisible()
+    await press(page, browserName)
+    await expect(topics).toBeVisible()
+  }
+
+  // Display with its "?" open: back closes only the "?", then the page, then Settings.
+  await openTopic(page, 'Display')
+  await page.getByRole('button', { name: 'About Display' }).click()
+  await expect(page.getByRole('dialog', { name: 'About Display' })).toBeVisible()
+  await press(page, browserName)
+  await expect(page.getByRole('dialog', { name: 'About Display' })).toBeHidden()
+  await expect(heading('Display')).toBeVisible()
+  await press(page, browserName)
+  await expect(topics).toBeVisible()
+  await press(page, browserName)
+  await expect(home(page)).toBeVisible()
+  await expect(exitHint(page)).toBeHidden()
 })
 
 phoneTest('back closes an open card as Cancel does, and the page stays', async ({ browser, browserName }) => {

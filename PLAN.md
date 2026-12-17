@@ -47,7 +47,7 @@ feature needs a situation that really happens in the group.
 | When | What |
 |---|---|
 | Now | Install the app on an iPhone and an Android phone and try the life counter: tapping, holding, several fingers at once, Android's back button, closing it during a game, airplane mode. |
-| Now | The QR code: show it in Settings → Group → "Show the key" on one phone and tap "Scan QR code" on another that has no group yet. Try it with the Fairphone (Brave), the Jelly Star (Firefox) and the iPhone's installed app, each as the one that scans, in a dim room and in daylight. On the iPhone, close the app completely and scan again: does it ask for the camera again? Also once with the phone's own camera app: the link must open the app with the key filled in, and not join by itself. And once with the app already open in a browser tab: open a QR link in that same tab. |
+| Now | The QR code: show it in Settings → Groups → the group → "Show the key" on one phone and tap "Scan QR code" on another that has no group yet. Try it with the Fairphone (Brave), the Jelly Star (Firefox) and the iPhone's installed app, each as the one that scans, in a dim room and in daylight. On the iPhone, close the app completely and scan again: does it ask for the camera again? Also once with the phone's own camera app: the link must open the app with the key filled in, and not join by itself. And once with the app already open in a browser tab: open a QR link in that same tab. |
 | On moving day | Make a last backup on the old page, then join with the key that the script shows; the checklist is [docs/moving-day.md](docs/moving-day.md). |
 
 **The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `atlas.n62.dev`
@@ -67,7 +67,7 @@ in the design (built in 5g); a setting swaps it for a bar with four tabs. Either
 | **Atlas** | list of decks with commander art, search and filters; deck page (style, bracket, record, who else played it, link); triangle map |
 | **Battlefield** | the table: seat players and decks, play, end of game |
 | **Chronicle** | ranking of players and decks, player pages, list of games, a page for each game, how games are won |
-| **Settings** (far right) | group (key, join), who you are, save and open a file, sharing over Wi-Fi, Battlefield defaults, reduce motion, credits (list below) |
+| **Settings** (far right) | a list of topics, each its own page (et-19): Groups (join or start; the group's page with Rename, your alias, Invite with the key, Share over Wi-Fi and by file, Leave), Battlefield (defaults), Display (home screen, OLED, art, reduce motion), About (build, credits, licence) |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
 description is the only reference. Don't go through the Lifetap app or reproduce its screens.
@@ -344,7 +344,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     Norman tries it on the phones, also restoring on one while the other is away and then sharing. Details in "Restoring and deleting for good"
     in [docs/data-and-sync.md](docs/data-and-sync.md#restoring-and-deleting-for-good) and "Built in 8a" in
     [docs/atlas-design.md](docs/atlas-design.md#built-in-8a).
-  - [x] **The "unofficial fan content" notice** (fb-5, Norman 2026-12-17): Wizards' wording, unchanged, in Settings → Credits under "About",
+  - [x] **The "unofficial fan content" notice** (fb-5, Norman 2026-12-17): Wizards' wording, unchanged, in Settings → About under "Credits" (et-19),
     with "Fan Content Policy" linking to the policy, and in the README's "Credits" with a line that card names and art belong to Wizards and
     aren't covered by the MIT licence; `LICENSE` stays. The small art in Atlas's list, under the map's card and in Chronicle's deck standings
     has one line "Art from Scryfall. ™ & © Wizards of the Coast" at its foot. Built and tried in Chromium (`e2e/settings.spec.ts`,

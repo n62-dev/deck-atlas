@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { chooseGame, knockOut, openStart, passTurn, savedGames, seatEveryone, settled } from './helpers.js'
-import { openTab } from './phones.js'
+import { openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -157,7 +157,7 @@ test('15 poison asks "Out?" on both tiles of the team, and a team can win by say
 
 test('Settings keeps its own starting life and commander damage for Two-Headed Giant', async ({ page }) => {
   await openStart(page, 4)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Two-Headed Giant' }).click()
   const lifeField = page.getByRole('spinbutton', { name: 'Starting life' })
   await expect(lifeField).toHaveValue('60')

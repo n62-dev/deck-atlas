@@ -16,7 +16,7 @@
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
 
-<h2>Share over the same Wi-Fi</h2>
+<h3>Same Wi-Fi</h3>
 {#if nearby.phones}
   <p class="settings-message">Connected to {nearby.phones} {nearby.phones === 1 ? 'phone' : 'phones'}.</p>
 {:else if !online}

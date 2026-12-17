@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { openStart, seat } from './helpers.js'
-import { openTab, phone, test } from './phones.js'
+import { openTab, openTopic, phone, test } from './phones.js'
 
 /*
  * Every tap target is at least 48 by 48 css px (Norman, et-12; "Tap areas" in docs/battlefield-design.md): the 48 px round each control's
@@ -191,5 +191,17 @@ test('home, Atlas, Chronicle and Settings', async ({ browser }) => {
   await look('home')
   await openTab(page, 'Settings')
   await look('settings')
+  for (const topic of ['Battlefield', 'Display', 'About']) {
+    await openTopic(page, topic)
+    await look(`settings, ${topic}`)
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  }
+  await openTopic(page, 'Groups')
+  await look('settings, groups')
+  await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
+  await look('settings, the group')
+  await page.getByRole('button', { name: 'Change', exact: true }).click()
+  await page.getByRole('button', { name: '+ New alias' }).click()
+  await look('settings, a new alias')
   expect(small).toEqual([])
 })

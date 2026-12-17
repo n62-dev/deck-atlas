@@ -7,8 +7,8 @@
   import NotSaved from './NotSaved.svelte'
 
   /**
-   * The group's name at the top of its settings, with Rename: everyone may rename it, and the newest name wins. Right after the group has
-   * started on this phone, also what to do next.
+   * Rename, under the group's name at the top of its page: everyone may rename it, and the newest name wins. Right after the group has
+   * started on this phone, what to do next comes first.
    */
   interface Props {
     name: string
@@ -31,7 +31,6 @@
   }
 </script>
 
-<h2>{started ? `${name} is ready` : name}</h2>
 {#if started}
   <div class="mt-3 flex flex-wrap gap-2">
     <button type="button" class="tap-area settings-button" onclick={onAddDecks}>Add your decks</button>

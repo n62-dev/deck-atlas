@@ -97,7 +97,7 @@ One tester per area, one after the other, each from a fresh start. Read the desi
    deleting a deck, the style holds, the triangle map, art in airplane mode.
 5. **Chronicle.** Play a few short games first and tally them yourself. Ranking, player pages, the games list and a game's page must match
    your tally and the rules in `docs/chronicle-design.md`.
-6. **Settings and data.** Making and joining a group with a made-up key, who you are, "That's not me", saving a file and opening it again
+6. **Settings and data.** Making and joining a group with a made-up key, picking an alias and "Change", saving a file and opening it again
    (same data?), opening an empty, a cut-off and a random file, leaving the group. Sharing over the same Wi-Fi between `atlas-1` and
    `atlas-2`, both on a made-up group: both end with the same data.
 7. **Look and comfort,** a pass over the main screens: font 1.5 and 2.0 (Chrome 133 ignores Android's font scale: use Chrome's own

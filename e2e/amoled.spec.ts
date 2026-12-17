@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectFits, resize, SIZES, wideFont } from './fit.js'
 import { knockOut, openStart, seatEveryone, settled } from './helpers.js'
-import { openTab } from './phones.js'
+import { openSettingsTopic, openTab } from './phones.js'
 
 /* AMOLED mode: the first start's OLED question, the setting, and the table that is black, hides what nobody needs and wanders. */
 
@@ -16,7 +16,7 @@ const oledSetting = (page: Page) => page.getByRole('group', { name: 'OLED screen
 async function amoledGame(page: Page, count: number) {
   await page.clock.install({ time: new Date('2026-12-18T20:00:00') })
   await openStart(page, count)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Display')
   await oledSetting(page).getByRole('button', { name: 'Yes', exact: true }).click()
   await openTab(page, 'Battlefield')
   await seatEveryone(page, count)
@@ -73,7 +73,7 @@ test.describe('the first start', () => {
     await page.reload()
     await expect(page.getByRole('button', { name: 'Battlefield', exact: true })).toBeVisible()
     await expect(question).toBeHidden()
-    await openTab(page, 'Settings')
+    await openSettingsTopic(page, 'Display')
     await expect(oledSetting(page).getByRole('button', { name: 'No', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await oledSetting(page).getByRole('button', { name: 'Yes', exact: true }).click()
     expect(await amoled(page)).toBe(true)

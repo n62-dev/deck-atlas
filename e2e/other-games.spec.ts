@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { chooseGame, discardGame, knockOut, openStart, passTurn, savedGames, seatEveryone, startGame } from './helpers.js'
-import { openTab } from './phones.js'
+import { openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -106,12 +106,12 @@ test('five players have a tile each, and the last table comes back with its type
 
 test('Settings picks the type of game and, for a free-for-all, the number of players, for the next table', async ({ page }) => {
   await openStart(page, 4)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await page.getByRole('group', { name: 'Players' }).getByRole('button', { name: '6', exact: true }).click()
   await openTab(page, 'Battlefield')
   await expect(tile(page, 5)).toBeVisible()
 
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Battlefield')
   await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Duel', exact: true }).click()
   await expect(page.getByRole('group', { name: 'Players' })).toBeHidden() // a duel has two
   await openTab(page, 'Battlefield')

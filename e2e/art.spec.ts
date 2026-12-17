@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openTab } from './phones.js'
+import { openSettingsTopic, openTab } from './phones.js'
 import { openStart, seatEveryone, startGame } from './helpers.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
@@ -19,7 +19,7 @@ test('art is off at first: the tiles stay plain and Scryfall is never asked', as
 test('switched on in Settings: every tile shows its commander, looked up in one request and kept for the next game', async ({ page }) => {
   const asked = await fakeScryfall(page)
   await openStart(page, 4)
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Display')
   const art = page.getByRole('switch', { name: 'Commander art' })
   await expect(art).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByText(/Not with an OLED screen/)).toBeVisible()

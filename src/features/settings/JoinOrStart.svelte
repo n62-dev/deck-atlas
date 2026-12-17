@@ -11,8 +11,8 @@
   import NotSaved from './NotSaved.svelte'
   import Scanner from './Scanner.svelte'
 
-  /** Right after the group has started on this phone. */
-  const { onStarted }: { onStarted: () => void } = $props()
+  /** Right after the group has started on this phone, or this phone has joined one. */
+  const { onStarted, onJoined }: { onStarted: () => void; onJoined: () => void } = $props()
 
   const linkedKey = takeLinkedKey()
   const iphoneBrowser = linkedKey !== '' && inIphoneBrowser()
@@ -42,7 +42,9 @@
   }
 
   async function joinWith(key: string) {
-    if (await saving.run(() => joinGroup(db, key))) keepData()
+    if (!(await saving.run(() => joinGroup(db, key)))) return
+    keepData()
+    onJoined()
   }
 
   function scanned(key: string) {

@@ -13,7 +13,8 @@ test('a phone that is in no group is sent to Settings', async ({ page }) => {
   await openTab(page, 'Battlefield')
   await expect(page.getByRole('heading', { name: 'No group yet' })).toBeVisible()
   await page.getByRole('button', { name: 'Open Settings' }).click()
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  // Settings' Groups, where a group is joined or started.
+  await expect(page.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'The group’s name' })).toBeVisible()
 })
 

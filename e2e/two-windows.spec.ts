@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { discardGame, knockOut, openStart, savedGames, seatEveryone, startGame } from './helpers.js'
-import { openTab } from './phones.js'
+import { openGroup } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -64,7 +64,7 @@ test('Settings offers to leave the group only while no game runs, and suggests s
   const other = await page.context().newPage()
   await other.routeWebSocket(/^wss:/, () => {})
   await other.goto('/')
-  await openTab(other, 'Settings')
+  await openGroup(other)
   const leave = other.getByRole('button', { name: 'Leave the group' })
   await expect(leave).toBeVisible()
 

@@ -3,7 +3,7 @@
 A draft for step 8 ("the unofficial fan content notice") in [PLAN.md](../PLAN.md). Read on 2026-12-17.
 
 **Built on 2026-12-17 (fb-5)**, as Norman answered the open points below with the recommendations: the notice, unchanged, in Settings →
-Credits under "About" and in the README's "Credits"; the line "Art from Scryfall. ™ & © Wizards of the Coast" at the foot of Atlas's list,
+About under "Credits" (since et-19) and in the README's "Credits"; the line "Art from Scryfall. ™ & © Wizards of the Coast" at the foot of Atlas's list,
 under the map's card and under Chronicle's deck standings; the tile's dark layer and "planeswalker" in joke lines stay. Point 6 (reading
 Scryfall's pages) is still Norman's.
 

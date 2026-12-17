@@ -26,8 +26,6 @@
   }
 </script>
 
-<h2>Battlefield</h2>
-
 <Choice
   label="Type of game"
   options={GAME_TYPES.map(type => ({ value: type, label: MODES[type].label }))}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { discardGame, expectNoPageOverflow, openStart, seat, startGame } from './helpers.js'
-import { openTab } from './phones.js'
+import { openSettingsTopic, openTopic } from './phones.js'
 
 /* Settings, Display: the bar with 4 tabs instead of the atlas device, per phone. */
 
@@ -11,7 +11,7 @@ const wayBack = (page: Page) => page.getByRole('button', { name: /^Back to the a
 const homeScreen = (page: Page) => page.getByRole('group', { name: 'Home screen' })
 
 async function useTabBar(page: Page) {
-  await openTab(page, 'Settings')
+  await openSettingsTopic(page, 'Display')
   await expect(homeScreen(page).getByRole('button', { name: 'Atlas' })).toHaveAttribute('aria-pressed', 'true')
   await homeScreen(page).getByRole('button', { name: 'Bar with 4 tabs' }).click()
   await expect(tabs(page)).toBeVisible()
@@ -30,6 +30,7 @@ test('with the tab bar the four tabs open their screens, the start screen is kep
     await expect(page.getByRole('button', { name: 'Start game' })).toBeHidden()
     await expectNoPageOverflow(page)
   }
+  await openTopic(page, 'About')
   await page.getByText('Licence', { exact: true }).click()
   await expect(page.getByText('Copyright (c) 2026 slicedearth')).toBeVisible()
 
@@ -51,6 +52,7 @@ test('with the tab bar the four tabs open their screens, the start screen is kep
 
   // And back to the atlas.
   await tabs(page).getByRole('button', { name: 'Settings' }).click()
+  await openTopic(page, 'Display')
   await homeScreen(page).getByRole('button', { name: 'Atlas' }).click()
   await expect(tabs(page)).toBeHidden()
   await expect(wayBack(page)).toBeVisible()

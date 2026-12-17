@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { expectApart, expectFits, homeBoxes, layoutProblems, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
 import { openStart, passTurn, seatEveryone, startGame } from './helpers.js'
-import { openTab, phone, test } from './phones.js'
+import { openTab, openTopic, phone, test } from './phones.js'
 
 /*
  * Chrome's own zoom, which a friend who needs bigger text uses (ZOOM_150 and ZOOM_200 in fit.ts; Norman, et-13 and et-17): at 150 % everything
@@ -171,17 +171,23 @@ test('Atlas at 150 % and 200 %: the list, the map, a deck’s page, its form and
   await usable(page, 'section[aria-label="Style"]', 'the style', 'h2, .what b')
 })
 
-test('Settings at 150 % and 200 %, also with a "?" open', async ({ browser }) => {
+test('Settings at 150 % and 200 %, each page, also with a "?" open', async ({ browser }) => {
   const page = await phone(browser)
   await wideFont(page)
   await groupWith(page, FRIDAY)
   await openTab(page, 'Settings')
   await usable(page, '.settings', 'Settings')
-  for (const name of ['How turn order balance works', 'About Display', 'About sharing by file']) {
-    await page.getByRole('button', { name }).click()
-    await usable(page, '.help-panel', name)
-    await page.mouse.click(2, 2)
-    await expect(page.getByRole('dialog', { name })).toBeHidden()
+  for (const [topic, help] of [['Battlefield', 'How turn order balance works'], ['Display', 'About Display'], ['About', ''], ['Groups', 'About sharing by file']]) {
+    await openTopic(page, topic)
+    if (topic === 'Groups') await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
+    await usable(page, '.settings', `Settings, ${topic}`)
+    if (help) {
+      await page.getByRole('button', { name: help }).click()
+      await usable(page, '.help-panel', help)
+      await page.mouse.click(2, 2)
+      await expect(page.getByRole('dialog', { name: help })).toBeHidden()
+    }
+    await openTab(page, 'Settings')
   }
 })
 
