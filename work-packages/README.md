@@ -69,6 +69,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 22 | s-3-one-message.md: done; `src/ui/Message.svelte` (`show(text)`, 2.6 s) for Atlas and a game's notes, `fixed` for the game's page (whole screen, above the way back). The table's hint under the big button stays its own: it looks and sits differently | 21 |
 | 23 | ci-1-even-shards.md: done; each browser in three shards instead of two (`fullyParallel` was already on, so Playwright splits by test count, not time). WebKit's slow part, with table-fit.spec.ts (about a third of WebKit's test time), drops from about 8.5 to about 6.3 minutes of tests | 22 |
 | 24 | et-1-menu-back.md: Back in the table menu goes one step (emulator test home-4, Norman) | the emulator test |
+| 25 | tx-1-less-text.md: less text on every screen, a shared "?" help panel (Norman) | — |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
