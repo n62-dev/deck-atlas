@@ -171,3 +171,6 @@ becomes a fix.
   it when scrolled; change a deck, scroll down, "Delete this deck": the question shows with both buttons; "Saved" and "Added …" readable
   above the orb; a game's page, add the winning move or the note: Save and Cancel above the orb; a tap just beside the orb's disc
   doesn't go home. Norman: is the form stopping at an invisible line above the orb all right? Should Settings end above it too?
+- **Back twice (et-5),** Fairphone (iPhone swipe back as before): Settings, Back, Back: home, then "Press back again to exit"; a game's
+  page in Chronicle, Back, Back: the list, then home; a game's page, "Add" a winning move, Back (keyboard), Back: the card closes, the
+  page stays. Also Rename, "Delete this deck?", Restore and the end screen's "Change result": Back closes them first.

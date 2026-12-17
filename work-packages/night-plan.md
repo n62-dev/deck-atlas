@@ -192,3 +192,9 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - et-4 (4085222): --way-room was right; the deck form scrolled under the orb at rest. Forms and the style screen now end above the orb
   (border in deck-form.css), the delete question and a game's move/note scroll into view (`intoView` in focus.ts), Atlas messages above
   the orb, only the orb's disc takes taps (the rings' SVG corners went home). 823 tests, check, build; agent's Chromium e2e 229. Pushed.
+- et-5 (fc416e7): Chrome skips the entry under a guard pushed without a tap, so the second Back left. Now Chrome catches Back with one
+  CloseWatcher, renewed after each press (overlays share it; close-on-back.ts is the list of open layers); the history guard stays for
+  Safari and Firefox. Back closes open cards first (move/note, Rename, delete question, Restore, Change result). Desktop Chrome: Escape
+  acts like Back. 827 tests, check, build; agent's Chromium e2e 231. Checked on atlas-2 (Chrome 133, port 4181): Settings, Back, Back:
+  home, then the hint (before: Chrome left); at home leaving takes the second press, once a third. Pushed. Sharing chunk 6b: all data
+  matched both ways and after airplane mode; share-1: an owner's deck save refused after re-picking the name says only "Try again".
