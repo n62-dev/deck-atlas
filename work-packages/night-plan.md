@@ -346,3 +346,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 
 - ~23:30 Norman moved the real group (run.mjs in his own terminal → Fairphone: join, open the file, alias), then the iPhone joined in
   the installed app by QR and got the data over the hotspot: worked. First real group on Deck Atlas. Tomorrow: the friends join.
+- Norman: et-26 live tonight if checks pass; fan order stays; the file name carries the group's name (changes decision 10 for files);
+  several groups now (changes decision 12) → et-28, after et-26 lands, on a branch, live 2026-12-19 after the trial. et-27 running.
+

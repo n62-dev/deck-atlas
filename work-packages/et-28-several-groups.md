@@ -1,0 +1,43 @@
+# et-28: Several groups on one phone
+
+**Norman, 2026-12-17 (late):** build it now ("people will expect this … it sucks to be limited, so I'm going to be prepared asap so it
+works right out of the box"). This changes decision 12 in `docs/groups-design.md` §5 ("not now; when someone is in a second group"); the
+other decisions there stand (§6). The design is `docs/groups-design.md` §3 "Several groups on one phone": follow it, and where you must
+depart from it, say why in the doc and the report. Read `docs/data-and-sync.md` before touching stored data.
+
+**Real data is on Norman's phones since tonight** (the moved group, in the database `deck-atlas`). It must open untouched after the update:
+no migration, no rename of that database. A test proves it (a phone with only the old `deck-atlas` database, as built before this package,
+updates and still shows its group, players, decks, games and "me").
+
+## What to build (from §3)
+
+- **A database per group:** `deck-atlas` stays the first group's; another gets `deck-atlas-<group id>`. `db` in `src/db/database.ts` is
+  chosen once at start. A small `src/db/groups.ts`: list (database names starting with `deck-atlas`, `Dexie.getDatabaseNames`; not
+  Trystero's `trystero_identity_v1`), open, start or join another, leave.
+- **Which group is open:** in `localStorage` next to the preferences. Missing or stale → the first that exists.
+- **Switching reloads the app,** from Settings' first page (the group rows et-26 built: one row per group) and from the group's name on
+  home (a tap opens the list when there are two or more). **Not during a game:** not offered while one runs, as the tab bar isn't.
+- **"Add another group"** (join with key or QR, or start one) below the group rows. Joining a group the phone already has (same group id)
+  opens that group, no second copy.
+- **Leaving** deletes that group's database (the typed-name confirmation from et-26 stays) and opens another group, or none.
+- **"Last table"** and anything else per group in `localStorage` get the group's database name in their key; the first group's keys
+  keep working (no lost "Last table" for the moved group).
+- **Sharing:** over the local network only the open group (its room comes from its key; Settings says "Open the same group on both
+  phones" where it helps). A file carries one group: opening a file of another group on this phone says "This file is from <name>.
+  Switch to it, then open the file again." (with a button to switch if simple); none matching: "from another group", as today. A QR
+  link: a group the phone has → "You're already in <name>" (and open it); a new one → it fills in joining another group.
+- **Battlefield and display settings stay per phone** (decision 11). A person in two groups is two separate players (decision 9).
+- Keep it simple (KISS): no background rooms for other groups, no copying decks between groups.
+
+## Tests and done
+
+- Unit: groups.ts (list, open, start, join existing → opens it, leave → next), the stored choice, per-group keys.
+- e2e: the old single database opens untouched after the update; two groups on one phone stay apart (Atlas, Chronicle, home's name and
+  last game); switching reloads and isn't offered during a game; leaving one leaves the other intact; two phones in different groups
+  don't connect, in the same group they do; a file and a QR link of another group on the phone give the messages above. Keep
+  `e2e/touch.spec.ts`, `src/ui/press.test.ts`, tap-targets, back-steps, home, home-look, zoom, the Settings specs (et-19, et-20, et-26),
+  the move tool's tests, and the full mobile-chromium run passing.
+- Docs: `docs/groups-design.md` (decision 12 changed, a section "Built: several groups (et-28)"), `docs/data-and-sync.md` where it says
+  one database, `docs/moving-day.md` if a step changes, PLAN.md's settled line "one database per group (several groups later)".
+- Done: npm test, check, build, mobile-chromium e2e; one commit on the branch; row 52 in `README.md` marked; this file deleted; a phone
+  check line for Norman (two groups on one phone: switch, share, leave one; the moved group untouched).
