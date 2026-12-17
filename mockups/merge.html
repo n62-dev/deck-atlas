@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: merging duplicates, options to pick from (et-30)</title>
+<style>
+/* The mockup's own page around the frames, as in add-group.html. */
+:root { color-scheme:dark; --zoom:.6; }
+body { margin:0; padding:20px 28px 60px; background:#1a1c20; color:#e6e8eb; font:15px/1.5 system-ui, sans-serif; }
+body > h1 { margin:0 0 4px; font-size:24px; }
+section > h2 { margin:44px 0 6px; padding-top:14px; border-top:1px solid #33363c; font-size:20px; }
+section > h3 { margin:22px 0 4px; font-size:16px; }
+section > p, body > p, ul.notes, ol.notes { max-width:980px; margin:6px 0; }
+ul.notes, ol.notes { padding-left:20px; }
+ul.notes li, ol.notes li { margin:3px 0; }
+code { font-size:13px; color:#b9dff0; }
+.id { padding:0 6px; border-radius:6px; background:#86d0ee; color:#0b1b22; }
+.answer { display:inline-block; margin:8px 0; padding:8px 14px; border-radius:10px; background:#24323a; color:#cfeaf6; }
+.cost { max-width:980px; margin:6px 0; padding:6px 12px; border-left:3px solid #f59e0b; color:#e8d9bd; }
+.controls { position:sticky; top:0; z-index:5; display:flex; gap:18px; align-items:center; margin:10px -28px 0; padding:10px 28px; background:#1a1c20ee; border-bottom:1px solid #2c2f35; font-size:14px; }
+.controls select { font:inherit; }
+.frames { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; margin-top:10px; }
+figure { margin:0; }
+figcaption { max-width:calc(412px * var(--zoom)); margin-top:4px; font-size:12px; color:#a3a8b0; }
+figcaption b { color:#e6e8eb; }
+.phone { overflow:hidden; border:1px solid #3a3e45; border-radius:calc(28px * var(--zoom)); background:#08090c; width:calc(412px * var(--zoom)); height:calc(915px * var(--zoom)); }
+.phone > .screen-zoom { zoom:var(--zoom); }
+.rec { max-width:980px; padding:12px 18px; border-radius:12px; background:#24323a; color:#d6ecf6; }
+.rec p { margin:6px 0; }
+
+/* ---- The app's look, copied from src/app.css, src/features/chronicle (Page, PlayerPage, RankRow, Chronicle), src/features/atlas
+   (DeckPage, DeletedDeckActions, deck-form.css), src/features/settings (Settings, Alias) and src/features/battlefield (start.css). ---- */
+.screen {
+  --color-bg:#08090c; --color-surface:#15171c; --color-accent:#22d3ee; --color-accent-2:#f59e0b;
+  --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22; --portal:#7fd0f0;
+  --settings-hint:rgb(255 255 255 / 0.7); --settings-line:rgb(255 255 255 / 0.08);
+  --aggro:#e5806f; --control:#b48be8; --combo:#e3b45c; --midrange:#9aa1ab;
+  position:relative; width:412px; height:915px; overflow:hidden;
+  background:var(--color-bg); color:var(--text); font:16px/1.5 system-ui, sans-serif;
+}
+.screen *, .screen *::before { box-sizing:border-box; }
+.screen p { margin:0; }
+.screen ul { margin:0; padding:0; list-style:none; }
+.screen button, .screen input { font:inherit; color:inherit; }
+.screen button { cursor:pointer; }
+.way { position:absolute; left:50%; bottom:-44px; width:96px; height:96px; margin-left:-48px; border-radius:50%;
+  background:radial-gradient(circle, #16232a 0 33px, #7fd0f0 34px 35.5px, #0c1216 36.5px 45px, #31454e 46px 48px); }
+svg.ico { flex:none; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* A page over the ranking or the list (chronicle Page.svelte, DeckPage.svelte): Back and the title, then the page. */
+.cp { position:absolute; inset:0; overflow-y:auto; scrollbar-width:none; background:var(--color-bg); }
+.cp .inner { padding:16px 18px 108px; }
+.top { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:0 0 14px; }
+.back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; margin-left:-10px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal) !important; font-weight:600; }
+.top h2 { flex:1 1 0; max-width:100%; margin:0; font-size:20px; font-weight:700; overflow-wrap:break-word; }
+.cp h3 { margin:22px 2px 8px; color:var(--soft); font-size:14px; font-weight:600; }
+.soft { color:var(--soft); }
+.small { margin-top:2px; font-size:13px; }
+.card { padding:14px; border-radius:18px; background:var(--tile); }
+.total { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.big { font-size:38px; font-weight:800; font-variant-numeric:tabular-nums; }
+.place { font-size:24px; font-weight:800; text-align:right; }
+.place small { display:block; color:var(--soft); font-size:13px; font-weight:400; }
+.rows { display:grid; gap:6px; }
+
+/* RankRow. */
+.rank { display:grid; grid-template-columns:minmax(0, 1fr) 46px 72px; align-items:center; gap:10px; width:100%; min-height:56px; padding:8px 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); text-align:left; }
+.rank.ranked { grid-template-columns:24px minmax(0, 1fr) 46px 72px; padding-left:10px; }
+.rank.art-row { grid-template-columns:auto minmax(0, 1fr) 46px 72px; padding-left:10px; }
+.rank.few { min-height:48px; }
+.rank i { color:var(--soft); font-style:normal; font-weight:600; font-variant-numeric:tabular-nums; text-align:center; }
+.rank .who { display:grid; min-width:0; }
+.rank b, .rank small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rank b { font-weight:600; }
+.rank small { color:var(--soft); font-size:13px; }
+.rank.me { outline:2px solid var(--portal); outline-offset:-2px; }
+.rank.me small { color:var(--portal); font-weight:600; }
+.rank .pct { font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; text-align:right; }
+.rank .rec { color:var(--soft); font-size:14px; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+.art { display:block; width:36px; height:36px; border-radius:9px; background:#4a4f57; }
+.art.atraxa { background:linear-gradient(150deg, #d9e6e2 0 18%, #5d8d86 40%, #263c3f 75%, #b58f4a); }
+.art.krenko { background:linear-gradient(160deg, #e0a24a 0 15%, #a8452e 45%, #3b1d1a 80%); }
+.art.meren { background:linear-gradient(170deg, #6c8a4b 0 20%, #2f3d2a 55%, #15130f); }
+
+/* Against (PlayerPage). */
+.against { display:grid; gap:1px; border-radius:14px; background:var(--line); overflow:hidden; }
+.vs { display:grid; grid-template-columns:minmax(0, 1fr) 54px 64px 48px; align-items:center; gap:8px; min-height:48px; padding:0 14px; border:0; background:var(--tile); color:var(--text); font-variant-numeric:tabular-nums; text-align:left; }
+.vs b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vs span { text-align:right; }
+.vs span + span + span { font-weight:700; }
+.vs.head { min-height:36px; color:var(--soft); font-size:13px; }
+.vs.head span { font-weight:600; }
+
+/* Buttons and the question card (DeckPage, DeletedDeckActions, deck-form.css). */
+.actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.btn { display:inline-flex; flex:1 1 140px; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 18px; border:0; border-radius:14px; background:var(--raised); color:var(--text); font-size:15px; font-weight:600; text-decoration:none; overflow-wrap:anywhere; }
+.btn svg.ico { width:18px; height:18px; }
+.btn.primary { background:var(--strong); color:var(--on-strong); font-weight:700; }
+.btn.danger { background:none; color:#ff7b72; }
+.btn.red { background:#b4231f; color:#fff; font-weight:700; }
+.btn.quiet { background:none; color:var(--soft); }
+.btn.wide { width:100%; flex:none; }
+.ask { display:flex; flex-direction:column; gap:8px; margin-top:12px; padding:14px; border:1px solid var(--line); border-radius:18px; background:var(--tile); }
+.ask b { overflow-wrap:anywhere; }
+.ask p { color:var(--soft); }
+.ask .btn { flex:none; }
+/* New in this mockup: M2's line at the top of a twin's page, the card above in the blue of what is active. */
+.twin { border-color:color-mix(in srgb, var(--portal) 45%, transparent); background:color-mix(in srgb, var(--portal) 8%, var(--tile)); }
+.result { display:flex; align-items:flex-start; gap:8px; margin:0 0 14px; padding:10px 12px; border:1px solid color-mix(in srgb, var(--portal) 45%, transparent); border-radius:14px; background:color-mix(in srgb, var(--portal) 10%, transparent); font-size:14px; line-height:20px; }
+.result svg.ico { width:18px; height:18px; margin-top:1px; color:var(--portal); }
+.end-merge { margin-top:28px; }
+.end-merge + .foot { margin:6px 2px 0; font-size:13px; color:var(--soft); }
+
+/* The pick: rows to tap, and the two to choose from. New, from RankRow's look. */
+.pick { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:10px; width:100%; min-height:56px; padding:8px 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); text-align:left; }
+.pick.no-art { grid-template-columns:minmax(0, 1fr) auto; }
+.pick .who { display:grid; min-width:0; }
+.pick b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pick small { color:var(--soft); font-size:13px; }
+.pick .go { color:var(--soft); }
+.pick:disabled { opacity:.45; cursor:default; }
+.pick:disabled small { color:var(--text); }
+.pick.likely { outline:1px solid color-mix(in srgb, var(--portal) 55%, transparent); outline-offset:-1px; }
+.choose { display:grid; grid-template-columns:auto auto minmax(0, 1fr); align-items:center; gap:12px; width:100%; min-height:62px; padding:10px 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); text-align:left; }
+.choose.no-art { grid-template-columns:auto minmax(0, 1fr); }
+.choose .dot { width:22px; height:22px; border:2px solid var(--soft); border-radius:50%; }
+.choose[aria-pressed='true'] { outline:2px solid var(--portal); outline-offset:-2px; }
+.choose[aria-pressed='true'] .dot { border-color:var(--portal); background:radial-gradient(circle, var(--portal) 0 5px, transparent 6px); }
+.choose .who { display:grid; min-width:0; }
+.choose b { font-weight:600; }
+.choose small { color:var(--soft); font-size:13px; }
+.choose small em { color:var(--portal); font-style:normal; font-weight:600; }
+.choose:disabled { opacity:.5; cursor:default; }
+.note { margin:10px 2px 0; color:var(--soft); font-size:13px; }
+
+/* The ranking (Chronicle.svelte). */
+.ch { position:absolute; inset:0; overflow:hidden; }
+.ch .page { padding:22px 18px 108px; }
+.ch h1 { margin:0; font-size:1.875rem; font-weight:700; line-height:2.25rem; }
+.ch .count { margin:2px 0 12px; color:var(--soft); font-size:14px; }
+.views { display:flex; gap:4px; margin-bottom:12px; padding:4px; border-radius:16px; background:var(--tile); }
+.views button { flex:1 1 0; min-height:44px; padding:0 10px; border:0; border-radius:12px; background:none; color:var(--soft); font-weight:600; }
+.views [aria-pressed='true'] { background:var(--raised); color:var(--text); }
+.chips { display:flex; gap:6px; margin:-3px -18px; padding:5px 18px; overflow:hidden; }
+.chip { flex:none; min-height:38px; padding:0 14px; border:0; border-radius:99px; background:var(--tile); color:var(--soft); font-size:14px; font-weight:600; white-space:nowrap; }
+.chip[aria-pressed='true'] { background:var(--strong); color:var(--on-strong); }
+.rank-head { display:flex; align-items:center; min-height:36px; margin:14px 2px 8px; color:var(--soft); font-size:14px; font-weight:600; }
+.ch h3 { margin:22px 2px 8px; color:var(--soft); font-size:14px; font-weight:600; }
+.mark-twin { outline:2px dashed #f59e0b; outline-offset:2px; border-radius:16px; }
+
+/* The deck's page (DeckPage.svelte). */
+.deck-art { height:128px; border-radius:18px; background:#4a4f57; }
+.deck-art.krenko { background:linear-gradient(160deg, #e0a24a 0 12%, #a8452e 40%, #3b1d1a 80%); }
+.deck-art.atraxa { background:linear-gradient(150deg, #d9e6e2 0 14%, #5d8d86 38%, #263c3f 72%, #b58f4a); }
+.artist { margin:6px 2px 0 !important; color:var(--soft); font-size:12px; }
+.full { margin:12px 2px 0 !important; color:var(--soft); }
+.owner { margin:8px 2px 0 !important; font-size:17px; }
+.owner b { font-weight:700; }
+.bar { display:flex; gap:2px; height:8px; border-radius:4px; overflow:hidden; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; margin:12px 0 0 !important; font-size:14px; }
+.legend li { display:flex; align-items:center; gap:6px; }
+.legend i { width:10px; height:10px; border-radius:50%; }
+.other { display:flex; justify-content:space-between; gap:12px; padding:10px 2px; }
+.other + .other { border-top:1px solid var(--line); }
+
+/* The deck's form (deck-form.css): it ends above the way back. */
+.form { position:absolute; inset:0 0 84px 0; overflow-y:auto; scrollbar-width:none; background:var(--color-bg); }
+.form .inner { padding:16px 18px 32px; }
+.form .top { margin-bottom:6px; }
+.form .label { display:block; margin:18px 2px 7px; color:var(--soft); font-size:14px; font-weight:600; }
+.form .field { display:block; width:100%; min-height:48px; padding:0 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); font-size:16px; line-height:48px; }
+.form .chips { margin:0; padding:0; flex-wrap:wrap; gap:8px 6px; overflow:visible; }
+.form .chip { min-width:48px; min-height:40px; font-size:15px; }
+.form .style-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:8px 10px; width:100%; min-height:62px; padding:10px 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); font-size:15px; text-align:left; }
+.form .style-row .bar { grid-column:1 / 3; height:6px; }
+.form .style-row .what { display:grid; }
+.form .style-row small { color:var(--soft); font-size:13px; }
+.form .style-row .go { color:var(--portal); font-weight:600; }
+.form .save { width:100%; margin-top:26px; }
+.form .delete { width:100%; margin-top:8px; }
+.form .merge-row { width:100%; margin-top:26px; }
+
+/* Settings, as far as the alias needs it (Settings.svelte, Alias.svelte). */
+.st { position:absolute; inset:0 0 84px 0; overflow:hidden; }
+.settings { padding:1.5rem 1rem; color:white; }
+.settings h1 { margin:0 0 0.75rem; font-size:1.875rem; line-height:2.25rem; font-weight:700; }
+.settings h2 { margin:2rem 0 0; font-size:1.125rem; line-height:1.75rem; font-weight:600; }
+.settings .lead { margin-top:0.25rem; font-size:0.875rem; color:var(--settings-hint); }
+.settings-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; margin-top:0.75rem; }
+.settings-button { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:0.5rem; min-height:2.75rem; padding:0 1rem; border:1px solid rgb(255 255 255 / 0.15); border-radius:0.5rem; background:none; font-size:0.875rem; font-weight:600; color:white; }
+.settings-button:disabled { opacity:0.4; }
+.settings-button.strong { border-color:transparent; background:#0e7490; }
+.settings-form { margin-top:0.75rem; }
+.settings-form label { font-size:0.875rem; font-weight:600; }
+.settings-form div { display:flex; gap:0.5rem; margin-top:0.5rem; }
+.settings-form input { min-width:0; flex:1; min-height:2.75rem; padding:0 0.75rem; border:1px solid var(--color-accent); box-shadow:0 0 0 1px var(--color-accent); border-radius:0.5rem; background:var(--color-surface); color:white; font-size:1rem; }
+.same { margin-top:0.75rem; padding:0.625rem 0.75rem; border:1px solid rgb(245 158 11 / 0.45); border-radius:0.5rem; background:rgb(245 158 11 / 0.08); font-size:0.875rem; line-height:1.375rem; }
+.same .settings-button { margin-top:0.5rem; }
+.settings .row-line { display:flex; align-items:center; min-height:3rem; border-bottom:1px solid var(--settings-line); }
+.settings .row-line .v { margin-left:auto; font-size:0.875rem; color:var(--settings-hint); }
+
+/* Battlefield's start: a sheet over the table (start.css, Sheet.svelte). */
+.bf ~ .way { display:none; } /* The sheet and its shade lie over the way back (Overlay, z-index 70). */
+.bf { position:absolute; inset:0; --bg:#16181b; background:#0d0e10; }
+.bf .seats { position:absolute; inset:10px; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:8px; }
+.bf .seats i { border-radius:18px; background:#212429; }
+.bf .shade { position:absolute; inset:0; background:rgb(0 0 0 / 0.75); }
+.bf .sheet { position:absolute; left:12px; right:12px; bottom:12px; padding:14px; border:1px solid var(--line); border-radius:20px; background:var(--bg); }
+.bf .head { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.bf .head h2 { margin:0; flex:1; font-size:19px; font-weight:700; }
+.bf .mini { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:2px; width:26px; height:38px; }
+.bf .mini i { border:1px solid var(--soft); border-radius:3px; }
+.bf .mini i.here { background:var(--strong); border-color:var(--strong); }
+.bf .close { display:grid; place-content:center; width:44px; height:44px; border:0; border-radius:50%; background:var(--raised); }
+.bf .write { display:flex; gap:6px; }
+.bf .write input { flex:1; min-width:0; height:50px; padding:0 14px; border:1px solid var(--strong); border-radius:12px; background:var(--tile); font-size:16px; color:var(--text); }
+.bf .write button { padding:0 18px; border:0; border-radius:12px; background:var(--strong); color:var(--on-strong); font-weight:700; }
+.bf .write button:disabled { background:var(--raised); color:var(--soft); }
+.bf .item { display:block; width:100%; min-height:50px; margin-top:10px; padding:8px 14px; border:0; border-radius:12px; background:var(--raised); text-align:left; font-weight:600; }
+.bf .item small { display:block; font-weight:400; color:var(--soft); font-size:13px; }
+.bf .found { margin:12px 2px 0; color:#f59e0b; font-size:14px; }
+</style>
+</head>
+<body>
+<h1>Merging duplicates: options to pick from (et-30)</h1>
+<p>Each frame is the app at 412 × 915 in its real look (tokens and rules copied from <code>src/app.css</code> and the Chronicle, Atlas, Settings and
+  Battlefield components; no app code changed). The round thing at the bottom is the way back, drawn simply. Made-up group “Friday table”:
+  Wren (this phone), Tobin and Isolde use the app; Caspian, Fenn and Sorrel are guests. Opens from the file, no outside requests.</p>
+<p class="answer">Pick <b>M1</b> or <b>M2</b>, and say yes or no to the hint while adding (H). Questions for Norman are at the end.</p>
+<div class="controls">
+  <label>Frame size <select id="zoom"><option value=".4">40 %</option><option value=".5">50 %</option><option value=".6" selected>60 %</option><option value=".8">80 %</option><option value="1">100 %</option></select></label>
+</div>
+
+<section id="story">
+  <h2>The case</h2>
+  <p>A night at Fenn’s with no Wi-Fi: Tobin’s phone was flat, so Isolde seated “Someone new: Tobin”. Her phone didn’t know the Tobin from
+    Wren’s phone, so it couldn’t say “Already in the list”. When the phones meet again, the group has two players called Tobin: the real one
+    (uses the app, 14 games) and Isolde’s (a guest, 2 games, with an Atraxa that Tobin already has). The same happens to decks: Caspian’s Krenko
+    was added again at Fenn’s. Exactly the same names, because they were added apart; a near name (“Tobi”) is the other way it happens.</p>
+</section>
+
+<section id="all">
+  <h2>What both options share</h2>
+  <ul class="notes">
+    <li><b>The rule for who may</b>, from “Who may change what” in <code>docs/data-and-sync.md</code>: a merge is an edit of the one that goes
+      (its <code>mergedInto</code>), so you may merge a player or deck <b>away</b> if you may change it: it is you or yours, or its owner doesn’t
+      use the app. The one that stays can be anyone. So anyone may merge the guest Tobin into the real Tobin; only Tobin can merge the real
+      Tobin away, or merge two of his own decks. The app doesn’t offer what isn’t allowed.</li>
+    <li><b>Which one stays</b> is picked by name (players can’t be renamed, so this is how “Tobin” beats “tobin”). Picked first: the one you
+      can’t merge away; then the one that uses the app; then the one with more games. A deck that stays keeps its owner, commander, style,
+      bracket and link as they are; nothing is copied over from the other.</li>
+    <li><b>Never two who played together</b> (<code>stats-10</code>): two players seated in the same game, or two decks in the same game, are
+      not the same. They are shown greyed with “Played together · 12 Dec” and can’t be picked. No warning to click away: refused.</li>
+    <li><b>What happens</b>, said in the question: the one that goes leaves every list; its games, decks (for a player) and record count for the
+      one that stays, in the ranking, Against, the deck’s record and the map. “Merge for good”, red like “Delete for good”: it can’t be undone,
+      on any phone. Answered with Cancel or “Keep both”; Back is Cancel.</li>
+    <li><b>Other phones</b> get it like any edit, over the Wi-Fi or in the next file; their pages switch to the one that stays (<code>screens-2</code>
+      is fixed in phase 2: a merged deck’s page changes the kept deck). A phone that picked the merged-away player as “Who are you?” is now
+      the kept one, and stays “uses the app” (<code>data-6</code>: both directions count).</li>
+    <li><b>Candidates</b> for a player: every other player, likely ones first (the same or a near name). For a deck: only decks with the same
+      commander, since commanders come from the card search and a duplicate always has the same one.</li>
+    <li><b>Not on Atlas’s player chips:</b> a chip filters the list, and a long press there would be hidden. The player’s page in Chronicle is
+      where the person is.</li>
+  </ul>
+</section>
+
+<section id="m1">
+  <h2><span class="id">M1</span> Merge from the page</h2>
+  <p>A quiet button at the end of a player’s page in Chronicle, “Merge with another player”, shown only if you may merge this player away.
+    For a deck the same button is in “Change the deck”, beside “Delete this deck” (only whoever may change the deck gets there). It opens a page:
+    pick the other, then which one stays, then the question.</p>
+  <p class="cost">Clarity: one place each, beside the other rare, final action (Delete). Costs: you have to know it is there; seeing two Tobins in
+    the ranking doesn’t tell you what to do, and the button is at the end of a long page.</p>
+  <h3>Players</h3>
+  <div class="frames" id="m1-players"></div>
+  <h3>Decks</h3>
+  <div class="frames" id="m1-decks"></div>
+</section>
+
+<section id="m2">
+  <h2><span class="id">M2</span> M1, and the twin’s page says so</h2>
+  <p>Everything in M1, plus one card at the top of a page whose player has the same name as another (the check “Already in the list” uses), or
+    whose deck has the same owner and commander as another (the check adding a deck uses). “There are two Tobins. Same person?” with
+    “Merge them”, which skips the pick and opens “Which one stays?”. No card if the two played together (they are two people), and none on
+    other screens: no banner in the ranking or the list. Where nobody on this phone may merge them, the card says who can.</p>
+  <p class="cost">Clarity: the duplicate tells you, where you look when you notice it (you tap one of the two Tobins). Costs: one more
+    small check per page, and two real people with the same name who never played together see the card until they do. Since players can’t be
+    renamed, it has no “Not the same” button (that would need storing); see the questions.</p>
+  <div class="frames" id="m2-frames"></div>
+</section>
+
+<section id="hint">
+  <h2><span class="id">H</span> A hint while adding (goes with M1 or M2)</h2>
+  <p>Where a name is typed for a new player (Pick your alias in Settings, “Someone new” in Battlefield, “+ Someone new” as a deck’s owner),
+    “Already in the list” becomes a line that helps: “Tobin is already here.” with a button to take that one (“That’s me: Tobin”, “Seat Tobin”,
+    the chip). For an exact name Add stays off, as today. For a <b>near</b> name it says “Looks like Tobin, who is already here.” and Add still
+    works. Near: after the comparison the app already uses (case, accents, spaces), one name starts with the other and the shorter has 3
+    letters or more (“Tobi”, “Tobin K.”), or they differ in one letter and have 4 or more (“Tobyn”).</p>
+  <p class="cost">Clarity: prevents the near duplicates, the ones M2 can’t see. Costs: a small rule with a test; it doesn’t prevent the case
+    above (two phones apart), which only a merge fixes.</p>
+  <div class="frames" id="h-frames"></div>
+</section>
+
+<section id="recommendation">
+  <h2>Recommendation</h2>
+  <div class="rec" id="rec"></div>
+  <h2>Questions for Norman</h2>
+  <ol class="notes" id="questions"></ol>
+</section>
+
+<script>
+'use strict'
+/* Lucide's icons, as the app uses them (@lucide/svelte). */
+const svg = (inner, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`
+const LEFT = svg('<path d="m15 18-6-6 6-6"/>')
+const RIGHT = svg('<path d="m9 18 6-6-6-6"/>')
+const CHECK = svg('<path d="M20 6 9 17l-5-5"/>')
+const MERGE = svg('<path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/>')
+const X = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')
+
+/* ---------------- frames ---------------- */
+function frame({ id, caption, html }) {
+  return `<figure data-id="${id}"><div class="phone"><div class="screen-zoom"><div class="screen">${html}<div class="way"></div></div></div></div>
+    <figcaption><b>${id}</b> ${caption}</figcaption></figure>`
+}
+const fill = (where, frames) => (document.getElementById(where).innerHTML = frames.map(frame).join(''))
+
+/* ---------------- parts ---------------- */
+const head = (title, back = 'Back') => `<div class="top"><button type="button" class="back">${LEFT}${back}</button>${title ? `<h2>${title}</h2>` : ''}</div>`
+const page = (title, body, back) => `<section class="cp"><div class="inner">${head(title, back)}${body}</div></section>`
+const rankRow = ({ name, small = '', pct = '', rec, art = '', place = null, me = false, few = false }) =>
+  `<li><button type="button" class="rank${art ? ' art-row' : ''}${place !== null ? ' ranked' : ''}${me ? ' me' : ''}${few ? ' few' : ''}">
+    ${place !== null ? `<i>${place}</i>` : ''}${art ? `<span class="art ${art}"></span>` : ''}
+    <span class="who"><b>${name}</b>${small ? `<small>${small}</small>` : ''}</span><span class="pct">${pct}</span><span class="rec">${rec}</span></button></li>`
+const result = text => `<div class="result" role="status">${CHECK}<span>${text}</span></div>`
+
+/* ---------------- a player's page (PlayerPage.svelte) ---------------- */
+const GUEST_TOBIN = {
+  name: 'Tobin',
+  total: `<div><p class="big">1 of 2</p><p class="soft small">won · a place needs 5 games</p></div>`,
+  sizes: [{ name: 'Table of 4', rec: '1 of 2' }],
+  own: [{ name: 'Atraxa', art: 'atraxa', rec: '1 of 2' }],
+  against: [['Isolde', 2, 1, 1], ['Wren', 2, 1, 0], ['Caspian', 1, 0, 0]],
+}
+const REAL_TOBIN = {
+  name: 'Tobin',
+  total: `<div><p class="big">36%</p><p class="soft small">at a table of 4 · 5 of 14 games</p></div><p class="place">3rd<small>place</small></p>`,
+  sizes: [{ name: 'Table of 4', pct: '36%', rec: '5 of 14' }],
+  own: [{ name: 'Atraxa', art: 'atraxa', pct: '44%', rec: '4 of 9' }, { name: 'Meren', art: 'meren', rec: '1 of 5' }],
+  against: [['Wren', 14, 5, 4], ['Isolde', 11, 4, 3], ['Caspian', 8, 3, 2], ['Fenn', 4, 1, 1]],
+}
+function playerPage(p, { end = '', before = '' } = {}) {
+  const sizes = `<h3>Table size</h3><ul class="rows">${p.sizes.map(rankRow).join('')}</ul>`
+  const own = `<h3>Own decks</h3><ul class="rows">${p.own.map(rankRow).join('')}</ul>`
+  const against = `<h3>Against</h3><div class="against"><div class="vs head"><span></span><span>games</span><span>${p.name}</span><span>they</span></div>
+    ${p.against.map(([n, g, w, t]) => `<button type="button" class="vs"><b>${n}</b><span>${g}</span><span>${w}</span><span>${t}</span></button>`).join('')}</div>`
+  return page(p.name, `${before}<div class="card total">${p.total}</div>${sizes}${own}${against}${end}`)
+}
+const MERGE_PLAYER = `<button type="button" class="btn wide end-merge">${MERGE}Merge with another player</button>
+  <p class="foot">If this is the same person as another player.</p>`
+
+/* ---------------- the pick ---------------- */
+const pickRow = ({ name, small, art = '', off = false, likely = false }) =>
+  `<li><button type="button" class="pick${art ? '' : ' no-art'}${likely ? ' likely' : ''}" ${off ? 'disabled' : ''}>${art ? `<span class="art ${art}"></span>` : ''}
+    <span class="who"><b>${name}</b><small>${small}</small></span>${off ? '' : `<span class="go">${RIGHT}</span>`}</button></li>`
+const pickPlayers = page('Merge Tobin', `<p class="soft">Isolde’s Tobin · 2 games · doesn’t use the app</p>
+  <h3>Same person as</h3>
+  <ul class="rows">${pickRow({ name: 'Tobin', small: '14 games · 2 decks · uses the app', likely: true })}</ul>
+  <h3>Everyone else</h3>
+  <ul class="rows">${[
+    pickRow({ name: 'Fenn', small: '6 games · 2 decks' }),
+    pickRow({ name: 'Sorrel', small: '3 games · 1 deck' }),
+    pickRow({ name: 'Caspian', small: 'Played together · 12 Dec', off: true }),
+    pickRow({ name: 'Isolde', small: 'Played together · 12 Dec', off: true }),
+    pickRow({ name: 'Wren', small: 'Played together · 12 Dec', off: true }),
+  ].join('')}</ul>
+  <p class="note">Two who played in the same game are two people.</p>`)
+
+const choose = ({ name, small, on, art = '', off = false }) =>
+  `<li><button type="button" class="choose${art ? '' : ' no-art'}" aria-pressed="${on}" ${off ? 'disabled' : ''}><span class="dot"></span>${art ? `<span class="art ${art}"></span>` : ''}
+    <span class="who"><b>${name}</b><small>${small}</small></span></button></li>`
+const ask = (title, lines, yes = 'Merge for good', no = 'Keep both') =>
+  `<div class="ask"><b>${title}</b>${lines.map(line => `<p>${line}</p>`).join('')}
+    <button type="button" class="btn red">${yes}</button><button type="button" class="btn quiet">${no}</button></div>`
+
+const staysTobin = page('Merge Tobin', `<h3>Which one stays?</h3>
+  <ul class="rows">
+    ${choose({ name: 'Tobin', small: '14 games · 2 decks · <em>uses the app</em>', on: true })}
+    ${choose({ name: 'Tobin', small: 'Isolde’s · 2 games · 1 deck', on: false, off: true })}
+  </ul>
+  <p class="note">Tobin uses the app: only Tobin can merge Tobin away.</p>
+  ${ask('Merge the two Tobins?', [
+    'Tobin stays. The other’s 2 games and their deck Atraxa count for Tobin from now on, and the other leaves every list.',
+    'This can’t be undone, on any phone.',
+  ])}`)
+
+const staysFenn = page('Merge Fen', `<h3>Which one stays?</h3>
+  <ul class="rows">
+    ${choose({ name: 'Fenn', small: '6 games · 2 decks', on: true })}
+    ${choose({ name: 'Fen', small: '1 game · 1 deck', on: false })}
+  </ul>
+  <p class="note">The one that stays keeps its name.</p>
+  ${ask('Merge Fen into Fenn?', [
+    'Fenn stays. Fen’s game and deck count for Fenn from now on, and Fen leaves every list.',
+    'This can’t be undone, on any phone.',
+  ])}`)
+
+const afterTobin = playerPage({ ...REAL_TOBIN,
+  total: `<div><p class="big">38%</p><p class="soft small">at a table of 4 · 6 of 16 games</p></div><p class="place">2nd<small>place</small></p>`,
+  sizes: [{ name: 'Table of 4', pct: '38%', rec: '6 of 16' }],
+  own: [{ name: 'Atraxa', art: 'atraxa', pct: '44%', rec: '4 of 9' }, { name: 'Meren', art: 'meren', rec: '1 of 5' }, { name: 'Atraxa', art: 'atraxa', rec: '1 of 2' }],
+  against: [['Wren', 16, 6, 4], ['Isolde', 13, 5, 4], ['Caspian', 9, 3, 2], ['Fenn', 4, 1, 1]],
+}, { before: result('Merged. The other Tobin’s games count here now. Other phones get it when they connect.') })
+
+fill('m1-players', [
+  { id: 'M1 1 · the page', caption: 'Isolde’s Tobin (a guest), scrolled to the end: the button under Against. Not shown on the real Tobin’s page on Wren’s phone, since Tobin uses the app.', html: playerPage(GUEST_TOBIN, { end: MERGE_PLAYER }).replace('class="cp"', 'class="cp" data-end') },
+  { id: 'M1 2 · pick', caption: 'The other one. The same name first; those who played with this Tobin greyed, with the date.', html: pickPlayers },
+  { id: 'M1 3 · which stays', caption: 'The real Tobin is picked and fixed: only Tobin may merge Tobin away. The question says what happens.', html: staysTobin },
+  { id: 'M1 3b · two guests', caption: 'Fen and Fenn, both guests: either may stay, the one with more games is picked first.', html: staysFenn },
+  { id: 'M1 4 · after', caption: 'Back on the kept Tobin: 16 games, Atraxa now twice in Own decks (the next merge, Tobin’s own).', html: afterTobin },
+])
+
+/* ---------------- decks ---------------- */
+const MIX = { aggro: 60, combo: 10, control: 0, midrange: 30 }
+function deckForm() {
+  return `<section class="form"><div class="inner">${head('Change the deck', 'Deck')}
+    <span class="label">Commander</span><div class="field">Krenko, Mob Boss</div>
+    <span class="label">Short name</span><div class="field">Krenko</div>
+    <span class="label">Bracket</span><div class="chips">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="chip" aria-pressed="false">${n}</button>`).join('')}</div>
+    <span class="label">Link to the deck list</span><div class="field soft">Moxfield, Archidekt …</div>
+    <span class="label">Style</span><button type="button" class="style-row"><span class="what"><b>Not set</b></span><span class="go">Add ›</span></button>
+    <button type="button" class="btn primary save">Save</button>
+    <button type="button" class="btn merge-row">${MERGE}Merge with another deck</button>
+    <button type="button" class="btn danger delete">Delete this deck</button>
+  </div></section>`
+}
+const pickDecks = page('Merge Krenko', `<p class="soft">Caspian’s Krenko · 1 game · added 12 Dec</p>
+  <h3>Same commander: Krenko, Mob Boss</h3>
+  <ul class="rows">
+    ${pickRow({ name: 'Krenko', small: 'Caspian’s · 7 games · Bracket 3', art: 'krenko', likely: true })}
+    ${pickRow({ name: 'Goblins', small: 'Wren’s · Played together · 12 Dec', art: 'krenko', off: true })}
+  </ul>
+  <p class="note">Only decks with the same commander. Two decks in the same game are two decks.</p>`)
+const staysKrenko = page('Merge Krenko', `<h3>Which one stays?</h3>
+  <ul class="rows">
+    ${choose({ name: 'Krenko', small: 'Caspian’s · 7 games · Bracket 3 · style', art: 'krenko', on: true })}
+    ${choose({ name: 'Krenko', small: 'Caspian’s · 1 game · added 12 Dec', art: 'krenko', on: false })}
+  </ul>
+  <p class="note">The one that stays keeps its owner, bracket, style and link.</p>
+  ${ask('Merge the two Krenkos?', [
+    'The Krenko with 7 games stays as it is. The other’s game counts for it from now on, and the other leaves every list.',
+    'This can’t be undone, on any phone.',
+  ])}`)
+function deckPage({ owner = 'Caspian', record, others, note = '', before = '', art = 'krenko', name = 'Krenko', full = 'Krenko, Mob Boss', mix = MIX, bracket = 3, change = true }) {
+  const ARCH = [['aggro', 'Aggro'], ['control', 'Control'], ['combo', 'Combo'], ['midrange', 'Midrange']]
+  const bar = mix ? `<span class="bar">${ARCH.filter(([a]) => mix[a]).map(([a]) => `<i style="flex:${mix[a]};background:var(--${a})"></i>`).join('')}</span>
+    <ul class="legend">${ARCH.map(([a, n]) => `<li><i style="background:var(--${a})"></i>${n} <b>${mix[a]}</b></li>`).join('')}</ul>` : '<p class="soft">No style yet.</p>'
+  return page(name, `${before}<div class="deck-art ${art}"></div><p class="artist">Art by a made-up artist, from Scryfall. ™ & © Wizards of the Coast</p>
+    <p class="full">${full}</p><p class="owner"><b>${owner}</b>’s deck${bracket ? ` · Bracket ${bracket}` : ''}</p>${note}
+    <div class="actions">${change ? '<button type="button" class="btn">Change the deck</button>' : ''}<button type="button" class="btn">Deck list ↗</button></div>
+    <h3>Style</h3><div class="card">${bar}</div>
+    <h3>Record</h3><div class="card">${record}</div>
+    <h3>Played by others</h3><div class="card">${others}</div>`)
+}
+const afterKrenko = deckPage({
+  before: result('Merged. The other Krenko’s game counts here now.'),
+  record: '<p class="big">3 of 8</p><p class="soft small">games</p>',
+  others: '<p class="other"><span>Fenn</span><b>0 of 1</b></p>',
+})
+fill('m1-decks', [
+  { id: 'M1 5 · Change the deck', caption: 'The second Krenko’s form (Caspian is a guest, so anyone may change it): the button above “Delete this deck”, the two rare, final actions together.', html: deckForm() },
+  { id: 'M1 6 · pick', caption: 'Only decks with the same commander. Wren’s Goblins played against it on 12 Dec: greyed.', html: pickDecks },
+  { id: 'M1 7 · which stays', caption: 'Both are Caspian’s; the one with more games picked first. Nothing is copied from the other.', html: staysKrenko },
+  { id: 'M1 8 · after', caption: 'The kept Krenko’s page: 8 games. A page of the other, still open on another phone, now shows this one.', html: afterKrenko },
+])
+
+/* ---------------- M2 ---------------- */
+function ranking() {
+  const rows = [
+    { place: 1, name: 'Isolde', pct: '45%', rec: '5 of 11' },
+    { place: 2, name: 'Wren', small: 'you', me: true, pct: '43%', rec: '6 of 14' },
+    { place: 3, name: 'Tobin', pct: '36%', rec: '5 of 14' },
+    { place: 4, name: 'Caspian', pct: '25%', rec: '2 of 8' },
+    { place: 5, name: 'Fenn', pct: '17%', rec: '1 of 6' },
+  ]
+  const few = [{ place: '', name: 'Tobin', rec: '1 of 2', few: true }, { place: '', name: 'Sorrel', rec: '0 of 3', few: true }]
+  return `<div class="ch"><div class="page"><h1>Chronicle</h1><p class="count">24 games on 9 nights</p>
+    <div class="views"><button type="button" aria-pressed="true">Players</button><button type="button" aria-pressed="false">Decks</button><button type="button" aria-pressed="false">Games</button></div>
+    <div class="chips"><button type="button" class="chip" aria-pressed="true">All tables</button><button type="button" class="chip" aria-pressed="false">Table of 3</button><button type="button" class="chip" aria-pressed="false">Table of 4</button></div>
+    <h2 class="rank-head">Win rate at a table of 4</h2><ul class="rows">${rows.map(row => rankRow({ ...row })).join('')}</ul>
+    <h3>Fewer than 5 games</h3><ul class="rows">${few.map((row, i) => (i === 0 ? rankRow(row).replace('<li>', '<li class="mark-twin">') : rankRow(row))).join('')}</ul>
+    <p class="soft" style="margin:14px 2px 0;font-size:13px">Few games: one evening can swap places.</p></div></div>`
+}
+const twinCard = (title, line, button) => `<div class="ask twin" role="status"><b>${title}</b><p>${line}</p>${button ? `<button type="button" class="btn primary">${MERGE}${button}</button>` : ''}</div>`
+const twinGuest = playerPage(GUEST_TOBIN, {
+  before: twinCard('There are two Tobins. Same person?', 'Then their games count as one. The other Tobin has 14 games and uses the app.', 'Merge them'),
+  end: MERGE_PLAYER,
+})
+const twinReal = playerPage(REAL_TOBIN, {
+  before: twinCard('There are two Tobins. Same person?', 'The other Tobin has 2 games, added on Isolde’s phone.', 'Merge them'),
+})
+const twinDeckOther = deckPage({
+  owner: 'Tobin', name: 'Atraxa', full: 'Atraxa, Praetors’ Voice', art: 'atraxa', bracket: null, mix: null, change: false,
+  note: twinCard('Tobin has this deck twice.', 'Only Tobin can merge them, on Tobin’s phone: a deck is changed by its owner.', ''),
+  record: '<p class="big">1 of 2</p><p class="soft small">games</p>',
+  others: '<p class="soft">Nobody yet.</p>',
+})
+fill('m2-frames', [
+  { id: 'M2 1 · the ranking', caption: 'How it shows today: the second Tobin under “Fewer than 5 games” (dashed here only to point at it). No banner in M2 either.', html: ranking() },
+  { id: 'M2 2 · the guest’s page', caption: 'A tap on that Tobin: the card at the top. “Merge them” opens M1 3 (which stays), the pair already picked. M1’s button stays at the end.', html: twinGuest },
+  { id: 'M2 3 · the real Tobin’s page', caption: 'Wren’s phone: Tobin uses the app, so no button at the end, but the card is here too: merging the guest into Tobin is allowed.', html: twinReal },
+  { id: 'M2 4 · nobody here may', caption: 'After the player merge, Tobin has Atraxa twice. On Wren’s phone the card says who can; no button.', html: twinDeckOther },
+])
+
+/* ---------------- H ---------------- */
+function alias({ typed, near }) {
+  const names = ['Caspian', 'Fenn', 'Isolde', 'Sorrel', 'Tobin', 'Wren']
+  return `<div class="st"><div class="settings">${head('', 'Groups').replace('class="top"', 'class="top" style="margin:-12px 0 6px"')}
+    <h1>Friday table</h1>
+    <div class="row-line">Same Wi-Fi<span class="v">Connected to 2 phones</span></div>
+    <h2>Pick your alias</h2>
+    <div class="settings-actions">${names.map(n => `<button type="button" class="settings-button">${n}</button>`).join('')}</div>
+    <form class="settings-form"><label>New alias</label><div><input value="${typed}">
+      <button type="button" class="settings-button" ${near ? '' : 'disabled'}>Add</button><button type="button" class="settings-button">Cancel</button></div>
+      <div class="same" style="display:block">${near ? 'Looks like <b>Tobin</b>, who is already here.' : '<b>Tobin</b> is already here.'}<br>
+        <button type="button" class="settings-button strong">That’s me: Tobin</button></div></form>
+  </div></div>`
+}
+function someoneNew() {
+  return `<div class="bf"><div class="seats"><i></i><i></i><i></i><i></i></div><div class="shade"></div>
+    <div class="sheet" role="dialog"><div class="head"><span class="mini"><i></i><i></i><i class="here"></i><i></i></span><h2>Someone new</h2><button type="button" class="close">${X}</button></div>
+      <form class="write"><input value="tobin"><button type="button" disabled>Add</button></form>
+      <p class="found">Tobin is already here.</p>
+      <button type="button" class="item">Seat Tobin<small>Already in the list</small></button>
+    </div></div>`
+}
+fill('h-frames', [
+  { id: 'H 1 · alias, near name', caption: 'A friend joins and types “Tobi”: the line, a button to take Tobin, and Add still works (another Tobi is possible). Picking Tobin asks “Are you Tobin?” as today if Tobin uses another phone.', html: alias({ typed: 'Tobi', near: true }) },
+  { id: 'H 2 · alias, same name', caption: '“tobin”: Add stays off, as today; the line now says who and offers that one.', html: alias({ typed: 'tobin', near: false }) },
+  { id: 'H 3 · Battlefield', caption: '“Someone new” at the table: “Already in the list” becomes a row that seats Tobin. A near name: the same row, Add on.', html: someoneNew() },
+])
+
+/* ---------------- recommendation and questions ---------------- */
+document.getElementById('rec').innerHTML = `<p><b>M2, with H.</b> The duplicates that will really happen come from two phones apart (no Wi-Fi at someone’s
+  place), so they have exactly the same name, and someone notices them in the ranking and taps one. M2 answers right there, with the pair
+  already picked; M1’s buttons stay for the rare near name (“Tobi”) that M2 can’t see. H stops most near names before they exist.</p>
+  <p>Keep the rule exactly as the data already says (merging away is an edit of the one that goes), refuse two who played together, never
+  copy fields, and say “can’t be undone, on any phone” in the question. That is one small page and one card; no new stored field.</p>`
+document.getElementById('questions').innerHTML = [
+  '<b>M1 or M2</b> (recommended M2), and <b>H</b> yes or no (recommended yes).',
+  '<b>May anyone merge a guest into someone who uses the app?</b> The data rules say yes (only the one that goes is changed), and it is how the real case gets fixed without Tobin. The alternative is that only Tobin may, which leaves the guest Tobin there until Tobin does it. Recommended: anyone.',
+  '<b>Two who played together are refused</b>, not just warned (recommended). A mistake there would bend two records for good.',
+  '<b>Two real people with the same name</b> who never played together see M2’s card. Fine as it is (recommended: it goes once they play together, and the group would call one “Tobin K.” anyway), or a “Not the same” that hides it on this phone?',
+  '<b>Decks: only the same commander</b> as candidates (recommended), or every deck?',
+  '<b>Nothing is copied</b> from the merged-away deck (its style, bracket, link). Recommended; or fill the kept deck’s empty fields from it?',
+  '<b>The button’s place for a deck:</b> in “Change the deck” beside Delete (recommended, as drawn), or on the deck’s page beside “Change the deck”?',
+].map(question => `<li>${question}</li>`).join('')
+
+document.querySelector('#zoom').addEventListener('change', event => document.documentElement.style.setProperty('--zoom', event.target.value))
+/* M1 1 shows the end of the guest's page, where the button is. */
+for (const end of document.querySelectorAll('.cp[data-end]')) end.scrollTop = end.scrollHeight
+</script>
+</body>
+</html>
