@@ -374,3 +374,11 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   but not shown yet (App/Settings were being rewritten); stored times not capped when read (could hide real records). 898 unit tests
   (a first full run under load 27 timed out in 6 tests, they pass alone and in a rerun), check, build, 307/307 Chromium. Pushed.
   et-29 Planechase reported (4a53184), reviewed (plane text as text, pictures only via cards.scryfall.io); picked next.
+- 00:45 et-29 Planechase (4a53184, picked onto main; preferences merged with et-30's fields) as Norman picked: P2 full text, the die as
+  Roll (free / costs n), Planeswalk with Back to … (until the next roll), Read the card in the same window, O3. Agent's calls: end-seat
+  window as big as the player window (full text needs it); two fingers on Roll = one roll; no cards kept → die only; Doctor Who set off
+  by default. 930/931 unit (move-old-data timeout under load), check, build, 313/313 Chromium. Pushed. et-32 zoom started on top.
+- Norman awake (00:40), feedback from his phone test: Urabrask (double-faced) picture missing; the device's rings jump → follow the clock;
+  the turn-order balance's "1 mana" tap flashes the heal/damage overlay; day/night more visible (big sun/moon behind the middle orb);
+  turn halo a quarter circle matching the seat; + and − centred between middle and edge; the player window's X flashes the cell below;
+  player Rename stays as is.

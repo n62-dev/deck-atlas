@@ -264,3 +264,7 @@ your group › Share › Same Wi-Fi.
   Updating still works: after the next deploy, Update shows and About › Build shows the new commit (the iPhone above all: the offline
   copy is now checked file by file; if this failed the phone would stay on the old version, data unharmed). Fairphone with the installed
   app and a Brave tab: Update in one, the other offers Update too; a Display change in one shows in the other.
+- **Planechase (et-29),** a 4-player game with Planechase on, online: the Planechase orb opens the window facing the active player; Roll
+  twice ("costs 2"); Planeswalk, then "Back to …"; "Read the card", a tap beside it back to the text (the window keeps its size); arrows
+  turn it; End turn and reopen: Roll is free again; the plane's name under End turn. Settings › Battlefield › Planechase › Download
+  planes; then a game with Wi-Fi off. 3 or 5 players: the end seat's window.
