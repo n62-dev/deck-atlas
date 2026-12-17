@@ -12,6 +12,7 @@
   import Device from './Device.svelte'
   import { fitMap } from './fit-map'
   import { flyIn, land, takeOff } from './flight'
+  import HomeCore from './HomeCore.svelte'
   import HomeTitle from './HomeTitle.svelte'
   import Orb from './Orb.svelte'
   import { anticlockwiseRound, LOWEST } from './orbs'
@@ -45,7 +46,7 @@
 
   const { choosing, lights, groupName, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
 
-  const [atlas, battlefield, chronicle, settings] = AREAS
+  const [atlas, , chronicle, settings] = AREAS
   /** Degrees, clockwise from the top; Settings and Chronicle down at the lowest places, so they fit beside the device. */
   const PORTALS = [
     { area: atlas, angle: 0 },
@@ -100,9 +101,6 @@
     const orb = flight && map.querySelector<HTMLElement>(`.portal[data-area="${flight.area}"] .orb`)
     if (flight && orb) void flyIn(orb, flight.from, -30)
   })
-
-  // The glow inside the core while it is pressed.
-  let pressed = $state(false)
 </script>
 
 <svelte:window onresize={fit} />
@@ -115,21 +113,7 @@
       {#each { length: SLOTS }, i (i)}
         <i class="seat-light" class:on={i < lights.length} class:other={lights[i]?.other} style:--a="{lights[i]?.angle ?? 0}deg"></i>
       {/each}
-      <button
-        type="button"
-        class="core"
-        class:lit={pressed}
-        aria-label={battlefield.label}
-        disabled={choosing}
-        onclick={onCore}
-        onpointerdown={() => (pressed = true)}
-        onpointerup={() => (pressed = false)}
-        onpointercancel={() => (pressed = false)}
-        onpointerleave={() => (pressed = false)}
-      >
-        <battlefield.Icon />
-        {#if choosing}<b>New game</b><small>{chosenType?.line}</small>{:else}<b>{battlefield.label}</b><small>{battlefield.hint}</small>{/if}
-      </button>
+      <HomeCore {choosing} line={chosenType?.line} onclick={onCore} />
       {#each PORTALS as { area, angle }, i (area.id)}
         <span class="beam" style:--a="{angle}deg"></span>
         <button
@@ -226,55 +210,6 @@
     position: absolute;
   }
 
-  .core {
-    inset: calc((100% - var(--core)) / 2);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    isolation: isolate;
-    overflow: hidden;
-    border: 0;
-    border-radius: 50%;
-    background: var(--raised);
-    color: var(--text);
-    transition: scale 0.35s var(--spring);
-  }
-  .core > :global(svg) {
-    width: 26px;
-    height: 26px;
-    color: var(--portal);
-  }
-  .core b {
-    font-size: 16px;
-  }
-  .core.lit {
-    scale: 0.96;
-  }
-  .core:disabled {
-    cursor: default;
-  }
-  /* A soft glow inside while it is pressed, or a mouse is over it: light blue in the middle, grey towards the rim, nothing outside. */
-  .core::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 50%;
-    opacity: 0;
-    transition: opacity 0.3s;
-    background: radial-gradient(circle, rgb(134 208 238 / 0.5), rgb(134 208 238 / 0.2) 42%, rgb(134 208 238 / 0) 70%);
-  }
-  .core.lit::before {
-    opacity: 1;
-  }
-  @media (hover: hover) {
-    .core:not(:disabled):hover::before {
-      opacity: 1;
-    }
-  }
-
   /* Short lines from the device towards its portals */
   .beam {
     left: 50%;
@@ -327,14 +262,6 @@
     transform: rotate(var(--a)) translateY(calc(var(--d) * -0.5));
   }
 
-  @media (max-height: 700px) {
-    .core b {
-      font-size: 13px;
-    }
-    .core small {
-      display: none;
-    }
-  }
   @keyframes area-in {
     from {
       opacity: 0;

@@ -330,7 +330,7 @@ Decided while building 2, 5 and 6 players, Duel, turn order balance and Two-Head
 ### Built in step 5g, part 1
 
 Decided while building the atlas device as home, 2026-12-16. The rest is as in "New look, atlas as home, AMOLED mode" above and `mockups/3-atlas.html`.
-- **Home** is the atlas device (`src/ui/Home.svelte`; the rings are `src/ui/Device.svelte`, also used by the way back and the table): "Deck Atlas" at the
+- **Home** is the atlas device (`src/ui/Home.svelte`; the rings are `src/ui/Device.svelte`, also used by the way back and the table; the core is `src/ui/HomeCore.svelte`): "Deck Atlas" at the
   top, Battlefield at the core, Atlas, Settings and Chronicle as portals at 0°, 120° and 240°. The app opens at home, unless a game runs: then on its table.
 - **The last game** (Norman, 2026-12-16), at the bottom as in the mockup: "Last game, Friday" small, over "Wren won with Krenko" (the deck's short
   name, else its commander); a team "Wren and Isolde won with Krenko and Edgar"; a draw "Draw between Wren and Tobin". The day is "today",
