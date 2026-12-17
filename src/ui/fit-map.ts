@@ -2,7 +2,9 @@
  * A phone lying sideways (landscape, as on the table): home puts the title beside the device (Home.svelte), and the window for a new game
  * stands right of the way back, beside the device (NewGame.svelte). Their styles repeat this query.
  */
-const SIDEWAYS = '(orientation: landscape) and (max-height: 560px)'
+export const SIDEWAYS = '(orientation: landscape) and (max-height: 560px)'
+/** Sideways Chronicle and Atlas stand beside the device, 100° from the top (--a1 in Home.svelte's style; standing it is LOWEST). */
+export const SIDEWAYS_A1 = 100
 /** Half the way back (96 px wide, in the middle of the bottom edge) and 8 px: the window and the device keep this far from the middle. */
 const WAY_CLEAR = 56
 /** The smallest device on home (the clamp of --d in Home.svelte). */

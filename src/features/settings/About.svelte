@@ -6,12 +6,7 @@
 <script lang="ts">
   import { ChevronRight } from '@lucide/svelte'
   import licence from '../../../LICENSE?raw'
-
-  const CREDITS = [
-    { name: 'forty-life', by: ' by slicedearth', what: 'where the life counter started', href: 'https://github.com/slicedearth/forty-life' },
-    { name: 'Scryfall', by: '', what: 'card data and art', href: 'https://scryfall.com' },
-    { name: 'qr', by: ' by Paul Miller', what: 'the QR codes', href: 'https://github.com/paulmillr/qr' },
-  ]
+  import { CREDITS } from '../../ui/credits'
 </script>
 
 <h2>Credits</h2>

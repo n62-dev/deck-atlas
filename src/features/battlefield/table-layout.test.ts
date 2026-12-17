@@ -107,11 +107,9 @@ describe('the slim device', () => {
   it('puts the light of every seat round the device on its side of the table, top and bottom included', () => {
     const sideOf = (angle: number) => (angle === 0 ? 'top' : angle === 180 ? 'bottom' : angle < 180 ? 'right' : 'left')
     for (const count of PLAYER_COUNTS) {
-      const lights = seatLights(count, false)
-      expect(lights.map(light => sideOf(light.angle))).toEqual(placesFor(count).map(place => place.side))
-      expect(new Set(lights.map(light => light.angle)).size).toBe(count)
+      const lights = seatLights(count)
+      expect(lights.map(sideOf)).toEqual(placesFor(count).map(place => place.side))
+      expect(new Set(lights).size).toBe(count)
     }
-    expect(seatLights(4, true).map(light => light.other)).toEqual([true, false, false, true]) // the left column is one team
-    expect(seatLights(4, false).some(light => light.other)).toBe(false)
   })
 })

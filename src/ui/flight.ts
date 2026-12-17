@@ -1,4 +1,5 @@
 import type { Area } from './areas'
+import { settle } from './settle'
 
 /**
  * A portal's orb flies down and becomes the way back, and flies back up on the way home (mockups/device-family.js). Home and the way back
@@ -37,6 +38,6 @@ export function flyIn(orb: HTMLElement, from: DOMRect, lift: number): Promise<un
   const [dx, dy] = [from.x + from.width / 2 - (to.x + to.width / 2), from.y + from.height / 2 - (to.y + to.height / 2)]
   const s = from.width / to.width
   const at = (t: number, lifted: number) => ({ transform: `translate(${dx * (1 - t)}px, ${dy * (1 - t) - lifted}px) scale(${s + (1 - s) * t})` })
-  orb.querySelector('.gear')?.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${dy < 0 ? -240 : 240}deg)` }], { duration: 1120, easing: 'cubic-bezier(.12,.7,.2,1)' })
-  return orb.animate([at(0, 0), { ...at(0.5, lift), offset: 0.5 }, at(1, 0)], { duration: 620, easing: 'cubic-bezier(.35,.1,.25,1)' }).finished.catch(() => {})
+  orb.querySelector('.gear')?.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${dy < 0 ? -240 : 240}deg)` }], { duration: 1120, easing: settle(4) })
+  return orb.animate([at(0, 0), { ...at(0.5, lift), offset: 0.5 }, at(1, 0)], { duration: 620, easing: settle(8) }).finished.catch(() => {})
 }

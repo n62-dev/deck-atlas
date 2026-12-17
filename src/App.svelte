@@ -2,7 +2,7 @@
   import { onDestroy, tick } from 'svelte'
   import { appUpdate } from './app-update.svelte'
   import { ChronicleScreens } from './chronicle-screens.svelte'
-  import { countFor, GAME_TYPES, lineFor, MODES, teamsInColumns, type GameType } from './core/game-types'
+  import { countFor, GAME_TYPES, lineFor, MODES, type GameType } from './core/game-types'
   import { amoledMode } from './core/preferences'
   import Atlas from './features/atlas/Atlas.svelte'
   import Battlefield from './features/battlefield/Battlefield.svelte'
@@ -23,6 +23,7 @@
   import { guardBack } from './ui/back-button'
   import ExitHint from './ui/ExitHint.svelte'
   import Home from './ui/Home.svelte'
+  import { settle } from './ui/settle'
   import TabBar from './ui/TabBar.svelte'
   import WayBack from './ui/WayBack.svelte'
 
@@ -111,10 +112,8 @@
       await tick()
       const box = battlefield.getBoundingClientRect()
       const [x, y] = [core.x + core.width / 2 - box.x, core.y + core.height / 2 - box.y]
-      await battlefield.animate([{ clipPath: `circle(${core.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], {
-        duration: 560,
-        easing: 'cubic-bezier(.6,0,.3,1)',
-      }).finished.catch(() => {})
+      const [from, to] = [core.width / 2, Math.hypot(innerWidth, innerHeight)].map(r => `circle(${r}px at ${x}px ${y}px)`)
+      await battlefield.animate([{ clipPath: from }, { clipPath: to }], { duration: 560, easing: settle(2) }).finished.catch(() => {})
       opening = false
     }
     go('battlefield')
@@ -189,7 +188,7 @@
       <Home
         bind:this={home}
         choosing={choosing !== null}
-        lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length, teamsInColumns(startSetup.current.type)) : []}
+        lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length) : []}
         groupName={homeLines.groupName}
         lastGame={homeLines.lastGame}
         onGo={go}

@@ -25,7 +25,9 @@
   const { area, label = 'Back to the atlas', halo = true, onGo }: Props = $props()
   const Icon = $derived(area === 'battlefield' ? null : AREAS.find(each => each.id === area)?.Icon)
 
-  /** Where each area stands in the fan, in degrees from straight up. */
+  /** The fan, from the left, in home's order (L2, et-22): Chronicle left, Settings on top, then Battlefield (home's core), Atlas right. */
+  const FANNED = ['chronicle', 'settings', 'battlefield', 'atlas'].map(id => AREAS.find(each => each.id === id)!)
+  /** Where each stands, in degrees from straight up. */
   const FAN = [-66, -22, 22, 66]
   /** Holding this long opens the fan without moving. */
   const HOLD = 260
@@ -56,7 +58,7 @@
     const dx = event.clientX - press.middle.x
     const dy = press.middle.y - event.clientY
     const angle = (Math.atan2(dx, dy) * 180) / Math.PI
-    to = Math.hypot(dx, dy) > 74 ? AREAS[Math.min(3, Math.max(0, Math.floor((angle + 88) / 44)))].id : null
+    to = Math.hypot(dx, dy) > 74 ? FANNED[Math.min(3, Math.max(0, Math.floor((angle + 88) / 44)))].id : null
     turn = angle
   }
 
@@ -116,10 +118,11 @@
 >
   <span class="orb" bind:this={orb} style:--turn="{turn}deg"><Orb>{#if Icon}<Icon />{/if}</Orb></span>
 </button>
+<i class="socket"></i>
 
 {#if open}
   <div class="fan" aria-hidden="true">
-    {#each AREAS as { id, label, Icon }, i (id)}
+    {#each FANNED as { id, label, Icon }, i (id)}
       <div class:lit={to === id} style:--a="{FAN[i]}deg" style:--i={i}><span><Icon /></span><b>{label}</b></div>
     {/each}
   </div>
@@ -143,10 +146,10 @@
     touch-action: none;
     -webkit-touch-callout: none;
     --icon: 22px;
-    transition: translate 0.3s var(--spring);
+    transition: translate 0.3s var(--settle-4);
   }
   .way.peek {
-    animation: peek 0.5s var(--spring);
+    animation: peek 0.5s var(--settle-4);
   }
   .way:active {
     translate: 0 -6px;
@@ -174,6 +177,19 @@
   }
   .way.resting::before {
     opacity: 1;
+  }
+  /* Its place (et-22, as the sockets round the device on home): under the orb, showing while it flies in or peeks up. */
+  .socket {
+    position: fixed;
+    z-index: 59;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 4px);
+    width: 20px;
+    height: 20px;
+    translate: -50% 50%;
+    border-radius: 50%;
+    background: #5b6069;
+    pointer-events: none;
   }
   .way:focus-visible {
     outline: 2px solid var(--portal);
@@ -207,7 +223,11 @@
     align-items: center;
     gap: 5px;
     font-size: 13px;
-    animation: fly 0.4s var(--spring) calc(var(--i) * 25ms) backwards;
+    animation: fly 0.4s var(--settle-6) calc(var(--i) * 25ms) backwards;
+  }
+  /* Every other one settles a step less, so they don't move as one block. */
+  .fan div:nth-child(even) {
+    animation-timing-function: var(--settle-4);
   }
   .fan span {
     width: 58px;
@@ -217,7 +237,7 @@
     place-content: center;
     background: var(--raised);
     color: var(--portal);
-    transition: scale 0.25s var(--spring);
+    transition: scale 0.25s var(--settle-4);
   }
   .fan .lit span {
     background: var(--strong);

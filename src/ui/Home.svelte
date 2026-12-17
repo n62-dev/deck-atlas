@@ -1,22 +1,19 @@
-<script module lang="ts">
-  /** A seat of the new game, as a light round the device: where it is at the table, and whether it is the second team. */
-  export interface Light {
-    angle: number
-    other: boolean
-  }
-</script>
-
 <script lang="ts">
   import { onMount, tick } from 'svelte'
+  import { MediaQuery } from 'svelte/reactivity'
   import { AREAS, type Area } from './areas'
   import Device from './Device.svelte'
-  import { fitMap } from './fit-map'
+  import { fitMap, SIDEWAYS, SIDEWAYS_A1 } from './fit-map'
   import { flyIn, land, takeOff } from './flight'
   import HomeCore from './HomeCore.svelte'
+  import HomeOrbits from './HomeOrbits.svelte'
   import HomeTitle from './HomeTitle.svelte'
   import Orb from './Orb.svelte'
   import { anticlockwiseRound, LOWEST } from './orbs'
   import './ring-orb.css'
+  import SeatLights from './SeatLights.svelte'
+  import { settle } from './settle'
+  import Sockets from './Sockets.svelte'
   import TypeOrbs, { type TypeOrb } from './TypeOrbs.svelte'
 
   /**
@@ -27,8 +24,8 @@
    */
   interface Props {
     choosing: boolean
-    /** One per seat of the new game, while choosing. */
-    lights: Light[]
+    /** Where each seat of the new game is at the table, in degrees, while choosing. */
+    lights: number[]
     groupName: string | null
     /** The line about the latest game, which opens Chronicle; null without one. */
     lastGame: { when: string; text: string } | null
@@ -48,21 +45,28 @@
   const { choosing, lights, groupName, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
 
   const [atlas, , chronicle, settings] = AREAS
-  /** Atlas at the top; Settings and Chronicle right and left, at --a1 clockwise from the top: evenly round, or beside the device sideways (style). */
-  const PORTALS = [{ area: atlas, side: 0 }, { area: settings, side: 1 }, { area: chronicle, side: -1 }]
+  /**
+   * Settings at the top, Chronicle left and Atlas right, under a right thumb (Norman's L2, et-22): at --a1 clockwise from the top, evenly
+   * round, or beside the device sideways (style).
+   */
+  const PORTALS = [{ area: settings, side: 0 }, { area: chronicle, side: -1 }, { area: atlas, side: 1 }]
   const portalTurns = anticlockwiseRound(PORTALS.map(portal => portal.side * LOWEST))
-  const SLOTS = 6
 
-  // The rings spin up when the window opens or something is chosen in it, and run out slowly.
+  // The sockets: where the portals stand, or while choosing where the type orbs do (the same places with three types, standing).
+  const sideways = new MediaQuery(SIDEWAYS)
+  let typePlaces = $state<number[]>([])
+  const places = $derived(choosing && typePlaces.length ? typePlaces : PORTALS.map(({ side }) => side * (sideways.current ? SIDEWAYS_A1 : LOWEST)))
+
+  // The rings turn on a little when the window opens or something is chosen in it.
   let home: HTMLElement
   let map: HTMLElement
   let shown = ''
   const still = () => document.documentElement.hasAttribute('data-reduce-motion')
   function spin(power: number) {
-    if (!still()) map.querySelector('.device .gear')?.animate([{ rotate: '0deg' }, { rotate: `${-120 * power}deg` }], { duration: 1300, easing: 'cubic-bezier(.12,.7,.2,1)' })
+    if (!still()) map.querySelector('.device .gear')?.animate([{ rotate: '0deg' }, { rotate: `${-120 * power}deg` }], { duration: 1300, easing: settle(2) })
   }
   $effect(() => {
-    const now = choosing ? `${chosen} ${lights.map(light => `${light.angle}${light.other}`).join()}` : ''
+    const now = choosing ? `${chosen} ${lights.join()}` : ''
     if (now && now !== shown) spin(shown ? 0.25 : 0.8)
     shown = now
   })
@@ -103,13 +107,12 @@
   <header><HomeTitle {groupName} /></header>
   <div class="middle">
     <div class="map" bind:this={map}>
+      <HomeOrbits />
       <Device />
-      {#each { length: SLOTS }, i (i)}
-        <i class="seat-light" class:on={i < lights.length} class:other={lights[i]?.other} style:--a="{lights[i]?.angle ?? 0}deg"></i>
-      {/each}
+      <Sockets angles={places} />
+      <SeatLights angles={lights} />
       <HomeCore {choosing} onclick={onCore} />
       {#each PORTALS as { area, side }, i (area.id)}
-        <span class="beam" style:--a="calc(var(--a1) * {side})"></span>
         <button
           type="button"
           class="ring-orb portal"
@@ -125,7 +128,7 @@
         </button>
       {/each}
       {#if choosing}
-        <TypeOrbs bind:this={typeOrbs} {types} {chosen} {onType} {onCommit} onMore={() => spin(0.6)} onPlaced={refit} />
+        <TypeOrbs bind:this={typeOrbs} {types} {chosen} {onType} {onCommit} onMore={() => spin(0.6)} onPlaced={angles => ((typePlaces = angles), refit())} />
       {/if}
     </div>
   </div>
@@ -137,7 +140,11 @@
 </div>
 
 <style>
+  /* Dark grey with a soft vignette in the corners (et-22), black with burn-in protection. The seat lights' rims take this grey. Clipped,
+     so the orbits behind the device end at the screen's edges and never widen the page; `clip` scrolls nothing, and a window opened
+     from home (the credits) still covers the whole screen. */
   .home {
+    --color-bg: #121418;
     position: absolute;
     inset: 0;
     display: flex;
@@ -145,7 +152,14 @@
     align-items: center;
     padding: 22px 20px;
     color: var(--text);
+    background: radial-gradient(ellipse 85% 70% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.35)), var(--color-bg);
+    overflow: hidden; /* where clip is missing (Safari before 16) */
+    overflow: clip;
     animation: area-in 0.14s;
+  }
+  :global([data-amoled]) .home {
+    --color-bg: #000;
+    background: #000;
   }
   header,
   .last {
@@ -204,27 +218,11 @@
     width: var(--d);
     height: var(--d);
     margin-top: calc(var(--r) * (1 + cos(var(--a1))) - 18px);
-    transition: translate 0.55s var(--spring), scale 0.55s var(--spring);
+    isolation: isolate;
+    transition: translate 0.55s var(--settle-2), scale 0.55s var(--settle-2);
   }
   .map > :global(*) {
     position: absolute;
-  }
-
-  /* Short lines from the device towards its portals */
-  .beam {
-    left: 50%;
-    bottom: 50%;
-    width: 2px;
-    height: calc(var(--d) / 2 + 12px);
-    translate: -50% 0;
-    transform-origin: 50% 100%;
-    rotate: var(--a);
-    pointer-events: none;
-    background: linear-gradient(#5b6069 12px, transparent 12px);
-    transition: opacity 0.3s;
-  }
-  .choosing .beam {
-    opacity: 0;
   }
 
   /* The portals stand on the ring round the device (ring-orb.css), where the types of game come out while choosing. */
@@ -236,30 +234,6 @@
     scale: 0.2;
     opacity: 0;
     pointer-events: none;
-  }
-
-  /* A light for every seat of the new game, where it is at the table */
-  .seat-light {
-    left: calc(50% - 15px);
-    top: calc(50% - 15px);
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    border: 6px solid var(--color-bg);
-    background: var(--portal);
-    opacity: 0;
-    scale: 0.2;
-    transform: rotate(var(--a)) translateY(0);
-    transition: transform 0.5s var(--spring), scale 0.4s var(--spring), opacity 0.25s;
-    pointer-events: none;
-  }
-  .seat-light.other {
-    background: #c3c8d0;
-  }
-  .choosing .seat-light.on {
-    opacity: 1;
-    scale: 1;
-    transform: rotate(var(--a)) translateY(calc(var(--d) * -0.5));
   }
 
   @keyframes area-in {

@@ -150,9 +150,9 @@
    is a blue line on the grey ring, snug against the button; on the round button an arc of 56° that turns to whoever's turn it is. */
 .table .strip :is(.joins, .turnmark) { position:absolute; left:50%; top:50%; width:1px; height:1px; overflow:visible; pointer-events:none; fill:none; }
 .table .strip .joins { stroke:var(--line); stroke-width:6px; stroke-linecap:round; }
-.table .strip .turnmark { transform-origin:0 0; stroke:var(--portal); filter:drop-shadow(0 0 3px var(--portal)); transition:rotate .6s cubic-bezier(.3, 1.2, .5, 1), opacity .4s; }
+.table .strip .turnmark { transform-origin:0 0; stroke:var(--portal); filter:drop-shadow(0 0 3px var(--portal)); transition:rotate .6s var(--settle-8), opacity .4s; }
 .table .strip.nobody .turnmark { opacity:0; }
-.table .middle .label { display:flex; flex-direction:column; align-items:center; gap:3px; line-height:1.1; rotate:var(--face, 0deg); transition:rotate .5s cubic-bezier(.3, 1.2, .5, 1); }
+.table .middle .label { display:flex; flex-direction:column; align-items:center; gap:3px; line-height:1.1; rotate:var(--face, 0deg); transition:rotate .5s var(--settle-4); }
 .table .middle b { font-size:calc(var(--size) * .155); font-weight:750; }
 .table .middle .meta { display:flex; flex-direction:column; align-items:center; gap:3px; }
 .table .middle .turn { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; opacity:.75; } .table .middle .turn svg { width:15px; height:15px; }

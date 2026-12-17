@@ -12,10 +12,10 @@
   background: none;
   color: var(--text);
   translate: calc(-50% + var(--r) * sin(var(--a))) calc(-50% - var(--r) * cos(var(--a)));
-  transition: translate 0.5s var(--spring), scale 0.45s var(--spring), opacity 0.3s;
+  transition: translate 0.5s var(--settle-6), scale 0.45s var(--settle-4), opacity 0.3s;
 }
 .ring-orb .orb {
-  transition: scale 0.3s var(--spring);
+  transition: scale 0.3s var(--settle-4);
 }
 .ring-orb:active .orb {
   scale: 0.92;

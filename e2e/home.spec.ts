@@ -18,8 +18,8 @@ const typeButton = (page: Page) => page.getByRole('button', { name: /^Type of ga
 const lights = (page: Page) => page.locator('.seat-light.on')
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
 
-/** Where each area stands in the fan above the device, in degrees from straight up. */
-const FAN = { Atlas: -66, Battlefield: -22, Chronicle: 22, Settings: 66 }
+/** Where each area stands in the fan above the device, in degrees from straight up: home's order (L2, et-22). */
+const FAN = { Chronicle: -66, Settings: -22, Battlefield: 22, Atlas: 66 }
 
 /** Where the device stands once it has risen from the bottom edge, half a second after an area opened. Measured earlier, the press can
  *  miss it, below the screen's edge. It also waits until the screen has come to rest: the start screen opens out of the core after "To
@@ -199,7 +199,8 @@ test('the window for a new game: type orbs round the device, players, turn order
   await expect(count(4)).toHaveAttribute('aria-pressed', 'true')
   for (const n of [2, 3, 5, 6]) await expect(count(n)).toBeDisabled()
   await expect(lights(page)).toHaveCount(4)
-  await expect(page.locator('.seat-light.on.other')).toHaveCount(2) // one team in another colour
+  // Both teams' lights are blue (Norman, et-22).
+  expect(await lights(page).evaluateAll(all => [...new Set(all.map(light => getComputedStyle(light).backgroundColor))])).toEqual(['rgb(127, 208, 240)'])
 
   await type('Free-for-all').click()
   await expect(balance).toBeEnabled()
@@ -358,8 +359,9 @@ test('the latest game at the bottom: when, who won with which deck, or a draw; a
   await expect(lastGame(friday)).toHaveCSS('pointer-events', 'none')
 })
 
-// Norman, 2026-12-17 (et-10): evenly round the device, at 120°. The device takes its size from the room the whole group needs (Home.svelte).
-test('standing, Atlas, Settings and Chronicle stand evenly round the device, and the whole group fits on every phone', async ({ browser }) => {
+// Norman, 2026-12-17 (et-10): evenly round the device, at 120°; since et-22 (L2) Settings at the top, Chronicle left, Atlas right. The device
+// takes its size from the room the whole group needs (Home.svelte).
+test('standing, Settings, Chronicle and Atlas stand evenly round the device, and the whole group fits on every phone', async ({ browser }) => {
   const page = await phone(browser)
   await wideFont(page)
   await groupWith(page, FRIDAY)
@@ -394,14 +396,16 @@ test('standing, Atlas, Settings and Chronicle stand evenly round the device, and
         // Degrees clockwise from the top, and how far from the device's middle.
         portals: [...document.querySelectorAll('.home .portal')].map(portal => {
           const orb = middle(portal.querySelector('.orb')!)
-          return { angle: (Math.atan2(orb.x - device.x, device.y - orb.y) * 180) / Math.PI, away: Math.hypot(orb.x - device.x, orb.y - device.y), size: orb.size }
+          const [angle, away] = [(Math.atan2(orb.x - device.x, device.y - orb.y) * 180) / Math.PI, Math.hypot(orb.x - device.x, orb.y - device.y)]
+          return { name: portal.getAttribute('aria-label'), angle, away, size: orb.size }
         }),
         // How far the farthest corner of "Battlefield" is from the core's middle, in core radii.
         battlefield: Math.max(...[text.left, text.right].flatMap(x => [text.top, text.bottom].map(y => Math.hypot(x - core.x, y - core.y)))) / (core.size / 2),
       }
     })
+    expect(portals.map(portal => portal.name), label).toEqual(['Settings', 'Chronicle', 'Atlas'])
     for (const [i, portal] of portals.entries()) {
-      expect(portal.angle, label).toBeCloseTo([0, 120, -120][i], 0)
+      expect(portal.angle, label).toBeCloseTo([0, -120, 120][i], 0)
       expect(portal.away, label).toBeCloseTo(device.size / 2 + 36 + 22, 0)
       expect(portal.size, label).toBeGreaterThanOrEqual(48)
     }

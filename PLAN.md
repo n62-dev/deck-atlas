@@ -254,6 +254,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     tiles; in AMOLED mode the big button shows as its blue orb with the small orbs and bars while they are awake, and they fade together.
     Tried in Chromium (`e2e/two-headed-giant.spec.ts`, `e2e/amoled.spec.ts`); left: Norman tries it on a phone. Details in
     [docs/battlefield-design.md](docs/battlefield-design.md#built-the-tables-look-from-normans-phone-checks-fb-6-2026-12-17).
+  - [x] **Home's look from Norman's picks** (et-22, 2026-12-17): Settings on top, Chronicle left, Atlas right (the fan in that order); a
+    socket where each orb rests, also under the way back; three slow dashed orbits behind the device and a vignette; "Deck Atlas" in
+    Philosopher (self-hosted); a whitish groove and eight ticks on the device's ring; Two-Headed Giant's lights all blue; E3's curve on every
+    motion with 2 to 8 % overshoot by a rule (`src/ui/settle.ts`); the credits roll after ten taps on the title. The small orbs' rings now
+    turn on the compositor (home at rest 1 ms/s of main thread, was 55). Tried in Chromium (`e2e/home-look.spec.ts`, `e2e/home.spec.ts`);
+    left: Norman tries it on a phone. Details in [docs/battlefield-design.md](docs/battlefield-design.md#homes-look-from-normans-picks-et-22).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

@@ -27,7 +27,12 @@ html {
   --strong: #86d0ee;
   --on-strong: #0b1b22;
   --portal: #7fd0f0;
-  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  /* The curve of every motion, E3 with an overshoot of 2 to 8 % (src/ui/settle.ts, which sets them as linear() at the start where the
+     browser has it): the plain raised cosine until then. */
+  --settle-2: cubic-bezier(0.37, 0, 0.63, 1);
+  --settle-4: cubic-bezier(0.37, 0, 0.63, 1);
+  --settle-6: cubic-bezier(0.37, 0, 0.63, 1);
+  --settle-8: cubic-bezier(0.37, 0, 0.63, 1);
   /* The table's big button (--core), 56% of what was the atlas device on home (mockups/device.css). Home sizes its own device from the room
      its portals need (Home.svelte). */
   --d: min(60vw, 33vh, 280px);

@@ -4,8 +4,10 @@ import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
 import { logStart } from './sync/log'
+import { setSettles } from './ui/settle'
 
 logStart()
+setSettles(document.documentElement)
 
 export default mount(App, {
   target: document.getElementById('app')!,

@@ -66,7 +66,7 @@
     margin: 0 auto;
     padding: 0 6px;
     color: var(--text);
-    animation: rise 0.5s var(--spring);
+    animation: rise 0.5s var(--settle-2);
   }
   @keyframes rise {
     from {
@@ -160,7 +160,7 @@
     height: 21px;
     border-radius: 50%;
     background: #dbe2e8;
-    transition: translate 0.25s var(--spring);
+    transition: translate 0.25s var(--settle-4);
   }
   .check[aria-checked='true']:not(:disabled) i {
     background: #3f9dc2;

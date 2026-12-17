@@ -59,6 +59,11 @@ Fits:
   (`src/features/battlefield/PlayerWindow.svelte`) say "Art by …, from Scryfall. ™ & © Wizards of the Coast". The game tile has a short
   "Art by …" (`src/features/battlefield/Tile.svelte`).
 - **Credits in Settings** (`src/features/settings/Settings.svelte`): forty-life, "Card data and art: Scryfall", qr. README has the same.
+  Since et-22 the list is `src/ui/credits.ts` (Settings › About, and the credits that roll after ten taps on "Deck Atlas" at home), with
+  **the title's font**: Philosopher Bold by Jovanny Lemonad (The Philosopher Project Authors), SIL Open Font License 1.1, self-hosted as
+  `public/fonts/philosopher-latin-700-normal.woff2`, unchanged (a further subset would count as a modified version), with its licence
+  text beside it (`public/fonts/philosopher-OFL.txt`). The OFL asks for the licence to go with the font, which it does there; Philosopher
+  has no Reserved Font Name. Not a Wizards font and not like one.
 
 Might not fit:
 1. **No fan content notice** anywhere yet (the step 8 item).

@@ -6,6 +6,16 @@
    * relatives round it are Orb.svelte. The rings turn slowly, once in 80 seconds.
    */
   const STARTS = [0, 120, 240]
+
+  /**
+   * The ring's detail (Norman's R4 + R1, et-22): a whitish groove just inside the dark one, and a few thick ticks on the rim. A seat light
+   * (30 px, centred on the rim) reaches in to 100 − 3000 / d % of the radius: 80 % on the smallest device (150 px, Chrome's zoom), 83 % at
+   * 360 px wide, so the groove at 77.5 % stays clear everywhere. The ticks stand where no light sits with 2 to 6 players or Two-Headed
+   * Giant (lights at AROUND in table-layout.ts), at least 12.5° from each, which clears a light on the smallest device: so they do with
+   * Reduce motion, when the rings stand still. Turning, the rings carry them under a light now and then; its dark rim cuts them cleanly.
+   */
+  const GROOVE = 77.5
+  const TICKS = [20, 75, 122.5, 160, 200, 237.5, 285, 340]
 </script>
 
 <span class="device" aria-hidden="true">
@@ -15,6 +25,10 @@
     {#each STARTS as start (start)}
       <path d={arc(71, start + 9, start + 111)} />
       <circle class="stud" r="3.4" cy="-71" transform="rotate({start})" />
+    {/each}
+    <circle class="detail" r={GROOVE} />
+    {#each TICKS as tick (tick)}
+      <path class="detail tick" d="M0 -89V-96" transform="rotate({tick})" />
     {/each}
   </svg>
 </span>
@@ -49,6 +63,13 @@
   .stud {
     fill: var(--portal);
     stroke: none;
+  }
+  .detail {
+    stroke: rgb(232 238 244 / 0.34);
+    stroke-width: 1.1;
+  }
+  .tick {
+    stroke-width: 2.2;
   }
   @keyframes turn {
     to {

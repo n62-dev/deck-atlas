@@ -40,7 +40,7 @@
     border-radius: 50%;
     background: var(--raised);
     color: var(--text);
-    transition: scale 0.35s var(--spring);
+    transition: scale 0.35s var(--settle-2);
   }
   .core > :global(svg) {
     width: 26px;

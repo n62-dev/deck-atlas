@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Easing: where E3 goes</title>
+<title>Easing: where E3 goes, and the rule (D)</title>
 <style>
   :root {
     --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -29,34 +29,40 @@
   .core { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 24px #3b82f680; }
   .portal { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: #2b3a55; border: 2px solid #60a5fa;
     transform: rotate(var(--a)) translateY(-84px) rotate(calc(-1 * var(--a))); }
-  .home .portal { animation: out calc(0.5s * var(--slow)) var(--home) calc(var(--i) * 30ms * var(--slow)) backwards; }
+  .home .portal { animation: out calc(0.5s * var(--slow)) var(--ease) calc(var(--i) * 30ms * var(--slow)) backwards; }
   @keyframes out { from { transform: rotate(var(--a)) translateY(0) rotate(calc(-1 * var(--a))) scale(0.2); opacity: 0; } }
 
   /* The new-game window rising, with its type orbs. */
   .window { position: absolute; left: 12px; right: 12px; bottom: 16px; height: 230px; border-radius: 24px; background: #1d2026; display: none; }
-  .newgame .window { display: block; animation: rise calc(0.5s * var(--slow)) var(--rest); }
+  .newgame .window { display: block; animation: rise calc(0.5s * var(--slow)) var(--ease); }
   @keyframes rise { from { translate: 0 60px; opacity: 0; } }
   .type { position: absolute; top: 40px; width: 58px; height: 58px; border-radius: 50%; background: #2b3a55; border: 2px solid #60a5fa; }
-  .newgame .type { animation: come calc(0.5s * var(--slow)) var(--rest) calc(var(--i) * 30ms * var(--slow)) backwards; }
+  .newgame .type { animation: come calc(0.5s * var(--slow)) var(--ease) calc(var(--i) * 30ms * var(--slow)) backwards; }
   @keyframes come { from { scale: 0.2; opacity: 0; } }
 
   /* An area: the way back peeks in, then its fan opens. */
   .wayback { position: absolute; left: 50%; bottom: 22px; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%; background: #3b82f6; display: none; }
-  .area .wayback { display: block; animation: peek calc(0.5s * var(--slow)) var(--rest); }
+  .area .wayback { display: block; animation: peek calc(0.5s * var(--slow)) var(--ease); }
   @keyframes peek { from { translate: 0 60px; } }
   .fanorb { position: absolute; left: 50%; bottom: 30px; width: 50px; height: 50px; margin-left: -25px; border-radius: 50%; background: #2b3a55; border: 2px solid #60a5fa; display: none;
     translate: var(--x) var(--y); }
-  .fan .fanorb { display: block; animation: fly calc(0.4s * var(--slow)) var(--rest) calc(var(--i) * 25ms * var(--slow)) backwards; }
+  .fan .fanorb { display: block; animation: fly calc(0.4s * var(--slow)) var(--ease) calc(var(--i) * 25ms * var(--slow)) backwards; }
   @keyframes fly { from { translate: 0 0; scale: 0.3; opacity: 0; } }
   .fan .wayback, .area .wayback { display: block; }
 
   .home-hide .device { display: none; }
+  /* D: each element's step, small in its middle. */
+  .pct { position: absolute; inset: 0; display: grid; place-content: center; font-size: 11px; color: #fff; }
+  .window > .pct { inset: auto 0 12px; }
 </style>
 </head>
 <body>
 <h1>Where should E3 (raised cosine, tiny settle) go?</h1>
 <p>Each phone plays the same four moves: home's portals come out, the new-game window rises with its type orbs, an area's way back peeks in,
   and its fan opens. Only the curves differ. Grey line on top says which move is playing. Use slow motion to see the overshoot.</p>
+<p><b>D (et-22, built):</b> Norman's answer, “E3 everywhere but we apply different bounce to different parts”: E3’s shape on every move,
+  with an overshoot of 2, 4, 6 or 8 % by the rule in <code>docs/battlefield-design.md</code> (“Easing: E3 with a settle per motion”). The number
+  under each element in D is its step. The curves come from <code>src/ui/settle.ts</code>’s formula, written out here by the page’s script.</p>
 <div class="controls">
   <button id="play">▶ Play all</button>
   <button id="slow">Slow motion ×4</button>
@@ -65,24 +71,35 @@
 <div class="phones" id="phones"></div>
 
 <script>
+  // E3 with an overshoot of `past` %: up to 1 + past at 80 % of the time on a raised cosine, back to 1 on half a cosine (src/ui/settle.ts).
+  const settle = past => `linear(${Array.from({ length: 21 }, (_, i) => {
+    const t = i / 20, p = past / 100
+    const y = t <= 0.8 ? ((1 + p) * (1 - Math.cos((Math.PI * t) / 0.8))) / 2 : 1 + (p * (1 + Math.cos((Math.PI * (t - 0.8)) / 0.2))) / 2
+    return `${+y.toFixed(4)} ${i * 5}%`
+  }).join(', ')})`
+  // D, the rule: the step of each move, by item (a group's every other item a step less, so it doesn't move as one block).
+  const RULE = { portals: () => 6, window: () => 2, types: i => (i % 2 ? 4 : 6), peek: () => 4, fan: i => (i % 2 ? 4 : 6) }
   const COLUMNS = [
-    { id: 'A', title: 'A: today', note: 'spring everywhere', home: 'var(--spring)', rest: 'var(--spring)' },
-    { id: 'B', title: 'B: E3 on home only', note: 'home glides, the rest springs (Norman’s latest)', home: 'var(--settle)', rest: 'var(--spring)' },
-    { id: 'C', title: 'C: E3 everywhere', note: 'one motion everywhere', home: 'var(--settle)', rest: 'var(--settle)' },
+    { id: 'A', title: 'A: before', note: 'spring everywhere', curve: () => 'var(--spring)' },
+    { id: 'B', title: 'B: E3 on home only', note: 'home glides, the rest springs', curve: move => (move === 'portals' ? 'var(--settle)' : 'var(--spring)') },
+    { id: 'C', title: 'C: E3 everywhere', note: 'one motion everywhere', curve: () => 'var(--settle)' },
+    { id: 'D', title: 'D: the rule (built)', note: 'E3 everywhere, 2 to 8 % by what moves', curve: (move, i) => settle(RULE[move](i)), steps: true },
   ]
   const phones = document.getElementById('phones')
   for (const c of COLUMNS) {
+    const at = (move, i = 0) => `--ease:${c.curve(move, i)}`
+    const step = (move, i = 0) => (c.steps ? `<b class="pct">${RULE[move](i)} %</b>` : '')
     phones.insertAdjacentHTML('beforeend', `
       <div class="col">
         <h2>${c.title}</h2><small>${c.note}</small>
-        <div class="phone" style="--home:${c.home};--rest:${c.rest}">
+        <div class="phone">
           <div class="step"></div>
           <div class="device"><div class="core"></div>
-            ${[0, 120, 240].map((a, i) => `<div class="portal" style="--a:${a}deg;--i:${i}"></div>`).join('')}
+            ${[0, 120, 240].map((a, i) => `<div class="portal" style="--a:${a}deg;--i:${i};${at('portals', i)}">${step('portals', i)}</div>`).join('')}
           </div>
-          <div class="window">${[0, 1, 2].map(i => `<div class="type" style="--i:${i};left:${28 + i * 80}px"></div>`).join('')}</div>
-          ${[[-80, -70], [0, -100], [80, -70]].map(([x, y], i) => `<div class="fanorb" style="--x:${x}px;--y:${y}px;--i:${i}"></div>`).join('')}
-          <div class="wayback"></div>
+          <div class="window" style="${at('window')}">${step('window')}${[0, 1, 2].map(i => `<div class="type" style="--i:${i};left:${28 + i * 80}px;${at('types', i)}">${step('types', i)}</div>`).join('')}</div>
+          ${[[-80, -70], [0, -100], [80, -70]].map(([x, y], i) => `<div class="fanorb" style="--x:${x}px;--y:${y}px;--i:${i};${at('fan', i)}">${step('fan', i)}</div>`).join('')}
+          <div class="wayback" style="${at('peek')}">${step('peek')}</div>
         </div>
       </div>`)
   }

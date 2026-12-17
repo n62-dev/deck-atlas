@@ -49,7 +49,8 @@ Phones need HTTPS for offline use and for keeping the screen awake. With Tailsca
 
 The life counter started from [forty-life](https://github.com/slicedearth/forty-life) by slicedearth, MIT licence (see
 [LICENSE](LICENSE)). Its history is kept here; `git remote add upstream https://github.com/slicedearth/forty-life.git`
-gives access to its updates. Card data and art come from [Scryfall](https://scryfall.com).
+gives access to its updates. Card data and art come from [Scryfall](https://scryfall.com). The title on home is set in
+[Philosopher](https://github.com/alexeiva/philosopher) by Jovanny Lemonad, SIL Open Font License 1.1 (`public/fonts/`, with its licence).
 
 Deck Atlas is unofficial Fan Content permitted under the [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). Not
 approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

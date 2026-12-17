@@ -22,10 +22,12 @@
   /** Once round. */
   const TURN = 40_000
 
-  let gear: SVGSVGElement
+  let turner: HTMLElement
   $effect(() => {
-    // Started at the time origin of the page, so every orb stands where the others do. Reduce motion stops it in CSS (below).
-    const turning = gear.animate([{ rotate: '0deg' }, { rotate: anticlockwise ? '-360deg' : '360deg' }], { duration: TURN, iterations: Infinity })
+    // Started at the time origin of the page, so every orb stands where the others do. Reduce motion stops it in CSS (below). A box around
+    // the rings turns, by transform, which the compositor does alone (et-22: Chrome redrew the rings turned by `rotate` every frame); the
+    // rings' own transform stays free for a spin (flight.ts) and the way back's fan.
+    const turning = turner.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${anticlockwise ? -360 : 360}deg)` }], { duration: TURN, iterations: Infinity })
     turning.startTime = 0
     return () => turning.cancel()
   })
@@ -33,13 +35,15 @@
 
 <span class="orb" aria-hidden="true">
   <i class="disc"></i>
-  <svg class="gear" viewBox="-100 -100 200 200" bind:this={gear}>
-    <circle class="groove" r={groove} />
-    {#each STARTS as start (start)}
-      <path d={arc(ring, start + 9, start + 111)} />
-      <circle class="stud" r={stud} cy={-ring} transform="rotate({start})" />
-    {/each}
-  </svg>
+  <span class="turn" bind:this={turner}>
+    <svg class="gear" viewBox="-100 -100 200 200">
+      <circle class="groove" r={groove} />
+      {#each STARTS as start (start)}
+        <path d={arc(ring, start + 9, start + 111)} />
+        <circle class="stud" r={stud} cy={-ring} transform="rotate({start})" />
+      {/each}
+    </svg>
+  </span>
   <span class="hub">{@render children?.()}</span>
 </span>
 
@@ -77,8 +81,8 @@
     stroke: none;
   }
   /* An author's !important rule wins over a running animation. */
-  :global([data-reduce-motion]) .gear {
-    rotate: none !important;
+  :global([data-reduce-motion]) .turn {
+    transform: none !important;
   }
   .hub {
     inset: var(--hub, 27%);
@@ -87,7 +91,7 @@
     place-content: center;
     background: var(--hub-bg, var(--strong));
     color: var(--hub-color, var(--on-strong));
-    transition: inset 0.5s var(--spring), background 0.4s, color 0.4s;
+    transition: inset 0.5s var(--settle-4), background 0.4s, color 0.4s;
   }
   .hub :global(svg) {
     width: var(--icon, 20px);

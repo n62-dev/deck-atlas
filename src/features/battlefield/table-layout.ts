@@ -89,11 +89,8 @@ export const AROUND: Record<number, number[]> = {
   6: [320, 40, 90, 140, 220, 270],
 }
 
-/** A light for every seat round the device. With teams the left column, the first team, is the other colour. */
-export function seatLights(count: number, teams: boolean): { angle: number; other: boolean }[] {
-  const sides = teamSides(count)
-  return AROUND[count].map((angle, i) => ({ angle, other: teams && sides[i] === 0 }))
-}
+/** Where the light of every seat stands round the device, in degrees clockwise from the top. All blue, teams too (Norman, et-22). */
+export const seatLights = (count: number): number[] => AROUND[count]
 
 /** Two-Headed Giant: teammates sit on the same long side, so the left column is one team (side 0) and the right column the other (side 1). */
 export const teamSides = (count: number): number[] => placesFor(count).map(place => (place.side === 'left' ? 0 : 1))

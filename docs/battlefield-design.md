@@ -353,7 +353,7 @@ Decided while building the atlas device as home, 2026-12-16. The rest is as in "
   Battlefield in the fan goes straight to the table, without the window. Only the first finger counts: other fingers on the screen, or on the device,
   change nothing. Hidden at home, while the window for a new game is open and during a game.
 - **The window for a new game** (`NewGame.svelte`): the core opens it on top of the atlas. The device moves up, the portals draw back and a light shows
-  each seat where it is at the table (`seatLights` in `table-layout.ts`; with Two-Headed Giant the left team is grey). It holds the type of game, the
+  each seat where it is at the table (`seatLights` in `table-layout.ts`; with Two-Headed Giant the left team was grey, all blue since et-22). It holds the type of game, the
   number of players (2 to 6, greyed out as before where the type doesn't allow them) and turn order balance, a switch that is kept for the next games
   and works only for a Free-for-all. Every choice changes the start table at once (`StartSetup` shares it between the window and the start screen).
   "To the table" goes there; "Back" goes home, or back to the table if the window was opened from there. Without a group, or before the start screen
@@ -594,6 +594,100 @@ angle was needed. Sideways keeps its 100° (et-7).
 - Tested in `e2e/home.spec.ts` at the five phone sizes of `e2e/fit.ts` (360×620 to 412×915) with the wide font of CI: the portals at 0°,
   120° and 240° and 22 px clear of the device; title, group, portals, names and last game on the screen and apart, and clear of the round
   device; orbs at least 48 px; "Battlefield" inside the core's circle.
+
+### Home's look from Norman's picks (et-22)
+
+Norman, 2026-12-17 (evening), from `mockups/home-look.html` (et-21, et-25): S2, B3 slower with a vignette, F4, R4 + R1, Two-Headed Giant's
+lights all blue, L2, and E3's shape everywhere with a settle per motion. Built as picked; the mockup's pitfalls (its section 8) followed.
+- **Layout (L2).** Settings at the top, Chronicle left, Atlas right (under a right thumb), upright and sideways (`PORTALS` in `Home.svelte`).
+  The way back's fan in the same order from the left: Chronicle, Settings, Battlefield, Atlas (`FANNED` in `WayBack.svelte`). The fan has
+  four places and no middle, so Settings (home's top) and Battlefield (home's core) share the two middle ones; decided while building:
+  Settings left of Battlefield, so the two places a thumb goes most, Battlefield and Atlas, lie side by side on the right. Easy to swap.
+- **Sockets (S2)** (`Sockets.svelte`): a beam from the device's rim to the middle of each place, ending in a filled 20 px socket in the
+  beam's grey (#5b6069). Under the orbs and the seat lights (markup order: orbits, device, sockets, lights, core, orbs), so an orb at rest
+  hides its socket and a light's dark rim cuts a beam cleanly; `pointer-events: none`. They no longer fade while choosing: the places are a
+  list of angles, the portals' or, while choosing, the type orbs' (`onPlaced` of `TypeOrbs.svelte`), keyed by angle, so a place both have
+  keeps its beam (standing with three types: all three) and one only one of them has fades in or out in 0.3 s, never turns (sideways the
+  portals stand at ±100°, the type orbs at ±120°; with four to six types the places differ too). The way back has its own socket under it
+  (`WayBack.svelte`), wherever it shows; it peeks out while the orb flies in from its portal or peeks up.
+- **Background (B3, slower, with a vignette)** (`HomeOrbits.svelte`): three dashed circles round the device, 2.1, 3 and 4.1 times its
+  size, turning once in 10, 14 and 18 minutes, the middle one the other way, in faint blue (14 %). They live in the device's box (behind
+  it, `z-index: -1` in an isolated `.map`), so they move and shrink with it while choosing and with Chrome's zoom; fit-map.ts doesn't
+  measure them. Home itself is dark grey (#121418, also `--color-bg` there, so the seat lights' rims match) with a soft dark vignette in the
+  corners (a radial gradient to 35 % black), and clips what reaches past the screen (`overflow: clip`, which scrolls nothing and still lets
+  the credits' window cover the whole screen). Reduce motion: they stand still where they started (dashed circles look the same at any
+  angle). Burn-in protection: home black, no vignette, the circles at 8 % and paused (not removed, so nothing jumps). Home only.
+- **Cost** (Chromium, CPU slowed 4 times, 412 × 915 at 2.75, main thread's time a second at rest, as `mockups/measure-flows.mjs`): nothing
+  turning 0.4 ms/s; home without the orbits 1.1; home with them 1.0. The orbits are compositor-only. Measuring this found that the small
+  orbs' rings (`Orb.svelte`), turned by the `rotate` property, were redrawn on the main thread every frame (55 ms/s at rest, 85 with the
+  orbits, 60 style passes a second); they now turn a box round the rings by `transform`, which the compositor does alone, on home and at
+  the table. The rings' own transform stays free for the spins in flight and the way back's fan.
+- **Title (F4)**: "Deck Atlas" on home only in Philosopher Bold, 28 px (`HomeTitle.svelte`), self-hosted in `public/fonts/` with its OFL
+  text, credited in Settings › About (`src/ui/credits.ts`) and the README; no outside request. `font-display: swap`; until it has loaded a
+  system font scaled to the same width (a local Arial, Helvetica or Roboto at 90 %) on a fixed 34 px line, so nothing moves when it swaps.
+- **Ring detail (R4 + R1)** (`Device.svelte`, in the turning SVG, so the spin turns it too): a whitish groove (34 % white, 1.1 wide) at
+  77.5 % of the radius, just inside the dark groove. Moved in from the mockup's 84.5 %: a seat light reaches in to 100 − 3000/d % of the
+  radius, 83 % at 360 px wide (d = 180) and 80 % on the smallest device (150 px, Chrome's zoom 150 and 200 %), so 77.5 % stays clear
+  everywhere. Eight ticks from 89 to 96 %, 2.2 wide, at ±20°, ±75°, ±122.5° and ±160°: at least 12.5° from every seat light of 2 to 6
+  players and Two-Headed Giant, which clears a light on the smallest device (11.5°). That holds while the rings stand still (Reduce
+  motion); turning, they carry the ticks under a light now and then, as no set of angles stays clear of lights on a turning ring, and the
+  light's dark rim cuts the tick cleanly.
+- **Two-Headed Giant's seat lights** all blue (`SeatLights.svelte`); `seatLights` gives only the angles now.
+- **Credits** (`CreditsRoll.svelte`): ten taps on "Deck Atlas", each within 2 s of the one before, open a window where the credits roll up
+  from below the screen to above it in 26 s at an even pace, like a film's end: the title, then each credit as what, name, by whom
+  (forty-life, Scryfall, qr, Philosopher), not the notice or the licence. A tap, Back or the end closes it. With Reduce motion a still list.
+  The taps do nothing else (the title is no button; `touch-action: manipulation` so quick taps don't zoom).
+- Tests: `e2e/home-look.spec.ts` (each orb on a socket at rest, choosing and sideways, the sockets staying; the way back's socket; the
+  orbits turning, still with Reduce motion, paused and dim with burn-in protection; the font from the app itself; the credits), and in
+  `e2e/home.spec.ts` the order of the portals and of the fan and the lights all blue.
+
+#### Easing: E3 with a settle per motion (et-22)
+
+Norman, after `mockups/easing-where.html`: "E3 everywhere but we apply different bounce to different parts, so it feels more organic."
+Every motion has E3's shape: a raised cosine that runs past the end by its overshoot at 80 % of the time and settles back on half a cosine.
+The overshoot is one of four steps, 2, 4, 6 and 8 % (never less than 2, never more than 8, Norman), generated by `src/ui/settle.ts` as CSS
+`linear()` with a point every 5 % (`--settle-2` to `--settle-8`, set on `<html>` at the start; `settle(n)` for animations in script). Where a
+browser has no `linear()` (before Chrome 113 and Safari 17.2) the properties keep `app.css`'s `cubic-bezier(0.37, 0, 0.63, 1)`, the
+plain raised cosine, and `settle()` gives that too: a `linear()` there would be invalid, and inside a custom property leave no transition at
+all. `--spring` (`cubic-bezier(0.3, 1.5, 0.5, 1)`, 8 % past the end at full speed from the start) is gone. Column D in
+`mockups/easing-where.html` plays the moves with their steps beside A to C. Durations unchanged.
+
+**The rule.** A moving thing overshoots like a mass on a spring: more the more momentum it brings for its stiffness, so more the farther it
+travels compared with its own size and the lighter it is.
+- **8 %**: a small thing travelling far, more than twice its size, in plain sight.
+- **6 %**: a small thing travelling as far, but coming out of nothing or going into something: the fade or the place it enters hides part
+  of the swing, so one step less.
+- **4 %**: a change in place or a short way: growing or shrinking, a press, less than its own size, rings turning on their spot. Presses
+  stay quick (0.25 to 0.35 s), so they settle a little and fast.
+- **2 %**: big or heavy things, whatever they do: the whole device, a window, the screen.
+- In a staggered group every other item settles a step less, so the group doesn't move as one block.
+
+| Motion | Where | Step |
+|---|---|---|
+| A portal's orb flying to the way back and home (~5 times its size) | `flight.ts` | 8 |
+| The turn mark sweeping round End turn | `table.css` `.turnmark` | 8 |
+| Portals drawing into the device and coming out again (they fade) | `ring-orb.css` translate | 6 |
+| Type orbs coming out of the device | `TypeOrbs.svelte` come-out | 6, every other 4 |
+| The fan's areas flying out of the way back | `WayBack.svelte` `.fan div` | 6, every other 4 |
+| Seat lights going out to the rim (fading in) and moving between seats | `SeatLights.svelte` | 6 |
+| The chosen type orb into the core ("To the table"; it shrinks into it) | `TypeOrbs.svelte` `sendIn` | 6 |
+| The chosen type orb growing to 1.32, its hub growing | `ring-orb.css` scale, `Orb.svelte` hub | 4 |
+| An orb pressed (0.92) | `ring-orb.css` `.orb` | 4 |
+| The way back pressed (6 px) and peeking up (60 px, less than its 96 px) | `WayBack.svelte` | 4 |
+| A lit area in the fan (1.2) | `WayBack.svelte` `.fan span` | 4 |
+| Turn order balance's knob | `NewGame.svelte` | 4 |
+| A small orb's rings spinning in flight and into the core | `flight.ts`, `sendIn` | 4 |
+| End turn's words turning to face a player | `table.css` `.label` | 4 |
+| The device moving up and shrinking while choosing | `Home.svelte` `.map` | 2 |
+| The device's rings spinning on (choosing, "To the table") | `Home.svelte` `spin` | 2 |
+| The core pressed (0.96) | `HomeCore.svelte` | 2 |
+| The window for a new game rising | `NewGame.svelte` rise | 2 |
+| The start screen opening out of the core (past its end nothing shows) | `App.svelte` | 2 |
+| Type orbs fading away where they are (et-6) | `TypeOrbs.svelte` fade-away | 2 |
+
+Not motion, so not on the rule: fades of opacity alone and colour changes keep their plain curves; the credits roll at an even pace, as a
+film's do. Changed with the curve: the device's spin and a small orb's spin no longer start at full speed and run out slowly, but start and
+end at rest; the table's two springs (the turn mark, End turn's words) were their own `cubic-bezier(.3, 1.2, .5, 1)`, now on the rule.
 
 ### Built: the table's look from Norman's phone checks (fb-6, 2026-12-17)
 

@@ -13,6 +13,7 @@
 <script lang="ts">
   import Orb from './Orb.svelte'
   import { anticlockwiseRound, ringPage, typeAngles } from './orbs'
+  import { settle } from './settle'
   import './ring-orb.css'
 
   /**
@@ -26,9 +27,10 @@
     onType: (id: string) => void
     /** To the table: the chosen orb tapped again. */
     onCommit: () => void
-    /** "More" was tapped, or the orbs changed places: the device spins, and fits itself again. */
+    /** "More" was tapped: the device spins. */
     onMore: () => void
-    onPlaced: () => void
+    /** The orbs took their places, at these angles: the device fits itself again, and its sockets go there. */
+    onPlaced: (angles: number[]) => void
   }
 
   const { types, chosen, onType, onCommit, onMore, onPlaced }: Props = $props()
@@ -41,10 +43,7 @@
   const places = $derived<(TypeOrb | null)[]>(ring.pages > 1 ? [...ring.shown, null] : ring.shown)
   const angles = $derived(typeAngles(places.length))
   const turns = $derived(anticlockwiseRound(angles))
-  $effect(() => {
-    void places
-    onPlaced()
-  })
+  $effect(() => onPlaced(angles))
 
   /** "To the table": the chosen orb goes into the device's core, at `core` on the screen. */
   export async function sendIn(core: DOMRect, still: boolean): Promise<void> {
@@ -53,10 +52,10 @@
     const box = orb.getBoundingClientRect()
     const grown = box.width / orb.offsetWidth
     const [dx, dy] = [(core.x + core.width / 2 - box.x - box.width / 2) / grown, (core.y + core.height / 2 - box.y - box.height / 2) / grown]
-    orb.querySelector('.gear')?.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-300deg)' }], { duration: 900, easing: 'ease-in' })
+    orb.querySelector('.gear')?.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-300deg)' }], { duration: 900, easing: settle(4) })
     await orb.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${core.width / box.width})` }], {
       duration: 480,
-      easing: 'cubic-bezier(.5,0,.25,1)',
+      easing: settle(6),
       fill: 'forwards',
     }).finished
   }
@@ -104,7 +103,11 @@
     --hub: 24%;
     --hub-bg: var(--raised);
     --hub-color: var(--portal);
-    animation: come-out 0.5s var(--spring) calc(var(--i) * 30ms) backwards;
+    animation: come-out 0.5s var(--settle-6) calc(var(--i) * 30ms) backwards;
+  }
+  /* Every other one settles a step less, so they don't move as one block. */
+  .typeorb:nth-child(even) {
+    animation-timing-function: var(--settle-4);
   }
   .typeorb.chosen {
     --hub: 20%;
@@ -138,7 +141,7 @@
   }
   /* Leaving, see fadeAway. */
   .types:global([inert]) .typeorb {
-    animation: fade-away 0.2s ease-out forwards;
+    animation: fade-away 0.2s var(--settle-2) forwards;
   }
   @keyframes fade-away {
     to {
