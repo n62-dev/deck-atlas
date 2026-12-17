@@ -85,7 +85,11 @@ test('players: places, your own row, those with fewer than 5 games below the lin
   // Wren won 3 of 4 at tables of 3 and 1 of 1 at a table of 4. The same percentage and games share a place.
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Wren | 52% | 3 of 5', '2 | Tobin | 15% | 1 of 5', '2 | Isolde | 15% | 1 of 5'])
   await expect.poll(() => texts(fewer(page))).toEqual(['Fenn | 0 of 1'])
-  await expect(page.getByText('After few games, one evening can swap places.')).toBeVisible()
+  // How the number works is behind the "?" beside the heading.
+  await page.getByRole('button', { name: 'About the ranking' }).click()
+  await expect(page.getByRole('dialog', { name: 'About the ranking' })).toContainText('After few games, one evening can swap places.')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'About the ranking' })).toBeHidden()
   // The phone is Mira's, who hasn't played: no row is hers.
   await expect(page.locator('.rank.me')).toHaveCount(0)
   await expectNoPageOverflow(page)

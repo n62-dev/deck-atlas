@@ -37,7 +37,7 @@
       {:else}
         <div>
           <p class="big">{total.wins} of {total.games}</p>
-          <p class="soft small">games won. A place needs 5 games.</p>
+          <p class="soft small">won · a place needs 5 games</p>
         </div>
       {/if}
     </div>
@@ -57,7 +57,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="soft none">No decks of their own.</p>
+      <p class="soft none">None</p>
     {/if}
 
     {#if borrowed.length}

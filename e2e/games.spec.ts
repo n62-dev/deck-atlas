@@ -119,8 +119,7 @@ test('a game’s page: a live game by place with the turn and the way out, one f
     '4th Tobin Lathril · Wren’s out on turn 2 Commander damage',
   ])
   await expect(game.locator('h3').nth(1)).toHaveText('Winning move')
-  await expect(game.locator('[data-part=move]')).toContainText('Not written down.')
-  await expect(game.getByText('Players, decks and the winner can’t be changed once a game is saved.')).toBeVisible()
+  await expect(game.locator('[data-part=move]')).toContainText('None')
   await expectNoPageOverflow(page)
   await page.setViewportSize({ width: 1280, height: 800 })
   await expectNoPageOverflow(page)

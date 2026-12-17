@@ -49,7 +49,7 @@
 </script>
 
 {#snippet actions(part: 'move' | 'note', onCancel: () => void)}
-  {#if problem}<p class="problem" role="alert">Couldn’t save. Try again.</p>{/if}
+  {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
   <div class="actions">
     <button type="button" class="btn quiet" onclick={onCancel}>Cancel</button>
     <button type="button" class="btn primary" disabled={saving} onclick={() => save(part)}>Save</button>
@@ -79,7 +79,7 @@
       {#if game.winningMove}<p class="text">{game.winningMove}</p>{/if}
       {#if game.winningMoveType}<span class="tag">{moveTypes.get(game.winningMoveType)}</span>{/if}
     {:else}
-      <p class="soft">Not written down.</p>
+      <p class="soft">None</p>
     {/if}
     <button type="button" class="change" onclick={() => (move = { text: game.winningMove, type: game.winningMoveType })}>
       {game.winningMove || game.winningMoveType ? 'Change' : 'Add'}

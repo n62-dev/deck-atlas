@@ -65,7 +65,6 @@
 
     <GameNotes {game} {draw} />
 
-    <p class="soft final">Players, decks and the winner can’t be changed once a game is saved.</p>
   {/if}
 </Page>
 
@@ -145,9 +144,5 @@
     color: var(--portal);
     font-size: 15px;
     font-weight: 700;
-  }
-  .final {
-    margin: 18px 2px 0;
-    font-size: 13px;
   }
 </style>

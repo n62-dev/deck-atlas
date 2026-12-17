@@ -71,7 +71,7 @@ test('a player’s page: total and place, table sizes, own and borrowed decks, a
   // Fewer than 5 games: only the record, and no place.
   await vs(page).filter({ hasText: 'Caspian' }).click()
   await expect(playerPage(page).getByRole('heading', { name: 'Caspian' })).toBeVisible()
-  await expect(playerPage(page).locator('.total')).toHaveText(/^\s*1 of 2\s*games won. A place needs 5 games.\s*$/)
+  await expect(playerPage(page).locator('.total')).toHaveText(/^\s*1 of 2\s*won · a place needs 5 games\s*$/)
   await expect(rowsAfter(page, 'Borrowed decks')).toHaveCount(0)
 
   // Back goes to the page below, then to the ranking with its chips.
