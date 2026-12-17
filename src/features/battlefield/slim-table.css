@@ -15,9 +15,9 @@
 
 /* The bar reaches half its width into the tiles beside it: names stand 11px less in from the edge, as their letters start further in, scry
    and mana 3px less. */
-.table.slim .strip-top .name { margin-top:calc(var(--bar) / 2 - 11px); }
+.table.slim .strip-top .name { margin-top:calc(var(--bar) / 2 - 11px); flex-wrap:nowrap; } .table.slim .strip-top .name i { max-width:calc(100% - 3.2em); }
 .table.slim .strip-top .bonus { margin-top:calc(var(--bar) / 2 - 3px); }
-.table.slim .strip-top .life { top:calc(var(--bar) / 2 + 29px); font-size:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }
+.table.slim .strip-top .life { top:calc(var(--bar) / 2 + 29px); --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }
 /* Where only one end of the column touches a tile, scry and mana take the other corner. */
 .table.slim .column-left .bonus.scry { left:auto; right:5px; }
 .table.slim .column-right .bonus.mana { right:auto; left:5px; }
@@ -30,9 +30,15 @@
 .table.slim :is(.left, .right):not(.column-left, .column-right):has(.bonus.scry) .name { left:calc(50% + 19.5px); }
 .table.slim :is(.left, .right):not(.column-left, .column-right):has(.bonus.mana) .name { left:calc(50% - 19.5px); }
 .table.slim :is(.left, .right):not(.column-left, .column-right).has-bonus .life {
-  font-size:min(calc(var(--h) * .44), calc((var(--w) - 130px) * .75), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }
+  --life:min(calc(var(--h) * .44), calc((var(--w) - 130px) * .75), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }
 /* The left and right tiles are narrow, and "Scry 1" would reach into the life total, at every size: scry is its eye only there. */
 .table.slim :is(.left, .right) .bonus.scry { padding:0; } .table.slim :is(.left, .right) .bonus.scry span { display:none; }
 @container (max-height: 250px) {
   .table.slim :is(.left, .right).has-bonus .half span { top:52%; }
+}
+/* A narrow side tile (Chrome's zoom at 150 %, et-13) brings the − and + in the middle of its ends near the orbs on the row lines, which reach
+   about 72px in from the bar: there they stand further in, as beside the round button, and the artist's line keeps between them. */
+@container (max-width: 168px) {
+  .table.slim :is(.left, .right) .minus span { left:max(9%, 34px); } .table.slim :is(.left, .right) .plus span { right:max(9%, 34px); }
+  .table.slim :is(.left, .right) .artist { max-width:calc(var(--w) - 112px); }
 }

@@ -18,16 +18,19 @@ const STEP = 50
  * Where the orbs stand: on the lines between the tiles. Round button of `size` (2 to 4 players): top, left, right, bottom with 4 players
  * and Two-Headed Giant; up (mana above menu), left and right with 3; two each side along the middle with 2. The slim bar of 5 and 6
  * players, `size` wide and `long` long: at both ends, on the lines between the rows, which lie 8.5 px inside its ends (it reaches 11 px
- * over the middle row, and the gap between rows is 5 px).
+ * over the middle row, and the gap between rows is 5 px). A duel's row that is wider than the table, `width` (Chrome's zoom at 200 %,
+ * et-13), stands two and two beside the button, one above the line and one below, clear of the names in the middle of the tiles.
  */
-export function orbSlots(count: number, size: number, long: number): [number, number][] {
+export function orbSlots(count: number, size: number, long: number, width = Infinity): [number, number][] {
   const out = size / 2 + GAP + ORB / 2
   if (count >= 5) {
     const end = long / 2 - 8.5
     return [[-out, -end], [out, -end], [-out, end], [out, end]]
   }
   if (count === 3) return [[0, -out], [-out, 0], [out, 0], [0, -out - STEP]]
-  if (count === 2) return [[-out - STEP, 0], [-out, 0], [out, 0], [out + STEP, 0]]
+  if (count === 2) {
+    return out + STEP + ORB / 2 <= width / 2 ? [[-out - STEP, 0], [-out, 0], [out, 0], [out + STEP, 0]] : [[-out, -STEP / 2], [-out, STEP / 2], [out, -STEP / 2], [out, STEP / 2]]
+  }
   return [[0, -out], [-out, 0], [out, 0], [0, out]]
 }
 

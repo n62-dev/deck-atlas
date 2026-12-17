@@ -152,4 +152,27 @@
       grid-template-columns: auto minmax(0, 1fr) 40px 64px;
     }
   }
+  /* Narrower still (Chrome's zoom at 200 %, et-13), the record goes under the percentage, so that the name keeps its room. */
+  @media (max-width: 300px) {
+    .rank {
+      grid-template-columns: 20px minmax(0, 1fr) auto;
+    }
+    .rank.art-row {
+      grid-template-columns: 20px auto minmax(0, 1fr) auto;
+    }
+    .rank.unranked {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .rank.unranked.art-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .rank > :global(*) {
+      grid-row: 1 / 3;
+    }
+    .rank > .pct,
+    .rank > .rec {
+      grid-column: -2;
+      grid-row: auto;
+    }
+  }
 </style>

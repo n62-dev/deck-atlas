@@ -12,6 +12,13 @@ export async function wideFont(page: Page): Promise<void> {
 /** Phones from small to large; the table must fit on all of them, with every number of players. */
 export const SIZES = [{ width: 360, height: 620 }, { width: 360, height: 640 }, { width: 375, height: 667 }, { width: 390, height: 800 }, { width: 412, height: 915 }]
 
+/**
+ * Norman's phone (412x783) with Chrome's own zoom (Settings > Accessibility), which a friend who needs bigger text uses, as Chrome ignores
+ * Android's font size: at 150 % everything is usable, at 200 % the life totals show and every button can be reached (Norman, et-13).
+ */
+export const ZOOM_150 = { width: 275, height: 522 }
+export const ZOOM_200 = { width: 206, height: 392 }
+
 /** The page at another size, once its resize event has passed: the table places what wanders then (Table.svelte), the rest is CSS. */
 export async function resize(page: Page, size: { width: number; height: number }): Promise<void> {
   await page.evaluate(() => {

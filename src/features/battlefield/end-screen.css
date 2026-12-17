@@ -40,9 +40,11 @@
 .end .facts .turns span { display:flex; align-items:center; justify-content:space-between; margin:0 -8px; }
 .end .facts .turns button { width:44px; height:44px; border-radius:50%; background:var(--tile); font-size:22px; border:0; }
 
-.end footer { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+/* Back to game and Done stay side by side: on a narrow screen (Chrome's zoom, et-13) Back to game takes two lines and Done less room, so
+   that the bar stays low and the form above it keeps the screen. */
+.end footer { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); display:grid; grid-template-columns:auto auto; align-items:center; justify-content:space-between; gap:10px;
   padding:10px max(16px, 50vw - 244px) calc(env(safe-area-inset-bottom) + 10px); }
 .end footer button { min-height:52px; padding:0 18px; border-radius:14px; background:var(--raised); font-weight:700; border:0; }
-.end footer .main { background:var(--strong); color:var(--on-strong); padding:0 34px; }
+.end footer .main { background:var(--strong); color:var(--on-strong); padding:0 min(34px, 9.5vw); }
 .end footer button:disabled { opacity:.5; }
-.end footer [role=alert] { flex:1 0 100%; margin:0; color:var(--red); font-size:14px; }
+.end footer [role=alert] { grid-column:1 / -1; margin:0; color:var(--red); font-size:14px; }

@@ -138,8 +138,8 @@
   }
 
   // The four small orbs round the big button, joined to it (table-orbs.ts); it measures the button, as its size follows the screen.
-  let button = $state({ size: 0, long: 0 })
-  const slots = $derived(orbSlots(count, button.size, button.long))
+  let button = $state({ size: 0, long: 0, width: Infinity })
+  const slots = $derived(orbSlots(count, button.size, button.long, button.width))
   const bars = $derived(joins(slots, slim ? button.long : 0))
   const turns = $derived(orbTurns(count))
   /** How far the orbs on the line through the button's top and bottom reach along the top edge of the tiles beside it (names keep clear). */
@@ -157,7 +157,7 @@
   let pointed = false
   function aim() {
     const big = strip.querySelector<HTMLElement>('.middle')!
-    button = { size: big.offsetWidth, long: big.offsetHeight }
+    button = { size: big.offsetWidth, long: big.offsetHeight, width: element.clientWidth }
     const middle = big.getBoundingClientRect()
     const [mx, my] = [middle.x + middle.width / 2, middle.y + middle.height / 2]
     const lit: DOMRect[] = []

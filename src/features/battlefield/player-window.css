@@ -15,9 +15,15 @@
 .pw h2 { margin:0; font-size:18px; } .pw .head p { margin:0; flex:1; font-size:12px; color:var(--soft); }
 .pw .head p { min-width:0; } .pw .head .artist { display:block; margin-top:2px; font-size:10.5px; white-space:normal; }
 .pw .round { width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; padding:0; }
-.pw .body { flex:1; min-height:0; display:flex; gap:10px; }
+.pw .body { flex:1; min-height:0; display:flex; gap:10px; overflow-y:auto; overscroll-behavior:contain; }
 .pw:is(.bottom, .top) .body { flex-direction:column; }
-.pw .body > * { flex:1; min-width:0; min-height:0; display:grid; gap:5px; grid-auto-columns:1fr; grid-auto-rows:1fr; }
+/* A low window (sideways at Chrome's zoom 200 %, et-13) stacks the table and the counters, each as wide as the window, and scrolls; a finger
+   that slides on a button scrolls too (TapButton sets none inline). Elsewhere everything fits, and nothing scrolls. */
+.pw { container-type:size; }
+@container (max-height: 200px) {
+  .pw .body { flex-direction:column; } .pw button { touch-action:manipulation !important; }
+}
+.pw .body > * { flex:1; min-width:0; display:grid; gap:5px; grid-auto-columns:1fr; grid-auto-rows:1fr; }
 .pw b { font-size:27px; line-height:1.05; font-weight:750; font-variant-numeric:tabular-nums; }
 .pw small { font-size:11.5px; color:var(--soft); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .pw .zero { color:var(--soft); font-weight:500; } .pw .is-yellow { color:var(--yellow); } .pw .is-green { color:var(--green); }

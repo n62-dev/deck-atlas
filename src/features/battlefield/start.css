@@ -6,13 +6,14 @@
 .start button { color:inherit; touch-action:manipulation; }
 .start button:focus-visible, .start input:focus-visible, .start select:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
 
-.start .row { display:flex; gap:8px; }
+/* On a narrow screen (Chrome's zoom, et-13) the three buttons at the top go on two or three lines rather than cut the type of game. */
+.start .row { display:flex; flex-wrap:wrap; gap:8px; }
 .start .box { min-height:46px; border-radius:12px; background:var(--raised); display:flex; align-items:center; gap:8px; padding:0 14px; font-weight:600; white-space:nowrap; }
 .start .grow { flex:1; min-width:0; }
 .start .kind { color:var(--soft); }
 .start .box[aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
 /* The type of game and the number of players: they are chosen in the window for a new game, which this button opens. */
-.start .game { padding-right:10px; }
+.start .game { flex-basis:6.5em; padding-right:10px; }
 .start .what { min-width:0; overflow:hidden; text-overflow:ellipsis; line-height:1.15; }
 .start .what small { display:block; font-size:12px; font-weight:400; color:var(--soft); }
 @media (max-width:375px) { .start .row .box { padding-left:10px; padding-right:10px; font-size:15px; } }
@@ -45,6 +46,8 @@
 /* With the way back (App.svelte sets data-way-back) it stands between the two buttons at the bottom. */
 [data-way-back] .start .actions { display:grid; grid-template-columns:1fr 104px 1fr; grid-template-areas:'again . go'; }
 [data-way-back] .start .again { grid-area:again; } [data-way-back] .start .go { grid-area:go; }
+/* Too narrow for both beside it (Chrome's zoom at 200 %, et-13): both stand above it. */
+@media (max-width:250px) { [data-way-back] .start .actions { grid-template-columns:1fr 1fr; grid-template-areas:'again go'; margin-bottom:48px; } }
 .start .go { flex:1; min-height:54px; border-radius:14px; background:var(--strong); color:var(--on-strong); font-size:18px; font-weight:800; }
 .start .go:disabled { background:var(--raised); color:var(--soft); }
 .start .again { min-height:54px; border-radius:14px; background:var(--raised); padding:0 16px; font-weight:600; }

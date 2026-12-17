@@ -11,6 +11,9 @@ describe('the orbs round the big button', () => {
     expect(orbSlots(4, 120, 0)).toEqual([[0, -out], [-out, 0], [out, 0], [0, out]])
     expect(orbSlots(3, 120, 0)).toEqual([[0, -out], [-out, 0], [out, 0], [0, -out - 50]])
     expect(orbSlots(2, 120, 0)).toEqual([[-out - 50, 0], [-out, 0], [out, 0], [out + 50, 0]])
+    // A duel's row that doesn't fit the table stands two and two beside the button.
+    expect(orbSlots(2, 120, 0, 2 * (out + 72))).toEqual([[-out - 50, 0], [-out, 0], [out, 0], [out + 50, 0]])
+    expect(orbSlots(2, 120, 0, 2 * (out + 71))).toEqual([[-out, -25], [-out, 25], [out, -25], [out, 25]])
   })
 
   it('stand at both ends of the slim bar, on the lines between the rows', () => {

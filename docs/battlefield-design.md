@@ -668,6 +668,30 @@ its taps. Its neighbours keep the difference clear, so two tap areas never overl
   lists what fails; the exceptions above are named in it. It runs in Chromium only (it counts whole pixels as Chromium's hit test takes
   them). `e2e/touch.spec.ts` taps an orb at the edge of its tap area while another finger, just beyond it, changes a life total.
 
+### Large text: Chrome's zoom (et-13)
+
+Chrome ignores Android's font size, so a friend who needs bigger text sets Chrome's own zoom (Settings > Accessibility); pinch zoom stays off.
+On Norman's phone 150 % makes the page 275x522 css px, 200 % 206x392. Norman, 2026-12-17: everything usable at 150 %; at 200 % the life totals
+show and every button can be reached, even if cramped. Rules that hold at any size, nothing for one zoom:
+- **Life total:** at least 18 px, drawn over the small field where a tile has no room between name and field (it was 0 px at 200 %).
+- **Names:** "starts" / "second" goes under the name where both don't fit side by side; beside the slim bar (5 and 6 players), which lies over
+  the top of the tile, the pill gives up its letters once the name is down to about two. On a narrow slim side tile − and + stand 34 px in
+  from the ends, as beside the round button, clear of the orbs.
+- **Duel:** the big button shrinks (down to 60 px) so that the row of four orbs fits; narrower still, the orbs stand two and two beside it.
+- **Menu, player window:** a low menu puts its items two to a row; a low player window stacks the table and the counters. What still doesn't
+  fit scrolls inside the window, also with a finger that slides on a button (there, and only there, buttons allow panning).
+- **Start screen:** the top buttons wrap onto more lines instead of cutting the type of game; narrower than 250 px, Clear table and Start
+  game stand above the way back. **End screen:** Back to game and Done stay side by side (Back to game takes two lines). **Chronicle:**
+  narrower than 300 px a ranking row puts the record under the percentage, so the name keeps its room.
+- **Looks different at normal size:** only where a name was cut with "starts" beside it (4 players at 360 px wide): the name is now whole,
+  with the pill under it.
+- **Test:** `e2e/zoom.spec.ts` (sizes `ZOOM_150`, `ZOOM_200` in `e2e/fit.ts`): at 150 % the table fits as at every phone size, with every
+  number of players and every turn, and no name is cut to fewer than two letters; at 200 % every life total is at least 18 px; at both every
+  button of the table, the player window, the menu, who won, the end screen and the start screen can be pressed (scrolled to if need be), and
+  the ranking shows its names.
+- **Left for later:** Atlas (map card over the triangle, search box, look-1, look-2b), Settings rows and the turn-order help table (look-10,
+  look-28), a player's page and the games list in Chronicle at 200 % (look-11), home at 200 % (et-7's family), landscape (et-14).
+
 ## Game table
 
 Agreed
