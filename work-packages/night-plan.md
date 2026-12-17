@@ -153,3 +153,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - 87f47b1 pushed (way-back fix): CI all green incl. WebKit touch tests. fb-6 (65a9ca4, d1fa6ff): 2HG halo twice as far, AMOLED shows
   the big button as its orb while the controls are awake; own files only (Norman's session added c7b9047, docs/emulator-test.md, in
   between). 818 tests, check, build; agent's Chromium e2e 222.
+- a9bae86 pushed (fb-6). Norman: the AMOLED ring and turn mark show too; e0f6f3d (amoled.css, test with 4 players and 2HG). 818 tests,
+  check, build; agent's Chromium e2e 223. Norman, about 08:10: push today's small changes once checked without asking (the ring, a
+  running-game split, one message part, even out CI); ask before stored data, sharing or plan decisions. Then the emulator test
+  (docs/emulator-test.md). Norman travels for an hour.

@@ -149,3 +149,7 @@ becomes a fix.
   - AMOLED, 4 players and 5 or 6: after "End turn" the blue middle orb shows with the small orbs and their bars; about 5 s later they
     fade together and only the blue "End turn" words stay. A tap on a hidden orb brings everything back without opening it; a second
     tap opens it. Ending the turn while another finger holds a life total still works.
+- **AMOLED ring (e0f6f3d),** both phones, AMOLED on: end a turn with 4 players: the orb, its grey ring, the blue arc and the light on
+  the next player come at once and fade together after about 5 s, leaving "End turn". Tap the menu orb while asleep: everything
+  comes back, the menu doesn't open. Two-Headed Giant: the light on both teammates, out with the rest. 5 or 6 players: the slim
+  bar's ring and mark the same. Reduce motion: gone after 5 s without a fade. Change life with several fingers while it shows.
