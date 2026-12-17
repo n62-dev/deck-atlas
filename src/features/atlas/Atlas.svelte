@@ -1,11 +1,14 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity'
   import { findDecks, isFiltered, NO_FILTER, type DeckFilter } from '../../core/deck-list'
+  import type { Preferences } from '../../core/preferences'
   import { db, live } from '../../db/database'
   import { readDeckForm } from '../../db/deck-form'
   import { readDeckList } from '../../db/deck-list'
+  import { mergeAccess } from '../../db/merging'
   import ArtCredit from '../../ui/ArtCredit.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import Merging from '../../ui/Merging.svelte'
   import Message from '../../ui/Message.svelte'
   import DeckForm from './DeckForm.svelte'
   import DeckList from './DeckList.svelte'
@@ -19,13 +22,13 @@
    * Atlas's first screen: the group's decks as a list and as the triangle map, with search and chips. See "Search and filters" and
    * "Triangle map" in docs/atlas-design.md. On a phone List and Map are two views of the same search; on a computer both are side by side.
    * `openDeck` is the deck whose page is open over them, which keep their search, chips and scroll place underneath. `editing` opens the
-   * form above them: for the open deck, or for a new one. `styling` opens the style above the form.
+   * form above them: for the open deck, or for a new one. `styling` opens the style above the form. `merging` the merge above the form,
+   * and the notice about two decks that may be the same (et-30), which needs this phone's `prefs`.
    */
-  let {
-    openDeck = $bindable(null),
-    editing = $bindable(false),
-    styling = $bindable(false),
-  }: { openDeck?: string | null; editing?: boolean; styling?: boolean } = $props()
+  let { openDeck = $bindable(null), editing = $bindable(false), styling = $bindable(false), prefs, onPrefs }: {
+    openDeck?: string | null; editing?: boolean; styling?: boolean; prefs: Preferences; onPrefs: (change: Partial<Preferences>) => void
+  } = $props()
+  let merging = $state<string | null>(null)
 
   // undefined until it has been read.
   const decks = live(() => readDeckList(db))
@@ -144,9 +147,11 @@
         onOpen={id => { editing = false; openDeck = id }}
         onSaved={done}
         onDeleted={() => { openDeck = null; done('Deleted') }}
+        onMerge={() => (merging = data.deck?.id ?? null)}
       />
     {/await}
   {/if}
+  <Merging kind="decks" access={mergeAccess(db)} {prefs} {onPrefs} quiet={openDeck === null && !editing} bind:open={merging} onMerged={() => done('Merged')} />
   <Message bind:this={message} />
 </div>
 

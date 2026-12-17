@@ -35,7 +35,9 @@
   let name = $state('')
   let asking = $state<PlayerRecord | null>(null)
   const picking = $derived(alias === null || changing)
-  const known = $derived(players.some(player => sameName(player.name, name)))
+  // The name typed is in the list already: it can be marked instead (et-30).
+  const existing = $derived(players.find(player => sameName(player.name, name)) ?? null)
+  const known = $derived(existing !== null)
   const phonesOf = (player: PlayerRecord) => otherPhones.get(player.id) ?? 0
   const aliasName = $derived(players.find(player => player.id === alias)?.name ?? '')
   // Back closes the field for a new alias, then the list, as Cancel does; before an alias is chosen the list stays.
@@ -113,8 +115,9 @@
           <button class="tap-area settings-button" disabled={!name.trim() || known}>Add</button>
           <button type="button" class="tap-area settings-button" onclick={() => (adding = false)}>Cancel</button>
         </div>
-        {#if known}
+        {#if existing}
           <p role="alert" class="settings-problem">Already in the list</p>
+          <button type="button" class="tap-area settings-button take" onclick={() => ((marked = existing.id), (adding = false))}>Mark {existing.name}</button>
         {/if}
       </form>
     {:else}
@@ -145,6 +148,11 @@
 {/if}
 
 <style>
+  .take {
+    margin-top: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+
   .name {
     min-width: 0;
     overflow-wrap: anywhere;

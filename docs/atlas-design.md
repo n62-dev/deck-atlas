@@ -250,6 +250,18 @@ is stored and merged is "Restoring and deleting for good" in [data-and-sync.md](
   count." (the last sentence only if it has games), with "Delete for good" and "Keep it". Afterwards the list
   is shown with "Deleted for good". A deck deleted for good shows its page without buttons when reached from its games.
 
+### Merging decks (et-30)
+
+Norman, 2026-12-17, from `mockups/merge.html`; the rules are "Merging duplicates" in [data-and-sync.md](data-and-sync.md#merging-duplicates).
+- **"Merge with another deck"** in "Change the deck", as a plain button above "Delete this deck": the two rare, final actions together, for
+  whoever may change the deck. It opens a page (`src/ui/MergeFlow.svelte`): only the decks with the same commander, the same owner first; one
+  that played in a game with it is greyed with "Played together · 3 Nov". A tap shows the two side by side, "Which one stays?" (the one with
+  more games picked first), and "Merge these two decks?" with what happens, "This can’t be undone, on any phone.", the red "Merge for good" and
+  "Keep both". Back goes one step back. Afterwards the deck's page shows the kept deck, with "Merged" low on the screen.
+- **The notice** in Atlas: "Fenn has two decks with Yuriko, the Tiger’s Shadow." when two of someone's decks have the same commander and never
+  played together, once per pair and phone (`src/ui/TwinNotice.svelte`, `src/ui/Merging.svelte`). Chronicle has the same for players.
+- **A merged deck's page** changes the kept deck: the form follows the merge (screens-2).
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in

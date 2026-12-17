@@ -31,6 +31,10 @@ export interface Preferences {
   oled: boolean | null
   /** The commander's picture from Scryfall on each tile of the game table; never in AMOLED mode, where it would burn in. */
   commanderArt: boolean
+  /** A notice in Atlas and Chronicle mentions a possible duplicate (et-30): two players with the same name, two of someone's decks with the same commander. */
+  mentionDuplicates: boolean
+  /** The pairs mentioned already (`pairKey`), which aren't mentioned again on this phone. */
+  mentioned: string[]
 }
 
 export type Home = 'atlas' | 'tabs'
@@ -50,6 +54,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   home: 'atlas',
   oled: null,
   commanderArt: false,
+  mentionDuplicates: true,
+  mentioned: [],
 }
 
 export const isStartingLife = (value: unknown): value is number =>
@@ -74,7 +80,7 @@ function perMode<Value>(stored: unknown, allows: (value: unknown, type: GameType
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt } = saved
+  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   // Until 2026-12-16 one starting life was kept for all modes, 40 meaning each mode's own: it stays for the modes that have 40.
   const before = isStartingLife(startingLife) ? Object.fromEntries(GAME_TYPES.filter(type => MODES[type].life === 40).map(type => [type, startingLife])) : {}
@@ -91,6 +97,8 @@ export function readPreferences(stored: unknown): Preferences {
     home: home === 'atlas' || home === 'tabs' ? home : DEFAULT_PREFERENCES.home,
     oled: typeof oled === 'boolean' ? oled : DEFAULT_PREFERENCES.oled,
     commanderArt: flag(commanderArt, DEFAULT_PREFERENCES.commanderArt),
+    mentionDuplicates: flag(mentionDuplicates, DEFAULT_PREFERENCES.mentionDuplicates),
+    mentioned: Array.isArray(mentioned) ? mentioned.filter(key => typeof key === 'string') : [],
   }
 }
 

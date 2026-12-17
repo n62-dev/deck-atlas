@@ -16,7 +16,8 @@
 
   /**
    * Adding a deck, or changing `data.deck`. Only the commander and the owner are needed; the rest can follow. See "Adding a deck" in
-   * docs/atlas-design.md. `onOpen` shows the deck that this one would duplicate. `styling` opens the style above the form.
+   * docs/atlas-design.md. `onOpen` shows the deck that this one would duplicate. `styling` opens the style above the form. `onMerge` opens
+   * the merge with another deck (et-30), beside Delete.
    */
   interface Props {
     data: DeckFormData
@@ -25,8 +26,9 @@
     onOpen: (id: string) => void
     onSaved: (message: string, id: string) => void
     onDeleted: () => void
+    onMerge: () => void
   }
-  let { data, styling = $bindable(false), onClose, onOpen, onSaved, onDeleted }: Props = $props()
+  let { data, styling = $bindable(false), onClose, onOpen, onSaved, onDeleted, onMerge }: Props = $props()
   // The form is a snapshot of when it opened.
   const { me, players, decks, deck } = untrack(() => data)
 
@@ -58,7 +60,9 @@
   const secondName = $derived(wantsSecond ? second.trim() : '')
   const shownLabel = $derived(labelTouched ? label : shortNameOf(commander.trim(), secondName))
   const asked = $derived(pickOwner || newPlayer || owner === null || owner !== me)
-  const known = $derived(players.some(player => sameName(player.name, newName)))
+  // The name typed is in the list already: it can be the owner instead (et-30).
+  const existing = $derived(players.find(player => sameName(player.name, newName)) ?? null)
+  const known = $derived(existing !== null)
   const found = $derived(deck || newPlayer || owner === null ? null : sameDeck(decks, players, owner, commander))
   const duplicate = $derived(found && found.id !== anyway ? found : null)
   const ownerName = $derived(players.find(player => player.id === owner)?.name ?? '')
@@ -146,7 +150,10 @@
             aria-invalid={(tried && noName) || known || undefined}
             autofocus
           />
-          {#if known}<p class="problem" role="alert">Already in the list</p>{/if}
+          {#if existing}
+            <p class="problem" role="alert">Already in the list</p>
+            <button type="button" class="tap-area link" onclick={() => ((owner = existing.id), (newPlayer = false))}>Pick {existing.name}</button>
+          {/if}
           {#if tried && noName}<p class="problem" role="alert">Type their name</p>{/if}
         {/if}
       {:else}
@@ -229,6 +236,7 @@
           <button type="button" class="btn quiet" onclick={() => (deleting = false)}>Keep it</button>
         </div>
       {:else}
+        <button type="button" class="btn merge" onclick={onMerge}>Merge with another deck</button>
         <button type="button" class="btn danger delete" onclick={() => (deleting = true)}>Delete this deck</button>
       {/if}
     {/if}

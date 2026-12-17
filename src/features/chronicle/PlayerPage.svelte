@@ -10,10 +10,15 @@
   /**
    * A player's page, over the ranking: the total with the place, a row per table size, their own and borrowed decks, and Against. See
    * "Views" in docs/chronicle-design.md and mockups/chronicle-pages.js. Always all games: the chips don't apply. A deck opens its page in
-   * Atlas, an opponent their own page on top of this one.
+   * Atlas, an opponent their own page on top of this one. At the end "Merge with another player" (et-30).
    */
-  const { id, onBack, onDeck, onPlayer }: { id: string; onBack: () => void; onDeck: (id: string) => void; onPlayer: (id: string) => void } =
-    $props()
+  const { id, onBack, onDeck, onPlayer, onMerge }: {
+    id: string
+    onBack: () => void
+    onDeck: (id: string) => void
+    onPlayer: (id: string) => void
+    onMerge: (id: string) => void
+  } = $props()
 
   // undefined until it has been read, null if this phone doesn't have the player.
   const page = live(() => readPlayerPage(db, id))
@@ -80,10 +85,27 @@
         {/each}
       </div>
     {/if}
+    <button type="button" class="merge" onclick={() => onMerge(player.id)}>Merge with another player</button>
+    <p class="soft small merge-note">If {player.name} was added twice.</p>
   {/if}
 </Page>
 
 <style>
+  /* Rare and final: quiet, at the end (et-30). */
+  .merge {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 28px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--raised);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .merge-note {
+    margin: 6px 2px 0;
+  }
   .small {
     margin-top: 2px;
     font-size: 13px;

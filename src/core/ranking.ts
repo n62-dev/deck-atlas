@@ -40,7 +40,8 @@ export const percent = (rate: number): number => Math.round(Math.round(rate * 1e
 
 /**
  * The only place that knows which games count: not deleted ones or draws. Merged players and decks count as the one they were merged
- * into, deleted ones still count.
+ * into, deleted ones still count. Two records of one player that sat in the same game, merged later, count once there: the first seat
+ * (stats-10; the app doesn't merge such a pair, but two phones or an old file might).
  */
 export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: DeckRecord[]): Result[] {
   const personOf = mergeFinder(players)
@@ -51,7 +52,8 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
     .filter(game => game.deletedAt === null && game.result.winners.length === 1)
     .flatMap(({ id, playedAt, result: { seats, winners } }) => {
       const sides = new Set(seats.map(seat => seat.side)).size
-      return seats.map(seat => {
+      const people = seats.map(seat => personOf(seat.player))
+      return seats.filter((_, i) => people.indexOf(people[i]) === i).map(seat => {
         const deck = deckOf(seat.deck)
         return {
           game: id,

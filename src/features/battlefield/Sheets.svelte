@@ -36,7 +36,9 @@
 
   let name = $state('')
   let problem = $state(false)
-  const known = $derived(players.some(player => sameName(player.name, name)))
+  // The name typed is someone's already: they can be seated instead (et-30).
+  const existing = $derived(players.find(player => sameName(player.name, name)) ?? null)
+  const known = $derived(existing !== null)
 
   // Something new is only saved once the database says so; then the seat takes it.
   async function save(work: () => Promise<void>) {
@@ -117,7 +119,10 @@
       <input bind:value={name} maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name" />
       <button disabled={!name.trim() || known}>Add</button>
     </form>
-    {#if known}<p class="problem" role="alert">Already in the list</p>{/if}
+    {#if existing}
+      <p class="problem" role="alert">Already in the list</p>
+      <button type="button" class="item take" onclick={() => choosePlayer(seat, existing.id)}>Seat {existing.name}</button>
+    {/if}
     {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
   </Sheet>
 {:else if open.kind === 'deck'}

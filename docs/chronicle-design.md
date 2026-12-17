@@ -110,7 +110,7 @@ head-to-head matrix. One evening is answered by the list of games.
 | Same percentage as shown | fewer games first; the same games too share a place: 1, 1, 3 | built in step 7a |
 | Guest | an ordinary player, below the line until 5 games. Their games count for the others | agreed with the number |
 | Seat without a player or deck | can't be saved | agreed |
-| Merged player or deck | counts as the one it was merged into, also as the owner of a deck | as built |
+| Merged player or deck | counts as the one it was merged into, also as the owner of a deck; two records of one player in the same game count once (stats-10) | as built; merging in the app since et-30 |
 | Deleted game | doesn't count | as built |
 | Deleted player or deck | still counts | as built |
 
@@ -218,6 +218,17 @@ two simulated phones over the Wi-Fi (`e2e/games.spec.ts`).
 - **The art line** (Norman, 2026-12-17): the deck standings show small art without the artist, so "Art from Scryfall. ™ & © Wizards of the
   Coast" stands once at their foot, under the line about luck (`src/ui/ArtCredit.svelte`, as in Atlas). Decided while building: only with
   Decks, since the players' rows have no art. Artist names are on the deck's page.
+
+### Merging players (et-30)
+Norman, 2026-12-17, from `mockups/merge.html`; the rules are "Merging duplicates" in [data-and-sync.md](data-and-sync.md#merging-duplicates).
+- **"Merge with another player"** at the end of every player's page, with "If Tobin was added twice." under it. It opens a page
+  (`src/ui/MergeFlow.svelte`) with every other player, those with the same name first; one who played in the same game is greyed with "Played
+  together · 3 Nov", and one that neither of the two may merge on this phone says so. A tap shows the two side by side, "Which one stays?"
+  (the one that can't be merged away, then the one that uses the app, then more games), and "Merge these two players?" with what happens,
+  "This can’t be undone, on any phone.", the red "Merge for good" and "Keep both". Back goes one step back.
+- **The notice** in Chronicle: "Two players are called Tobin." when two players have exactly the same name and never played together, once
+  per pair and phone, with Check (the two side by side) and Close, "Every player and deck has merge options on its page.", and "Mention
+  possible duplicates again?" Keep mentioning / Don't mention again. Settings → Display has the same switch.
 
 ## List of games
 

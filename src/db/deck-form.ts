@@ -26,7 +26,8 @@ export async function readDeckForm(db: Database, id: string | null): Promise<Dec
     me: own?.me ? mergeFinder(players)(own.me) : null,
     players: listed(players).sort((a, b) => a.name.localeCompare(b.name)),
     decks,
-    deck: decks.find(deck => deck.id === id) ?? null,
+    // A deck merged into another is changed as the one it was merged into, which its page shows (screens-2).
+    deck: decks.find(deck => id !== null && deck.id === mergeFinder(decks)(id)) ?? null,
   }
 }
 

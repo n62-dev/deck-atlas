@@ -35,6 +35,9 @@
 .atlas-deck-form .quiet { background:none; color:var(--soft); }
 .atlas-deck-form .save { margin-top:26px; }
 .atlas-deck-form .delete { width:100%; margin-top:26px; }
+/* Merging (et-30) and Delete, the two rare, final actions, together at the end. */
+.atlas-deck-form .merge { width:100%; margin-top:26px; }
+.atlas-deck-form .merge + .delete { margin-top:8px; }
 .atlas-deck-form .style-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:8px 10px; width:100%; min-height:62px; padding:10px 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); font-size:15px; text-align:left; }
 .atlas-deck-form .style-row .bar { display:flex; grid-column:1 / 3; gap:2px; height:6px; border-radius:3px; overflow:hidden; }
 .atlas-deck-form .style-row .bar i { min-width:0; }

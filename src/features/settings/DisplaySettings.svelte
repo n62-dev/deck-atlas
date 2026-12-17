@@ -6,7 +6,7 @@
 
   /**
    * Display's page: how the app looks on this phone. Burn-in protection is the stored `oled` (AMOLED mode); while it is on, art stays off
-   * and its switch is greyed out, with the way to it (et-20).
+   * and its switch is greyed out, with the way to it (et-20). Also whether Atlas and Chronicle mention possible duplicates (et-30).
    */
   interface Props {
     prefs: Preferences
@@ -48,3 +48,11 @@
   {/snippet}
 </Switch>
 <Switch label="Reduce motion" checked={prefs.reduceMotion} onChange={reduceMotion => onChange({ reduceMotion })} />
+<Switch label="Mention possible duplicates" checked={prefs.mentionDuplicates} onChange={mentionDuplicates => onChange({ mentionDuplicates })}>
+  {#snippet help()}
+    <Help label="About possible duplicates">
+      <p>Atlas and Chronicle mention two players with the same name, or two of someone’s decks with the same commander, once each, in case
+        one was added twice. Every player and deck can be merged from its page.</p>
+    </Help>
+  {/snippet}
+</Switch>

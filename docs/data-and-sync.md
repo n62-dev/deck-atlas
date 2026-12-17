@@ -68,8 +68,31 @@ Two phones compare a record field by field:
 
 **The same player or deck added twice** stays twice until someone merges them: `mergedInto` is set on one, which is then hidden and counts
 as the other. It is followed to its end. If two phones merged in opposite directions it forms a circle, and the smallest id in it stays.
-Nothing in the app merges yet (2026-12-16): the records and the rules are there, but no screen sets `mergedInto`. Adding a deck warns about one
-with the same owner and commander instead (step 6c).
+The app merges since et-30 (2026-12-17); see "Merging duplicates" below. Adding a deck still warns about one with the same owner and commander
+(step 6c), and a new player's name that is in the list already can't be added (it offers that one instead).
+
+### Merging duplicates
+Designed by Norman on 2026-12-17 from `mockups/merge.html` (M1, with one notice instead of M2's card), built the same day (et-30). The rules are
+`mergeProblem`, `mergePair` and `candidates` in `src/core/merging.ts`; `mergeInto` in `src/db/merging.ts` checks them again and sets the field.
+
+- **Only `mergedInto` of the one that goes** is edited, like any field: it reaches the other phones over the Wi-Fi and in every file, and no other
+  record changes. So the rules of "Who may change what" decide: you may merge a player or deck **away** if you may change it, the one that stays
+  can be anyone's. Anyone may merge a guest into another player; only the person can merge their own player away, or two of their own decks
+  (`NotOwner` otherwise).
+- **Never two who played together:** two players seated in the same game, or two decks in the same game, deleted games too, are refused
+  (stats-10). Should two such records still come together (two phones, an old file), a game counts the player once there: `resultsOf` keeps the
+  first seat.
+- **Decks only with the same commander** (compared as names are), since a commander comes from the card search and a deck added twice has the
+  same one. The kept deck stays as it is; nothing is copied from the other.
+- **What follows:** the one that goes leaves every list and its page shows the one that stays; its games, a player's decks and borrowed decks,
+  records and Against count for the kept one, in Chronicle and in Atlas. A deck's form opened from a merged deck changes the kept one
+  (screens-2). A player merged either way keeps "uses the app" (`usesApp` follows every merged record, data-6), and a phone whose "Who are you?"
+  was the merged-away player is now the kept one.
+- **Final:** there is no unmerge, as players and games can't be deleted.
+- **The notice** (per phone, never shared): the first possible duplicate, two players with exactly the same name or two decks with the same
+  owner and commander, never played together (`possibleTwins`), is mentioned once in Atlas (decks) or Chronicle (players), at most one notice
+  per visit. Check opens the two side by side; Close or Check, the pair is kept in the preferences (`mentioned`) and not mentioned again on this
+  phone. The notice asks whether to keep mentioning; `mentionDuplicates`, also in Settings → Display, "Mention possible duplicates".
 
 ### Restoring and deleting for good
 Decided by Norman on 2026-12-16, built on 2026-12-17 (8a). **Only decks:** players and games can't be deleted in the app, and a merge stays
@@ -106,7 +129,7 @@ Ben, Anna and Gorge each have a new deck. All of this is tested, in `src/db/even
 | Anna has an old version of Ben's deck | Ben's version, also when it reaches her through Gorge |
 | Ben changed Anna's deck before her phone told his that she uses the app | Anna's version, although Ben's edit is newer |
 | Anna's new deck is missing on Ben's phone | he adds it with her as owner; she fills in the rest |
-| She had already added it as well | two decks until they are merged (not in the app yet); the game counts for the one that stays |
+| She had already added it as well | two decks until they are merged; the game counts for the one that stays |
 | A guest without the app | Ben adds them and their deck; everyone can edit these |
 | The guest installs the app later and picks their name | from then on their own edits win |
 | Anna gives her deck to Finn, a guest, who installs the app later; Ben, who hadn't heard yet that Finn uses it, edits it after him | Finn's version: the deck started anew with him |

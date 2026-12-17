@@ -1,0 +1,37 @@
+/* The merge's page (MergeFlow.svelte), an inner screen like a deck's form: above the page it was opened on, ending above the way back. */
+.merge-flow { position:absolute; inset:0; z-index:3; overflow-y:auto; overscroll-behavior:contain; border-bottom:var(--way-room) solid var(--color-bg); background:var(--color-bg); color:var(--text); animation:merge-in 0.22s ease-out; }
+@keyframes merge-in { from { opacity:0; translate:0 18px; } }
+.merge-flow .inner { max-width:620px; margin:0 auto; padding:16px 18px 32px; }
+.merge-flow .top { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:0 0 14px; }
+.merge-flow .back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; margin-left:-10px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal); font-weight:600; }
+.merge-flow h2 { flex:1 1 0; max-width:100%; margin:0; font-size:20px; font-weight:700; overflow-wrap:break-word; }
+.merge-flow h3 { margin:22px 2px 8px; color:var(--soft); font-size:14px; font-weight:600; }
+.merge-flow p { margin:0; }
+.merge-flow .soft { color:var(--soft); }
+.merge-flow .none, .merge-flow .why { margin-top:16px; }
+.merge-flow .note { margin:10px 2px 0; font-size:13px; }
+.merge-flow .rows { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.merge-flow .two { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; }
+.merge-flow .card { padding:14px; border-radius:18px; background:var(--tile); }
+.merge-flow .side { display:grid; align-content:start; gap:2px; overflow-wrap:anywhere; }
+.merge-flow .side b { font-size:17px; }
+.merge-flow small { color:var(--soft); font-size:13px; }
+.merge-flow .pick, .merge-flow .choose { display:grid; align-items:center; gap:10px; width:100%; min-height:56px; padding:8px 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); text-align:left; }
+.merge-flow .pick { grid-template-columns:minmax(0, 1fr) auto; }
+.merge-flow .pick svg { color:var(--soft); }
+.merge-flow .pick.likely { outline:1px solid color-mix(in srgb, var(--portal) 55%, transparent); outline-offset:-1px; }
+.merge-flow .pick:disabled, .merge-flow .choose:disabled { opacity:0.5; }
+.merge-flow .choose { grid-template-columns:auto minmax(0, 1fr); gap:12px; }
+.merge-flow .choose[aria-pressed='true'] { outline:2px solid var(--portal); outline-offset:-2px; }
+.merge-flow .dot { width:22px; height:22px; border:2px solid var(--soft); border-radius:50%; }
+.merge-flow .choose[aria-pressed='true'] .dot { border-color:var(--portal); background:radial-gradient(circle, var(--portal) 0 5px, transparent 6px); }
+.merge-flow .who { display:grid; min-width:0; }
+.merge-flow .who b { font-weight:600; overflow-wrap:anywhere; }
+.merge-flow .ask { display:flex; flex-direction:column; gap:8px; margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:18px; background:var(--tile); }
+.merge-flow .ask p { color:var(--soft); }
+.merge-flow .btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 18px; border:0; border-radius:14px; font-size:15px; font-weight:600; }
+.merge-flow .btn:disabled { opacity:0.38; }
+/* Red like "Delete for good": it can't be undone. */
+.merge-flow .red { background:#b4231f; color:#fff; font-weight:700; }
+.merge-flow .quiet { background:none; color:var(--soft); }
+.merge-flow .problem { margin:10px 2px 0; color:#ff7b72; font-size:14px; }

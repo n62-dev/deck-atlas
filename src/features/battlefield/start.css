@@ -86,6 +86,8 @@
 .start .four { grid-template-columns:repeat(4,1fr); } .start .four .item { text-align:center; }
 .start .note { color:var(--soft); font-size:14px; margin:12px 2px 0; }
 .start .problem { color:#ff7b72; font-size:14px; margin:10px 2px 0; }
+/* "Already in the list": that one can be seated instead (et-30). */
+.start .take { margin-top:8px; }
 .start .label { display:block; font-size:13px; color:var(--soft); font-weight:600; margin:14px 2px 6px; }
 .start .field { width:100%; }
 .start .link { color:var(--strong); font-weight:600; min-height:44px; padding:0 4px; }

@@ -212,9 +212,9 @@
       />
     </div>
     {#if area === 'atlas'}
-      <div class="area"><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} /></div>
+      <div class="area"><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} prefs={preferences.values} onPrefs={change => preferences.set(change)} /></div>
     {:else if area === 'chronicle'}
-      <div class="area"><Chronicle bind:pages={chronicle.pages} onDeck={id => chronicle.openDeck(id)} /></div>
+      <div class="area"><Chronicle bind:pages={chronicle.pages} onDeck={id => chronicle.openDeck(id)} prefs={preferences.values} onPrefs={change => preferences.set(change)} /></div>
     {:else if area === 'settings'}
       <div class="area">
         {#key joinLinks}
