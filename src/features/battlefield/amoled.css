@@ -28,9 +28,11 @@
 [data-amoled] .table .seat:not(.awake, .fresh) .glow { opacity:0; transition:opacity 1.5s; }
 
 /* Only the words are left of the big button; it works on the first tap. The orbs round it are hidden with their bars, and a first tap on one
-   only brings them back. */
-[data-amoled] .table .strip .middle { color:var(--portal); background:none; }
-[data-amoled] .table .strip:not(.awake) :is(button:not(.middle), .joins) { opacity:0; }
+   only brings them back. While the controls are awake (the turn passed, or a tap on them) the big button is its blue orb again, without the
+   ring and the mark: all of it comes at once and fades together, leaving the words. */
+[data-amoled] .table .strip :is(button, .joins) { transition:none; }
+[data-amoled] .table .strip:not(.awake) .middle { color:var(--portal); background:none; transition:background .6s, color .6s; }
+[data-amoled] .table .strip:not(.awake) :is(button:not(.middle), .joins) { opacity:0; transition:opacity .6s; }
 
 /* Who is out needs no bright gravestone for the rest of the game. */
 [data-amoled] .table .stone { background:none; border:0; }

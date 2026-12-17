@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, knockOut, openStart, savedGames, seatEveryone } from './helpers.js'
+import { chooseGame, knockOut, openStart, savedGames, seatEveryone, settled } from './helpers.js'
 import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -104,6 +104,25 @@ test('teams share life and poison, take their turn together, go out together and
   expect(game.result).toMatchObject({ type: 'two-headed-giant', winners: [0], firstSeat: 1, direction: 'clockwise' })
   expect(game.result.seats.map((seat: { side: number }) => seat.side)).toEqual([0, 1, 1, 0])
   expect(game.timeline.filter((entry: { kind: string }) => entry.kind === 'knock-out')).toHaveLength(1)
+})
+
+test('the light on the team whose turn it is reaches twice as far as on a single player', async ({ page }) => {
+  await startGiants(page)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await tile(page, 0).locator('.name').click()
+  await expect(tile(page, 3)).toHaveClass(/turn/)
+  await settled(page)
+  /** The halo on a tile: how bright it is, and where it ends, in % of the way from the big button to the tile's far corner. */
+  const halo = (seat: number) => tile(page, seat).evaluate(el => {
+    const style = getComputedStyle(el, '::before')
+    return { opacity: Number(style.opacity), reach: Number(style.backgroundImage.match(/([\d.]+)%\)$/)![1]) }
+  })
+  // On a single player it ends 82% of the way (table.css).
+  for (const seat of [0, 3]) {
+    expect((await halo(seat)).opacity).toBe(1)
+    expect((await halo(seat)).reach).toBeGreaterThanOrEqual(2 * 82)
+  }
+  for (const seat of [1, 2]) expect((await halo(seat)).opacity).toBe(0)
 })
 
 test('15 poison asks "Out?" on both tiles of the team, and a team can win by saying so', async ({ page }) => {

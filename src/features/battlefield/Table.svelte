@@ -5,7 +5,7 @@
   import { secondChoices, type Running } from '../../core/running'
   import { lookUpArt, type CardArt } from '../../ui/card-art'
   import Orb from '../../ui/Orb.svelte'
-  import { isActive } from '../../core/table'
+  import { hasTeams, isActive } from '../../core/table'
   import { bonusesLeft } from '../../core/turn-order'
   import { warningsOf } from '../../core/warnings'
   import Art from './Art.svelte'
@@ -195,7 +195,7 @@
   ononline={() => online++}
 />
 
-<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners bind:this={element} style:grid-template-rows={rowsFor(count)} style:--reach="{reach}px" onpointerdowncapture={touched}>
+<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners class:teams={hasTeams(table)} bind:this={element} style:grid-template-rows={rowsFor(count)} style:--reach="{reach}px" onpointerdowncapture={touched}>
   {#each table.seats as _, i (i)}
     <Tile
       index={i}

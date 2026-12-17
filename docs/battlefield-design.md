@@ -215,7 +215,7 @@ entry there. Decided while building, all easy to change:
    tile's name sits 9 px lower, under the orbs at the bar's end. The slim tiles' backs (the old slim device) are gone; their art lies on the
    tiles as on the other tables.
 - **AMOLED**: the grey ring and the turn mark are not drawn; the orbs and their bars show only while the controls are awake, like the old
-   buttons. What wanders keeps clear of the orbs.
+   buttons, and the big button with them as its blue orb (since fb-6, see below). What wanders keeps clear of the orbs.
 - **The way back** has no icon in its hub on Battlefield (as the portal of Battlefield is the device itself), and the area's icon elsewhere.
    While the window for a new game is open it is the window's Back ("Back to the start screen" when opened from the start screen, "Back to
    the atlas" from home) and has no halo, so it doesn't darken "To the table".
@@ -385,7 +385,7 @@ Decided while building the OLED question and AMOLED mode, 2026-12-16. The rest i
   cell backgrounds of the small field (three dots when it shows nothing at all), the names of waiting players, the epitaph and "Back in" of a
   gravestone, whose stone loses its grey. Whoever's turn it is has their name in blue, since the light of the big button and the device behind it
   (rings and arc) are gone. The slim device of 5 and 6 players stays as in the mockup: its lines are faint and move, and its bright arc moves with the turn.
-- **The big button** is only its blue words, which work on the first tap and bring the menu button back for 5 seconds. The menu button is hidden; a tap
+- **The big button** is only its blue words, which work on the first tap and bring the menu button back for 5 seconds (since fb-6 the blue orb too, see below). The menu button is hidden; a tap
   where it is only brings it back, the next one opens the menu.
 - **Warnings:** a change of the worst warning (its kind or how close it is) or of being out lights the border for 5 seconds; after that the life
   total keeps the warning's colour (red, green or yellow), also when the border is lit.
@@ -545,6 +545,22 @@ Norman's decisions on the findings of the architecture pass, built in work packa
   go to the portals at once. Going to the table, or closing the window opened from the table (or with the tab bar), takes them away at
   once, since home goes too. Nothing moves with Reduce motion. Tested in `e2e/home.spec.ts`, measured only once things rest.
 - **Planechase stays as set on the start screen**, see "Built (fb-3)" above: the table's orb no longer switches it.
+
+### Built: the table's look from Norman's phone checks (fb-6, 2026-12-17)
+
+From Norman's walkthrough on the Fairphone and the iPhone (`work-packages/phone-checks.md`). Only the look changed; life, turns and stored games
+are as before.
+- **Two-Headed Giant: the halo reaches twice as far.** The light of the big button (`.seat::before` in `table.css`) has its stops at 24%, 52%
+  and 82% of the way from the button to the tile's far corner; with teams the table has `.teams` and the stops are doubled (`--halo: 2`), so
+  the light is as bright at the button and fades out past the far corner: it lies over the whole of both teammates' tiles. Same colours, so
+  it stays calm: the life numbers lie under the faint part of it. Every other game keeps its halo.
+- **AMOLED: the big button shows as its blue orb while the controls are awake** (the turn passed, or a tap on the orbs): the orb, the four
+  small orbs and their bars come at once and fade together in 0.6 s after the 5 seconds, leaving only the blue words, as before. The grey
+  ring and the mark on it stay away, so nothing but the words is lit for longer than the controls are awake. With 5 and 6 players it is the
+  slim bar that shows; before anyone starts, the grey "Who starts?" button. All in `amoled.css`; nothing fades with Reduce motion.
+- Tested in `e2e/two-headed-giant.spec.ts` (the halo on both teammates ends at least twice as far as on one player) and `e2e/amoled.spec.ts`
+  (the orb, the small orbs and the bars there while awake, after a turn and after a tap on the menu, and gone 5 seconds later with the words
+  left), measured once things rest (`settled` in `e2e/helpers.ts`).
 
 ## Game table
 

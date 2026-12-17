@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectFits, resize, SIZES, wideFont } from './fit.js'
-import { knockOut, openStart, seatEveryone } from './helpers.js'
+import { knockOut, openStart, seatEveryone, settled } from './helpers.js'
 import { openTab } from './phones.js'
 
 /* AMOLED mode: the first start's OLED question, the setting, and the table that is black, hides what nobody needs and wanders. */
@@ -272,6 +272,46 @@ test('what nobody needs is hidden, and comes back for 5 seconds after a touch; w
   await page.clock.runFor(5_500)
   await expect.poll(async () => Number(await glow.evaluate(el => getComputedStyle(el).opacity))).toBe(0)
   await expect(life(page, 2)).toHaveCSS('color', 'rgb(255, 123, 114)')
+})
+
+test('the big button shows as its blue orb while the controls are awake, and only its words once they sleep', async ({ page }) => {
+  await amoledGame(page, 4)
+  const strip = page.getByRole('toolbar', { name: 'Game controls' })
+  const middle = page.getByRole('button', { name: /^End turn/ })
+  const menu = page.getByRole('button', { name: 'Menu' })
+  const asleep = async () => {
+    await expect(strip).not.toHaveClass(/awake/)
+    await settled(page)
+    await expect(middle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(middle).toHaveCSS('color', 'rgb(127, 208, 240)') // the words stay, in blue
+    await expect(menu).toHaveCSS('opacity', '0')
+    await expect(strip.locator('.joins')).toHaveCSS('opacity', '0')
+  }
+  const awake = async () => {
+    await expect(strip).toHaveClass(/awake/)
+    await settled(page)
+    await expect(middle).toHaveCSS('background-color', 'rgb(134, 208, 238)')
+    await expect(menu).toHaveCSS('opacity', '1')
+    await expect(strip.locator('.joins')).toHaveCSS('opacity', '1')
+    // Still no grey ring and no mark on it.
+    await expect(middle).toHaveCSS('box-shadow', 'none')
+    await expect(strip.locator('.turnmark')).toBeHidden()
+  }
+  await asleep()
+
+  // The turn passes: everything shows together, for 5 seconds.
+  await middle.click()
+  await expect(tile(page, 1)).toHaveClass(/turn/)
+  await awake()
+  await page.clock.runFor(5_500)
+  await asleep()
+
+  // A tap on the orbs brings them back the same way, and opens nothing.
+  await menu.click()
+  await awake()
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden()
+  await page.clock.runFor(5_500)
+  await asleep()
 })
 
 test('gravestones, the player window and the end screen work in AMOLED mode', async ({ page }) => {

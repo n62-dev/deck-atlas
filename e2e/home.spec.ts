@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
-import { expectNoPageOverflow, openStart, startGame } from './helpers.js'
+import { expectNoPageOverflow, openStart, settled, startGame } from './helpers.js'
 import { openTab, phone, startGroup, test } from './phones.js'
 
 /* Home is the atlas device: Battlefield at its core, Atlas, Chronicle and Settings as portals around it. The way back is the same device,
@@ -19,12 +19,6 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name, 
 
 /** Where each area stands in the fan above the device, in degrees from straight up. */
 const FAN = { Atlas: -66, Battlefield: -22, Chronicle: 22, Settings: 66 }
-
-/** Until everything that moves has come to rest. Rings turn for ever; the rest ends, or is cut off when its element goes. */
-const settled = (page: Page) =>
-  page.evaluate(() =>
-    Promise.allSettled(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished))
-  )
 
 /** Where the device stands once it has risen from the bottom edge, half a second after an area opened. Measured earlier, the press can
  *  miss it, below the screen's edge. It also waits until the screen has come to rest: the start screen opens out of the core after "To

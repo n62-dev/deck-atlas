@@ -152,3 +152,9 @@ export async function knockOut(page: Page, seat: number, how: string): Promise<v
   await page.getByRole('button', { name: 'K.O.' }).click()
   await page.getByRole('dialog').getByRole('button', { name: how, exact: true }).click()
 }
+
+/** Until everything that moves has come to rest. Rings turn for ever; the rest ends, or is cut off when its element goes. */
+export const settled = (page: Page): Promise<unknown> =>
+  page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished))
+  )
