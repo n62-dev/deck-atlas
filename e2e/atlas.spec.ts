@@ -81,8 +81,8 @@ test('the folded group opens by itself when it holds all that was found; nothing
   await expect(names(page)).toHaveText(['Yuriko'])
 
   await chip(page, 'Style', 'Aggro').click()
-  await expect(page.getByText('No deck matches.')).toBeVisible()
-  await page.getByRole('button', { name: 'Clear the search' }).click()
+  await expect(page.getByText('No match.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(rows(page)).toHaveCount(7)
   await expect(unstyled(page)).not.toHaveAttribute('open')
 })
@@ -194,7 +194,7 @@ test('a deck’s page: commanders, owner and bracket, style, record, and who els
   await expect(deckPage(page)).toContainText('Thrasios, Triton Hero + Tymna the Weaver')
   await expect(deckPage(page).getByRole('link')).toHaveCount(0)
   await expect(deckPage(page).locator('.other')).toHaveCount(0)
-  await expect(deckPage(page)).toContainText('Nobody else has played it.')
+  await expect(deckPage(page)).toContainText('Nobody yet.')
 
   await deckPage(page).getByRole('button', { name: 'Back' }).click()
   await unstyled(page).locator('summary').click()

@@ -53,7 +53,7 @@
       {#if deck.mix}<span class="bar"><StyleBar mix={deck.mix} /></span>{/if}
     </div>
   {:else}
-    <p class="card hint">Tap a dot to see its deck.</p>
+    <p class="card hint">Tap a dot</p>
   {/if}
 </div>
 <ArtCredit />

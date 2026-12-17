@@ -64,7 +64,7 @@
       <div class="head">
         <div>
           <h1>Atlas</h1>
-          <p class="count">{all.length ? `${all.length} ${all.length === 1 ? 'deck' : 'decks'}` : 'The decks of your group'}</p>
+          {#if all.length}<p class="count">{all.length} {all.length === 1 ? 'deck' : 'decks'}</p>{/if}
         </div>
         {#if all.length}<button type="button" class="add" onclick={() => (editing = true)}>+ Deck</button>{/if}
       </div>
@@ -72,7 +72,6 @@
       {#if $decks && !all.length}
         <div class="empty">
           <h2>No decks yet</h2>
-          <p>A commander and an owner are enough to add one. Style, bracket and link can follow whenever you know them.</p>
           <button type="button" class="add" onclick={() => (editing = true)}>Add the first deck</button>
         </div>
         <DeletedDecks decks={deleted} {artOf} onRow={id => (openDeck = id)} />
@@ -95,7 +94,7 @@
                 />
               </div>
               <p class="off-map">
-                {#if offMap}{offMap} {offMap === 1 ? 'deck has' : 'decks have'} no style yet and {offMap === 1 ? 'isn’t' : 'aren’t'} on the map.{/if}
+                {#if offMap}{offMap} without style, not on the map{/if}
               </p>
               <div class="card-place">
                 <MapCard chosen={chosenDeck} which={whichDecks} {artOf} onOpen={id => (openDeck = id)} onPick={choose} />
@@ -208,10 +207,6 @@
     margin: 0 0 6px;
     font-size: 1.25rem;
     font-weight: 700;
-  }
-  .empty p {
-    margin: 0;
-    color: var(--soft);
   }
 
   /* A phone: the list, or the map, which takes the height that is left, with the card's place under it. */

@@ -24,7 +24,12 @@ test('a new deck gets a style: 100 points in steps of 5, the dot hollow until al
   await form(page).getByRole('button', { name: 'Add the style' }).click()
 
   await expect(style(page).getByRole('heading', { name: 'Style of Kraum' })).toBeVisible()
-  await expect(left(page)).toHaveText('100 left to give')
+  // The four archetypes are explained behind the "?"; a tap beside the panel closes it.
+  await style(page).getByRole('button', { name: 'About the style' }).click()
+  await expect(page.getByRole('dialog', { name: 'About the style' })).toContainText('Aggro wins by attacking.')
+  await page.mouse.click(5, 5)
+  await expect(page.getByRole('dialog', { name: 'About the style' })).toBeHidden()
+  await expect(left(page)).toHaveText('100 left')
   // All four empty may be used: no style.
   await expect(use(page)).toHaveText('Leave the style empty')
   await expect(use(page)).toBeEnabled()
@@ -32,7 +37,7 @@ test('a new deck gets a style: 100 points in steps of 5, the dot hollow until al
   await expect(style(page).locator('.dot')).toHaveCount(0)
 
   for (const archetype of ['aggro', 'aggro', 'aggro', 'combo']) await more(page, archetype).click()
-  await expect(left(page)).toHaveText('80 left to give')
+  await expect(left(page)).toHaveText('80 left')
   await expect(share(page, 'Aggro')).toHaveText('15')
   await expect(use(page)).toHaveText('Use this style')
   await expect(use(page)).toBeDisabled()
@@ -75,7 +80,7 @@ test('the deck page shows the small map; "Add the style" opens it first, and bac
   await expect(form(page).getByRole('button', { name: 'Add the style' })).toBeVisible()
 
   await form(page).getByRole('button', { name: 'Add the style' }).click()
-  await expect(left(page)).toHaveText('100 left to give')
+  await expect(left(page)).toHaveText('100 left')
   for (let i = 0; i < 10; i++) await more(page, 'aggro').click()
   for (let i = 0; i < 10; i++) await more(page, 'control').click()
   await use(page).click()
@@ -85,10 +90,10 @@ test('the deck page shows the small map; "Add the style" opens it first, and bac
   await expect(deckPage(page).locator('.legend')).toContainText('Control 50')
   await expect(deckPage(page).getByRole('img', { name: 'The style on the triangle map' })).toBeVisible()
 
-  // Changed back to no style: "Clear all four", then leave it empty.
+  // Changed back to no style: "Clear", then leave it empty.
   await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
   await form(page).getByRole('button', { name: 'Change the style: Aggro / Control' }).click()
-  await style(page).getByRole('button', { name: 'Clear all four' }).click()
+  await style(page).getByRole('button', { name: 'Clear', exact: true }).click()
   await use(page).click()
   await form(page).getByRole('button', { name: 'Save' }).click()
   await expect(form(page)).toBeHidden()

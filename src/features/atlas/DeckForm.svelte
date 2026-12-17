@@ -116,10 +116,10 @@
         {#if newPlayer}
           <!-- svelte-ignore a11y_autofocus -->
           <input class="field new-name" bind:value={newName} maxlength="40" autocomplete="off" placeholder="Their name" aria-label="Their name" autofocus />
-          {#if known}<p class="problem" role="alert">This name is already in the list. Choose it there.</p>{/if}
+          {#if known}<p class="problem" role="alert">Already in the list</p>{/if}
         {/if}
       {:else}
-        <button type="button" class="link" onclick={() => (pickOwner = true)}>+ A deck for someone else</button>
+        <button type="button" class="link" onclick={() => (pickOwner = true)}>Someone else’s?</button>
       {/if}
 
       {#if duplicate}
@@ -127,11 +127,11 @@
         <div class="dup" role="status">
           <b>{yours ? 'You already have' : `${ownerName} already has`} this deck.</b>
           <button type="button" class="btn primary" onclick={() => onOpen(duplicate.id)}>Open {yours ? 'your' : `${ownerName}’s`} {deckName(duplicate)}</button>
-          <button type="button" class="anyway" onclick={() => (anyway = duplicate.id)}>It’s a different deck, add it anyway</button>
+          <button type="button" class="anyway" onclick={() => (anyway = duplicate.id)}>Add anyway</button>
         </div>
       {/if}
 
-      <label class="label" for="deck-label">Short name <small>(shown in lists and at the table)</small></label>
+      <label class="label" for="deck-label">Short name</label>
       <input
         id="deck-label"
         class="field"
@@ -141,14 +141,14 @@
         autocomplete="off"
       />
 
-      <span class="label">Bracket <small>(optional)</small></span>
+      <span class="label">Bracket</span>
       <div class="chips" role="group" aria-label="Bracket">
         {#each [1, 2, 3, 4, 5] as n (n)}
           <button type="button" class="chip" aria-pressed={bracket === n} onclick={() => (bracket = bracket === n ? null : n)}>{n}</button>
         {/each}
       </div>
 
-      <label class="label" for="deck-link">Link to the deck list <small>(optional)</small></label>
+      <label class="label" for="deck-link">Link to the deck list</label>
       <input
         id="deck-link"
         class="field"
@@ -160,9 +160,9 @@
         placeholder="Moxfield, Archidekt or similar"
         bind:value={link}
       />
-      {#if !linkOk}<p class="problem" role="alert">That isn’t a web address.</p>{/if}
+      {#if !linkOk}<p class="problem" role="alert">Not a web address</p>{/if}
 
-      <span class="label">Style <small>(optional)</small></span>
+      <span class="label">Style</span>
       <button type="button" class="style-row" aria-label={mix ? `Change the style: ${styleName(mix)}` : 'Add the style'} onclick={() => (styling = true)}>
         {#if mix}
           {@const shares = mix}
@@ -177,7 +177,7 @@
           </span>
           <span class="go">Change ›</span>
         {:else}
-          <span class="what"><b>Not set yet</b></span>
+          <span class="what"><b>Not set</b></span>
           <span class="go">Add ›</span>
         {/if}
       </button>
@@ -185,7 +185,7 @@
       {#if !duplicate}
         <button class="btn primary save" disabled={!valid || saving}>{deck ? 'Save' : 'Add the deck'}</button>
       {/if}
-      {#if problem}<p class="problem" role="alert">That couldn’t be saved. Try again.</p>{/if}
+      {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
     </form>
 
     {#if deck}

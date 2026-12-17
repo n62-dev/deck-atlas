@@ -11,7 +11,7 @@ const dots = (page: Page) => page.locator('.deck-map .dot')
 const names = (page: Page) => page.locator('.deck-map .name')
 const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
 const which = (page: Page) => page.getByRole('group', { name: 'Which one?' })
-const hint = (page: Page) => page.getByText('Tap a dot to see its deck.')
+const hint = (page: Page) => page.getByText('Tap a dot', { exact: true })
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 
 /** The middle of the dot of these decks ("decks/3"), on the screen. */
@@ -32,7 +32,7 @@ test('the map shows what the search and chips found, with names only then, and a
   await showMap(page)
   await expect(dots(page)).toHaveCount(7)
   await expect(page.locator('.found-decks')).toHaveCount(0)
-  await expect(page.locator('.off-map')).toHaveText('2 decks have no style yet and aren’t on the map.')
+  await expect(page.locator('.off-map')).toHaveText('2 without style, not on the map')
   await expect(names(page)).toHaveCount(0)
   await expect(hint(page)).toBeVisible()
   await expectNoPageOverflow(page)
@@ -40,7 +40,7 @@ test('the map shows what the search and chips found, with names only then, and a
   await chip(page, 'Player', 'Wren').click()
   await expect(page.locator('.deck-map .dot.faded')).toHaveCount(5)
   await expect(names(page)).toHaveText(['Atraxa', 'Krenko'])
-  await expect(page.locator('.off-map')).toHaveText('1 deck has no style yet and isn’t on the map.')
+  await expect(page.locator('.off-map')).toHaveText('1 without style, not on the map')
 
   await page.getByRole('button', { name: 'Clear', exact: true }).click()
   await expect(names(page)).toHaveCount(0)

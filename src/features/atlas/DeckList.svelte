@@ -48,7 +48,7 @@
 {/snippet}
 
 {#if !found.length}
-  <p class="none">No deck matches. <button type="button" class="link" onclick={onClear}>Clear the search</button></p>
+  <p class="none">No match. <button type="button" class="link" onclick={onClear}>Clear search</button></p>
 {:else}
   {@render rows(styled)}
   {#if unstyled.length}

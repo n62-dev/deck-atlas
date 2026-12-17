@@ -47,12 +47,12 @@ Agreed
   pasted deck lists.
 
 Agreed with the mockup (2026-12-16)
-- **Adding a deck** asks only for the commander; the owner is the user unless they tap "+ A deck for someone else". Scryfall suggests names while typing,
+- **Adding a deck** asks only for the commander; the owner is the user unless they tap "Someone else’s?". Scryfall suggests names while typing,
   and the short name fills itself in. Bracket, link and style are optional on the same page.
 - **The same owner and commander** as an existing deck shows "You already have this deck" (or "Tobin already has this deck") with a button that opens
-  it, to fill it in. That is how stray decks get completed. A quiet "It's a different deck, add it anyway" below it allows a real second deck with that commander.
+  it, to fill it in. That is how stray decks get completed. A quiet "Add anyway" below it allows a real second deck with that commander.
 - **Decks without a style** are in one folded group at the end of the list, **"No style yet"**. It opens by itself when a search finds only such decks.
-- **Entering the style:** a row for each archetype with − and + in steps of 5, "20 left to give", and a dot that moves on a small map (hollow until
+- **Entering the style:** a row for each archetype with − and + in steps of 5, "20 left", and a dot that moves on a small map (hollow until
   all 100 are given). It can be saved when nothing is left, or when all four are empty ("Leave the style empty"). **Holding − or + keeps counting:** one step
   when the finger goes down, then about six a second after half a second; it stops at 0 and 100, when the finger lifts or slides off, and only one finger counts at a time.
 - **Search and filters:** one search field matches the short name, both commanders, the owner and the main style; every word must match. Below it one
@@ -99,7 +99,7 @@ The deck page, on 2026-12-16. Tried in Chromium with a made-up group, also rows 
 - **Record:** the owner's games with the deck, from 5 games on as a percentage at a table of 4 with "2 of 5 games" below, before that "2 of 4".
   Without such games: "No games yet.", or "Wren hasn't played it yet." when others have.
 - **A merged deck** opens as the deck it was merged into, with the games of both. **A deleted deck** keeps its page and its games, with
-  "This deck was deleted. Its games still count." and without "Change the deck". Neither is in the list; links from Chronicle can lead there.
+  "Deleted. Its games still count." and without "Change the deck". Neither is in the list; links from Chronicle can lead there.
 
 ### Built in step 6c
 
@@ -125,7 +125,7 @@ the database (`src/db/deck-form.test.ts`).
   deck, its id and its games.
 - **Delete** is at the end of "Change the deck" and asks first ("Its games still count."). It sets `deletedAt`; the list and the duplicate
   check leave the deck out, its page and games stay (see "Built in step 6b"). Afterwards the list is shown with "Deleted".
-- The second commander's link keeps Battlefield's wording, "Has two commanders (partner, background …)", and Scryfall's suggestions are the
+- The second commander's link is "+ Second commander" (since tx-1; at the table too), and Scryfall's suggestions are the
   list under the field as at the table, not the mockup's chips. They follow the game's rule for the first commander (a-4, 2026-12-16): a
   background for "Choose a Background", the Doctor and his companion for each other, Partner of a kind ("Partner—Survivors", "Partner—Friends
   forever") only that kind, plain Partner only plain Partner, and "Partner with" any commander, since the named card is typed (`src/ui/scryfall.ts`).
@@ -150,7 +150,7 @@ buttons (`e2e/deck-style.spec.ts`).
 - **A style from the old page** may have shares that aren't steps of 5, like 33. A step then stops at 0 or at what is left, so it can be
   smaller than 5; nothing is rounded.
 - **The small map** shows the zones, the arrows of the cycle, the corner names, "Midrange" and "Tempo", and the dot: on the deck page under
-  the numbers, and above the rows while entering, hollow until all 100 are given and missing while none are. "Clear all four" empties the
+  the numbers, and above the rows while entering, hollow until all 100 are given and missing while none are. "Clear" empties the
   rows.
 
 ## Triangle map
@@ -169,7 +169,7 @@ Agreed with the mockup (2026-12-16)
   number, and a tap opens the list.
 - **A tap never moves the page** (Norman found the jumping irritating). On a phone, List and Map are two views of the same search; in the Map view the map
   takes the height that is left, so map and card fit above the tab bar together. The card is one row (art, name, commander, "Owner · Style · B4",
-  "List ↗", the style bar; a tap on it opens the deck page). Its place is kept when nothing is chosen ("Tap a dot to see its deck"), and if it would
+  "List ↗", the style bar; a tap on it opens the deck page). Its place is kept when nothing is chosen ("Tap a dot"), and if it would
   fall off the screen it stays just above the tab bar. "Which one?" has small rows.
 - **Names on a phone:** none until a search or a chip filters the map, then only for the decks found, and for the chosen deck. On a computer every dot
   gets its name where it fits. Either way a name goes only where it covers no other name or dot; the chosen deck goes first, then found ones.
@@ -239,15 +239,29 @@ is stored and merged is "Restoring and deleting for good" in [data-and-sync.md](
   and the chips apply to it too, and it stays folded until tapped. With every deck deleted it is under "No decks yet". A tap on a row opens
   the deck's page, also on a computer, where list rows otherwise show the map's card: deleted decks aren't on the map. The rows are
   `deletedDecks` in `src/core/deck-list.ts`; the fold is `src/features/atlas/DeletedDecks.svelte`.
-- **The deleted deck's page** keeps "This deck was deleted. Its games still count." Below it, for whoever may change the deck (`mayRestore` in
+- **The deleted deck's page** keeps "Deleted. Its games still count." Below it, for whoever may change the deck (`mayRestore` in
   `src/core/deck-page.ts`), **Restore** as an ordinary button and **Delete for good** in red without a background, as the form's "Delete this
   deck", with "Deck list ↗" between them if there is a link (`src/features/atlas/DeletedDeckActions.svelte`). Anyone else sees no buttons.
 - **Restore** asks first (Norman, 2026-12-17; it first didn't), in the same kind of box as "Delete for good": "Restore this deck?" with
   **Restore** and **Cancel**. Then the page stays open as the deck now is, with "Change the deck", and "Restored" shows low on the screen
   for a moment. Back goes to the list, where the deck is in its place again.
-- **Delete for good** asks first in a box on the page, as the form does: "Delete this deck for good?", "It can’t be restored, also not from
-  another phone. Its games still count." (the last sentence only if it has games), with "Delete for good" and "Keep it". Afterwards the list
+- **Delete for good** asks first in a box on the page, as the form does: "Delete this deck for good?", "It can’t be restored. Its games still
+  count." (the last sentence only if it has games), with "Delete for good" and "Keep it". Afterwards the list
   is shown with "Deleted for good". A deck deleted for good shows its page without buttons when reached from its games.
+
+### Less text (tx-1)
+
+Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
+battlefield-design.md).
+- **Help panel:** "About the style", beside "Style of …" when entering a style: 100 points in steps of 5, and what Aggro, Control, Combo and
+  Midrange mean. It replaced the line "Share out 100 points, in steps of 5." and the small line under each archetype.
+- **List and map:** no "The decks of your group" while there are none, and the empty Atlas lost its paragraph (the button stays); "No match.
+  Clear search"; "2 without style, not on the map"; the map's card says "Tap a dot".
+- **Deck page:** "Deleted. Its games still count."; "Nobody yet." under "Played by others"; Delete for good says "It can’t be restored." (plus
+  "Its games still count." if it has games).
+- **Form:** labels lost "(optional)" and "(shown in lists and at the table)"; "Someone else’s?" (as at the table), "Add anyway", "Not set",
+  "Already in the list", "Not a web address", "Not saved. Try again."; "+ Second commander" and "None found" in the commander fields.
+- **Style:** "20 left" instead of "20 left to give", and "Clear" instead of "Clear all four".
 
 ### Geometry, taken over from the old page
 - Aggro is the top corner, combo bottom left, control bottom right. They form a cycle: aggro beats control, control beats combo,

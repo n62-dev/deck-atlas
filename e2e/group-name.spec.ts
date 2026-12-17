@@ -60,7 +60,7 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   await page.getByRole('button', { name: 'Add your decks' }).click()
   await expect(heading(page, 'New deck')).toBeVisible()
   // Wren's own, unless it is for someone else.
-  await expect(page.getByRole('button', { name: '+ A deck for someone else' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Someone else’s?' })).toBeVisible()
 
   await expect(await nameAtHome(page)).toHaveText('Friday table')
   expect(await stored(page)).toEqual({ groups: ['Friday table'], players: ['Wren'] })

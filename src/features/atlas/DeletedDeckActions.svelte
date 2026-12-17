@@ -33,7 +33,7 @@
 {:else if asking === 'delete'}
   <div class="ask">
     <b>Delete this deck for good?</b>
-    <p>It can’t be restored, also not from another phone.{played ? ' Its games still count.' : ''}</p>
+    <p>It can’t be restored.{played ? ' Its games still count.' : ''}</p>
     <button type="button" class="btn danger" onclick={() => run(deleteDeckForGood, onGone)}>Delete for good</button>
     <button type="button" class="btn quiet" onclick={() => (asking = null)}>Keep it</button>
   </div>
@@ -44,7 +44,7 @@
     <button type="button" class="btn danger" onclick={() => (asking = 'delete')}>Delete for good</button>
   </div>
 {/if}
-{#if problem}<p class="problem" role="alert">That couldn’t be saved. Try again.</p>{/if}
+{#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
 
 <style>
   /* The buttons as on the deck's page; red and quiet as in the form's "Delete this deck?" (deck-form.css). */

@@ -47,7 +47,7 @@
       {#if artists}<p class="artist">Art by {artists}, from Scryfall. ™ & © Wizards of the Coast</p>{/if}
       {#if commanders !== deckName(deck)}<p class="full">{commanders}</p>{/if}
       <p class="owner"><b>{ownerName}</b>’s deck{deck.bracket ? ` · Bracket ${deck.bracket}` : ''}</p>
-      {#if deck.deletedAt !== null}<p class="soft">This deck was deleted. Its games still count.</p>{/if}
+      {#if deck.deletedAt !== null}<p class="soft">Deleted. Its games still count.</p>{/if}
       {#if mayRestore}
         <DeletedDeckActions {deck} played={!!record || others.length > 0} {onRestored} {onGone} />
       {:else if mayChange || deck.deckUrl}
@@ -98,7 +98,7 @@
         {#each others as other (other.id)}
           <p class="other"><span>{other.name}</span><b>{other.wins} of {other.games}</b></p>
         {:else}
-          <p class="soft">Nobody else has played it.</p>
+          <p class="soft">Nobody yet.</p>
         {/each}
       </div>
     {/if}

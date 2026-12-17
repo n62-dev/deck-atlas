@@ -21,7 +21,7 @@ test('commander and Background searches use deterministic Scryfall responses, an
   await page.getByRole('button', { name: /Wilson, Refined Grizzly/ }).click()
   await expect(commander).toHaveValue('Wilson, Refined Grizzly')
 
-  await page.getByRole('button', { name: /Has two commanders/ }).click()
+  await page.getByRole('button', { name: '+ Second commander' }).click()
   const background = page.getByRole('textbox', { name: 'Second commander' })
   await background.fill('agent')
   await page.getByRole('button', { name: 'Agent of the Shadow Thieves' }).click()

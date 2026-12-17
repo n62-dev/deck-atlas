@@ -26,7 +26,7 @@
     label="Commander"
     placeholder="Commander or deck name"
     clearLabel="Clear commander"
-    emptyText="No valid commanders found"
+    emptyText="None found"
     onPick={card => { picked = card; commander = card.name }}
     onClear={() => { picked = null; commander = '' }}
     onText={text => { commander = text; if (picked?.name !== text) picked = null }}
@@ -43,12 +43,12 @@
       label="Second commander"
       placeholder="Partner, background …"
       clearLabel="Clear second commander"
-      emptyText="No compatible commanders found"
+      emptyText="None found"
       onPick={card => (second = card.name)}
       onClear={() => (second = '')}
       onText={text => (second = text)}
     />
   </div>
 {:else}
-  <button type="button" class="link" onclick={() => (wantsSecond = true)}>Has two commanders (partner, background …)</button>
+  <button type="button" class="link" onclick={() => (wantsSecond = true)}>+ Second commander</button>
 {/if}

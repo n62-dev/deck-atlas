@@ -3,6 +3,7 @@
   import { ChevronLeft } from '@lucide/svelte'
   import type { ArchetypeMix } from '../../core/records'
   import { ARCHETYPES, archetypeName, leftToGive, NO_SHARES, stepShare, styleToSave, type Archetype } from '../../core/styles'
+  import Help from '../../ui/Help.svelte'
   import HoldButton from '../../ui/HoldButton.svelte'
   import { PressTracker } from '../../ui/press'
   import StyleMap from './StyleMap.svelte'
@@ -18,13 +19,6 @@
     onBack: () => void
   }
   const { name, mix, onUse, onBack }: Props = $props()
-
-  const HINTS: Record<Archetype, string> = {
-    aggro: 'Wins by attacking',
-    control: 'Answers threats, wins late',
-    combo: 'Cards that win on the spot',
-    midrange: 'A bit of everything',
-  }
 
   let shares = $state.raw(untrack(() => mix) ?? NO_SHARES)
   const left = $derived(leftToGive(shares))
@@ -44,16 +38,19 @@
     <div class="top">
       <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />Deck</button>
       <h2>Style of {name}</h2>
+      <Help label="About the style">
+        <p>Share out 100 points, in steps of 5, by how the deck wins.</p>
+        <p>Aggro wins by attacking. Control answers threats and wins late. Combo has cards that win on the spot. Midrange is a bit of everything.</p>
+      </Help>
     </div>
-    <p class="hint">Share out 100 points, in steps of 5.</p>
 
     <div class="card">
       <StyleMap mix={shares} hollow={left > 0} />
-      <p class="left" class:done={left === 0} aria-live="polite">{left ? `${left} left to give` : 'All 100 given'}</p>
+      <p class="left" class:done={left === 0} aria-live="polite">{left ? `${left} left` : 'All 100 given'}</p>
       {#each ARCHETYPES as archetype (archetype)}
         <div class="share">
           <i style:background="var(--{archetype})"></i>
-          <span class="what"><b>{archetypeName(archetype)}</b><small>{HINTS[archetype]}</small></span>
+          <span class="what"><b>{archetypeName(archetype)}</b></span>
           <HoldButton
             class="step"
             aria-label="Less {archetype}"
@@ -72,7 +69,7 @@
     <button type="button" class="btn primary use" disabled={saved === undefined} onclick={() => saved !== undefined && onUse(saved)}>
       {left === 100 ? 'Leave the style empty' : 'Use this style'}
     </button>
-    <button type="button" class="btn quiet clear" disabled={left === 100} onclick={() => (shares = NO_SHARES)}>Clear all four</button>
+    <button type="button" class="btn quiet clear" disabled={left === 100} onclick={() => (shares = NO_SHARES)}>Clear</button>
   </div>
 </section>
 
@@ -80,11 +77,8 @@
   .deck-style {
     z-index: 3;
   }
-  .hint {
-    margin: 0 2px 12px;
-    color: var(--soft);
-  }
   .card {
+    margin-top: 6px;
     padding: 14px;
     border-radius: 18px;
     background: var(--tile);
@@ -119,10 +113,6 @@
   .what {
     display: grid;
     min-width: 0;
-  }
-  .what small {
-    color: var(--soft);
-    line-height: 1.25;
   }
   output {
     font-size: 20px;
