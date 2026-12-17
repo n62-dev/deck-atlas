@@ -194,3 +194,5 @@ becomes a fix.
   "Battlefield" clear of the core's rim; on the smaller phone the device is a bit smaller than before (about 15 % at 360 wide). Tap
   Battlefield: the three game types come out where the portals stand. Sideways as before ("Battlefield" a little larger on big phones).
   The table's End turn orb unchanged.
+- **Back to game keeps the text (et-11),** both phones: end a game, type a winning move, pick a type, write a description, "Back to
+  game", end again: all three still there; Menu, Start over, end again: empty. (Kept only while the app is open; Norman: no reload.)

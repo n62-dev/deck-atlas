@@ -229,3 +229,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   360 wide 211 → 180 px, 412 wide 247 → 240 px; width limits everywhere. --d/--core in app.css are now only the table's (unchanged).
   "Battlefield" text grows with the core (13 to 16 px) instead of the 700 px height rule. 830 tests, check, build; agent's Chromium
   e2e 239 (new home.spec test at five sizes with CI's wide font). Pushed.
+- et-11 (b3a2f67): "Back to game" keeps the typed move, its type and the description for the next ending (`typed` in
+  table-game.svelte.ts); a type the table chose itself is let go; Start over, Discard, a new game and Done clear it. Not stored: Norman
+  decided a reload may lose it (keep it simple). 832 tests, check, build; coordinator's full Chromium e2e 240. Pushed.
