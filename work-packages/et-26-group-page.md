@@ -12,6 +12,15 @@ styled. Also:
 - **Settings' first page scrolls** (seen on Norman's Android, Brave; on the iPhone home doesn't scroll past its content) although everything fits (also check the topic pages). It should only scroll when its content is
   taller than the screen (zoom 200 %, small phones).
 
+- **From the move rehearsal on emulators (2026-12-17, `~/Documents/source99/deck-atlas-tests/2026-12-17-recheck/findings/D-move-rehearsal.md`):**
+  D-1 the result of "Open a file" ("New: …", "Nothing new.", "This file is from another group.") is the page's last line, below the
+  fold when the alias list shows, half-hidden otherwise: a friend thinks nothing happened. Put it where the eye is (beside the button,
+  or a message that can't be missed). D-2 the way-back orb covers the lower half of "Open a file" on the page's first view: a tap there
+  goes back. Nothing on the page may sit under the way back (keep `--way-room` free). D-3 a join link opened on a phone already in a
+  group is dropped silently: say why ("This phone is already in a group …"). D-4 two "Copy" buttons (key, log); the alias list marks
+  no current alias and has no Cancel; "+ New alias" looks like one more name; "Copied." stays until you leave the page; the sent file
+  is named only `deck-atlas-<date>.txt` (add the group's name).
+
 ## Phase 1: mockup, then stop
 
 `mockups/group-page.html` (static HTML/CSS in the app's real look: copy the tokens and classes from `src/app.css` and the settings
