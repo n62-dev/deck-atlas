@@ -6,17 +6,18 @@ import { fileURLToPath } from 'node:url'
 import { pack } from '../../src/sync/file'
 import { newKey } from '../../src/sync/group-key'
 import { differences } from './compare'
-import { move, Stop } from './move'
+import { groupRecord, move, Stop } from './move'
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url))
 
 /** Turns the backup into a file for the app, in the home folder, and tells about it. Throws a `Stop` without writing anything. */
-export async function run(backup: string | undefined): Promise<void> {
-  if (!backup) throw new Stop('Add the path of the backup: node tools/move-old-data/run.mjs backup.json')
+export async function run(backup: string | undefined, groupName: string | undefined): Promise<void> {
+  if (!backup || !groupName) throw new Stop('Add the path of the backup and the group’s name: node tools/move-old-data/run.mjs backup.json "Friday table"')
   const folder = homedir()
   if (isInRepo(folder)) throw new Stop(`${folder} is inside this repo, where the file could be committed.`)
 
   const now = new Date()
+  const group = groupRecord(groupName, now.getTime())
   const moved = move(read(backup), now.getTime())
   const { players, decks, games, leftBehind } = moved
   const different = differences(moved)
@@ -24,9 +25,9 @@ export async function run(backup: string | undefined): Promise<void> {
 
   const key = await newKey()
   const file = join(folder, `deck-atlas-moved-${now.toLocaleString('sv').replace(/\D/g, '-')}.txt`)
-  writeFileSync(file, await pack([...players, ...decks, ...games], key), { flag: 'wx' }) // never over another file
+  writeFileSync(file, await pack([...players, ...decks, ...games, group], key), { flag: 'wx' }) // never over another file
 
-  console.log(`${players.length} players, ${decks.length} decks, ${games.length} games`)
+  console.log(`${group.name}: ${players.length} players, ${decks.length} decks, ${games.length} games`)
   console.log('Games and wins match the old standings.')
   if (leftBehind.length > 0) console.log(`Left behind:\n${leftBehind.map(line => `  ${line}`).join('\n')}`)
   console.log(`\nFile:      ${file}\nGroup key: ${key}\n\nThey belong together: every run makes a new group.`)

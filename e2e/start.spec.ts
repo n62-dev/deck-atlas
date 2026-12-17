@@ -14,7 +14,7 @@ test('a phone that is in no group is sent to Settings', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Start or join your group' })).toBeVisible()
   await page.getByRole('button', { name: 'Open Settings' }).click()
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'Or start a new group' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'The group’s name' })).toBeVisible()
 })
 
 test('every seat needs a player and a deck before the game can start', async ({ page }) => {

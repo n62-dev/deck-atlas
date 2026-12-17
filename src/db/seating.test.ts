@@ -6,7 +6,7 @@ import { aPhone } from './test-phones'
 
 it('adds a guest and their deck at the table, and lists decks by name without the hidden ones', async () => {
   const phone = aPhone()
-  await startGroup(phone, 'key', 'Ben')
+  await startGroup(phone, 'key', 'Friday table', 'Ben')
   const ben = (await phone.getOwn())!.me!
   const guest = await addPlayer(phone, 'Gorge')
 
@@ -25,7 +25,7 @@ it('adds a guest and their deck at the table, and lists decks by name without th
 
 it('gives a guest and their deck to everyone, until the guest uses the app', async () => {
   const phone = aPhone()
-  await startGroup(phone, 'key', 'Ben')
+  await startGroup(phone, 'key', 'Friday table', 'Ben')
   const guest = await addPlayer(phone, 'Gorge')
   const deck = await addDeck(phone, guest, 'Edgar Markov', '')
   const [players, [stored]] = [await phone.players.toArray(), await phone.decks.toArray()]
@@ -35,7 +35,7 @@ it('gives a guest and their deck to everyone, until the guest uses the app', asy
 
 it('finds the names of the players in the seats, after merging too', async () => {
   const phone = aPhone()
-  await startGroup(phone, 'key', 'Ben')
+  await startGroup(phone, 'key', 'Friday table', 'Ben')
   const ben = (await phone.getOwn())!.me!
   const twice = await addPlayer(phone, 'Benny')
   await phone.players.update(twice, { mergedInto: ben })
@@ -46,7 +46,7 @@ it('finds the names of the players in the seats, after merging too', async () =>
 
 it('finds the commanders in the seats by full name, also after the deck was merged, and none for a deck that is gone', async () => {
   const phone = aPhone()
-  await startGroup(phone, 'key', 'Ben')
+  await startGroup(phone, 'key', 'Friday table', 'Ben')
   const ben = (await phone.getOwn())!.me!
   const pair = await addDeck(phone, ben, 'Thrasios, Triton Hero', 'Tymna the Weaver')
   const twice = await addDeck(phone, ben, 'Thrasios', 'Tymna')
@@ -61,7 +61,7 @@ it('finds the commanders in the seats by full name, also after the deck was merg
 
 it('finds the names of the decks in the seats, also after the deck was merged, and an empty name for a deck that is gone', async () => {
   const phone = aPhone()
-  await startGroup(phone, 'key', 'Ben')
+  await startGroup(phone, 'key', 'Friday table', 'Ben')
   const ben = (await phone.getOwn())!.me!
   const kept = await addDeck(phone, ben, 'Thrasios, Triton Hero', 'Tymna the Weaver')
   const twice = await addDeck(phone, ben, 'Thrasios', 'Tymna')

@@ -5,15 +5,22 @@
   import { joinGroup, startGroup } from '../../db/group'
   import { newKey } from '../../sync/group-key'
   import { keyFromText } from '../../sync/key-link'
+  import { focusFirst } from '../../ui/focus'
   import { Attempt } from './attempt.svelte'
   import { inIphoneBrowser, takeLinkedKey } from './join-link'
   import NotSaved from './NotSaved.svelte'
   import Scanner from './Scanner.svelte'
 
+  /** Right after the group has started on this phone. */
+  const { onStarted }: { onStarted: () => void } = $props()
+
   const linkedKey = takeLinkedKey()
   const iphoneBrowser = linkedKey !== '' && inIphoneBrowser()
   let typedKey = $state(linkedKey)
-  let name = $state('')
+  let groupName = $state('')
+  let myName = $state('')
+  /** Starting a group goes in two steps: its name, then your own. */
+  let secondStep = $state(false)
   let wrongKey = $state(false)
   let canScan = $state(false)
   let scanning = $state(false)
@@ -45,9 +52,16 @@
     void joinWith(key)
   }
 
+  function next(event: SubmitEvent) {
+    event.preventDefault()
+    secondStep = true
+  }
+
   async function start(event: SubmitEvent) {
     event.preventDefault()
-    if (await saving.run(async () => startGroup(db, await newKey(), name.trim()))) keepData()
+    if (!(await saving.run(async () => startGroup(db, await newKey(), groupName.trim(), myName.trim())))) return
+    keepData()
+    onStarted()
   }
 
   /** Asks the browser not to delete the data when space runs out. */
@@ -56,32 +70,47 @@
   }
 </script>
 
-<form class="settings-form" onsubmit={join}>
-  <label for="group-key">Join your group</label>
-  <div>
-    <input id="group-key" bind:value={typedKey} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group key" />
-    {#if canScan}
-      <button type="button" class="settings-button" aria-label="Scan QR code" title="Scan QR code" onclick={() => (scanning = true)}>
-        <ScanQrCode size={20} aria-hidden="true" />
-      </button>
+{#if secondStep}
+  <h2>{groupName.trim()}</h2>
+  <form class="settings-form" onsubmit={start} use:focusFirst>
+    <label for="first-name">Your name</label>
+    <div>
+      <input id="first-name" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
+      <button class="settings-button" disabled={!myName.trim()}>Start</button>
+    </div>
+    <p>You are the group’s first player.</p>
+  </form>
+  <button type="button" class="settings-button mt-3" onclick={() => (secondStep = false)}>Back</button>
+{:else}
+  <h2>Your group</h2>
+  <form class="settings-form" onsubmit={join}>
+    <label for="group-key">Join your group</label>
+    <div>
+      <input id="group-key" bind:value={typedKey} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group key" />
+      {#if canScan}
+        <button type="button" class="settings-button" aria-label="Scan QR code" title="Scan QR code" onclick={() => (scanning = true)}>
+          <ScanQrCode size={20} aria-hidden="true" />
+        </button>
+      {/if}
+      <button class="settings-button" disabled={!typedKey.trim()}>Join</button>
+    </div>
+    {#if wrongKey}
+      <p role="alert" class="settings-problem">This isn’t a complete key, or it has a typo.</p>
     {/if}
-    <button class="settings-button" disabled={!typedKey.trim()}>Join</button>
-  </div>
-  {#if wrongKey}
-    <p role="alert" class="settings-problem">This isn’t a complete key, or it has a typo.</p>
-  {/if}
-  {#if iphoneBrowser}
-    <p>On iPhone, add the app to your Home Screen and join inside it.</p>
-  {/if}
-</form>
+    {#if iphoneBrowser}
+      <p>On iPhone, add the app to your Home Screen and join inside it.</p>
+    {/if}
+  </form>
 
-<form class="settings-form" onsubmit={start}>
-  <label for="first-name">Or start a new group</label>
-  <div>
-    <input id="first-name" bind:value={name} maxlength="40" autocomplete="off" placeholder="Your name" />
-    <button class="settings-button" disabled={!name.trim()}>Start</button>
-  </div>
-</form>
+  <h2>Or start a new group</h2>
+  <form class="settings-form" onsubmit={next}>
+    <label for="group-name">The group’s name</label>
+    <div>
+      <input id="group-name" bind:value={groupName} maxlength="40" autocomplete="off" placeholder="Friday table" />
+      <button class="settings-button" disabled={!groupName.trim()}>Next</button>
+    </div>
+  </form>
+{/if}
 
 <NotSaved {saving} />
 

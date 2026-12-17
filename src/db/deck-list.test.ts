@@ -8,7 +8,7 @@ it('lists a deck added at the table with its owner, and without games yet', asyn
   const phone = aPhone()
   expect(await readDeckList(phone)).toEqual([])
 
-  await startGroup(phone, 'key', 'Ben')
+  await startGroup(phone, 'key', 'Friday table', 'Ben')
   const guest = await addPlayer(phone, 'Gorge')
   await addDeck(phone, guest, 'Edgar Markov', '')
 
@@ -18,7 +18,7 @@ it('lists a deck added at the table with its owner, and without games yet', asyn
 
 it('shows a deck’s page, with "Change the deck" for whoever this phone belongs to if they may', async () => {
   const phone = aPhone()
-  await startGroup(phone, 'key', 'Ben')
+  await startGroup(phone, 'key', 'Friday table', 'Ben')
   const mine = await addDeck(phone, (await phone.getOwn())!.me!, 'Krenko, Mob Boss', '')
   const guests = await addDeck(phone, await addPlayer(phone, 'Gorge'), 'Edgar Markov', '')
 

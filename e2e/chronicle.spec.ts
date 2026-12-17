@@ -26,7 +26,7 @@ async function inChronicle(page: Page, group: { id: string }[]) {
 test('games and wins of the backup the script moved over are those of the old page', async ({ browser }) => {
   // The script, as Norman runs it, with another home folder for its file.
   const home = mkdtempSync(join(tmpdir(), 'chronicle-'))
-  const { stdout, stderr } = spawnSync('node', [join(MOVING, 'run.mjs'), join(MOVING, 'made-up-backup.json')], { encoding: 'utf8', env: { ...process.env, HOME: home } })
+  const { stdout, stderr } = spawnSync('node', [join(MOVING, 'run.mjs'), join(MOVING, 'made-up-backup.json'), 'Friday table'], { encoding: 'utf8', env: { ...process.env, HOME: home } })
   expect(stderr).toBe('')
   const file = join(home, readdirSync(home)[0])
   const page = await phone(browser)

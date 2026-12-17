@@ -193,6 +193,6 @@ it('brings Gorge up to date after months with one exchange', async () => {
   await exchange(ben, anna)
   for (let count = 0; count < 5; count++) await create(ben, 'games', aGame([ids.ben, regent], [ids.anna, tide]))
   await exchange(ben, anna)
-  expect((await send(anna, gorge)).added).toEqual({ players: 0, decks: 2, games: 5 })
+  expect((await send(anna, gorge)).added).toEqual({ players: 0, decks: 2, games: 5, group: 0 })
   await expectSame(anna, gorge)
 })

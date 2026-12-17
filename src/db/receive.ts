@@ -3,7 +3,7 @@ import { kindOf, type Kind } from '../core/fields'
 import { merge, readStored, type Stored } from '../core/merge'
 import type { Database } from './database'
 
-const KINDS: Kind[] = ['players', 'decks', 'games']
+const KINDS: Kind[] = ['players', 'decks', 'games', 'group']
 
 /** What an exchange brought: how many records of each kind are new or changed. */
 export interface Received {
@@ -38,8 +38,8 @@ export async function* inPieces(db: Database, size: number): AsyncGenerator<Stor
 export async function receive(db: Database, incoming: unknown[]): Promise<Received> {
   const records = incoming.map(readStored).filter(record => record !== null)
   const received: Received = {
-    added: { players: 0, decks: 0, games: 0 },
-    changed: { players: 0, decks: 0, games: 0 },
+    added: { players: 0, decks: 0, games: 0, group: 0 },
+    changed: { players: 0, decks: 0, games: 0, group: 0 },
     unreadable: incoming.length - records.length,
   }
   await db.transaction('rw', db.tables, async () => {

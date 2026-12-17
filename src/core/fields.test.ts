@@ -12,6 +12,7 @@ const life = (fields: object) => [{ kind: 'life', at: 0, seat: 0, delta: -3, ...
 
 const LIMITS: [kind: Kind, field: string, allowed: unknown[], refused: unknown[]][] = [
   ['players', 'name', ['x', text(40)], ['', ' ', text(41)]],
+  ['group', 'name', ['x', text(40), 'Café Ümlaut'], ['', ' ', text(41), null]],
   ['decks', 'commander', ['x', text(120)], ['', text(121)]],
   ['decks', 'secondCommander', ['', text(120)], [text(121)]],
   ['decks', 'label', ['', text(40)], [text(41)]],
@@ -40,4 +41,10 @@ it('takes ids of up to 100 letters', () => {
   const player = (id: string) => ({ id, name: 'Anna', edits: {} })
   expect(readStored(player(`players/${text(92)}`))).not.toBeNull()
   expect(readStored(player(`players/${text(93)}`))).toBeNull()
+})
+
+it('takes only one record of the group, `group/this`', () => {
+  expect(readStored({ id: 'group/this', name: 'Friday table', edits: {} })).toMatchObject({ name: 'Friday table' })
+  expect(readStored({ id: 'group/other', name: 'Friday table', edits: {} })).toBeNull()
+  expect(readStored({ id: 'group/this', name: '', edits: {} })).toBeNull()
 })

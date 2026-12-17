@@ -4,7 +4,7 @@ import { COMMANDER_DAMAGE } from './table'
 import { isEntry } from './timeline'
 import { isBalance } from './turn-order'
 import {
-  DIRECTIONS, MAX_SEATS, WINNING_MOVE_TYPES, type DeckRecord, type GameRecord, type PlayerRecord,
+  DIRECTIONS, GROUP_ID, MAX_SEATS, WINNING_MOVE_TYPES, type DeckRecord, type GameRecord, type GroupRecord, type PlayerRecord,
 } from './records'
 
 /** The fields of each kind of record: which values are allowed, and the default. */
@@ -16,6 +16,7 @@ export interface Records {
   players: PlayerRecord
   decks: DeckRecord
   games: GameRecord
+  group: GroupRecord
 }
 export type Kind = keyof Records
 
@@ -70,10 +71,14 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     timeline: { allows: nothingOr(value => Array.isArray(value) && value.every(isEntry)), empty: null },
     deletedAt: { allows: nothingOr(isTime), empty: null },
   },
+  group: {
+    name: { allows: filled(40) },
+  },
 }
 
-/** A record's id says what it is: `players/…`, `decks/…` or `games/…`. */
+/** A record's id says what it is: `players/…`, `decks/…`, `games/…`, or `group/this`, the only one of its kind. */
 export function kindOf(id: string): Kind | null {
+  if (id === GROUP_ID) return 'group'
   const kind = id.match(/^(players|decks|games)\/./)?.[1]
   return (kind as Kind | undefined) ?? null
 }

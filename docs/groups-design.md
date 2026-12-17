@@ -1,6 +1,7 @@
 # The group's name, and several groups
 
-A design to decide from, written on 2026-12-16 for "A name for the group" in [BACKLOG.md](../BACKLOG.md). Nothing here is built.
+A design to decide from, written on 2026-12-16 for "A name for the group" in [BACKLOG.md](../BACKLOG.md). The first step is built (section 7);
+several groups are not.
 Made-up names only: the group "Friday table" with Wren, Tobin, Isolde, Caspian and Fenn, and a second group "Tuesday pod".
 
 **In short:** the name is a label inside the group's shared, encrypted data, not part of the key. Everyone in the group may change it, and the
@@ -242,3 +243,28 @@ has to be rewritten later; no list of groups that can disagree with the database
   one, no "only Deck Atlas" case, no migration code for old data. (A schema version Dexie itself needs to open a new table is fine.)
   The moving script has other gaps with the old data anyway (games without turns, damage and the like).
 - **When:** the first step is built after step 7 is pushed, as its own milestone. Several groups wait until someone is really in a second group.
+
+## 7. Built: the first step (g-1, 2026-12-17)
+
+Built as in sections 4 and 6, tried in Chromium with the made-up "Friday table" (`e2e/group-name.spec.ts`), also Next and Start pressed with several
+fingers at once. Left: Norman tries it on the phones. Decided while building, all easy to change:
+
+- **The record.** Kind `group`, table `group` (Dexie version 2, which only adds the table; `src/db/database.test.ts` opens a version-1 database).
+  `kindOf` takes only the id `group/this`, so another phone can't add a second one. `create` gives it that id, and `edit` lets everyone change it,
+  never as its owner. `startGroup(db, key, groupName, myName)` writes the key, the name and the first player in one transaction.
+- **Starting, in Settings.** Under "Your group" the key to join as before, then the heading "Or start a new group", the field "The group's name"
+  (placeholder "Friday table") and **Next**. Then the name as the heading, "Your name" (placeholder "Wren", with the keyboard up), "You are the group's
+  first player.", **Start**, and a **Back** button below that returns to the name as it was typed. Android's back button leaves Settings as from its
+  other forms; coming back starts again at the group's name.
+- **Ready.** After Start the group's heading reads "Friday table is ready", with **Add your decks** (Atlas's form for a new deck, the deck yours
+  unless it is for someone else) and **Invite the others** (opens "Show the key" with its QR code and scrolls to it). It stays until Settings is
+  left; afterwards the heading is the name alone.
+- **Rename.** A button under the name opens the field with the name in it, **Save** and **Cancel**, and the line "Everyone can rename the group. The
+  others see the new name once their phones have shared with this one."
+- **Home.** The name in grey (14 px) under "Deck Atlas", as in `mockups/3-atlas.html`, in `src/ui/HomeTitle.svelte`. `src/home-lines.svelte.ts`
+  reads it together with the last game, only while home is shown.
+- **Before the data arrives** on a phone that joined, Settings and home show no name. A database from before (none exists outside tests) has no
+  name and no way to get one: no code for it, as section 6 says.
+- **Opening a file** that brings the name says "New: …, the group's name." (or "Changed: the group's name.").
+- **The moving script** needs the name as its second argument and stops without it; the name is trimmed and checked as the app checks it, and
+  printed before the numbers: `Friday table: 5 players, 8 decks, 7 games`.

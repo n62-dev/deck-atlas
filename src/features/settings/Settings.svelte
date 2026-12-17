@@ -12,16 +12,18 @@
     prefs: Preferences
     onChange: (change: Partial<Preferences>) => void
     gameRunning: boolean
+    /** To Atlas's form for a new deck, right after starting a group. */
+    onAddDecks: () => void
   }
 
-  const { nearby, prefs, onChange, gameRunning }: Props = $props()
+  const { nearby, prefs, onChange, gameRunning, onAddDecks }: Props = $props()
 </script>
 
 <div class="h-full overflow-y-auto" style:scroll-padding-bottom="var(--way-room)">
   <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8" style:padding-bottom="max(1.5rem, var(--way-room))">
     <h1 class="text-3xl font-bold text-white">Settings</h1>
 
-    <Group {nearby} {gameRunning} />
+    <Group {nearby} {gameRunning} {onAddDecks} />
 
     <BattlefieldSettings {prefs} {onChange} />
 

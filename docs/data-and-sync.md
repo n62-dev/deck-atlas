@@ -7,7 +7,10 @@ of [the plan](../PLAN.md). These rules are hard to change once phones hold data.
 
 IndexedDB (through Dexie), because it is the database built into every phone's browser and works offline. One database
 with the tables `players`, `decks` and `games`; not one per topic, since games refer to decks and players.
-A fourth small table, `own`, holds what belongs to this phone alone: the group key and who its owner is. It is never shared.
+A small table, `own`, holds what belongs to this phone alone: the group key and who its owner is. It is never shared.
+Another, `group` (Dexie version 2, 2026-12-17), holds one shared record, `group/this`, with the group's `name`: 1 to 40 characters, not only
+spaces, any letters, as a player's name. Several groups on one phone will later get a database each (Norman, 2026-12-16,
+[groups-design.md](groups-design.md)); inside a group it stays one database.
 
 Every phone keeps everything. A record has its fields, and `edits`: for each field, when it was last edited and whether its owner did it, and on a
 deck that got a new owner also since when it has them (`since`).
@@ -23,6 +26,7 @@ game's result.
 | Deck | its owner. If the owner doesn't use the app, for example a guest: everyone | always |
 | Player | the same: the person, or everyone if they don't use the app | always |
 | Game | everyone, but only the winning move, its type and the description | after **Done** |
+| The group's name | everyone, and never as its owner, so the newest name wins: there is no admin, and whoever started the group may leave | always |
 | Everything else in a game | nobody | it has to be right before **Done** |
 
 - Anyone can add a deck for someone else, for example while seating the table. From then on it is that person's deck.
@@ -174,6 +178,9 @@ have (since 2026-12-16, below), because sending everything to every phone at eve
   another phone or from a file. Only that game is left out; the rest of the exchange is taken in, and sharing goes on as before. The app then says
   that something couldn't be read and suggests updating, although an update won't bring that game: it can only be repaired in a saved file.
 - `FORMAT` is raised only when an older app would misunderstand the data. It then refuses the file and asks for the update.
+- **The group's name** (2026-12-17) came that way, with `FORMAT` still 1: an app from before doesn't know the kind `group`, leaves the record
+  out and says "1 entry couldn't be read … Update the app" after a file, or shows the update hint over Wi-Fi. It only misses the name, which comes
+  with the next exchange after the update. Opening a file that brings the name says so: "New: …, the group's name."
 - **`phones` instead of `usesApp`** (2026-12-16), without an upgrade and with `FORMAT` still 1, since no phone held real data yet (Norman). A phone
   from before reads every player as not using the app, and this version reads the players of older data the same way, also those stored on the
   phone and in the files the moving script made before then, until someone picks their name again.
@@ -350,8 +357,10 @@ native one; `sync` is separate so it can be swapped.
   adds "On iPhone, add the app to your Home Screen and join inside it". In a tab where the app is already open the link only changes the
   address after `#`; the app notices that too and does the same.
 - The group's id, the encryption key and the room where phones meet are worked out from the key, so nothing else has to be entered.
-- **Starting a group** asks for your name. **Joining** asks for the key, then for the group's data, and only then "Who are you?" with the
-  names in it. Otherwise everyone who joins would add themselves a second time.
+- **Starting a group** (2026-12-17) asks for the group's name, then for your own, and then offers "Add your decks" and "Invite the others".
+  Every group has a name from its start; there is no code for one without (Norman, 2026-12-16). **Joining** asks for the key, then for the
+  group's data, and only then "Who are you?" with the names in it. Otherwise everyone who joins would add themselves a second time. The name
+  comes with the data, and until then Settings and home show none. Rename is at the top of the group in Settings.
 - Picking someone who already uses the app asks first: it is right for a new phone.
 - "That's not me" takes back only this phone's answer. The player is given back to everyone once no other phone's answer stands: a wrong
   tap on Anna's name must not unlock Anna's decks, also when her own answer hadn't reached that phone yet. Tested in `src/db/uses-the-app.test.ts`.
@@ -384,8 +393,10 @@ no `phones`. One listed deck has "//" in its commander's name. That is one two-s
 written with `pack()` from `src/sync/file.ts`. Files in `src/` import each other without endings, so plain Node can't run them; `run.mjs` lets Vite do it.
 Never copy, print or commit the real backup, the file made from it or the group key.
 
-**Running it:** `node tools/move-old-data/run.mjs backup.json` writes a new `deck-atlas-moved-….txt` in the home folder, never inside this repo, and
-shows the group key, the numbers of players, decks and games, and what was left behind. It prints the key on purpose, for Norman to join with,
+**Running it:** `node tools/move-old-data/run.mjs backup.json "Friday table"` writes a new `deck-atlas-moved-….txt` in the home folder, never inside this repo, and
+shows the group's name with the numbers of players, decks and games, what was left behind, and the group key. The group's name is the second
+argument, so the real name never enters this repo; without it the script stops. The file carries it as the record `group/this`, made by hand like
+the others (`edits` with the time of the run, `byOwner: false`). It prints the key on purpose, for Norman to join with,
 and writes it into no file. Its stop messages quote names and notes too. So **only Norman runs it on the real backup, in his own terminal**;
 an agent runs it only on the made-up one. `.gitignore` keeps `deck-atlas-*.txt` and backups out of git as a safety net.
 

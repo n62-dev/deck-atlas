@@ -18,11 +18,15 @@ export class Database extends Dexie {
   players!: EntityTable<Stored<'players'>, 'id'>
   decks!: EntityTable<Stored<'decks'>, 'id'>
   games!: EntityTable<Stored<'games'>, 'id'>
+  /** Only the record `group/this`, with the group's name. */
+  group!: EntityTable<Stored<'group'>, 'id'>
   own!: EntityTable<Own, 'id'>
 
   constructor(name: string) {
     super(name)
     this.version(1).stores({ players: 'id', decks: 'id', games: 'id', own: 'id' })
+    // The group's name (2026-12-17). Only adds the table.
+    this.version(2).stores({ group: 'id' })
   }
 
   /** This phone's group and owner; undefined while it is in no group. */

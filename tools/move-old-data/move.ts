@@ -1,6 +1,7 @@
 import { fieldsOf, type Kind } from '../../src/core/fields'
 import { sameName } from '../../src/core/names'
 import type { Edit, Stored } from '../../src/core/merge'
+import { GROUP_ID } from '../../src/core/records'
 import { isFields, type Fields } from '../../src/core/values'
 import { unlistedKey, type OldGame, type OldSeat } from './old-standings'
 
@@ -134,6 +135,11 @@ export function move(json: string, now: number): Moved {
   tell(games.filter(game => (game as Fields).planechase).length, 'games marked as Planechase, now without the mark')
   tell(games.filter(game => typeof (game as Fields).firstSeat === 'number').length, 'games that say who went first, now without it')
   return moved
+}
+
+/** The record with the group's name, given when the script runs so that the real name never enters this repo. */
+export function groupRecord(name: string, now: number): Stored<'group'> {
+  return newRecord('group', GROUP_ID, { name: trim(name) }, { time: now, byOwner: false }, 'The group’s name')
 }
 
 /** Names as the app's forms save them, without spaces around. */

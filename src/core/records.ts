@@ -3,7 +3,7 @@ import type { CommanderDamage } from './table'
 import type { Entry } from './timeline'
 import type { Balance } from './turn-order'
 
-/** Players, decks and games as the app keeps them. The tables are in docs/data-and-sync.md. */
+/** Players, decks, games and the group's name as the app keeps them. The tables are in docs/data-and-sync.md. */
 
 /** Whole numbers that add up to 100. */
 export interface ArchetypeMix {
@@ -101,3 +101,10 @@ export interface GameRecord {
   timeline: Entry[] | null
   deletedAt: number | null
 }
+
+/** The group's name. There is only one such record, `GROUP_ID`, so two phones that rename the group edit the same one. Everyone may change it. */
+export interface GroupRecord {
+  id: string
+  name: string
+}
+export const GROUP_ID = 'group/this'

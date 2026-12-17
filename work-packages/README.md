@@ -57,7 +57,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 13 | 7c-player-page.md: done, see the plan step 7c | 12 |
 | 14 | 7d-games.md: done, see the plan step 7d | 13 |
 | – | Push step 7 and the feedback packages, watch CI | 14 |
-| 15 | [g-1-group-name.md](g-1-group-name.md) | the push |
+| 15 | g-1-group-name.md: done, see the plan step "The group's name" | the push |
 | 16 | [8a-restore-decks.md](8a-restore-decks.md): restoring deleted decks, deleting one for good | 15 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.

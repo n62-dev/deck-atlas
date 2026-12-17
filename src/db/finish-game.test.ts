@@ -13,7 +13,7 @@ import { aPhone, send } from './test-phones'
 /** Ben's phone, with three players who each have a deck, and a game in which Gorge (seat 2) won while Anna was still in. */
 async function aTable() {
   const phone = aPhone()
-  await startGroup(phone, 'key', 'Ben')
+  await startGroup(phone, 'key', 'Friday table', 'Ben')
   const ben = (await phone.getOwn())!.me!
   const [anna, gorge] = [await addPlayer(phone, 'Anna'), await addPlayer(phone, 'Gorge')]
   const seats = await Promise.all([ben, anna, gorge].map(async player => ({ player, deck: await addDeck(phone, player, `Commander of ${player}`, '') })))

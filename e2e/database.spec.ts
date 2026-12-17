@@ -23,7 +23,7 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await expect(anna.getByRole('button', { name: 'Add me' })).toBeHidden()
 
   await anna.getByLabel('File to open').setInputFiles(await savedFile(ben))
-  await expect(anna.getByRole('status')).toHaveText('New: 1 player.')
+  await expect(anna.getByRole('status')).toHaveText('New: 1 player, the group’s name.')
   await anna.getByRole('button', { name: 'Ben', exact: true }).click()
   await expect(anna.getByRole('dialog')).toContainText('Ben already uses another phone')
   await anna.getByRole('button', { name: 'Cancel' }).click()
@@ -62,7 +62,9 @@ test('says so when something could not be saved', async ({ browser }) => {
       throw new DOMException('The phone is full', 'QuotaExceededError')
     }
   })
-  await ben.getByRole('textbox', { name: 'Or start a new group' }).fill('Ben')
+  await ben.getByRole('textbox', { name: 'The group’s name' }).fill('Friday table')
+  await ben.getByRole('button', { name: 'Next', exact: true }).click()
+  await ben.getByRole('textbox', { name: 'Your name' }).fill('Ben')
   await ben.getByRole('button', { name: 'Start', exact: true }).click()
   await expect(ben.getByRole('alert')).toContainText('Couldn’t save')
 })

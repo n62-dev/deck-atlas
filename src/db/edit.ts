@@ -1,4 +1,5 @@
 import { allows, fieldsOf, kindOf, type Kind, type Records } from '../core/fields'
+import { GROUP_ID } from '../core/records'
 import type { Edit, Stored } from '../core/merge'
 import { isOwner, mayEdit } from '../core/permission'
 import type { Fields } from '../core/values'
@@ -11,12 +12,13 @@ export interface Editable {
   players: Values<'players'>
   decks: Values<'decks'>
   games: Pick<Values<'games'>, 'winningMove' | 'winningMoveType' | 'note'>
+  group: Values<'group'>
 }
 const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
 
-/** Adds a player, a deck or a finished game and returns its id. Fields that aren't given start empty. */
+/** Adds a player, a deck, a finished game or the group's name and returns its id. Fields that aren't given start empty. */
 export async function create<K extends Kind>(db: Database, kind: K, values: Values<K>): Promise<string> {
-  const record: Fields = { id: `${kind}/${crypto.randomUUID()}` }
+  const record: Fields = { id: kind === 'group' ? GROUP_ID : `${kind}/${crypto.randomUUID()}` }
   for (const [name, { empty }] of fieldsOf(kind)) record[name] = (values as Fields)[name] ?? empty
   check(kind, record)
 
@@ -75,10 +77,15 @@ async function allowedAsOwner(db: Database, record: Stored, names: string[]): Pr
     if (names.some(name => !EDITABLE_IN_GAMES.includes(name))) throw new Error('A finished game is final.')
     return false
   }
+  // Everyone may rename the group, and nobody as its owner, so the newest name wins.
+  if (!hasOwner(record)) return false
   const [person, players] = [(await db.getOwn())?.me ?? null, await db.players.toArray()]
   if (!mayEdit(record, person, players)) throw new Error('Only the owner can change this.')
   return isOwner(record, person, players)
 }
+
+/** A player or a deck. The group belongs to nobody. */
+const hasOwner = (record: Stored): record is Stored<'players' | 'decks'> => record.id !== GROUP_ID
 
 function check(kind: Kind, values: Fields | object) {
   const wrong = Object.entries(values).find(([name, value]) => name !== 'id' && !allows(kind, name, value))

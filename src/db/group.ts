@@ -1,7 +1,7 @@
 import { joinPhones } from '../core/fields'
 import { listed, mergeFinder } from '../core/merged-into'
 import { usesApp } from '../core/permission'
-import type { PlayerRecord } from '../core/records'
+import { GROUP_ID, type PlayerRecord } from '../core/records'
 import type { Database, Own } from './database'
 import { create, edit } from './edit'
 import { clearLastTable, clearRunningGame } from './running-game'
@@ -10,6 +10,8 @@ import { clearLastTable, clearRunningGame } from './running-game'
 
 export interface Group {
   own: Own
+  /** The group's name; null until its data has arrived on a phone that joined. */
+  name: string | null
   /** Whose phone it is, also after they were merged into another player. */
   me: PlayerRecord | null
   /** Everyone to choose from, by name. */
@@ -25,18 +27,30 @@ export async function readGroup(db: Database): Promise<Group | null> {
   const me = own.me === null ? null : mergeFinder(all)(own.me)
   return {
     own,
+    name: await readGroupName(db),
     me: all.find(player => player.id === me) ?? null,
     players: listed(all).sort((a, b) => a.name.localeCompare(b.name)),
     usingApp: new Set(all.filter(player => usesApp(player.id, all)).map(player => player.id)),
   }
 }
 
-/** Starts a new group with its first player. */
-export async function startGroup(db: Database, key: string, name: string): Promise<void> {
+/** The group's name, for home and Settings; null in no group, or until the group's data has arrived. */
+export async function readGroupName(db: Database): Promise<string | null> {
+  return (await db.group.get(GROUP_ID))?.name ?? null
+}
+
+/** Starts a new group, with its name and its first player. */
+export async function startGroup(db: Database, key: string, groupName: string, myName: string): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     await joinGroup(db, key)
-    await addMe(db, name)
+    await create(db, 'group', { name: groupName })
+    await addMe(db, myName)
   })
+}
+
+/** Everyone may rename the group; the newest name wins on every phone. */
+export async function renameGroup(db: Database, name: string): Promise<void> {
+  await edit(db, GROUP_ID, { name })
 }
 
 /** Enters a group that exists. Its data comes with the first exchange, and then "Who are you?" can be answered. */

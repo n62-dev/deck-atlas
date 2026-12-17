@@ -11,7 +11,8 @@ export function summaryOf({ added, changed, unreadable }: Received): string {
 }
 
 function sentence(title: string, counts: Received['added']): string[] {
-  const words = [count(counts.games, 'game'), count(counts.decks, 'deck'), count(counts.players, 'player')].filter(Boolean)
+  const name = counts.group ? 'the group’s name' : ''
+  const words = [count(counts.games, 'game'), count(counts.decks, 'deck'), count(counts.players, 'player'), name].filter(Boolean)
   return words.length ? [`${title}: ${words.join(', ')}.`] : []
 }
 

@@ -3,10 +3,7 @@
   import { appUpdate } from './app-update.svelte'
   import { ChronicleScreens } from './chronicle-screens.svelte'
   import { countFor, GAME_TYPES, lineFor, MODES, teamsInColumns, type GameType } from './core/game-types'
-  import { whenPlayed, type LastGame } from './core/last-game'
   import { amoledMode } from './core/preferences'
-  import { db, live } from './db/database'
-  import { readLastGame } from './db/last-game'
   import Atlas from './features/atlas/Atlas.svelte'
   import Battlefield from './features/battlefield/Battlefield.svelte'
   import NewGame from './features/battlefield/NewGame.svelte'
@@ -18,6 +15,7 @@
   import { openedToJoin } from './features/settings/join-link'
   import OledQuestion from './features/settings/OledQuestion.svelte'
   import Settings from './features/settings/Settings.svelte'
+  import { HomeLines } from './home-lines.svelte'
   import { nearby } from './nearby.svelte'
   import { preferences } from './preferences.svelte'
   import type { Area } from './ui/areas'
@@ -42,16 +40,7 @@
   let stylingDeck = $state(false)
   /** Chronicle's inner screens: its pages, and a deck's page opened from there in Atlas, which goes back there when it closes. */
   const chronicle = new ChronicleScreens((to, deck) => ((area = to), (openDeck = deck ?? null)))
-  /**
-   * For the line about it at home. The query reads every game and runs again after every write, also every Wi-Fi message, so it is open only
-   * while home is shown (docs/scaling-review.md, finding 1).
-   */
-  let latest = $state<LastGame | null>(null)
-  $effect(() => {
-    if (area !== null) return
-    const query = live(() => readLastGame(db)).subscribe(value => value !== undefined && (latest = value))
-    return () => query.unsubscribe()
-  })
+  const homeLines = new HomeLines(() => area === null)
 
   /** To an area, or home with null. */
   function go(to: Area | null) {
@@ -185,7 +174,8 @@
         bind:this={home}
         choosing={choosing !== null}
         lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length, teamsInColumns(startSetup.current.type)) : []}
-        lastGame={latest ? { when: whenPlayed(latest.playedAt, new Date()), text: latest.text } : null}
+        groupName={homeLines.groupName}
+        lastGame={homeLines.lastGame}
         onGo={go}
         onCore={openBattlefield}
         types={typeOrbs}
@@ -213,7 +203,13 @@
     {:else if area === 'settings'}
       <div class="area">
         {#key joinLinks}
-          <Settings {nearby} prefs={preferences.values} onChange={change => preferences.set(change)} gameRunning={game.running} />
+          <Settings
+            {nearby}
+            prefs={preferences.values}
+            onChange={change => preferences.set(change)}
+            gameRunning={game.running}
+            onAddDecks={() => (go('atlas'), (editingDeck = true))}
+          />
         {/key}
       </div>
     {/if}

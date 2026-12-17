@@ -119,8 +119,9 @@ src/
   ui/         shared parts: atlas device, tab bar, buttons, dialogs, colours
 ```
 
-There is **one database** with a table each for players, decks and games. Games point to decks and players, so
-standings and deck records need them together.
+There is **one database** with a table each for players, decks and games, and one for the group's name. Games point to decks and players, so
+standings and deck records need them together. Several groups on one phone will later get a database each (Norman, 2026-12-16,
+[docs/groups-design.md](docs/groups-design.md)); inside a group it stays one.
 
 1. `core` imports nothing from the other folders. Features don't import each other. A test enforces this.
 2. Screens don't calculate statistics or touch the database directly. They call `core` and `db`.
@@ -313,6 +314,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     follows once its backlog task is decided.
 
   Done: with the real data, games and wins are the same as on the old page.
+- [x] **The group's name** (g-1, 2026-12-17), the first step of [docs/groups-design.md](docs/groups-design.md): the record `group/this` with
+  `name`, shared and merged like any record, which everyone may rename (the newest name wins); starting a group in Settings in two steps (the
+  group's name, then yours) that ends with "Add your decks" and "Invite the others"; the name under "Deck Atlas" at home; Rename in Settings; the
+  moving script takes the name as its second argument. No code for groups without a name. Built and tried in Chromium, also pressed with several
+  fingers at once, and a rename made on a second simulated phone reached the first over Wi-Fi (`e2e/group-name.spec.ts`). Left: Norman tries it
+  on the phones. Details in section 7 of [docs/groups-design.md](docs/groups-design.md).
 - [ ] **8. Moving in.** Restoring deleted things, the "unofficial fan content" notice. Then publish, move the group's data over, make the old
   page read-only, and delete `tools/move-old-data/`.
   - [x] **The key as a QR code with a scanner.** Built on 2026-12-16, tried in Chromium with a canvas as the camera (`e2e/qr-code.spec.ts`):

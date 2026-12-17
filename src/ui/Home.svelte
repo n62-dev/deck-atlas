@@ -11,6 +11,7 @@
   import { AREAS, type Area } from './areas'
   import Device from './Device.svelte'
   import { flyIn, land, takeOff } from './flight'
+  import HomeTitle from './HomeTitle.svelte'
   import Orb from './Orb.svelte'
   import { anticlockwiseRound, LOWEST } from './orbs'
   import './ring-orb.css'
@@ -25,6 +26,7 @@
     choosing: boolean
     /** One per seat of the new game, while choosing. */
     lights: Light[]
+    groupName: string | null
     /** The line about the latest game, which opens Chronicle; null without one. */
     lastGame: { when: string; text: string } | null
     onGo: (area: Area) => void
@@ -40,7 +42,7 @@
     windowRoom: number
   }
 
-  const { choosing, lights, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
+  const { choosing, lights, groupName, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
 
   const [atlas, battlefield, chronicle, settings] = AREAS
   /** Degrees, clockwise from the top; Settings and Chronicle down at the lowest places, so they fit beside the device. */
@@ -131,7 +133,7 @@
 <svelte:window onresize={fit} />
 
 <div class="home" class:choosing bind:this={home}>
-  <header><h1>Deck Atlas</h1></header>
+  <header><HomeTitle {groupName} /></header>
   <div class="middle">
     <div class="map" bind:this={map}>
       <Device />
@@ -191,12 +193,6 @@
     padding: 22px 20px;
     color: var(--text);
     animation: area-in 0.14s;
-  }
-  h1 {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 700;
-    text-align: center;
   }
   header,
   .last {

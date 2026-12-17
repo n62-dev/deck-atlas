@@ -23,14 +23,14 @@ it('gives the same in pieces', async () => {
   for (const name of ['Finn', 'Gil', 'Hel']) await create(ben, 'players', { name })
   const pieces = []
   for await (const piece of inPieces(ben, 2)) pieces.push(piece)
-  expect(pieces.map(piece => piece.length)).toEqual([2, 2, 2])
+  expect(pieces.map(piece => piece.length)).toEqual([2, 2, 2, 1])
   expect(pieces.flat()).toEqual(await everything(ben))
 })
 
 it('changes nothing when everything is known already', async () => {
   const { ben, anna } = await group()
   await exchange(ben, anna)
-  const nothing = { players: 0, decks: 0, games: 0 }
+  const nothing = { players: 0, decks: 0, games: 0, group: 0 }
   expect(await send(ben, anna)).toEqual({ added: nothing, changed: nothing, unreadable: 0 })
 })
 
@@ -140,7 +140,7 @@ it('gets everything back on a new phone, and leaving removes it from one phone o
   const deck = await create(ben, 'decks', { player: ids.ben, commander: 'Cog Regent' })
   const fresh = aPhone()
   await joinGroup(fresh, 'key')
-  await expect(startGroup(fresh, 'other key', 'Ben')).rejects.toThrow()
+  await expect(startGroup(fresh, 'other key', 'Friday table', 'Ben')).rejects.toThrow()
   await send(ben, fresh)
   await expectSame(ben, fresh)
   await chooseMe(fresh, ids.ben)
@@ -154,7 +154,7 @@ it('gets everything back on a new phone, and leaving removes it from one phone o
   await leaveGroup(fresh, storage)
   for (const table of fresh.tables) expect(await table.count()).toBe(0)
   expect(storage.items).toEqual({ other: 'kept' })
-  expect((await everything(ben)).length).toBe(5)
+  expect((await everything(ben)).length).toBe(6)
   // A game finished after leaving would go to the next group the phone joins.
   await expect(create(fresh, 'games', game)).rejects.toThrow('no group')
 })
@@ -203,7 +203,7 @@ it('tells what was saved, and stays quiet when an import brings nothing new', as
   await next(3)
   await leaveGroup(anna, fakeStorage())
   await joinGroup(anna, 'other key')
-  await startGroup(aPhone(), 'key', 'Dora')
+  await startGroup(aPhone(), 'key', 'Friday table', 'Dora')
   await new Promise(resolve => setTimeout(resolve, 20))
   expect(told).toEqual([[tide], [tide], [regent, storm].sort()])
   stop()

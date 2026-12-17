@@ -38,9 +38,11 @@ export async function openSettings(page: Page) {
   await openTab(page, 'Settings')
 }
 
-/** Starts a group and returns its key. */
-export async function startGroup(page: Page, name: string): Promise<string> {
-  await page.getByRole('textbox', { name: 'Or start a new group' }).fill(name)
+/** Starts a group, the made-up "Friday table" unless another name is given, and returns its key. */
+export async function startGroup(page: Page, name: string, groupName = 'Friday table'): Promise<string> {
+  await page.getByRole('textbox', { name: 'The group’s name' }).fill(groupName)
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Your name' }).fill(name)
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await expect(page.getByRole('heading', { name: `You are ${name}` })).toBeVisible()
   await page.getByText('Show the key').click()

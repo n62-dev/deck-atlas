@@ -27,7 +27,7 @@ export async function exchange(a: Database, b: Database) {
 /** The phones of Ben, Anna and Gorge, who are all in the group and know of each other. */
 export async function group() {
   const [ben, anna, gorge] = [aPhone(), aPhone(), aPhone()]
-  await startGroup(ben, 'key', 'Ben')
+  await startGroup(ben, 'key', 'Friday table', 'Ben')
   const ids = {
     ben: (await ben.own.get('own'))!.me!,
     anna: await create(ben, 'players', { name: 'Anna' }),
