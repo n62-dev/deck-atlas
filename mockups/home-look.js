@@ -17,6 +17,16 @@ const bgRow = b => [
   f(`bg=${b}&black=1&bgmove=1`, 'Burn-in protection: black, dimmer, still.'),
   f(`bg=${b}&view=choosing&lights=4&bgmove=1`, 'Choosing a game.'),
 ]
+// B5 (et-25): in place, with Norman's picks S2, F4, R4 + R1 (few, thicker ticks), L2 and E3.
+const PICKS = 'socket=S2&font=F4&ring=R41&layout=L2&ease=E3'
+const flowRow = b => [
+  f(`bg=${b}&${PICKS}&bgmove=1&demo=choose`, 'Moving. ▶ chooses a game and goes back: the lines follow the orbs.', { demo: true }),
+  f(`bg=${b}&${PICKS}&still=1`, 'Reduce motion: still, a little dimmer.'),
+  f(`bg=${b}&${PICKS}&black=1&bgmove=1`, 'Burn-in protection: black, very dim (a quarter), paused.'),
+  f(`bg=${b}&${PICKS}&view=choosing&lights=4&bgmove=1`, 'Choosing a game: the lines run to the type orbs and the core.'),
+  f(`bg=${b}&${PICKS}&bgmove=1`, 'Sideways.', { land: true }),
+  f(`bg=${b}&${PICKS}&view=choosing&lights=4&bgmove=1`, 'Sideways, choosing (the type orbs at ±120°, pitfall 4).', { land: true }),
+]
 const ringRow = r => [
   f(`ring=${r}&closeup=1`, 'At rest (close-up, 1.6 times as big).', { closeup: true }),
   f(`ring=${r}&closeup=1&view=choosing&lights=4`, '4 players.', { closeup: true }),
@@ -50,6 +60,38 @@ const SECTIONS = [
       { id: 'B3', text: 'Orbits (my own): three large dashed circles round the device like its own rings, turning once in 5, 7 and 9 minutes, the middle one the other way.', frames: bgRow('B3') },
       { id: 'B4', text: 'Atlas grid (my own): a faint tilted map grid drifting to the upper right (one square in 40 s), fading out round the device.', frames: bgRow('B4') },
     ],
+  },
+  {
+    id: 'b5',
+    title: '2b. Background B5: flows (et-25, after Norman’s picture)',
+    text: 'Real lines, no picture: one SVG of paths over the device’s disc and under the beams, lights, core and orbs. Every line starts in an orb’s (or the core’s) middle, so the opaque disc cuts it exactly at the rim: the lines touch the orbs, never just come near. Widths like a tree: a trunk of 2 to 3.6 px, medium strands of 1.4 to 1.8 px and fine ones of 0.6 to 0.9 px that split off the trunk and rejoin it (sin² curves, so they leave and return smoothly); blues from deep to bright cyan, darker and brighter side by side. The glow is only a faint halo (a 5 px wider stroke at 7 %) under the trunks, no blur. Every shape drifts on its own slow sine (periods 20 to 60 s): at real speed nothing seems to move, yet it is never the same twice. All frames: Norman’s picks S2, F4, R4 + R1 (few, thicker ticks: my reading, 12 ticks 2.2 wide), L2, E3.',
+    picture: true,
+    rows: [
+      { id: 'B5a', text: 'Woven, the closest to the picture: bundles from orb to orb round the outside and over the device, arms from the core out to each orb (a pinwheel), and a looser loop round the outside per gap. Each bundle a trunk with two or three branches.', frames: flowRow('B5a') },
+      { id: 'B5b', text: 'Engineered: circular arcs only, as ribbons of parallel rails of different widths, evenly spaced. Rails round the device through the orbs (like its rings), petals bulging out from orb to orb, and arcs that bow in until they graze the core. The arcs breathe (bulge and spacing), nothing wanders.', frames: flowRow('B5b') },
+      { id: 'B5c', text: 'Minimal: one trunk from orb to orb round the outside per gap, with one fine cyan strand splitting off and rejoining. Nothing else.', frames: flowRow('B5c') },
+    ],
+    after: `<h3>Cost (Chromium, CPU slowed × 4, 412 × 915 at 2.75 px per px, from <code>node mockups/measure-flows.mjs</code>)</h3>
+      <table class="cost"><tr><th></th><th>updates a second</th><th>script per update (mean)</th><th>main thread, ms a second</th></tr>
+      <tr><td>B5a, real speed</td><td>10</td><td>3.0 ms (worst 5.1)</td><td>131</td></tr><tr><td>B5a, choosing</td><td>10</td><td>3.0 ms</td><td>164</td></tr><tr><td>B5a, × 10 (30 updates)</td><td>30</td><td>2.8 ms</td><td>213</td></tr><tr><td>B5b, real speed</td><td>10</td><td>2.5 ms (worst 3.9)</td><td>120</td></tr><tr><td>B5b, choosing</td><td>10</td><td>2.7 ms</td><td>160</td></tr><tr><td>B5b, × 10 (30 updates)</td><td>30</td><td>2.4 ms</td><td>202</td></tr><tr><td>B5c, real speed</td><td>10</td><td>0.9 ms (worst 2.1)</td><td>97</td></tr><tr><td>B5c, choosing</td><td>10</td><td>1.3 ms</td><td>198</td></tr><tr><td>B5c, × 10 (30 updates)</td><td>30</td><td>0.9 ms</td><td>145</td></tr></table>
+      <p>B0 (no background, only the turning rings): 4 ms a second. The main thread’s time is script, style, layout and paint recording;
+        rastering the lines happens elsewhere (on a phone the GPU) and is not in it. On a real phone without the × 4 divide by about 4.
+        The page pauses when hidden (<code>visibilitychange</code>), and Reduce motion and burn-in protection draw once and stop.</p>
+      <h3>How it would go into the app (et-22)</h3>
+      <ol class="pitfalls">
+        <li>One <code>&lt;svg class="flows"&gt;</code> in <code>.map</code>, right after the device in the markup, <code>pointer-events: none</code>,
+          only on home (it leaves with home). Inside <code>.map</code> it moves and shrinks with it while choosing and with fit-map.</li>
+        <li>fit-map.ts measures only the orbs’ names (<code>reach()</code>), so the layer, larger than the device, changes nothing there. Keep
+          it out of anything that measures <code>.map</code>’s content; <code>overflow: hidden</code> on <code>.home</code> keeps it from widening the page.</li>
+        <li>The lines start in the orbs’ middles and rely on the orbs’ opaque discs. While an orb fades or flies (pitfall 2) the line shows to
+          its middle for 0.3 s; the lines follow the orbs in 0.6 s on the same curve (here a raised cosine). With more types or sideways
+          (pitfalls 3 and 4) they simply go to the type orbs’ places.</li>
+        <li>A small Svelte component with one <code>requestAnimationFrame</code> loop at 10 updates a second, stopped on
+          <code>visibilitychange</code>, when home is left, with Reduce motion (draw once) and with burn-in protection (draw once at a quarter).
+          It reads the orbs’ places from the same numbers as orbs.ts and arc.ts (<code>--a1</code>, <code>typeAngles</code>), not from the DOM.</li>
+        <li>No canvas: tried first, a software canvas in Chromium kept the main thread busy (700 to 1000 ms a second at × 4) even with nothing
+          stroked; SVG paths cost a fraction of that.</li>
+      </ol>`,
   },
   {
     title: '3. The title “Deck Atlas” (F)',
@@ -129,11 +171,14 @@ function compact(rows) {
   return `<div class="frames">${rows.map(({ id, text, frames }) => figure({ ...frames[0], caption: `<b class="id">${id}</b> ${text}` })).join('')}</div>`
 }
 
+// Norman's picture (his file, not in the repository: shown only where it lies next to this page).
+const picture = `<figure class="picture"><img src="Gemini_Generated_Image_988fecf84ec5b120.jpeg" alt="Norman’s picture: bundles of cyan strands weaving from orb to orb" onerror="this.closest('figure').remove()"><figcaption>Norman’s picture, for comparison: the feel, not the lines.</figcaption></figure>`
+
 const FONTS = [['F1', 'Cinzel', 700], ['F2', 'Uncial Antiqua', 400], ['F3', 'Almendra', 700], ['F4', 'Philosopher', 700], ['F5', 'Exo 2', 600], ['F6', 'Josefin Sans', 600]]
 const specimen = `<div class="specimen">${FONTS.map(([id, family, weight]) => `<div><span style="font-family:'${family}';font-weight:${weight}${id === 'F6' ? ';letter-spacing:.14em;text-transform:uppercase;font-size:34px;white-space:nowrap' : ''}">Deck Atlas</span><small>${id} · ${family} · OFL</small></div>`).join('')}</div>`
 
 document.querySelector('#sections').innerHTML =
-  SECTIONS.map(s => `<h2>${s.title}</h2><p>${s.text}</p>${s.specimen ? specimen : ''}${s.compact ? compact(s.rows) : s.rows.map(r => row(r)).join('')}`).join('') +
+  SECTIONS.map(s => `<h2${s.id ? ` id="${s.id}"` : ''}>${s.title}</h2><p>${s.text}</p>${s.picture ? picture : ''}${s.specimen ? specimen : ''}${s.compact ? compact(s.rows) : s.rows.map(r => row(r)).join('')}${s.after ?? ''}`).join('') +
   `<h2>7. Easing (E)</h2><p>The same moves with the same durations as today (orbs 0.5 s, the device 0.55 s, a flying orb 0.62 s); only the curve changes (in E1 to E3 every use of --spring). Blue: the curve, from start (bottom) to end (top line); dashed: the exact raised cosine.</p>
    <div class="columns">${EASES.map(e => `<section>${plot(e.points, e.exact)}${row({ id: e.id, text: '', frames: easeRow(e.id) })}<p style="max-width:${Math.max(160, 412 * zoom())}px;font-size:13px">${e.text}</p></section>`).join('')}</div>
    <p><button class="replay-all" data-all="choose">▶ All three: choosing</button> <button class="replay-all" data-all="fly">▶ All three: flying</button></p>

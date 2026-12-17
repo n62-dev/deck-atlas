@@ -39,3 +39,9 @@ ol.pitfalls li { margin:6px 0; }
 @font-face { font-family:'Josefin Sans'; font-weight:600; src:url(fonts/josefin-sans-latin-600-normal.woff2) format('woff2'); }
 .id { padding:0 6px; border-radius:6px; background:#86d0ee; color:#0b1b22; }
 p > button { font:inherit; font-size:13px; padding:3px 12px; border-radius:8px; border:1px solid #4a4f57; background:#2a2d33; color:#e6e8eb; cursor:pointer; }
+.picture img { display:block; max-width:min(100%, 1100px); border-radius:10px; }
+.picture figcaption { max-width:none; }
+h3 { margin:18px 0 6px; font-size:16px; }
+table.cost { border-collapse:collapse; font-size:13px; }
+table.cost th, table.cost td { padding:3px 12px; border-bottom:1px solid #2c2f35; text-align:right; }
+table.cost th:first-child, table.cost td:first-child { text-align:left; }

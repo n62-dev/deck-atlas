@@ -1,6 +1,6 @@
 // One phone screen of the home-look mockup, set by its address (home-look.js makes them). Copied from src/ui/ (Home.svelte, TypeOrbs.svelte,
 // flight.ts, fit-map.ts, orbs.ts, arc.ts) and src/features/battlefield/table-layout.ts, 2026-12-17; only what home shows is here.
-//   view=home|choosing|area  layout=L0|L1|L2  socket=S1..S3  bg=B1..B4  still=1  black=1  speed=N  font=F1..F6  ring=R1..R4
+//   view=home|choosing|area  layout=L0|L1|L2  socket=S1..S3  bg=B1..B4|B5a..B5c  still=1  black=1  speed=N  font=F1..F6  ring=R1..R4|R41 (R4 + few thick R1 ticks)
 //   lights=4|2hg|6|2  ease=E1..E3  moment=away|between|flying  demo=choose|fly|wayin  closeup=1
 const q = new URLSearchParams(location.search)
 const opt = (key, fallback = '') => q.get(key) ?? fallback
@@ -73,6 +73,8 @@ const DETAILS = {
   R2: '<circle class="detail" r="91"/>',
   R3: `<path class="detail fine" d="${ticks(60, 74.8, 78.3)}"/>`,
   R4: '<circle class="detail" r="84.5"/>',
+  // Norman's pick (et-25): R4 and R1's ticks, but few and thicker (my reading: 12, 2.2 wide).
+  R41: `<circle class="detail" r="84.5"/><path class="detail thick" d="${ticks(12, 89, 96)}"/>`,
 }
 const device = `<span class="device"><i></i><svg class="gear" viewBox="-100 -100 200 200"><circle class="groove" r="80"/>${STARTS.map(s => `<path d="${arc(71, s + 9, s + 111)}"/><circle class="stud" r="3.4" cy="-71" transform="rotate(${s})"/>`).join('')}${DETAILS[opt('ring')] ?? ''}</svg></span>`
 
@@ -81,6 +83,7 @@ function background(bg) {
   if (bg === 'B2') return { screen: ['top', 'right', 'bottom', 'left'].map(side => `<span class="edge ${side}"><i></i></span>`).join('') }
   if (bg === 'B4') return { screen: '<span class="grid"><i></i></span>' }
   if (bg === 'B1') return { around: Array.from({ length: 5 }, (_, k) => `<i style="--k:${k}"></i>`).join('') }
+  if (bg.startsWith('B5')) return { flows: '<svg class="flows"></svg>' }
   if (bg === 'B3') return { around: [[1.05, '5 9', 300], [1.5, '2 7', 420], [2.05, '9 14', 560]].map(([size, dash, t]) => `<svg style="--t:${t}s;left:calc(var(--d) * ${-size});top:calc(var(--d) * ${-size});width:calc(var(--d) * ${2 * size});height:calc(var(--d) * ${2 * size})" viewBox="-100 -100 200 200"><circle r="99" stroke-dasharray="${dash}" vector-effect="non-scaling-stroke"/></svg>`).join('') }
   return {}
 }
@@ -102,6 +105,7 @@ document.body.innerHTML = `
   <div class="middle"><div class="map">
     ${bg.around ? `<div class="bg-around">${bg.around}</div>` : ''}
     ${device}
+    ${bg.flows ?? ''}
     ${portals.map(([, side]) => `<span class="beam" style="--a:calc(var(--a1) * ${side})"></span>`).join('')}
     ${Array.from({ length: 6 }, () => '<i class="seat-light"></i>').join('')}
     <button class="core">${svg(ICONS.battlefield)}<b>Battlefield</b></button>
@@ -145,6 +149,7 @@ function setChoosing(on, { types = true } = {}) {
   }
   fit()
   slowDown()
+  flowsTo()
 }
 function addTypes() {
   const angles = typeAngles(TYPES.length)
@@ -245,6 +250,22 @@ async function flyPortal(area) {
 }
 /** On the area: where Atlas's portal stood on home (L1, 412 by 915). */
 const portalPlace = () => new DOMRect(innerWidth / 2 - 154 - 36, innerHeight * 0.63 - 36, 72, 72)
+
+// B5: the strands follow the orbs on the ring (the portals at rest, the type orbs while choosing) and the core.
+const flowsSvg = map.querySelector('.flows')
+const flowLayer = flowsSvg && flows(flowsSvg, opt('bg'), { speed: Number(opt('speed', '1')), still: !opt('bgmove') || still(), dim: opt('black') ? .25 : still() ? .8 : 1 })
+function flowsTo() {
+  if (!flowLayer) return
+  const d = map.offsetWidth, o = parseFloat(getComputedStyle(map).getPropertyValue('--o')), r = d / 2 + o / 2 + 22
+  const a1 = parseFloat(getComputedStyle(map).getPropertyValue('--a1'))
+  const place = (deg, grow) => ({ x: r * Math.sin((deg * Math.PI) / 180), y: -r * Math.cos((deg * Math.PI) / 180), r: (o / 2) * grow })
+  const orbs = home.classList.contains('choosing') && map.querySelector('.typeorb')
+    ? typeAngles(TYPES.length).map((a, i) => place(a, TYPES[i].id === game.type ? 1.32 : 1))
+    : portals.map(([, side]) => place(side * a1, 1))
+  flowLayer.setNodes([{ x: 0, y: 0, r: d * .28 }, ...orbs])
+}
+flowsTo()
+addEventListener('resize', flowsTo)
 
 // The view.
 const view = opt('view', 'home')

@@ -202,6 +202,12 @@ header p { margin:2px 0 0; font-size:14px; color:var(--soft); text-align:center;
 .b4 .grid i { position:absolute; inset:-56px; background:linear-gradient(90deg, var(--line-blue) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(var(--line-blue) 1px, transparent 1px) 0 0 / 56px 56px; animation:drift linear infinite calc(40s / var(--bg-speed)); }
 @keyframes drift { from { translate:0 0; } to { translate:56px -56px; } }
 
+/* B5: strands from orb to orb (home-flows.js), one SVG in .map: over the device's disc, under the beams, lights, core and orbs, so a line
+   drawn from an orb's middle shows from its rim on. Never takes a tap; its edge fades out. */
+.b5a .home, .b5b .home, .b5c .home { background:radial-gradient(circle at 50% 52%, #161c22, var(--color-bg) 70%); }
+.black .home { background:#000; }
+.map > .flows { left:50%; top:50%; translate:-50% -50%; overflow:visible; fill:none; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; -webkit-mask-image:radial-gradient(closest-side, #000 72%, transparent); mask-image:radial-gradient(closest-side, #000 72%, transparent); }
+
 /* F: the title's font (only "Deck Atlas"). */
 .f1 h1 { font-family:'Cinzel', serif; font-size:26px; letter-spacing:.04em; }
 .f2 h1 { font-family:'Uncial Antiqua', serif; font-weight:400; font-size:27px; }
@@ -212,6 +218,7 @@ header p { margin:2px 0 0; font-size:14px; color:var(--soft); text-align:center;
 
 /* R: one more detail on the device's outer ring (drawn in the device's own SVG, see home-frame.js). */
 .device .detail { stroke:rgb(232 238 244 / .34); stroke-width:1.1; fill:none; }
+.device .detail.thick { stroke-width:2.2; }
 .device .detail.fine { stroke-width:.9; stroke:rgb(232 238 244 / .3); }
 
 /* Close-up: the device 1.6 times as big in the middle of the screen, for the ring details. */
