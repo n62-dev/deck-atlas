@@ -248,6 +248,10 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     from the start screen; an own starting life survives a change of type; one rule for names in search and duplicate checks; Partner of a kind
     ("Partner—Survivors") looks only for its kind. The moving script's gate is tested and its stops name the game. What waits is in BACKLOG.md
     ("From the architecture pass"). Tried in Chromium; left: Norman tries it on a phone.
+  - [x] **The table's look from Norman's phone checks** (fb-6, 2026-12-17): Two-Headed Giant's halo reaches twice as far, over both teammates'
+    tiles; in AMOLED mode the big button shows as its blue orb with the small orbs and bars while they are awake, and they fade together.
+    Tried in Chromium (`e2e/two-headed-giant.spec.ts`, `e2e/amoled.spec.ts`); left: Norman tries it on a phone. Details in
+    [docs/battlefield-design.md](docs/battlefield-design.md#built-the-tables-look-from-normans-phone-checks-fb-6-2026-12-17).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

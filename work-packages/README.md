@@ -64,7 +64,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 17 | fb-5-morning-answers.md: done, see "Built: Norman's morning answers (fb-5)" in docs/battlefield-design.md; afterwards push and watch CI (Norman, 2026-12-17) | 16 |
 | 18 | s-1-split-long-files.md: done; `tests/folders.test.ts` lists files in `src/` over 300 lines (none). Afterwards push and watch CI | 17 |
 | 19 | v-1-vitest-5.md: done; vitest 4.1.12 to 5.1.2 (Dependabot #3), no config or test changes needed, still 71 files and 818 tests | 18 |
-| 20 | fb-6-table-look.md: Two-Headed Giant's halo bigger; in AMOLED the middle orb shows with the others (Norman's phone checks, 2026-12-17) | way-back fix |
+| 20 | fb-6-table-look.md: done, see "Built: the table's look from Norman's phone checks (fb-6)" in docs/battlefield-design.md | way-back fix |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
