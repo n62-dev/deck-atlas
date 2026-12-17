@@ -157,3 +157,8 @@ becomes a fix.
   reload during a game.
 - **One message part (s-3),** short, nothing should look different: save a deck in Atlas, "Saved" or "Added …" low on the screen for
   about 2.6 s; on a game's page save the winning move or the note, "Saved" above the way back.
+- **Less text (tx-1),** both phones; say what to put back. Every screen has less text (Home, start screen, table menu, player window,
+  end screen, Atlas, Chronicle, Settings). Tap each "?": the new-game window (turn order balance), a player's window (also from a top or
+  side seat, and while another finger is on the table), deck style, Settings Display, turn order balance, sharing by file. Each panel
+  closes with Back and with a tap beside it. The "1st" pill and the "same as last game" icon on the start screen; the menu without its
+  small lines; the spacing of Settings headings with a "?".

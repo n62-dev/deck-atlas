@@ -169,3 +169,10 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   slowest job about 6.3 min instead of 8.5. 819 tests, check, build; agent's Chromium e2e 223. Pushed with this entry.
 - Emulator: `-gpu swiftshader_indirect` (docs/emulator-test.md step 4) segfaults qemu here; `-gpu host` boots atlas-1 in 36 s. Fix the
   doc after the test.
+- Emulator test (output ~/Documents/source99/deck-atlas-tests/2026-12-17/, Sonnet chunks): map, home, start, play-life done; play-end
+  partial (atlas-1 on Android 14 crashed in qemu on a Chrome force-stop; both AVDs now Android 16, Chrome 133, -gpu host). Norman's
+  decisions so far became et-1 (menu Back one step), et-2 (Promise.withResolvers for older browsers), et-3 (End turn: one press, one
+  pass, 0.6 s ignore).
+- tx-1 (Norman, during the test): less text on every screen, `src/ui/Help.svelte` ("?" panel); 8417716 Home, 9eeaded Battlefield,
+  c0acfcb Atlas, a159ddf + 494c342 Chronicle, 6f5192f Settings. Own files only; 820 tests, check, build, Chromium e2e 225 (mine).
+  Norman: the ranking's "?" keeps waiting for its backlog task. Pushed as separate commits in one push (Norman).
