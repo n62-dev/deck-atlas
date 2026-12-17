@@ -48,6 +48,10 @@ Norman, 2026-12-16: decided in `docs/game-modes-research.md` ("Decided with Norm
 kept on the phone, pictures kept once seen plus a "Download planes" button, one communal deck, nothing recorded in Chronicle. Start when
 Norman says so.
 
+Norman, 2026-12-17: Planechase is set on the start screen and stays for the whole game. The table's Planechase orb opens a window with
+the current plane (drawn at random from the deck), turning it so the other side can read it, rerolling, maybe more. Norman first checks
+what it should hold; the design is ours (CLAUDE.md: no copying other apps).
+
 ## From the architecture pass
 
 Findings of the pass of 2026-12-16 that wait for a later change. The reports lie next to the repo, in

@@ -123,3 +123,13 @@ drawn. New rule for e2e: specs that open phones import `test` from ./phones.js.
 7. Dependabot #1, #3 (vitest 5, a major) and #5 all have green checks (on yesterday's main). Merging is yours; #3 is a separate change.
 
 **For later:** Home.svelte 343, App.svelte 311, Atlas.svelte 308, core/table.ts 321 lines (over ~300): a split package when you like.
+
+## Norman's answers, 2026-12-17 morning
+
+Owner gap: keep as it is, no code. Fan notice: Wizards' wording unchanged, Settings → Credits and README. Art credit: one line at the
+foot of the Atlas list, map card and standings. Dark layer and "planeswalker" in jokes: keep. Old page: just agree it's closed, no code.
+Key: typing is fine. Remote join: link + key in a private message OK. File to phone: USB, Fairphone first. Duplicates: the guide's
+warning is enough. CLAUDE.md: "one database per group (several groups later)" (done). The half second without taps: keep. Planechase:
+stays as set on the start screen; the orb will open a Planechase window (Norman checks what it holds first). Dice and mana: dimmed
+until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. Restore: asks first. Dependabot: Norman merges #1 and #5;
+#3 (vitest 5) waits for its own package. Next: fb-5 (the answers), push; then s-1 (split long files), push. Pushes after both: yes.
