@@ -19,6 +19,22 @@ the setting (sets: Anthology on; MOM Commander and Doctor Who as switches) and "
 Reduce motion in each. Under each one or two lines on the why, your recommendation at the end, questions for Norman. Commit by name,
 report, **stop**.
 
+## Norman's pick (2026-12-17, 23:55): P2 with the full text, O3
+
+- **P2, with the plane's full text** set in the app's style (its lasting effect and its chaos line, the arriving line where there is
+  one), then the die (the Roll button: "free / costs 1…", reset by End turn) and Planeswalk ("Back to …" in the header takes it back).
+  Opens facing whoever's turn it is (the planar controller); the arrows turn it to the next side; at 3 and 5 players the bottom seat as
+  in "P2 bottom".
+- **"Read the card"** shows the real card picture **inside the same window, filling it: the window keeps its size** (Norman: "don't
+  resize the window … just fill it"). A tap on the empty area (or Back) goes one layer back, to the text, as usual.
+- **O3:** the plane's name under "End turn", facing the active player; in burn-in protection only while the controls are awake.
+- Settled: our own die icons and the word "Planeswalk"; no Wizards symbols (mana as grey letter tokens); the 4 cards that look into the
+  planar deck (Interplanar Tunnel, Spatial Merging, Pools of Becoming, Stairs to Infinity) left out for now (82 Anthology cards), noted in
+  BACKLOG; Chaotic Aether's rule in the die; Time Distortion only as its text; the menu's Undo doesn't take back rolls or planeswalks;
+  burn-in protection: black, text only, closes itself after a minute untouched; Reduce motion: no tumbling or sliding.
+- **Settings › Battlefield › Planechase** as in the mockup (sets as switches, Download planes ~9 MB, Stop, Remove pictures, refresh),
+  in exactly the style of the other Settings pages (et-19, et-20, et-26: Page, PageRow, Switch, icons).
+
 ## Phase 2: the app (after Norman's pick)
 
 Cards from Scryfall as researched (one search, a trimmed list kept in Dexie or localStorage, pictures cached once seen; never fetched
