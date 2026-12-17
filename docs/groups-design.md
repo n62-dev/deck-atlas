@@ -320,8 +320,10 @@ Norman: consistency and clean design, "make it all fit"; the settings may be mun
 
 - **Invite:** **Show the key** (then **Hide the key**) opens, under it: the QR code in the middle of the page, black on white with its quiet
   zone of four modules as a rounded white card, three quarters of the page wide up to 20rem; the line "Scan with the other phone's camera or
-  with this app."; the key in a calm monospace box that can be selected, with **Copy** beside it (its spoken name "Copy the key", so it isn't
-  taken for the connection log's Copy). `Invite.svelte`, was `KeyQrCode.svelte`.
+  with this app."; the key in a calm monospace box, with **Copy** beside it. `Invite.svelte`, was `KeyQrCode.svelte`. Norman: a tap or a long
+  press on the key copies it too ("Copied."), so the key box is itself the button "Copy the key" (Enter and Space too); its words can't be
+  selected and the phone shows no callout. It copies as the finger lifts, since a phone allows writing to the clipboard only after a release;
+  a scroll that starts on it copies nothing. The Copy beside it does the same and is hidden from screen readers, which have the key.
 - **A "?" that belongs to a row** stands beside the row's label, not at its end, so the switch or chips line up with the other rows
   (`Switch.svelte`'s `help`; then only the switch itself toggles, since a button can't hold the "?"). The title of a page has no "?" any more.
 - **One set of rules** (the style in `Settings.svelte`): after the title 0.75rem; a section (h2, 1.125rem) 2rem above it, a part of one (h3,

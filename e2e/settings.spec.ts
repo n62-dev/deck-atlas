@@ -183,7 +183,7 @@ test('Type of game is a row that opens the list of modes, each with its line; a 
   await expect(page.getByRole('button', { name: /^Type of game/ })).toContainText('Two-Headed Giant')
 })
 
-test('Invite: the QR code in the middle of the page, the key in its box, and Copy puts the key on the clipboard', async ({ page, browserName }) => {
+test('Invite: the QR code in the middle of the page; a tap or a long press on the key, or Copy, puts the key on the clipboard', async ({ page, browserName }) => {
   await openStart(page, 2)
   await openGroup(page)
   await expect(page.locator('code')).toBeHidden()
@@ -204,11 +204,51 @@ test('Invite: the QR code in the middle of the page, the key in its box, and Cop
 
   const key = (await page.locator('code').textContent())!
   expect(key).toMatch(/^[0-9a-f]{4}( [0-9a-f]{4})+$/)
-  test.skip(browserName !== 'chromium', 'Playwright’s WebKit can’t be given clipboard permissions')
+  // The key itself is the button (Norman: a long press must copy it), and its words can't be selected.
+  const keyBox = page.getByRole('button', { name: 'Copy the key' })
+  await expect(keyBox.locator('code')).toHaveText(key)
+  expect(await keyBox.evaluate(box => getComputedStyle(box).userSelect)).toBe('none')
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit can’t be given clipboard permissions or touches')
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.getByRole('button', { name: 'Copy the key' }).click()
-  await expect(page.getByText('Copied.')).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key)
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  const copied = async (copy: () => Promise<unknown>) => {
+    await page.evaluate(() => navigator.clipboard.writeText('-'))
+    await copy()
+    await expect.poll(clipboard).toBe(key)
+    await expect(page.getByText('Copied.')).toBeVisible()
+  }
+  // A tap, and a long press (700 ms) with a finger; then Copy beside it, and Enter on the key.
+  const client = await page.context().newCDPSession(page)
+  await keyBox.scrollIntoViewIfNeeded()
+  const keyMiddle = (await keyBox.boundingBox())!
+  const finger = [{ x: keyMiddle.x + keyMiddle.width / 2, y: keyMiddle.y + keyMiddle.height / 2, id: 1 }]
+  await copied(() => keyBox.tap())
+  await copied(async () => {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger })
+    await page.waitForTimeout(700)
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  })
+  await copied(() => page.locator('.key .settings-button', { hasText: 'Copy' }).click())
+  await copied(async () => {
+    await keyBox.focus()
+    await page.keyboard.press('Enter')
+  })
+  // A scroll that starts on the key copies nothing.
+  await page.evaluate(() => navigator.clipboard.writeText('-'))
+  const scroller = page.locator('.overflow-y-auto').first()
+  const scrolled = () => scroller.evaluate(element => element.scrollTop)
+  await keyBox.scrollIntoViewIfNeeded()
+  const before = await scrolled()
+  const start = (await keyBox.boundingBox())!
+  const point = { x: start.x + start.width / 2, y: start.y + start.height / 2, id: 1 }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+  for (let dy = 10; dy <= 120; dy += 10) {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...point, y: point.y - dy }] })
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await page.waitForTimeout(300)
+  expect(await scrolled()).not.toBe(before)
+  expect(await clipboard()).toBe('-')
 
   await page.getByRole('button', { name: 'Hide the key' }).click()
   await expect(page.locator('code')).toBeHidden()

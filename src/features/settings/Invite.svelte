@@ -1,22 +1,28 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import { keyLink } from '../../sync/key-link'
+  import { PressTracker } from '../../ui/press'
 
   /**
-   * What "Show the key" shows (et-20): the QR code in the middle of the page, in its white card, the line how to scan it, and the key to
-   * select or copy.
+   * What "Show the key" shows (et-20): the QR code in the middle of the page, in its white card, the line how to scan it, and the key. A tap
+   * or a long press on the key copies it (Norman), as does Copy beside it; the key can't be selected, so the phone shows no selection or
+   * callout. It copies as the finger lifts: a phone only lets a page write to the clipboard after a release (or a click, or a key), not on
+   * touching down. A scroll that starts on the key cancels the press and copies nothing.
    */
   const { groupKey }: { groupKey: string } = $props()
 
   // A link to this app, so the phone's own camera also opens it. Scanning inside the app is what joins the right storage on an iPhone.
   const link = $derived(keyLink(groupKey, location.href))
   let message = $state('')
+  const presses = new PressTracker()
+  onDestroy(() => presses.cancelAll())
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(groupKey)
       message = 'Copied.'
     } catch {
-      message = 'Couldn’t copy. Select the key instead.'
+      message = 'Couldn’t copy. Use the QR code instead.'
     }
   }
 </script>
@@ -32,8 +38,22 @@
 {/await}
 <p class="scan mt-2!">Scan with the other phone’s camera or with this app.</p>
 <div class="key">
-  <code>{groupKey}</code>
-  <button type="button" class="tap-area settings-button" aria-label="Copy the key" onclick={copy}>Copy</button>
+  <!-- A finger's click is left out (`detail`): the release copied already. Keys' clicks copy. -->
+  <button
+    type="button"
+    class="key-box"
+    aria-label="Copy the key"
+    onpointerdown={event => event.button === 0 && presses.start(event.pointerId, () => void copy())}
+    onpointerup={event => presses.end(event.pointerId)}
+    onpointerleave={event => presses.cancel(event.pointerId)}
+    onpointercancel={event => presses.cancel(event.pointerId)}
+    oncontextmenu={event => event.preventDefault()}
+    onclick={event => event.detail === 0 && void copy()}
+  >
+    <code>{groupKey}</code>
+  </button>
+  <!-- The same as a tap on the key, for whoever looks for a button; screen readers and keys have the key itself. -->
+  <button type="button" class="tap-area settings-button" aria-hidden="true" tabindex="-1" onclick={copy}>Copy</button>
 </div>
 {#if message}
   <p role="status" class="settings-message">{message}</p>
@@ -58,16 +78,24 @@
     margin-top: 1rem;
   }
 
-  code {
+  .key-box {
     flex: 1;
     min-width: 0;
+    min-height: 3rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid rgb(255 255 255 / 0.15);
     border-radius: 0.5rem;
     background: var(--color-surface);
     color: white;
+    text-align: left;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  code {
     font-size: 0.9375rem;
     line-height: 1.5rem;
-    user-select: text;
   }
 </style>
