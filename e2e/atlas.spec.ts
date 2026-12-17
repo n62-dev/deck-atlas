@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records, type Mix } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { openTab, phone, startGroup } from './phones.js'
+import { openTab, phone, startGroup, test } from './phones.js'
 
 /* Atlas's list of decks, with a made-up group put straight into the phone's database. */
 
@@ -246,10 +246,13 @@ test('back returns to the list with its search, chips and scroll place; Androidâ
   await list.evaluate(element => (element.scrollTop = 400))
   await rows(page).nth(8).click()
   await expect(deckPage(page)).toBeVisible()
+  // Read once the deck is open: before its click Playwright may scroll the row up from under the way back (WebKit does, by 22 px).
+  const first = await scrolled()
+  expect(first).toBeGreaterThanOrEqual(400)
 
   await deckPage(page).getByRole('button', { name: 'Back' }).click()
   await expect(deckPage(page)).toBeHidden()
-  expect(await scrolled()).toBe(400)
+  expect(await scrolled()).toBe(first)
   await expect(chip(page, 'Player', 'Tobin')).toHaveAttribute('aria-pressed', 'true')
   await expect(search(page)).toHaveValue('commander')
 

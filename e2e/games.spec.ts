@@ -1,8 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { groupWith, records } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
 import { addPlayersWithDecks, chooseGame, expectNoPageOverflow, knockOut, savedGames, seat } from './helpers.js'
-import { join, openTab, phone, startGroup } from './phones.js'
+import { join, openTab, phone, startGroup, test } from './phones.js'
 
 /* Chronicle's Games: the list by night, a game's page, changing the winning move and the note, and the way back. A made-up group. */
 

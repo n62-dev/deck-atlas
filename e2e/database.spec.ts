@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { join, openSettings, phone, startGroup } from './phones.js'
+import { expect, type Page } from '@playwright/test'
+import { join, openSettings, phone, startGroup, test } from './phones.js'
 
 /* Two phones in real browsers: the unit tests run on an imitation of IndexedDB. */
 

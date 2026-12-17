@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records, type Mix } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { phone } from './phones.js'
+import { phone, test } from './phones.js'
 
 /* The triangle map in Atlas, with a made-up group put straight into the phone's database. */
 

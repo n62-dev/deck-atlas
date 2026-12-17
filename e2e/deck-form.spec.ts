@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow, mockScryfall } from './helpers.js'
-import { openTab, phone, startGroup } from './phones.js'
+import { openTab, phone, startGroup, test } from './phones.js'
 
 /* Adding and changing a deck in Atlas. The phone's own player is Mira, who owns no deck in the made-up group. */
 

@@ -1,4 +1,31 @@
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { test as base, expect, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from '@playwright/test'
+
+/** The phones the running test has opened. */
+const opened = new Set<BrowserContext>()
+
+/**
+ * Playwright's `test`, for the files that open phones: it closes them when the test ends. Playwright closes only the page it gives a test;
+ * phones left open stay in the browser, and every later test traces them too (and photographs them when it fails), which made WebKit in CI
+ * slower test by test until a test ran out of time.
+ */
+export const test = base.extend<{ closePhones: void }>({
+  closePhones: [
+    // Playwright reads the fixtures a fixture needs from this pattern; this one needs none.
+    async ({}, use) => {
+      await use()
+      await Promise.all([...opened].map(context => context.close()))
+      opened.clear()
+    },
+    { auto: true },
+  ],
+})
+
+/** A browser context for a phone, closed when the test ends. */
+export async function phoneContext(browser: Browser, options: BrowserContextOptions = {}): Promise<BrowserContext> {
+  const context = await browser.newContext(options)
+  opened.add(context)
+  return context
+}
 
 /**
  * A phone with Settings open. It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
@@ -9,7 +36,7 @@ export async function phone(
   browser: Browser,
   relays = (context: BrowserContext) => context.routeWebSocket(/^wss:/, () => {})
 ): Promise<Page> {
-  const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' })
+  const context = await phoneContext(browser, { acceptDownloads: true, serviceWorkers: 'block' })
   await relays(context)
   await context.route(/^https:\/\/(api|cards)\.scryfall\.(com|io)\//, route => route.abort('internetdisconnected'))
   const page = await context.newPage()

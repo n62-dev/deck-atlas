@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { openTab, phone } from './phones.js'
+import { openTab, phone, test } from './phones.js'
 
 /* A player's page in Chronicle: the total with the place, table sizes, own and borrowed decks, Against, and the way back. A made-up group. */
 

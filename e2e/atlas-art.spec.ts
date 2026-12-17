@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
-import { openTab, phone } from './phones.js'
+import { openTab, phone, test } from './phones.js'
 
 /* Commander art in Atlas, with Scryfall faked and a made-up group put straight into the phone's database. A test phone can't reach Scryfall
    until a test answers for it. */

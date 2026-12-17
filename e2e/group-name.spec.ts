@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { join, openTab, phone, startGroup } from './phones.js'
+import { join, openTab, phone, startGroup, test } from './phones.js'
 
 /* The group's name: starting a group in two steps, the name at home, renaming it, and a rename reaching another phone. */
 

@@ -1,11 +1,11 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { join as joinGroup, openTab, phone } from './phones.js'
+import { join as joinGroup, openTab, phone, test } from './phones.js'
 
 /* Chronicle's ranking: the made-up backup moved over by the script, compared with the old page's standings; a made-up group for the rest. */
 

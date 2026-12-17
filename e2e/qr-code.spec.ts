@@ -1,6 +1,6 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, type Browser, type Page } from '@playwright/test'
 import encodeQR from 'qr'
-import { openTab, phone, startGroup } from './phones.js'
+import { openTab, phone, phoneContext, startGroup, test } from './phones.js'
 
 /* The key as a QR code on one phone, scanned in the app on another. A canvas stands in for the camera. */
 
@@ -24,7 +24,7 @@ async function groupPhone(browser: Browser) {
  * camera, 'none' has no camera. The stream is `window.cameraStream`.
  */
 async function scanningPhone(browser: Browser, picture: string, url = '/'): Promise<Page> {
-  const context = await browser.newContext()
+  const context = await phoneContext(browser)
   await context.routeWebSocket(/^wss:/, () => {})
   const page = await context.newPage()
   await page.addInitScript(picture => {

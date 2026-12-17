@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow, openStart, startGame } from './helpers.js'
-import { openTab, phone, startGroup } from './phones.js'
+import { openTab, phone, startGroup, test } from './phones.js'
 
 /* Home is the atlas device: Battlefield at its core, Atlas, Chronicle and Settings as portals around it. The way back is the same device,
    half visible at the bottom edge. */
@@ -20,14 +20,17 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name, 
 /** Where each area stands in the fan above the device, in degrees from straight up. */
 const FAN = { Atlas: -66, Battlefield: -22, Chronicle: 22, Settings: 66 }
 
+/** Until everything that moves has come to rest. Rings turn for ever; the rest ends. */
+const settled = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished))
+  )
+
 /** Where the device stands once it has risen from the bottom edge, half a second after an area opened. Measured earlier, the press can
  *  miss it, below the screen's edge. It also waits until the screen has come to rest: the start screen opens out of the core after "To
  *  the table" (its Start game shows meanwhile), and until it is open nothing takes taps, the way back neither. */
 async function deviceBox(page: Page) {
-  // Rings turn for ever; the rest ends.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished))
-  )
+  await settled(page)
   await expect(page.locator('main')).not.toHaveAttribute('inert')
   return (await wayBack(page).boundingBox())!
 }
@@ -158,6 +161,8 @@ test('the window for a new game: type orbs round the device, players, turn order
   // The types stand where the portals stood, in the order of the list: the first at the top, the chosen one grown with its line under it.
   await expect(page.getByRole('group', { name: 'Type of game' }).getByRole('button')).toHaveText([/Free-for-all/, /Duel/, /Two-Headed Giant/])
   await expect(type('Free-for-all')).toContainText('4 players')
+  // Measured once they have come out of the device and the chosen one has grown.
+  await settled(page)
   const [top, right, left] = await Promise.all(['Free-for-all', 'Duel', 'Two-Headed Giant'].map(async label => (await type(label).boundingBox())!))
   expect(top.y).toBeLessThan(right.y)
   expect(right.x).toBeGreaterThan(top.x)

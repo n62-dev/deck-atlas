@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
 import { addPlayersWithDecks, chooseGame, knockOut, savedGames, seat } from './helpers.js'
-import { join, openSettings, openTab, phone, startGroup } from './phones.js'
+import { join, openSettings, openTab, phone, startGroup, test } from './phones.js'
 
 test('phones on the same Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')

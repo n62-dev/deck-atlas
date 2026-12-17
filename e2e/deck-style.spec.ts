@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { phone } from './phones.js'
+import { phone, test } from './phones.js'
 
 /* Entering a deck's style in Atlas, and the small map. The phone's own player is Mira, who owns no deck in the made-up group. */
 
