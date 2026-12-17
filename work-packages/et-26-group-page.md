@@ -42,6 +42,25 @@ Commit the mockup by name, report, and **stop**: Norman picks, then the coordina
 
 ## Phase 2: the app (after Norman's pick)
 
+**Norman's pick (2026-12-17, 23:00): T2 + G1, with changes** (his words in quotes):
+- **T2:** the group is listed right at Settings' first page ("groups are listed right at settings root"), topics below. Without a group
+  the row reads "Join or start a group". Keep the way open for several groups (a list of group rows), don't build it.
+- **G1, one tight page,** with these changes:
+  - Rename is an icon right after the group's name (no word button). The alias the same: an icon after the alias instead of "Change".
+  - Invite gets an icon; drop "Only for your group".
+  - "Same Wi-Fi" becomes **"Local network"** with a "?" whose help says it means the same Wi-Fi or a phone's hotspot.
+  - By file: icons with the words: Send with a send/mail icon, Open with a file icon. The connection log's Send gets an icon too.
+  - **Leave the group in red** (the app's danger colour; the dialog stays).
+  - The key and QR card: good, but **no Copy button**: holding the key copies it (that's standard); the tap-to-copy et-20 built stays.
+  - **Picking the alias:** the names in a plain list, one per line (in boxes their different lengths look random). A tap highlights one,
+    then a button locks it in ("That's me" or similar). "+ New alias" apart, as in the mockup.
+  - **Who may pick which name:** it stays trust ("whoever has the group key is trusted", docs/data-and-sync.md), Norman agreed earlier
+    to gentlemen's rules. A phone has one alias at a time; one person may pick the same name on several phones. Make it visible rather
+    than forbidden: a name already picked on another phone shows that quietly in the list (e.g. "on 1 other phone"), and locking it in
+    asks as today whether it is really you. Say in the report what you did and anything Norman should decide.
+- Everything else as in the mockup (G1's states, the rehearsal's findings D-1 to D-4, nothing under the way back). Icons: inline SVG,
+  simple strokes in the text colour, the same size everywhere, each with its word or an aria-label.
+
 Build the pick. Keep every action and message that exists (wording may change where the pick changes it); keep the labels
 `docs/moving-day.md` uses or update that doc in the same commit. Update e2e helpers in `e2e/phones.ts` (`openGroup`, `openSettingsTopic`,
 …) and the specs that use them. Tests: the one-tap way and Back, the first page not scrolling at 412 x 915 but scrolling at zoom 200 %,
