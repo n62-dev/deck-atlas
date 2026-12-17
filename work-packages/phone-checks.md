@@ -115,8 +115,8 @@ becomes a fix.
 - **Morning answers (fb-5):**
   - Settings → Credits: the "About" paragraph with Wizards' wording; the "Fan Content Policy" link opens.
   - "Art from Scryfall. ™ & © Wizards of the Coast" at the foot of Atlas's list, under the map's card, and under Chronicle → Decks.
-  - Open the new-game window from home and close it with the way back: the type orbs fly back into the device. Tap a portal right
-    away; try once with Reduce motion on (nothing moves).
+  - Open the new-game window from home and close it with the way back: the type orbs fade quickly while moving down with the device
+    (et-6; they used to fly back in). Tap a portal right away; try once with Reduce motion on (nothing moves).
   - A deleted deck's page: Restore asks "Restore this deck?"; Cancel, then Restore. Also press Restore and Cancel with two fingers.
   - Start one game with Planechase on and one with it off; tap the table's Planechase orb in each: dimmed, says which, no switch.
 - **Split files (s-1),** nothing should look or behave differently:
@@ -174,3 +174,6 @@ becomes a fix.
 - **Back twice (et-5),** Fairphone (iPhone swipe back as before): Settings, Back, Back: home, then "Press back again to exit"; a game's
   page in Chronicle, Back, Back: the list, then home; a game's page, "Add" a winning move, Back (keyboard), Back: the card closes, the
   page stays. Also Rename, "Delete this deck?", Restore and the end screen's "Change result": Back closes them first.
+- **Type orbs fade (et-6),** both phones: home, tap the Battlefield core, then Back or the way back: the type orbs fade in about 0.2 s
+  while moving down with the device; Atlas, Chronicle and Settings come out at the same time; nothing hangs in the air, crosses a portal
+  or seems to vanish and come back; tapping Atlas right away opens it; with Reduce motion everything changes at once.

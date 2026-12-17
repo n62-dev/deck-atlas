@@ -198,3 +198,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   acts like Back. 827 tests, check, build; agent's Chromium e2e 231. Checked on atlas-2 (Chrome 133, port 4181): Settings, Back, Back:
   home, then the hint (before: Chrome left); at home leaving takes the second press, once a third. Pushed. Sharing chunk 6b: all data
   matched both ways and after airplane mode; share-1: an owner's deck save refused after re-picking the name says only "Try again".
+- et-5 pushed: CI green, live 13:59. et-6 (1d927ba): type orbs fade and shrink to 80 % in 0.2 s inside the device's moving box (Norman
+  changed "fade in place" to "fade riding along" while it was built); flyBack, `.back` and the reversed spring gone. 827 tests (one
+  unknown unit test failed once while the machine was loaded with the emulator test; two reruns all pass), check, build; agent's
+  Chromium e2e 231. Pushed.
