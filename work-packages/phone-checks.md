@@ -93,4 +93,9 @@ becomes a fix.
   - Tap an opponent in Against, then back page by page (Android's button, iPhone swipe) to the ranking: the chips are as you left them.
   - On a player page tap a deck: back from Atlas returns to the player page.
   - Press two player rows, and two Against rows, with several fingers at once: only one page opens.
-- Then whatever the 7d report adds.
+- **Games (7d),** with the moved data:
+  - Chronicle → Games: a game after midnight is under the evening before; the wins per night are right.
+  - Open a game on a few nights: a live game shows places, the turn and the way out; an old-page game players and decks, winners first.
+  - Add or change a winning move with its type, and a note: it appears on the other phone over the same Wi-Fi.
+  - On a game's page tap a player and a deck; back (Android's button, iPhone swipe) goes up one screen at a time, ending at the list
+    with its night still open. Tap night and game lines with two fingers at once.

@@ -65,3 +65,8 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
 - 2026-12-17 01:15: 7c done in ae003c0 (Chronicle's navigation out of App.svelte) and 670d3af (player page); own files; 765 tests,
   check, build pass. Kept as built, easy to undo, for Norman at 07:00: Against leaves draws out (one line to change); tapping an
   opponent stacks pages as in the mockup (back closes one at a time). 7d started.
+- 2026-12-17 01:45: 7d done in c54f048 (own files; 787 tests, check, build pass; Chromium e2e 208 of 209). Kept as built, easy to undo:
+  nights newest first, one night open at a time; each 2HG teammate gets a whole win on the night line; "=" as the place of those who
+  drew; the move types also offered for a draw.
+  The one failure: the two "press and slide" tests in e2e/home.spec.ts fail 9 of 12 times, also without 7d; first seen now, likely
+  since fb-3's flying way-back orb. The push waits: an agent is finding whether the app or the test is wrong, and fixing it.
