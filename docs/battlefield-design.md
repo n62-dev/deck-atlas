@@ -551,6 +551,22 @@ Norman's decisions on the findings of the architecture pass, built in work packa
   Nothing moves with Reduce motion. Tested in `e2e/home.spec.ts`, watched in the page from before the press.
 - **Planechase stays as set on the start screen**, see "Built (fb-3)" above: the table's orb no longer switches it.
 
+### Landscape (et-7)
+
+From the emulator test (2026-12-17, home-1 and home-2; Norman: a phone on the table often lies sideways). Sideways means landscape and at most
+560 px high (`SIDEWAYS` in `src/ui/fit-map.ts`; the styles of `Home.svelte` and `NewGame.svelte` repeat the query). Portrait is unchanged, and so
+is the table, which already handled landscape.
+- **Home** puts the title (with the group's name), the device and the last game side by side, the device in the middle. Atlas stays at the
+  top; Chronicle and Settings stand beside the device (100° from the top instead of 140°), so the device can be half the height
+  (`min(50dvh, 280px)`, 152 px on a page 304 px high) and "Battlefield" still fits in its core. The orbs keep their 72 px. It fits down to
+  about 300 px high.
+- **The window for a new game** stands right of the way back (56 px clear of the middle), in the middle of the height; the device with its
+  type orbs moves left of the way back and keeps the whole height, shrinking only as far as needed (`fitMap`). The type orbs are 50 px at
+  300 to 304 px high (the chosen one 66), 60 to 62 px at 390 to 412.
+- Tested in `e2e/landscape.spec.ts` at 863×304, 640×300, 844×390 and 915×412 with the wide font of CI: nothing on home overlaps or is cut
+  off and every portal opens its area; the type orbs are at least 48 px, clear of the window and the way back, and each can be chosen;
+  back to portrait the window is below the device again.
+
 ### Built: the table's look from Norman's phone checks (fb-6, 2026-12-17)
 
 From Norman's walkthrough on the Fairphone and the iPhone (`work-packages/phone-checks.md`). Only the look changed; life, turns and stored games

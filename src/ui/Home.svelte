@@ -22,7 +22,8 @@
   /**
    * The home screen, from mockups/device-family.html: the atlas device with Battlefield at its core and the other areas as portals around
    * it, small orbs 22 px clear of it. While a new game is chosen the portals draw back into the device and the types of game come out where
-   * they were; the device moves up and shrinks as far as needed to stay clear of the window below, and shows a light for every seat.
+   * they were; the device moves up and shrinks as far as needed to stay clear of the window below (sideways: to the left of it, fit-map.ts),
+   * and shows a light for every seat.
    */
   interface Props {
     choosing: boolean
@@ -47,13 +48,13 @@
   const { choosing, lights, groupName, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
 
   const [atlas, , chronicle, settings] = AREAS
-  /** Degrees, clockwise from the top; Settings and Chronicle down at the lowest places, so they fit beside the device. */
+  /** Atlas at the top; Settings and Chronicle right and left, at --a1 clockwise from the top: low, or beside the device sideways (style). */
   const PORTALS = [
-    { area: atlas, angle: 0 },
-    { area: settings, angle: LOWEST },
-    { area: chronicle, angle: 360 - LOWEST },
+    { area: atlas, side: 0 },
+    { area: settings, side: 1 },
+    { area: chronicle, side: -1 },
   ]
-  const portalTurns = anticlockwiseRound(PORTALS.map(portal => portal.angle))
+  const portalTurns = anticlockwiseRound(PORTALS.map(portal => portal.side * LOWEST))
   const SLOTS = 6
 
   // The rings spin up when the window opens or something is chosen in it, and run out slowly.
@@ -113,16 +114,16 @@
         <i class="seat-light" class:on={i < lights.length} class:other={lights[i]?.other} style:--a="{lights[i]?.angle ?? 0}deg"></i>
       {/each}
       <HomeCore {choosing} onclick={onCore} />
-      {#each PORTALS as { area, angle }, i (area.id)}
-        <span class="beam" style:--a="{angle}deg"></span>
+      {#each PORTALS as { area, side }, i (area.id)}
+        <span class="beam" style:--a="calc(var(--a1) * {side})"></span>
         <button
           type="button"
           class="ring-orb portal"
-          class:up={angle === 0}
+          class:up={side === 0}
           data-area={area.id}
           aria-label={area.label}
           tabindex={choosing ? -1 : 0}
-          style:--a="{angle}deg"
+          style:--a="calc(var(--a1) * {side})"
           onclick={event => go(area.id, event.currentTarget)}
         >
           <Orb anticlockwise={portalTurns[i]}><area.Icon /></Orb>
@@ -197,7 +198,7 @@
      above than below, so the device moves down by the difference. */
   .map {
     --o: 72px;
-    --a1: 140deg;
+    --a1: 140deg; /* LOWEST in orbs.ts */
     --r: calc(var(--d) / 2 + var(--o) / 2 + 22px);
     position: relative;
     width: var(--d);
@@ -264,6 +265,34 @@
   @keyframes area-in {
     from {
       opacity: 0;
+    }
+  }
+
+  /* Sideways (SIDEWAYS in fit-map.ts), down to about 300 px high: title, device, last game side by side. Chronicle and Settings stand beside
+     the device (100°, not 140°), so it stays big enough for "Battlefield" in its core; the group is centred in the height. */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .home {
+      --d: min(50dvh, 280px);
+      --core: calc(var(--d) * 0.56);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: center;
+      column-gap: 12px;
+      padding: 10px 20px;
+    }
+    /* As wide as the device with the portals and their names beside it. */
+    .middle {
+      grid-column: 2;
+      align-self: stretch;
+      width: calc(var(--d) * 0.985 + 220px);
+    }
+    .last {
+      grid-column: 3;
+    }
+    .map {
+      --a1: 100deg;
+      margin-top: calc(var(--r) * (1 + cos(var(--a1))));
     }
   }
 </style>

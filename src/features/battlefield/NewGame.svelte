@@ -7,8 +7,9 @@
 
   /**
    * The window for a new game, on top of the atlas (mockups/device-family.js): the number of players and turn order balance, above the way
-   * back, which is its Back. The types of game are orbs round the device above it (Home.svelte). Each choice changes the start screen's table
-   * at once; the device shows a light for every seat.
+   * back, which is its Back. The types of game are orbs round the device above it (Home.svelte); with the phone sideways the window stands
+   * right of the way back and the device left of it. Each choice changes the start screen's table at once; the device shows a light for every
+   * seat.
    */
   interface Props {
     setup: Setup
@@ -180,6 +181,18 @@
   @media (max-height: 700px) {
     .check small {
       display: none;
+    }
+  }
+  /* Sideways (SIDEWAYS in src/ui/fit-map.ts): right of the way back, 56 px clear of the middle, in the middle of the height; the device
+     stands left of the way back. */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .new-game {
+      left: calc(50% + 56px);
+      right: calc(env(safe-area-inset-right) + 10px);
+      top: 0;
+      bottom: 0;
+      height: fit-content;
+      margin: auto;
     }
   }
 </style>
