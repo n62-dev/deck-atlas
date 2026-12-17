@@ -1,3 +1,4 @@
+import type { Table } from './table'
 import type { Direction } from './timeline'
 
 /** Who plays when, and turn order balance, the house rule that makes up for playing later. */
@@ -57,3 +58,25 @@ export const OLD_BALANCE = (count: number): Balance =>
 /** What a balance gives at the table, in words: "3rd scry 2 · 4th 1 mana". Without the malus, which shows only in Settings. */
 export const balanceWords = (balance: Balance): string =>
   balance.flatMap((bonus, position) => (bonus && BONUSES[bonus].entry ? [`${ordinal(position + 1)} ${BONUSES[bonus].words}`] : [])).join(' · ')
+
+/** What turn order balance gives this player, by their place in the turn order; null until somebody was chosen to go first. */
+export function bonusOf(table: Table, seat: number): Bonus | null {
+  const { first, direction } = table
+  if (first === null || direction === null) return null
+  return table.balance[turnPosition(seat, first, direction, table.seats.length)] ?? null
+}
+
+/**
+ * What turn order balance still gives this player right now, as a button. The scry shows in the first round, until their first turn
+ * ends; the mana until it is used. Nothing for whoever is out, and nothing until somebody was chosen to go first.
+ */
+export function bonusesLeft(table: Table, seat: number): Bonus[] {
+  const bonus = bonusOf(table, seat)
+  const { first, active, direction } = table
+  if (bonus === null || first === null || active === null || direction === null || table.seats[seat].out) return []
+  const { entry, firstTurn } = BONUSES[bonus]
+  if (entry === null || table.seats[seat].used.includes(entry)) return []
+  const count = table.seats.length
+  const later = turnPosition(active, first, direction, count) <= turnPosition(seat, first, direction, count)
+  return !firstTurn || (table.turn === 1 && later) ? [bonus] : []
+}

@@ -1,4 +1,4 @@
-import { BONUSES, turnPosition, type Balance, type Bonus } from './turn-order'
+import { BONUSES, bonusesLeft, type Balance } from './turn-order'
 import { COUNTERS, type Counter, type Direction, type Entry, type KnockOutHow, type Marker, type Sky } from './timeline'
 
 /**
@@ -125,28 +125,6 @@ export const hasTeams = (table: Pick<Table, 'sides'>): boolean => new Set(table.
 
 /** Whose turn it is: the active player and their teammate. */
 export const isActive = (table: Table, seat: number): boolean => table.active !== null && sameSide(table, table.active, seat)
-
-/** What turn order balance gives this player, by their place in the turn order; null until somebody was chosen to go first. */
-export function bonusOf(table: Table, seat: number): Bonus | null {
-  const { first, direction } = table
-  if (first === null || direction === null) return null
-  return table.balance[turnPosition(seat, first, direction, table.seats.length)] ?? null
-}
-
-/**
- * What turn order balance still gives this player right now, as a button. The scry shows in the first round, until their first turn
- * ends; the mana until it is used. Nothing for whoever is out, and nothing until somebody was chosen to go first.
- */
-export function bonusesLeft(table: Table, seat: number): Bonus[] {
-  const bonus = bonusOf(table, seat)
-  const { first, active, direction } = table
-  if (bonus === null || first === null || active === null || direction === null || table.seats[seat].out) return []
-  const { entry, firstTurn } = BONUSES[bonus]
-  if (entry === null || table.seats[seat].used.includes(entry)) return []
-  const count = table.seats.length
-  const later = turnPosition(active, first, direction, count) <= turnPosition(seat, first, direction, count)
-  return !firstTurn || (table.turn === 1 && later) ? [bonus] : []
-}
 
 /** The life to show: it stops at 0. */
 export const shownLife = (seat: SeatState): number => Math.max(0, seat.life)

@@ -3,7 +3,8 @@ import { setupOf } from '../core/game-types'
 import { readStored } from '../core/merge'
 import type { GameRecord } from '../core/records'
 import { resume } from '../core/running'
-import { bonusesLeft, type Table } from '../core/table'
+import type { Table } from '../core/table'
+import { bonusesLeft } from '../core/turn-order'
 import { loadRunningGame, RUNNING_GAME_KEY } from './running-game'
 
 /**

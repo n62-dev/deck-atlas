@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { setupFor } from './game-types'
 import { begin, change, undo, type Running } from './running'
-import { bonusesLeft, bonusOf } from './table'
 import type { Change, Direction, Entry } from './timeline'
-import { balanceWords, OLD_BALANCE, turnPosition, type Bonus } from './turn-order'
+import { balanceWords, bonusesLeft, bonusOf, OLD_BALANCE, turnPosition, type Bonus } from './turn-order'
 
 describe('turn order', () => {
   it('works out the order of play from the first seat and the direction', () => {

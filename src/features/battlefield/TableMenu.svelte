@@ -1,7 +1,8 @@
 <script lang="ts">
   import { X, FlipHorizontal2 } from '@lucide/svelte'
   import { turnsOf, type Running } from '../../core/running'
-  import { bonusOf, teamOf } from '../../core/table'
+  import { teamOf } from '../../core/table'
+  import { bonusOf } from '../../core/turn-order'
   import Overlay from '../../ui/Overlay.svelte'
   import { describe } from './changes'
   import type { RunningGame } from './running-game.svelte'
