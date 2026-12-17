@@ -140,3 +140,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   Planechase fixed at the start. Only its own files. Norman merged Dependabot #1 and #5 (CI and deploy green, live at 06:24); merged
   into local main, `npm ci`: 814 tests, check, build, Chromium e2e 218/218 with Playwright 1.66 and Svelte 5.61. Phone checks added.
   Pushing (Norman's yes); next s-1.
+- 8ecf589 pushed: CI all green (WebKit 7m47s and 9m27s), deploy green at 06:37. fb-5 is live.
+- s-1 (d77ec12, eaa2478, fe09aab, 8306816, a571e02): table.ts 299, Home 270, App 283, Atlas 287; new HomeCore, ExitHint, Message;
+  tests/folders.test.ts fails for a src file over 300 lines (running-game.svelte.ts is at 300, table.ts 299). Own files only; 818
+  tests, check, build; agent's Chromium e2e 218. Later, if Norman wants: GameNotes.svelte has its own copy of the message logic.

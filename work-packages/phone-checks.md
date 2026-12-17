@@ -119,3 +119,8 @@ becomes a fix.
     away; try once with Reduce motion on (nothing moves).
   - A deleted deck's page: Restore asks "Restore this deck?"; Cancel, then Restore. Also press Restore and Cancel with two fingers.
   - Start one game with Planechase on and one with it off; tap the table's Planechase orb in each: dimmed, says which, no switch.
+- **Split files (s-1),** nothing should look or behave differently:
+  - Home's core glows while held, and shows "New game" with the type's line while choosing.
+  - Android's "Press back again to exit", at home and during a game.
+  - The message after adding or saving a deck in Atlas.
+  - At the table: turn order balance, Scry and mana buttons.
