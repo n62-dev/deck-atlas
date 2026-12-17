@@ -274,45 +274,64 @@ test('what nobody needs is hidden, and comes back for 5 seconds after a touch; w
   await expect(life(page, 2)).toHaveCSS('color', 'rgb(255, 123, 114)')
 })
 
-test('the big button shows as its blue orb while the controls are awake, and only its words once they sleep', async ({ page }) => {
-  await amoledGame(page, 4)
-  const strip = page.getByRole('toolbar', { name: 'Game controls' })
-  const middle = page.getByRole('button', { name: /^End turn/ })
-  const menu = page.getByRole('button', { name: 'Menu' })
-  const asleep = async () => {
-    await expect(strip).not.toHaveClass(/awake/)
-    await settled(page)
-    await expect(middle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await expect(middle).toHaveCSS('color', 'rgb(127, 208, 240)') // the words stay, in blue
-    await expect(menu).toHaveCSS('opacity', '0')
-    await expect(strip.locator('.joins')).toHaveCSS('opacity', '0')
-  }
-  const awake = async () => {
-    await expect(strip).toHaveClass(/awake/)
-    await settled(page)
-    await expect(middle).toHaveCSS('background-color', 'rgb(134, 208, 238)')
-    await expect(menu).toHaveCSS('opacity', '1')
-    await expect(strip.locator('.joins')).toHaveCSS('opacity', '1')
-    // Still no grey ring and no mark on it.
-    await expect(middle).toHaveCSS('box-shadow', 'none')
-    await expect(strip.locator('.turnmark')).toBeHidden()
-  }
-  await asleep()
+// While the controls are awake the big button is its blue orb with its grey ring, the mark on the ring and the light on whoever's turn it is;
+// once they sleep only its words are lit.
+for (const { label, change, next } of [
+  { label: '4 players', change: null, next: [1] },
+  { label: 'Two-Headed Giant', change: { sides: [0, 1, 1, 0], life: 60 }, next: [1, 2] },
+]) {
+  test(`${label}: the big button, its ring, the mark and the light show while the controls are awake, and only its words once they sleep`, async ({ page }) => {
+    await amoledGame(page, 4)
+    if (change) await changeGame(page, change)
+    const strip = page.getByRole('toolbar', { name: 'Game controls' })
+    const middle = page.getByRole('button', { name: /^End turn/ })
+    const menu = page.getByRole('button', { name: 'Menu' })
+    const mark = strip.locator('.turnmark')
+    /** The tiles that the light of the big button falls on, and how far it reaches (table.css: 1, or 2 with teams). */
+    const lit = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.table .seat')].flatMap(seat => {
+      const light = getComputedStyle(seat, '::before')
+      return light.display !== 'none' && Number(light.opacity) > 0 ? [[Number(seat.dataset.playerId), light.getPropertyValue('--halo').trim()]] : []
+    }))
+    const asleep = async () => {
+      await expect(strip).not.toHaveClass(/awake/)
+      await settled(page)
+      await expect(middle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(middle).toHaveCSS('color', 'rgb(127, 208, 240)') // the words stay, in blue
+      await expect(menu).toHaveCSS('opacity', '0')
+      await expect(strip.locator('.joins')).toHaveCSS('opacity', '0')
+      // No ring, no mark, no light.
+      expect(await middle.evaluate(el => getComputedStyle(el).boxShadow)).toMatch(/^(none|rgba\(0, 0, 0, 0\) .*)$/)
+      expect(await mark.evaluate(el => getComputedStyle(el).display === 'none' || getComputedStyle(el).opacity === '0')).toBe(true)
+      expect(await lit()).toEqual([])
+    }
+    const awake = async (seats: number[]) => {
+      await expect(strip).toHaveClass(/awake/)
+      await settled(page)
+      await expect(middle).toHaveCSS('background-color', 'rgb(134, 208, 238)')
+      await expect(menu).toHaveCSS('opacity', '1')
+      await expect(strip.locator('.joins')).toHaveCSS('opacity', '1')
+      await expect(middle).toHaveCSS('box-shadow', 'rgb(42, 42, 45) 0px 0px 0px 3px')
+      await expect(mark).toBeVisible()
+      await expect(mark).toHaveCSS('opacity', '1')
+      expect(await lit()).toEqual(seats.map(seat => [seat, change ? '2' : '1']))
+    }
+    await asleep()
 
-  // The turn passes: everything shows together, for 5 seconds.
-  await middle.click()
-  await expect(tile(page, 1)).toHaveClass(/turn/)
-  await awake()
-  await page.clock.runFor(5_500)
-  await asleep()
+    // The turn passes: everything shows together, for 5 seconds.
+    await middle.click()
+    for (const seat of next) await expect(tile(page, seat)).toHaveClass(/turn/)
+    await awake(next)
+    await page.clock.runFor(5_500)
+    await asleep()
 
-  // A tap on the orbs brings them back the same way, and opens nothing.
-  await menu.click()
-  await awake()
-  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden()
-  await page.clock.runFor(5_500)
-  await asleep()
-})
+    // A tap on the orbs brings them back the same way, and opens nothing.
+    await menu.click()
+    await awake(next)
+    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden()
+    await page.clock.runFor(5_500)
+    await asleep()
+  })
+}
 
 test('gravestones, the player window and the end screen work in AMOLED mode', async ({ page }) => {
   await amoledGame(page, 3)
