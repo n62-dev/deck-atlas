@@ -93,6 +93,55 @@ test('0 life asks "Out?", and whoever is out can come back in', async ({ page })
   await expect(life(page, 0)).toHaveText('0')
 })
 
+test('Start over and Discard ask with Keep playing as the main, focused button', async ({ page }) => {
+  await startGame(page, 3)
+  await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
+  for (const [item, question, button] of [['Start over', 'Start over?', 'Start over'], ['Discard game', 'Discard this game?', 'Discard']]) {
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await menu(page).getByRole('button', { name: new RegExp(`^${item}`) }).click()
+    await expect(menu(page).getByRole('heading', { name: question })).toBeVisible()
+    const keep = menu(page).getByRole('button', { name: 'Keep playing' })
+    await expect(keep).toBeFocused()
+    await expect(keep).toHaveClass(/main/)
+    await expect(menu(page).getByRole('button', { name: button, exact: true })).not.toHaveClass(/main/)
+    // A hurried Enter keeps the game.
+    await page.keyboard.press('Enter')
+    await expect(menu(page).getByRole('heading', { name: 'Changes' })).toBeVisible()
+    await menu(page).getByRole('button', { name: 'Close' }).click()
+    await expect(life(page, 0)).toHaveText('39')
+  }
+})
+
+test('Start over keeps who goes first and the direction; nothing chosen, it asks again', async ({ page }) => {
+  await startGame(page, 4)
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: /^Start over/ }).click()
+  await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Who starts?' })).toBeVisible()
+
+  // Player 2 starts, Player 1 is second: the turn goes counterclockwise.
+  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
+  await page.locator('[data-player-id="0"]').getByRole('button', { name: /second/ }).click()
+  await passTurn(page, 'End turn 1')
+  await page.getByRole('button', { name: "Decrease Player 3's life" }).click()
+  await expect(life(page, 2)).toHaveText('39')
+
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: /^Start over/ }).click()
+  await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
+  await expect(life(page, 2)).toHaveText('40')
+  await expect(page.getByRole('button', { name: 'Who starts?' })).toBeHidden()
+  await expect(page.locator('[data-player-id="1"]')).toHaveClass(/turn/)
+  await expect(page.getByRole('button', { name: /second/ })).toHaveCount(0)
+  await passTurn(page, 'End turn 1')
+  await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
+  // Undo doesn't take the starter back, as with a starter chosen on the start screen.
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: /^Undo/ }).click()
+  await expect(menu(page).getByRole('button', { name: /^Undo/ })).toBeDisabled()
+})
+
 test('Start over keeps the players, and Discard goes back to the same table', async ({ page }) => {
   await openStart(page, 3)
   await seatEveryone(page, 3)

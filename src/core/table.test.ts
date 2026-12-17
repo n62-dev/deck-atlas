@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { begin, canUndo, change, isChoosingSecond, resume, secondChoices, turnsOf, undo, type Running } from './running'
+import { begin, canUndo, change, isChoosingSecond, resume, secondChoices, startedOver, turnsOf, undo, type Running } from './running'
 import { COMMANDER_DAMAGE_LIMIT, isActive, isAsking, limitsReached, shownLife, startTable, worstDamage, type CommanderDamage } from './table'
 import type { Entry } from './timeline'
 
@@ -374,6 +374,43 @@ describe('undo', () => {
     // Chosen at the table, it is a change like any other.
     const atTheTable = change(begin(running.setup), { kind: 'first', seat: 1, direction: 'clockwise', at: startedAt + 1 })
     expect(canUndo(atTheTable, startedAt)).toBe(true)
+  })
+})
+
+describe('startedOver', () => {
+  it('keeps who goes first and the direction, with turn 1 and nothing counted, and Undo leaves them', () => {
+    const g = game()
+    g.do({ kind: 'first', seat: 2, direction: 'clockwise' }, { kind: 'first', seat: 2, direction: 'counterclockwise' })
+    g.do({ kind: 'life', seat: 0, delta: -5 }, { kind: 'poison', seat: 1, delta: 3 }, { kind: 'next-turn' }, { kind: 'next-turn' })
+    g.do({ kind: 'next-turn' }, { kind: 'next-turn' }, { kind: 'next-turn' }, { kind: 'knock-out', seat: 3, how: 'other' })
+    expect(g.running.table).toMatchObject({ turn: 2, first: 2 })
+
+    const again = startedOver(g.running, 9_000)
+    expect(again.table).toMatchObject({ first: 2, active: 2, direction: 'counterclockwise', turn: 1 })
+    expect(again.table.seats).toEqual(begin(g.running.setup).table.seats)
+    expect(isChoosingSecond(again)).toBe(false)
+    expect(canUndo(again, 9_000)).toBe(false)
+    expect(change(again, { kind: 'next-turn', at: 9_001 }).table.active).toBe(1)
+  })
+
+  it('asks again who goes first if nobody had, and who is second if the table was asking', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 0, delta: -5 })
+    expect(startedOver(g.running, 9_000)).toEqual(begin(g.running.setup))
+
+    g.do({ kind: 'first', seat: 1, direction: 'clockwise' })
+    const again = startedOver(g.running, 9_000)
+    expect(again.table).toMatchObject({ first: 1, turn: 1 })
+    expect(again.table.seats[0].life).toBe(40)
+    expect(isChoosingSecond(again)).toBe(true)
+  })
+
+  it('keeps clockwise when the turn passed without choosing who is second', () => {
+    const g = game()
+    g.do({ kind: 'first', seat: 1, direction: 'clockwise' }, { kind: 'next-turn' })
+    const again = startedOver(g.running, 9_000)
+    expect(again.table).toMatchObject({ first: 1, active: 1, direction: 'clockwise', turn: 1 })
+    expect(isChoosingSecond(again)).toBe(false)
   })
 })
 

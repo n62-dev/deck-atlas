@@ -687,6 +687,13 @@ Agreed
   numbers and buttons on the tiles move away from it.
 - The middle button shows the turn number, and day or night.
 - "Start over" asks first, then starts over with the same players, seats and decks. Nothing of the old game is saved.
+- **Start over keeps who went first** (Norman, 2026-12-17, emulator test play-end-2; et-8): the same player starts, the same way round, at
+  turn 1 with starting life, so the big button doesn't ask "Who starts?" again; that question is only for a new table. As with a starter chosen
+  on the start screen, Undo leaves it. If nobody had started yet, it still asks; if the table was still asking who is second, it asks that again.
+  Built in `startedOver` of `src/core/running.ts`.
+- **"Start over?" and "Discard this game?" highlight "Keep playing"** (Norman, 2026-12-17; et-8): it is the main button and has the focus,
+  so a hurried tap or Enter loses nothing; Start over and Discard are the plain button with red text. These are the only questions in the
+  menu and on the end screen that lose something: "Who won?", "Out?" and "… wins the game?" can be taken back (Back to game, Undo, Back in).
 - The Planechase symbol doesn't switch it during the game (Norman, 2026-12-17): it will open the Planechase window, once that is designed.
   Norman first checks what it should hold: the current plane card drawn at random from the deck, turning it so the other side can read it,
   rerolling, maybe more.

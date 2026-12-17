@@ -1,5 +1,5 @@
 import { setupFor, type Choices, type GameType } from '../../core/game-types'
-import { begin, change } from '../../core/running'
+import { begin, chosenFirst, startedOver } from '../../core/running'
 import type { Direction } from '../../core/timeline'
 import { db } from '../../db/database'
 import { saveGame } from '../../db/finish-game'
@@ -85,23 +85,17 @@ export class RunningGame extends TableGame {
     this.planechase = planechase
     this.startedAt = Date.now()
     this.ending = null
-    let running = begin(setupFor(type, choices))
-    // Who goes first, and then who is second: the same two steps as at the table, so it doesn't ask again. Written at the start, Undo leaves them.
-    if (first) {
-      for (const direction of ['clockwise', first.direction] as const) {
-        running = change(running, { kind: 'first', seat: first.seat, direction, at: this.startedAt })
-      }
-    }
-    this.current = running
+    const running = begin(setupFor(type, choices))
+    this.current = first ? chosenFirst(running, first.seat, first.direction, this.startedAt) : running
     this.announcement = ''
     this.clearQuick()
   }
 
-  /** The same players again, with nothing counted. */
+  /** The same players again, with nothing counted; whoever went first starts again, the same way round. */
   startOver(): void {
     if (!this.current) return
-    this.current = begin(this.current.setup)
     this.startedAt = Date.now()
+    this.current = startedOver(this.current, this.startedAt)
     this.announcement = 'Game started over.'
     this.clearQuick()
   }

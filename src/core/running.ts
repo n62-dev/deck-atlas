@@ -53,6 +53,26 @@ export function change(running: Running, entry: Entry): Running {
 export const canUndo = ({ timeline }: Running, startedAt: number): boolean =>
   timeline.some(entry => !(entry.kind === 'first' && entry.at === startedAt))
 
+/**
+ * Who goes first and which way the turn goes, chosen before the game: the same two steps as at the table (who starts, then who is second), so
+ * the table doesn't ask again. Written at `at`, the moment the game started, so Undo leaves them (`canUndo`).
+ */
+export function chosenFirst(running: Running, seat: number, direction: Direction, at: number): Running {
+  for (const step of ['clockwise', direction] as const) running = change(running, { kind: 'first', seat, direction: step, at })
+  return running
+}
+
+/**
+ * The same game again from the start at `at`, with nothing counted: turn 1, starting life. Who goes first and the direction stay, as the
+ * players and seats do; if the table was still asking who is second, it asks again.
+ */
+export function startedOver(running: Running, at: number): Running {
+  const fresh = begin(running.setup)
+  const { first, direction } = running.table
+  if (first === null || direction === null) return fresh
+  return isChoosingSecond(running) ? change(fresh, { kind: 'first', seat: first, direction: 'clockwise', at }) : chosenFirst(fresh, first, direction, at)
+}
+
 /** Takes back the latest entry, as often as asked. */
 export function undo(running: Running): Running {
   return running.timeline.length === 0 ? running : resume(running.setup, running.timeline.slice(0, -1))

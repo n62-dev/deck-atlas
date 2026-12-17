@@ -90,10 +90,11 @@
             ? 'Everything counted is lost. Nothing is saved.'
             : 'Nothing is saved.'}
         </p>
+        <!-- Keep playing is the main button and has the focus, so a hurried tap or Enter loses nothing. -->
         <div class="row">
-          <TapButton onTap={() => (page = 'menu')}>Keep playing</TapButton>
+          <TapButton class="main" autofocus onTap={() => (page = 'menu')}>Keep playing</TapButton>
           <TapButton
-            class="main"
+            class="danger"
             onTap={() => {
               if (page === 'start-over') game.startOver()
               else game.discard()
