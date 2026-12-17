@@ -15,6 +15,8 @@ export interface DeckPage {
   others: (Row & { name: string })[]
   /** Whether "Change the deck" is offered: to whoever may change it, while it isn't deleted. */
   mayChange: boolean
+  /** Whether Restore and "Delete for good" are offered: to the same people, while it is deleted, but not for good. */
+  mayRestore: boolean
 }
 
 /** The page of the deck with this id; null if this phone doesn't have it. */
@@ -29,5 +31,6 @@ export function deckPage(id: string, me: string | null, players: PlayerRecord[],
     record: deckRanking(results)[0] ?? null,
     others: playedByOthers(results, deck.id).map(row => ({ ...row, name: names.get(row.id) ?? '' })),
     mayChange: deck.deletedAt === null && mayEdit(deck, me, players),
+    mayRestore: deck.deletedAt !== null && deck.goneAt === null && mayEdit(deck, me, players),
   }
 }

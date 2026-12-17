@@ -27,6 +27,9 @@ export class Database extends Dexie {
     this.version(1).stores({ players: 'id', decks: 'id', games: 'id', own: 'id' })
     // The group's name (2026-12-17). Only adds the table.
     this.version(2).stores({ group: 'id' })
+    // Deleting a deck for good (2026-12-17): every deck gets `goneAt`, as one from another phone does (`readStored`). No edit, as that
+    // field was never edited, so its fingerprint stays the same.
+    this.version(3).upgrade(tx => tx.table('decks').toCollection().modify(deck => { deck.goneAt ??= null }))
   }
 
   /** This phone's group and owner; undefined while it is in no group. */

@@ -7,13 +7,20 @@
   import { readDeckPage } from '../../db/deck-list'
   import CommanderArt from '../../ui/CommanderArt.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import DeletedDeckActions from './DeletedDeckActions.svelte'
   import StyleMap from './StyleMap.svelte'
 
   /**
    * A deck's page, over the list: style, bracket, record, who else played it, the link. See "Deck page" in docs/atlas-design.md.
-   * `onChange(true)` opens the form with the style first.
+   * `onChange(true)` opens the form with the style first. A deleted deck offers Restore and "Delete for good", which asks first.
    */
-  const { id, onBack, onChange }: { id: string; onBack: () => void; onChange: (style: boolean) => void } = $props()
+  const { id, onBack, onChange, onRestored, onGone }: {
+    id: string
+    onBack: () => void
+    onChange: (style: boolean) => void
+    onRestored: () => void
+    onGone: () => void
+  } = $props()
 
   // undefined until it has been read, null if this phone doesn't have the deck.
   const page = live(() => readDeckPage(db, id))
@@ -31,7 +38,7 @@
     {#if $page === null}
       <p class="soft">This deck isn’t on this phone.</p>
     {:else if $page}
-      {@const { deck, ownerName, record, others, mayChange } = $page}
+      {@const { deck, ownerName, record, others, mayChange, mayRestore } = $page}
       {@const commanders = commanderNamesOf(deck).join(' + ')}
       {@const pictures = artOf(deck)}
       {@const artists = [...new Set(pictures.map(picture => picture.artist))].join(' and ')}
@@ -41,7 +48,9 @@
       {#if commanders !== deckName(deck)}<p class="full">{commanders}</p>{/if}
       <p class="owner"><b>{ownerName}</b>’s deck{deck.bracket ? ` · Bracket ${deck.bracket}` : ''}</p>
       {#if deck.deletedAt !== null}<p class="soft">This deck was deleted. Its games still count.</p>{/if}
-      {#if mayChange || deck.deckUrl}
+      {#if mayRestore}
+        <DeletedDeckActions {deck} played={!!record || others.length > 0} {onRestored} {onGone} />
+      {:else if mayChange || deck.deckUrl}
         <div class="actions">
           {#if mayChange}<button type="button" class="btn" onclick={() => onChange(false)}>Change the deck</button>{/if}
           {#if deck.deckUrl}<a class="btn" href={deck.deckUrl} target="_blank" rel="noreferrer">Deck list ↗</a>{/if}

@@ -62,11 +62,40 @@ Two phones compare a record field by field:
 - Same rank and same millisecond: every phone picks the same one of the two.
 - The older value is gone, without a message.
 - Deleting sets `deletedAt`, so a phone that was away for long can't bring the record back.
+- **A deck deleted for good** (`goneAt`) wins whole over a version that isn't, whatever the times and whoever made the edits; see "Restoring and
+  deleting for good" below.
 
 **The same player or deck added twice** stays twice until someone merges them: `mergedInto` is set on one, which is then hidden and counts
 as the other. It is followed to its end. If two phones merged in opposite directions it forms a circle, and the smallest id in it stays.
 Nothing in the app merges yet (2026-12-16): the records and the rules are there, but no screen sets `mergedInto`. Adding a deck warns about one
 with the same owner and commander instead (step 6c).
+
+### Restoring and deleting for good
+Decided by Norman on 2026-12-16, built on 2026-12-17 (8a). **Only decks:** players and games can't be deleted in the app, and a merge stays
+final. Restore and "Delete for good" are for whoever may change the deck (`mayEdit`): its owner, or everyone if the owner doesn't use the app.
+The functions are `restoreDeck` and `deleteDeckForGood` in `src/db/deck-form.ts`; the screens are in [atlas-design.md](atlas-design.md#built-in-8a).
+
+- **Restoring** is an ordinary edit that sets `deletedAt` back to null. Like every edit it is newer than what it replaces, and keeps the owner's
+  rank if the delete had it, so it beats the delete on every phone it reaches. The deck is back in the list and the duplicate check with its
+  games, as if it had never been deleted. A phone that deletes it again later wins again, by the same rule.
+- **Deleting for good** sets `goneAt` (Dexie version 3 gave every deck the field, empty) and is offered only on a deleted deck. From then on
+  a version with `goneAt` **wins whole** over any version without it, whatever the times: `merge` in `src/core/merge.ts` takes it as it is,
+  without looking at the fields. So a phone that was away and restored the deck meanwhile, or changed it, loses all of that, in either order
+  (tested in `src/db/deleted-decks.test.ts`). Two versions that are both deleted for good merge field by field as always. `edit` refuses any
+  change to such a deck, so nothing can set `goneAt` back.
+- **With games** the deck keeps its name, commanders and the rest, which the games show; they still count. It leaves "Deleted decks" and has
+  no buttons any more; its page can still be reached from its games.
+- **Without games** it is wiped: commander, second commander, short name, bracket, style and link are emptied in the same edit. What is left
+  is what sync needs: the id, the owner (every deck must have one, so a file can be read), `deletedAt`, `goneAt`, `mergedInto` and the edits.
+  For that the commander may be empty (`fields.ts`); the forms still ask for one. "Without games" means no game on this phone has a seat with
+  it, also a deleted game.
+- **Nothing brings it back:** an old backup opened later, a file or the Wi-Fi from a phone that was away, all carry versions without `goneAt`,
+  which lose whole. A game that a phone recorded with the deck while away still arrives and counts; the deck stays wiped and the game calls it
+  "Deleted deck" (`deckName`).
+- **Files and the Wi-Fi** carry `goneAt` like any field, so a phone that never saw the deck gets it deleted for good.
+- **Older phones** (before 2026-12-17) don't know `goneAt` and leave it out. They have no Restore either. A wiped deck, whose commander is
+  empty, is unreadable for them: they keep their old version and say "update". When they pass their version on, it lacks `goneAt` and loses
+  whole on every newer phone. Once updated they get it deleted for good with the next exchange.
 
 ### An evening, as an example
 Ben, Anna and Gorge each have a new deck. All of this is tested, in `src/db/evening.test.ts`.

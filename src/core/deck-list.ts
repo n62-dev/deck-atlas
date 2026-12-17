@@ -28,10 +28,20 @@ export const NO_FILTER: DeckFilter = { text: '', player: null, style: null }
 
 /** Every deck to show, by name. */
 export function listDecks(players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): ListedDeck[] {
+  return rowsOf(listed(decks), players, decks, games)
+}
+
+/** The decks in "Deleted decks", by name: deleted, but not for good, and not merged into another. */
+export function deletedDecks(players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): ListedDeck[] {
+  const find = mergeFinder(decks)
+  return rowsOf(decks.filter(deck => deck.deletedAt !== null && deck.goneAt === null && find(deck.id) === deck.id), players, decks, games)
+}
+
+function rowsOf(shown: DeckRecord[], players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): ListedDeck[] {
   const ownerOf = mergeFinder(players)
   const names = new Map(players.map(player => [player.id, player.name]))
   const records = new Map(deckRanking(resultsOf(games, players, decks)).map(row => [row.id, row]))
-  return listed(decks)
+  return shown
     .map(deck => {
       const owner = ownerOf(deck.player)
       return { deck, owner, ownerName: names.get(owner) ?? '', games: records.get(deck.id)?.games ?? 0, wins: records.get(deck.id)?.wins ?? 0 }

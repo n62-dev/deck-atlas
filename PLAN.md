@@ -322,6 +322,15 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   on the phones. Details in section 7 of [docs/groups-design.md](docs/groups-design.md).
 - [ ] **8. Moving in.** Restoring deleted things, the "unofficial fan content" notice. Then publish, move the group's data over, make the old
   page read-only, and delete `tools/move-old-data/`.
+  - [x] **Restoring deleted decks, deleting one for good** (8a, Norman 2026-12-16): only decks; games and players can't be deleted, merges stay
+    final. A folded "Deleted decks" at the end of Atlas's list, shown only when there is one; a deleted deck's page has Restore and "Delete for
+    good" (which asks first), for whoever may change the deck. Restore is an edit newer than the delete. "For good" (`goneAt`, Dexie version 3)
+    wins whole over every version without it, whatever the times, so neither a phone that restored it meanwhile nor an old backup brings it back;
+    a deck without games is wiped down to what sync needs. Built on 2026-12-17, tried in Chromium with the made-up group, also pressed with
+    several fingers at once (`e2e/deleted-decks.spec.ts`); two phones that disagree in either order in `src/db/deleted-decks.test.ts`. Left:
+    Norman tries it on the phones, also restoring on one while the other is away and then sharing. Details in "Restoring and deleting for good"
+    in [docs/data-and-sync.md](docs/data-and-sync.md#restoring-and-deleting-for-good) and "Built in 8a" in
+    [docs/atlas-design.md](docs/atlas-design.md#built-in-8a).
   - [x] **The key as a QR code with a scanner.** Built on 2026-12-16, tried in Chromium with a canvas as the camera (`e2e/qr-code.spec.ts`):
     scanning joins, another code is refused, a refused camera, no camera, Back, the camera stops, a link only fills in the field. Left:
     Norman tries it on real phones (see "Norman's part"). Details in "Group" in [docs/data-and-sync.md](docs/data-and-sync.md#group).

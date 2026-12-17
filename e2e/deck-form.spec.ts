@@ -185,7 +185,9 @@ test('deleting a deck asks first, takes it out of the list, and its games still 
   await expect(deckPage(page)).toBeHidden()
   await expect(message(page)).toHaveText('Deleted')
   await expect(page.getByText('8 decks')).toBeVisible()
-  await expect(page.locator('.deck', { hasText: 'Edgar' })).toHaveCount(0)
+  await expect(page.locator('.found-decks > .decks .deck', { hasText: 'Edgar' })).toHaveCount(0)
+  // It waits in "Deleted decks" (e2e/deleted-decks.spec.ts).
+  await expect(page.locator('details.deleted .deck', { hasText: 'Edgar' })).toHaveCount(1)
   // Fenn won that game with Yuriko against Edgar; it still counts.
   await unstyled(page).locator('summary').click()
   await expect(page.locator('.deck', { hasText: 'Yuriko' }).locator('.record')).toHaveText('1 of 1')

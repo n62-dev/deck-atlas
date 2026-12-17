@@ -42,3 +42,24 @@ export async function saveDeck(db: Database, values: DeckValues, before: DeckRec
 export function deleteDeck(db: Database, id: string): Promise<void> {
   return edit(db, id, { deletedAt: Date.now() })
 }
+
+/** Brings a deleted deck back, with its games, as if it had never been deleted: an edit newer than the delete. */
+export function restoreDeck(db: Database, id: string): Promise<void> {
+  return edit(db, id, { deletedAt: null })
+}
+
+/**
+ * A deleted deck can't be restored any more, also not by a phone that restored it meanwhile. With games it keeps its name and commanders,
+ * which they show; without, it is wiped, and keeps only its owner, which every deck needs. See "Restoring and deleting for good" in
+ * docs/data-and-sync.md.
+ */
+export async function deleteDeckForGood(db: Database, id: string): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    const deck = await db.decks.get(id)
+    if (deck?.deletedAt === null) throw new Error('Only a deleted deck can be deleted for good.')
+    const of = mergeFinder(await db.decks.toArray())
+    const played = (await db.games.toArray()).some(game => game.result.seats.some(seat => of(seat.deck) === id))
+    const wiped = { commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '' }
+    await edit(db, id, { goneAt: Date.now(), ...(!played && wiped) })
+  })
+}

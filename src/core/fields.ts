@@ -46,13 +46,15 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
   },
   decks: {
     player: { allows: idOf('players') },
-    commander: { allows: filled(120) },
+    // Empty only on a deck deleted for good without games, which is wiped; the forms ask for one.
+    commander: { allows: value => value === '' || filled(120)(value) },
     secondCommander: { allows: textUpTo(120), empty: '' },
     label: { allows: textUpTo(40), empty: '' },
     bracket: { allows: nothingOr(wholeWithin(1, 5)), empty: null },
     mix: { allows: nothingOr(isMix), empty: null },
     deckUrl: { allows: isWebLinkOrEmpty, empty: '' },
     deletedAt: { allows: nothingOr(isTime), empty: null },
+    goneAt: { allows: nothingOr(isTime), empty: null },
     mergedInto: { allows: nothingOr(idOf('decks')), empty: null },
   },
   games: {

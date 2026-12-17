@@ -45,6 +45,11 @@ export interface DeckRecord {
   /** Link to the list on Moxfield, Archidekt or similar; empty if there is none. */
   deckUrl: string
   deletedAt: number | null
+  /**
+   * When it was deleted for good: it can't be restored, and this version wins whole over one that isn't (merge.ts). A deck without games
+   * is also wiped then, keeping only its owner. See "Restoring and deleting for good" in docs/data-and-sync.md.
+   */
+  goneAt: number | null
   /** This is the same deck as the one with this id, whose games and standings it joins. */
   mergedInto: string | null
 }

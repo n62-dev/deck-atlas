@@ -27,7 +27,7 @@ it('adds a deck with everything the form asks for, and it arrives on the other p
   expect(await gorge.decks.get(id)).toMatchObject({
     player: ids.ben, commander: 'Krenko, Mob Boss', label: 'Krenko', bracket: 3, deckUrl: 'https://moxfield.com/decks/krenko', mix: null,
   })
-  expect((await readDeckList(anna)).map(({ deck }) => deck.id)).toEqual([id])
+  expect((await readDeckList(anna)).listed.map(({ deck }) => deck.id)).toEqual([id])
   await expectSame(ben, anna, gorge)
 })
 
@@ -104,7 +104,7 @@ it('deletes a deck on every phone, keeps its games, and a phone that was away ca
 
   for (const db of [ben, anna, gorge]) {
     expect((await db.decks.get(id))?.deletedAt).not.toBeNull()
-    expect((await readDeckList(db)).map(({ deck }) => deck.id)).toEqual([other])
+    expect((await readDeckList(db)).listed.map(({ deck }) => deck.id)).toEqual([other])
     expect(await gamesOf(db, id)).toBe(1)
   }
   const { decks, players } = await readDeckForm(ben, null)

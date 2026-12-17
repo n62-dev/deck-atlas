@@ -21,6 +21,8 @@ const NEVER: Edit = { time: 0, byOwner: false }
 
 /** The winning version of every field. The same on every phone, whatever came first. It is `mine` itself if nothing of theirs won. */
 export function merge<K extends Kind>(mine: Stored<K>, theirs: Stored<K>): Stored<K> {
+  // A deck deleted for good wins whole over a version that isn't, whatever the times, so that nothing brings it back.
+  if (isGone(mine) !== isGone(theirs)) return isGone(mine) ? mine : theirs
   const merged: Fields = { ...mine }
   const edits = { ...mine.edits }
   let changed = false
@@ -57,6 +59,9 @@ function beats(a: Stored, b: Stored, field: string): boolean {
   if (JSON.stringify(one) === JSON.stringify(other)) return false
   return canonical(one) > canonical(other)
 }
+
+/** Only decks can be deleted for good. */
+export const isGone = (record: Stored): boolean => typeof valueOf(record, 'goneAt') === 'number'
 
 function valueOf(record: Stored, field: string): unknown {
   return (record as unknown as Fields)[field]

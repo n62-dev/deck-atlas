@@ -23,7 +23,7 @@ export function madeUpGroup(games: number): Stored[] {
     return {
       id: id('decks', index), player: players[index % players.length].id, commander: `Made-up Commander ${index + 1}`, secondCommander: '',
       label: '', bracket: 1 + Math.floor(random() * 4), mix: { aggro, control: 30, combo: 70 - aggro - 10, midrange: 10 }, deckUrl: '',
-      deletedAt: null, mergedInto: null,
+      deletedAt: null, goneAt: null, mergedInto: null,
       edits: {
         ...edits(['player', 'commander', 'secondCommander', 'label', 'deckUrl', 'deletedAt', 'mergedInto'], at(start)),
         ...edits(['bracket', 'mix'], at(start + index * 3600_000, index % 2 === 0)),

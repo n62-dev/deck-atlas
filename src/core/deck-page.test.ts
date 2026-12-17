@@ -6,7 +6,7 @@ import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 const player = (id: string, name: string, rest: Partial<PlayerRecord> = {}) =>
   ({ id, name, phones: { phone: true }, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
 const deck = (id: string, owner: string, rest: Partial<DeckRecord> = {}) =>
-  ({ id, player: owner, commander: id, secondCommander: '', label: '', mix: null, deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
+  ({ id, player: owner, commander: id, secondCommander: '', label: '', mix: null, deletedAt: null, goneAt: null, mergedInto: null, ...rest }) as DeckRecord
 /** Seats as "player:deck", everyone for themselves; the winner by seat. */
 const game = (seats: string[], winner: number, rest: Partial<GameRecord> = {}) =>
   ({
@@ -27,6 +27,7 @@ const players = [
 const decks = [
   deck('regent', 'ada'), deck('tide', 'brik'), deck('pair', 'cleo'), deck('gull', 'dora'),
   deck('copy', 'ada', { mergedInto: 'regent' }), deck('gone', 'ada', { deletedAt: 5 }), deck('stray', 'old-brik'),
+  deck('for-good', 'ada', { deletedAt: 5, goneAt: 6 }), deck('guest-gone', 'dora', { deletedAt: 5 }),
 ]
 const page = (id: string, me: string | null, played: GameRecord[] = []) => deckPage(id, me, players, decks, played)
 
@@ -80,6 +81,17 @@ describe('a deck’s page', () => {
     expect(shown.deck.deletedAt).toBe(5)
     expect(shown.record).toMatchObject({ games: 1, wins: 1 })
     expect(shown.mayChange).toBe(false)
+  })
+
+  it('offers Restore and "Delete for good" on a deleted deck to whoever may change it, until it is deleted for good', () => {
+    expect(page('gone', 'ada')!.mayRestore).toBe(true)
+    // Ada uses the app, so only she may; Dora doesn't, so everyone may.
+    expect(page('gone', 'brik')!.mayRestore).toBe(false)
+    expect(page('gone', null)!.mayRestore).toBe(false)
+    expect(page('guest-gone', 'brik')!.mayRestore).toBe(true)
+    expect(page('regent', 'ada')!.mayRestore).toBe(false)
+    const forGood = page('for-good', 'ada', [game(['ada:for-good', 'brik:tide'], 0)])!
+    expect(forGood).toMatchObject({ mayRestore: false, mayChange: false, record: { games: 1, wins: 1 } })
   })
 
   it('leaves out deleted games and draws', () => {

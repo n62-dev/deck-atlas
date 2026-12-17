@@ -13,7 +13,7 @@ export function records(players: string[], decks: [string, string, string, Mix |
   return [
     ...players.map(name => ({ id: player(name), name, createdAt: 0, phones: {}, ...fresh })),
     ...decks.map(([owner, commander, label, shares, bracket, secondCommander = ''], index) => ({
-      id: `decks/${index}`, player: player(owner), commander, secondCommander, label, mix: mix(shares), bracket, deckUrl: '', ...fresh,
+      id: `decks/${index}`, player: player(owner), commander, secondCommander, label, mix: mix(shares), bracket, deckUrl: '', goneAt: null, ...fresh,
     })),
     ...games.map(([seats, winner], index) => ({
       id: `games/${index}`, playedAt: Date.UTC(2026, 10, 1 + index), note: '', winningMove: '', winningMoveType: null, endedAt: null, turns: null,

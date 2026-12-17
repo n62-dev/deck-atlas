@@ -13,7 +13,9 @@ const life = (fields: object) => [{ kind: 'life', at: 0, seat: 0, delta: -3, ...
 const LIMITS: [kind: Kind, field: string, allowed: unknown[], refused: unknown[]][] = [
   ['players', 'name', ['x', text(40)], ['', ' ', text(41)]],
   ['group', 'name', ['x', text(40), 'Café Ümlaut'], ['', ' ', text(41), null]],
-  ['decks', 'commander', ['x', text(120)], ['', text(121)]],
+  // Empty only once a deck without games is deleted for good and wiped.
+  ['decks', 'commander', ['x', text(120), ''], [' ', text(121)]],
+  ['decks', 'goneAt', [null, 0, Number.MAX_SAFE_INTEGER], [-1, 1.5, '']],
   ['decks', 'secondCommander', ['', text(120)], [text(121)]],
   ['decks', 'label', ['', text(40)], [text(41)]],
   ['decks', 'bracket', [null, 1, 5], [0, 6, 2.5]],

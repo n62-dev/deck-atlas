@@ -1,6 +1,6 @@
 import { allows, fieldsOf, kindOf, type Kind, type Records } from '../core/fields'
 import { GROUP_ID } from '../core/records'
-import type { Edit, Stored } from '../core/merge'
+import { isGone, type Edit, type Stored } from '../core/merge'
 import { isOwner, mayEdit } from '../core/permission'
 import type { Fields } from '../core/values'
 import type { Database } from './database'
@@ -46,6 +46,7 @@ export async function edit<K extends Kind>(db: Database, id: string, values: Edi
   await db.transaction('rw', db.tables, async () => {
     const record = await db.records(kind).get(id)
     if (!record) throw new Error(`${id} doesn't exist.`)
+    if (isGone(record)) throw new Error('This deck was deleted for good.')
     const byOwner = await allowedAsOwner(db, record, Object.keys(values))
     const changed = { ...record, ...values } as Stored
     if ('player' in record && record.player !== (changed as Stored<'decks'>).player) {

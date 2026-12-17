@@ -4,6 +4,8 @@ import { commanderNamesOf, deckName, firstNameOf, shortNameOf } from './deck-nam
 it('shows the short name, or the commander if there is none', () => {
   expect(deckName({ label: 'Atraxa', commander: "Atraxa, Praetors' Voice" })).toBe('Atraxa')
   expect(deckName({ label: '', commander: "Atraxa, Praetors' Voice" })).toBe("Atraxa, Praetors' Voice")
+  // Wiped, after it was deleted for good without games, and then a game with it arrived from a phone that had been away.
+  expect(deckName({ label: '', commander: '' })).toBe('Deleted deck')
 })
 
 it('starts a short name from the commander, with both when there are two', () => {

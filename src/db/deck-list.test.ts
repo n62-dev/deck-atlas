@@ -6,13 +6,13 @@ import { aPhone } from './test-phones'
 
 it('lists a deck added at the table with its owner, and without games yet', async () => {
   const phone = aPhone()
-  expect(await readDeckList(phone)).toEqual([])
+  expect(await readDeckList(phone)).toEqual({ listed: [], deleted: [] })
 
   await startGroup(phone, 'key', 'Friday table', 'Ben')
   const guest = await addPlayer(phone, 'Gorge')
   await addDeck(phone, guest, 'Edgar Markov', '')
 
-  const [listed] = await readDeckList(phone)
+  const { listed: [listed] } = await readDeckList(phone)
   expect(listed).toMatchObject({ owner: guest, ownerName: 'Gorge', games: 0, wins: 0, deck: { commander: 'Edgar Markov', mix: null } })
 })
 

@@ -10,6 +10,7 @@
   import DeckMap from './DeckMap.svelte'
   import DeckPage from './DeckPage.svelte'
   import DeckSearch from './DeckSearch.svelte'
+  import DeletedDecks from './DeletedDecks.svelte'
   import MapCard from './MapCard.svelte'
 
   /**
@@ -30,11 +31,12 @@
   let view = $state<'list' | 'map'>('list')
   const wide = new MediaQuery('(min-width: 900px)')
 
-  const all = $derived($decks ?? [])
+  const all = $derived($decks?.listed ?? [])
+  const deleted = $derived($decks?.deleted ?? [])
   const found = $derived(findDecks(all, filter))
   const foundIds = $derived(isFiltered(filter) ? new Set(found.map(({ deck }) => deck.id)) : null)
   const offMap = $derived(found.filter(({ deck }) => !deck.mix).length)
-  const artOf = deckArt(() => all.map(({ deck }) => deck))
+  const artOf = deckArt(() => [...all, ...deleted].map(({ deck }) => deck))
 
   /** The deck of the card under the map; the decks of "Which one?"; the deck a mouse points at, in the list or on the map. */
   let chosen = $state<string | null>(null)
@@ -77,6 +79,7 @@
           <p>A commander and an owner are enough to add one. Style, bracket and link can follow whenever you know them.</p>
           <button type="button" class="add" onclick={() => (editing = true)}>Add the first deck</button>
         </div>
+        <DeletedDecks decks={deleted} {artOf} onRow={id => (openDeck = id)} />
       {:else if $decks}
         <div class="views">
           <div class="search-place">
@@ -115,6 +118,8 @@
                 onPoint={wide.current ? id => (pointed = id) : undefined}
                 onClear={() => (filter = { ...NO_FILTER })}
               />
+              <!-- Not on the map, so a tap opens the page also on a computer. -->
+              <DeletedDecks decks={findDecks(deleted, filter)} {artOf} onRow={id => (openDeck = id)} />
             </div>
           {/if}
         </div>
@@ -124,7 +129,13 @@
   {#if openDeck !== null}
     <div inert={editing}>
       {#key openDeck}
-        <DeckPage id={openDeck} onBack={() => (openDeck = null)} onChange={style => { editing = true; styling = style }} />
+        <DeckPage
+          id={openDeck}
+          onBack={() => (openDeck = null)}
+          onChange={style => { editing = true; styling = style }}
+          onRestored={() => done('Restored')}
+          onGone={() => { openDeck = null; done('Deleted for good') }}
+        />
       {/key}
     </div>
   {/if}

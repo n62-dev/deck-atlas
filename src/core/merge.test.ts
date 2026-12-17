@@ -6,7 +6,7 @@ function deck(bracket: number, time: number, byOwner: boolean, since?: number): 
   const edit: Edit = { time, byOwner, ...(since !== undefined && { since }) }
   return {
     id: 'decks/x', player: 'players/anna', commander: 'Tide', secondCommander: '', label: '', bracket, mix: null, deckUrl: '',
-    deletedAt: null, mergedInto: null, edits: { bracket: edit },
+    deletedAt: null, goneAt: null, mergedInto: null, edits: { bracket: edit },
   }
 }
 
@@ -21,6 +21,23 @@ it.each([
   expect(merge(a, b).bracket).toBe(bracket)
   expect(merge(b, a)).toEqual(merge(a, b))
   expect(merge(merge(a, b), b)).toEqual(merge(a, b))
+})
+
+it('keeps a deck deleted for good whole against any version that isn’t, however new or whoever made it', () => {
+  const gone: Stored<'decks'> = {
+    ...deck(3, 10, false), deletedAt: 10, goneAt: 11,
+    edits: { bracket: { time: 10, byOwner: false }, deletedAt: { time: 10, byOwner: false }, goneAt: { time: 11, byOwner: false } },
+  }
+  // Restored by the owner later, under a new owner even, and the bracket changed.
+  const restored: Stored<'decks'> = {
+    ...deck(5, 50, true, 40), edits: { bracket: { time: 50, byOwner: true, since: 40 }, deletedAt: { time: 50, byOwner: true, since: 40 } },
+  }
+  expect(merge(gone, restored)).toBe(gone)
+  expect(merge(restored, gone)).toBe(gone)
+  // Two versions deleted for good merge field by field as always.
+  const later = { ...gone, bracket: 4, edits: { ...gone.edits, bracket: { time: 20, byOwner: false } } }
+  expect(merge(gone, later)).toEqual(later)
+  expect(merge(later, gone)).toBe(later)
 })
 
 /** A player with these answers to "Who are you?", the last one edited then. */

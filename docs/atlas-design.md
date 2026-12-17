@@ -225,6 +225,25 @@ load, and several fingers at once on rows and the card with art (`e2e/atlas-art.
 - **Test phones** (`phone()` in `e2e/phones.ts`) can't reach Scryfall unless a test answers for it, so the other Atlas tests never ask the
   real one.
 
+### Built in 8a
+
+Restoring a deleted deck and deleting one for good (part of step 8), on 2026-12-17, as Norman decided on 2026-12-16. Tried in Chromium with
+the made-up group, also Restore, "Delete for good" and its question pressed with several fingers at once (`e2e/deleted-decks.spec.ts`). How it
+is stored and merged is "Restoring and deleting for good" in [data-and-sync.md](data-and-sync.md#restoring-and-deleting-for-good).
+- **"Deleted decks"** is a folded line at the end of the list, after "No style yet", with the number beside it, shown only when there is one.
+  It holds the decks that are deleted but not for good, as rows like the others (picture, owner, style, bracket, record), by name. The search
+  and the chips apply to it too, and it stays folded until tapped. With every deck deleted it is under "No decks yet". A tap on a row opens
+  the deck's page, also on a computer, where list rows otherwise show the map's card: deleted decks aren't on the map. The rows are
+  `deletedDecks` in `src/core/deck-list.ts`; the fold is `src/features/atlas/DeletedDecks.svelte`.
+- **The deleted deck's page** keeps "This deck was deleted. Its games still count." Below it, for whoever may change the deck (`mayRestore` in
+  `src/core/deck-page.ts`), **Restore** as an ordinary button and **Delete for good** in red without a background, as the form's "Delete this
+  deck", with "Deck list ↗" between them if there is a link (`src/features/atlas/DeletedDeckActions.svelte`). Anyone else sees no buttons.
+- **Restore** doesn't ask. The page stays open as the deck now is, with "Change the deck", and "Restored" shows low on the screen for a
+  moment. Back goes to the list, where the deck is in its place again.
+- **Delete for good** asks first in a box on the page, as the form does: "Delete this deck for good?", "It can’t be restored, also not from
+  another phone. Its games still count." (the last sentence only if it has games), with "Delete for good" and "Keep it". Afterwards the list
+  is shown with "Deleted for good". A deck deleted for good shows its page without buttons when reached from its games.
+
 ### Geometry, taken over from the old page
 - Aggro is the top corner, combo bottom left, control bottom right. They form a cycle: aggro beats control, control beats combo,
   combo beats aggro; arrows on the edges point that way. Midrange is the centre.

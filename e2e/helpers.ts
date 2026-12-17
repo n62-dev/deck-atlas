@@ -35,7 +35,7 @@ export async function addPlayersWithDecks(page: Page, count: number): Promise<vo
       { id, name: `Player ${i + 2}`, createdAt: 0, phones: {}, deletedAt: null, mergedInto: null, edits: {} }))
     ids.forEach((player, i) => transaction.objectStore('decks').put(
       { id: `decks/test-${i + 1}`, player, commander: `Commander ${i + 1}`, secondCommander: '', label: `Deck ${i + 1}`, bracket: null, mix: null, deckUrl: '',
-        deletedAt: null, mergedInto: null, edits: {} }))
+        deletedAt: null, goneAt: null, mergedInto: null, edits: {} }))
     await new Promise(resolve => (transaction.oncomplete = resolve))
     idb.close()
   }, count)

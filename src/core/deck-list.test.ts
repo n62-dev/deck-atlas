@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { deckOwners, findDecks, isFiltered, listDecks, NO_FILTER, type DeckFilter, type ListedDeck } from './deck-list'
+import { deckOwners, deletedDecks, findDecks, isFiltered, listDecks, NO_FILTER, type DeckFilter, type ListedDeck } from './deck-list'
 import type { ArchetypeMix, DeckRecord, GameRecord, PlayerRecord } from './records'
 
 const player = (id: string, name: string, rest: Partial<PlayerRecord> = {}) =>
   ({ id, name, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
 const mix = (aggro: number, control: number, combo: number, midrange: number): ArchetypeMix => ({ aggro, control, combo, midrange })
 const deck = (id: string, owner: string, commander: string, rest: Partial<DeckRecord> = {}) =>
-  ({ id, player: owner, commander, secondCommander: '', label: '', mix: null, deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
+  ({ id, player: owner, commander, secondCommander: '', label: '', mix: null, deletedAt: null, goneAt: null, mergedInto: null, ...rest }) as DeckRecord
 /** Seats as "player:deck", everyone for themselves; the winner by seat. */
 const game = (seats: string[], winner: number) =>
   ({
@@ -25,6 +25,8 @@ const decks = [
   deck('stray', 'old-ada', 'Lone Wolf'),
   deck('gone', 'ada', 'Gone Deck', { deletedAt: 5 }),
   deck('copy', 'brik', 'Tide Warden', { mergedInto: 'tide' }),
+  deck('for-good', 'brik', 'Old Deck', { deletedAt: 5, goneAt: 6 }),
+  deck('merged-gone', 'cleo', 'Sea Oracle', { deletedAt: 5, mergedInto: 'pair' }),
 ]
 const games = [
   game(['ada:regent', 'brik:tide', 'cleo:pair'], 0),
@@ -51,8 +53,15 @@ describe('the list of decks', () => {
     expect(deckOwners(list)).toEqual([{ id: 'ada', name: 'Ada' }, { id: 'brik', name: 'Brik' }, { id: 'cleo', name: 'Cleo Jötunsdottir' }])
   })
 
+  it('has the deleted decks apart, for "Deleted decks": not those deleted for good or merged into another', () => {
+    const deleted = deletedDecks(players, decks, [game(['ada:gone', 'brik:tide'], 0)])
+    expect(deleted).toEqual([{ deck: decks[4], owner: 'ada', ownerName: 'Ada', games: 1, wins: 1 }])
+    expect(names(findDecks(deleted, { ...NO_FILTER, text: 'tide' }))).toEqual([])
+  })
+
   it('is empty in an empty group', () => {
     expect(listDecks([], [], [])).toEqual([])
+    expect(deletedDecks([], [], [])).toEqual([])
     expect(findDecks([], { ...NO_FILTER, text: 'ada' })).toEqual([])
   })
 })
