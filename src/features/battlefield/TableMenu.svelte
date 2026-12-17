@@ -39,7 +39,8 @@
   const sidesIn = $derived(stillIn.filter(seat => teamOf(running.table, seat)[0] === seat))
 </script>
 
-<Overlay {onClose}>
+<!-- Back on a question goes to the list, as Keep playing does; on the list it closes the menu. -->
+<Overlay {onClose} onBack={page === 'menu' ? undefined : () => (page = 'menu')}>
   <div class="menu-box" class:side={side === 'left' || side === 'right'} style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="head">
       <div><h2>Turn {running.table.turn}</h2><p>{who}</p></div>

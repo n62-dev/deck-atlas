@@ -95,8 +95,18 @@ test('a close request from the browser closes the panel', async ({ page, browser
     }
   })
   await startGame(page, 3)
+  const requestClose = () => page.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
   await page.getByRole('button', { name: 'Menu' }).click()
-  await page.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
+  await requestClose()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  // In the menu a question goes back to the list first, through a new watcher.
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('button', { name: /^Discard game/ }).click()
+  await requestClose()
+  await expect(page.getByRole('heading', { name: 'Discard this game?' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
+  await requestClose()
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
 })

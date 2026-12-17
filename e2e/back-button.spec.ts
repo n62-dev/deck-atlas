@@ -143,6 +143,24 @@ test('the player window closes on back, and the game stays', async ({ page }) =>
   await expect(exitHint(page)).toBeHidden()
 })
 
+test('in the table menu back goes from a question to the list, then closes the menu', async ({ page }) => {
+  await startGame(page, 3)
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  for (const [item, question] of [['End game', 'Who won?'], ['Start over', 'Start over?']]) {
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await menu.getByRole('button', { name: new RegExp(`^${item}`) }).click()
+    await expect(menu.getByRole('heading', { name: question })).toBeVisible()
+
+    await back(page)
+    await expect(menu.getByRole('heading', { name: question })).toBeHidden()
+    await expect(menu.getByRole('heading', { name: 'Changes' })).toBeVisible()
+    await back(page)
+    await expect(menu).toBeHidden()
+    await expect(controls(page)).toBeVisible()
+    await expect(exitHint(page)).toBeHidden()
+  }
+})
+
 test('on the end screen back does what Back to game does', async ({ page }) => {
   await startGame(page, 3)
   await knockOut(page, 1, 'Gave up')

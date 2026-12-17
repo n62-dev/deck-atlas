@@ -5,12 +5,15 @@
 
   interface Props {
     onClose: () => void
+    /** What Android's back button does, if not close: a step back inside the window. */
+    onBack?: () => void
     children: Snippet
   }
 
-  const { onClose, children }: Props = $props()
+  const { onClose, onBack, children }: Props = $props()
 
-  $effect(() => closeOnBack(() => onClose()))
+  // Read here, so a new onBack gets a new watcher: Chrome's CloseWatcher is used up once back went to it.
+  $effect(() => closeOnBack(onBack ?? (() => onClose())))
 
   /**
    * Fingers that went down beside the window. Lifting one of them there closes it; a finger that went down on the window and slid off beside it
