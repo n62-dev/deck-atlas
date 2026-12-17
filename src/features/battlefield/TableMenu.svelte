@@ -1,5 +1,6 @@
 <script lang="ts">
   import { X, FlipHorizontal2 } from '@lucide/svelte'
+  import { untrack } from 'svelte'
   import { turnsOf, type Running } from '../../core/running'
   import { teamOf } from '../../core/table'
   import { bonusOf } from '../../core/turn-order'
@@ -18,12 +19,12 @@
 
   const { game, running, places, onClose }: Props = $props()
 
-  /** The menu faces the player whose turn it is; the arrows turn it to another side. */
+  /**
+   * The menu faces the player whose turn it is when it opens, and keeps facing them while it is open, so that Undo stays where it was
+   * when it takes a turn back (Norman, 2026-12-17). The arrows turn it to another side.
+   */
   const sides = $derived<Side[]>([...new Set(places.map(place => place.side))])
-  let side = $state<Side>('bottom')
-  $effect.pre(() => {
-    side = running.table.active === null ? places[0].side : places[running.table.active].side
-  })
+  let side = $state<Side>(untrack(() => places[running.table.active ?? 0].side))
   const flip = () => (side = sides[(sides.indexOf(side) + 1) % sides.length])
 
   let page = $state<'menu' | 'start-over' | 'discard' | 'end'>('menu')

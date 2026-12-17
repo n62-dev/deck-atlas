@@ -722,6 +722,20 @@ tile. Sideways is the same query as home's (landscape, at most 560 px high); sta
   every button of it, of "How is … out?", of a gravestone and of "Out?" can be reached; the end screen keeps its bar off the form and every
   field and button can be reached; several fingers on several tiles count once each, and a tap on a counter in the window counts once.
 
+### One layer at a time; the menu keeps its side (et-15)
+
+From the emulator test (play-end-2 note 2, play-life note), Norman, 2026-12-17.
+- **A tap beside closes one layer, like Back.** With the "?" open in a player's window, a tap on the table beside the window closed the panel
+  and the window at once: the window is turned, so the panel's backdrop covers only the window and the tap landed on the window's. Now a
+  window that something is open on top of closes only that (the newest in `close-on-back.ts`); the next tap closes the window. Escape
+  also closes only the newest. The rule is in `src/ui/Overlay.svelte`, so it holds for every window and sheet; elsewhere (new game,
+  Settings) the "?" panel already covers the screen, and the end screen's "Change result" card doesn't close on a tap beside.
+- **The open menu keeps facing whoever opened it.** Undo that takes back "Turn ended" turned the menu to the other player, so Undo jumped
+  (y 1850 to 780 on a Pixel 7) and a second tap on the same spot did nothing. Now the menu takes its side once, as it opens, and Undo can be
+  tapped several times in the same spot; the arrows still turn it. Opened again, it faces whoever's turn it is.
+- **Test:** in `e2e/player-window.spec.ts` the "?" panel and the window close one tap (and one Escape) at a time, for a player on each
+  side; in `e2e/gameplay.spec.ts` two turns are taken back with two taps on the same spot while Undo doesn't move.
+
 ## Game table
 
 Agreed
@@ -806,7 +820,7 @@ Agreed
 - The Planechase symbol doesn't switch it during the game (Norman, 2026-12-17): it will open the Planechase window, once that is designed.
   Norman first checks what it should hold: the current plane card drawn at random from the deck, turning it so the other side can read it,
   rerolling, maybe more.
-- The menu faces the player whose turn it is; arrows turn it to another side. Changes are grouped by turn.
+- The menu faces the player whose turn it is when it opens, and keeps that side while open (et-15); arrows turn it to another side. Changes are grouped by turn.
 - The menu symbol took the place of reset, and "Start over" moved into the menu, because the middle button now ends the turn.
 - As long as nobody started, the middle button asks "Who starts?".
 - **One press, one pass** (Norman, 2026-12-17, emulator test 3a): all fingers on End turn are one press, which passes once, as the first finger

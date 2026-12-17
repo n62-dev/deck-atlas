@@ -252,3 +252,27 @@ test('a tap on the room round the window closes it and does nothing else, also w
   await expect(page.locator('[data-player-id="0"] .marks span')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Who starts?' })).toBeVisible()
 })
+
+test('with the "?" open, a tap beside the window closes only the panel, the next one the window; Escape too, one at a time', async ({ page }) => {
+  await startGame(page, 4)
+  for (const seat of [0, 1]) {
+    const name = `Player ${seat + 1}`
+    await field(page, seat).click()
+    await page.getByRole('button', { name: 'How to count' }).click()
+    await expect(dialogOf(page, 'How to count')).toBeVisible()
+    // The panel's backdrop covers only the turned window, so this tap lands on the window's.
+    await page.mouse.click(3, 3)
+    await expect(dialogOf(page, 'How to count')).toBeHidden()
+    await expect(dialogOf(page, name)).toBeVisible()
+    await page.mouse.click(3, 3)
+    await expect(dialogOf(page, name)).toBeHidden()
+  }
+  await field(page, 0).click()
+  await page.getByRole('button', { name: 'How to count' }).click()
+  await page.keyboard.press('Escape')
+  await expect(dialogOf(page, 'How to count')).toBeHidden()
+  await expect(dialogOf(page, 'Player 1')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialogOf(page, 'Player 1')).toBeHidden()
+  await expect(life(page, 0)).toHaveText('40')
+})

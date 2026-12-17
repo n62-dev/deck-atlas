@@ -68,6 +68,34 @@ test('the first player is chosen on a tile, then who is second, and the turn goe
   await expect(page.getByRole('button', { name: 'End turn 2' })).toBeVisible()
 })
 
+test('the open menu keeps facing whoever opened it, so Undo takes turns back with taps on the same spot', async ({ page }) => {
+  await startGame(page, 4)
+  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
+  await page.locator('[data-player-id="2"]').getByRole('button', { name: /second/ }).click()
+  // Player 2 and 3 sit on the right, player 4 on the left.
+  await passTurn(page, 'End turn 1')
+  await passTurn(page, 'End turn 1')
+  await expect(page.locator('[data-player-id="3"]')).toHaveClass(/turn/)
+
+  await page.getByRole('button', { name: 'Menu' }).click()
+  const undo = menu(page).getByRole('button', { name: /^Undo/ })
+  await expect(undo).toContainText('Turn ended')
+  const box = (await undo.boundingBox())!
+  const spot = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  for (const next of [2, 1]) {
+    await page.mouse.click(spot.x, spot.y)
+    await expect(page.locator(`[data-player-id="${next}"]`)).toHaveClass(/turn/)
+    expect(await undo.boundingBox()).toEqual(box)
+  }
+  await expect(undo).not.toContainText('Turn ended')
+
+  // Opened again, it faces whoever's turn it is.
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  expect(await undo.boundingBox()).not.toEqual(box)
+})
+
 test('0 life asks "Out?", and whoever is out can come back in', async ({ page }) => {
   await startGame(page, 3)
   await page.getByRole('button', { name: "Decrease Player 1's life" }).click()

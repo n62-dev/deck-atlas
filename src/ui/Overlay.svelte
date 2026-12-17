@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { closeOnBack } from './close-on-back'
+  import { closeNewest, closeOnBack, isNewest } from './close-on-back'
   import { swallowClick } from './press'
 
   interface Props {
@@ -12,26 +12,33 @@
 
   const { onClose, onBack, children }: Props = $props()
 
-  // Read here, so a new onBack is the one back uses.
-  $effect(() => closeOnBack(onBack ?? (() => onClose())))
+  /** What back does here; a new onBack is the one back uses. */
+  const back = $derived(onBack ?? (() => onClose()))
+  $effect(() => closeOnBack(back))
 
-  /** Escape closes it from every page. Kept here, so Chrome doesn't also take it as a back press (back-button.ts). */
+  /**
+   * Escape closes it from every page, if nothing is open on top of it. Kept here, so Chrome doesn't also take it as a back press
+   * (back-button.ts).
+   */
   function escape(event: KeyboardEvent) {
-    if (event.key !== 'Escape') return
+    if (event.key !== 'Escape' || !isNewest(back)) return
     event.preventDefault()
     onClose()
   }
 
   /**
    * Fingers that went down beside the window. Lifting one of them there closes it; a finger that went down on the window and slid off beside it
-   * doesn't. On lifting, not on the browser's click, which goes missing while another finger is down (as on the table's buttons).
+   * doesn't. On lifting, not on the browser's click, which goes missing while another finger is down (as on the table's buttons). With
+   * something open on top of it, only that closes, as with back (Norman, 2026-12-17): a "?" panel in a turned player window covers only the
+   * window, so a tap beside the window lands here.
    */
   const beside = new Set<number>()
   function lifted(event: PointerEvent) {
     if (!beside.delete(event.pointerId) || event.target !== event.currentTarget) return
     // The click that follows would land on whatever lies under the window once it is gone: that tap only closes the window.
     swallowClick()
-    onClose()
+    if (isNewest(back)) onClose()
+    else closeNewest()
   }
 </script>
 
