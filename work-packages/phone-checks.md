@@ -179,3 +179,7 @@ becomes a fix.
   or seems to vanish and come back; tapping Atlas right away opens it; with Reduce motion everything changes at once.
 - **"That's me" (data-1 fix),** before moving day, two phones: phone A in a test group as you; phone B joins with the key and A's file,
   taps your name, "That's me": "You are …" shows, no "Couldn't save". (Every "That's me" for a name used on another phone failed before.)
+- **Landscape (et-7),** both phones: sideways on home: title with the group name, the device and the last game side by side; Atlas,
+  Chronicle and Settings with labels visible (Chronicle and Settings now stand beside the device; say if you prefer the portrait angles);
+  tap each. Tap the Battlefield core: window right, device with type orbs left, big enough; choose Duel, then Two-Headed Giant; "To the
+  table" works. Close with the way back: the orbs fade riding along, the fan works. Back to portrait: as before.

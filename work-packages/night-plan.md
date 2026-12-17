@@ -206,3 +206,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   after `asking = null` ({@const}). Fixed by the coordinator (read the id first) with an e2e test that fails before the fix; checked in a
   separate copy (et-7 was editing the folder): 827 tests, check, build, database.spec 4/4. Pushed. Files: 25 bad files all refused
   cleanly, save and reopen identical, leave wipes. data-2: first "Open a file" asks for the camera (input without `accept`).
+- et-7 (6ec10db): landscape at most 560 px high: home title, device and last game side by side, Chronicle/Settings at 100° (were 140°);
+  the new-game window right of the way back, the device with type orbs left (orbs 50 px at 304 high). Portrait pixel-identical.
+  827 tests, check, build; agent's Chromium e2e 234 (new e2e/landscape.spec.ts fails on the old code). Pushed.
