@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectFits, resize, SIZES, wideFont } from './fit.js'
-import { knockOut, startGame } from './helpers.js'
+import { knockOut, passTurn, startGame } from './helpers.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
 // With commander art, so the line with its artist has to fit as well.
@@ -26,7 +26,7 @@ for (const count of [2, 3, 4, 5, 6]) {
     }
     // The mark for whose turn it is turns to every seat, or jumps there on the slim bar.
     for (let turn = 1; turn < count; turn++) {
-      await page.getByRole('button', { name: /^End turn/ }).click()
+      await passTurn(page)
       await expect(page.locator(`[data-player-id="${turn}"]`)).toHaveClass(/turn/)
       for (const size of SIZES) {
         await resize(page, size)
@@ -61,7 +61,7 @@ test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a sma
     await expectFits(page, `Two-Headed Giant at ${size.width}x${size.height}`)
   }
   // The other team's turn.
-  await page.getByRole('button', { name: /^End turn/ }).click()
+  await passTurn(page)
   await expect(page.locator('[data-player-id="1"]')).toHaveClass(/turn/)
   for (const size of SIZES) {
     await resize(page, size)

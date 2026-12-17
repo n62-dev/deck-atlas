@@ -185,3 +185,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - et-3 (85bc004): TapButton `once` on End turn (not "Who starts?"): fingers are one press, acts on the first lift, 0.6 s quiet (`WAIT`
   from "Out?"). Tests that passed quickly wait via `passTurn`; the 5/6-player touch test lifts the resting finger between passes (38,
   not 39; still a finger on life while another ends the turn). 823 tests, check, build; agent's Chromium e2e 227. Pushed et-1 to et-3.
+- CI red after the et push: table-fit.spec.ts still clicked End turn twice within 0.6 s (et-3 missed it; WebKit passed). Fixed with
+  `passTurn`; full Chromium 227, 823 tests, check, build. Norman's test decisions (2026-12-17, about 13:00): landscape: fix home and
+  the New game window; Start over?/Discard?: highlight "Keep playing"; Start over keeps who went first; Settings defaults apply to the
+  next new table (Clear table, after a finished game) without a reload. Packages after the test report.
