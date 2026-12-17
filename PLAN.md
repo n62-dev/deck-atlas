@@ -125,7 +125,7 @@ standings and deck records need them together. Several groups on one phone will 
 
 1. `core` imports nothing from the other folders. Features don't import each other. A test enforces this.
 2. Screens don't calculate statistics or touch the database directly. They call `core` and `db`.
-3. Every rule and statistic has a test. Split a file before it passes about 300 lines.
+3. Every rule and statistic has a test. Split a file before it passes about 300 lines; a test lists the files in `src/` over 300, tests aside.
 4. A change to stored data comes with an upgrade step and a test that opens old data.
 
 How data is stored, merged and shared: [docs/data-and-sync.md](docs/data-and-sync.md).

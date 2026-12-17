@@ -60,7 +60,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | 15 | g-1-group-name.md: done, see the plan step "The group's name" | the push |
 | 16 | 8a-restore-decks.md: done, see the plan step "Restoring deleted decks, deleting one for good" | 15 |
 | 17 | fb-5-morning-answers.md: done, see "Built: Norman's morning answers (fb-5)" in docs/battlefield-design.md; afterwards push and watch CI (Norman, 2026-12-17) | 16 |
-| 18 | [s-1-split-long-files.md](s-1-split-long-files.md): no change in behaviour; afterwards push and watch CI | 17 |
+| 18 | s-1-split-long-files.md: done; `tests/folders.test.ts` lists files in `src/` over 300 lines (none). Afterwards push and watch CI | 17 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.

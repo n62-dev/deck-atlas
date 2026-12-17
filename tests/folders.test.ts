@@ -57,6 +57,12 @@ describe('folder rules', () => {
     expect(problemsIn(path, readFileSync(path, 'utf8'))).toEqual([])
   })
 
+  // "Split a file before it passes about 300 lines" (PLAN.md). Tests may be longer.
+  it('has no file over 300 lines', () => {
+    const long = files.filter(file => readFileSync(join(src, file), 'utf8').split('\n').length - 1 > 300)
+    expect(long).toEqual([])
+  })
+
   it('notices broken rules', () => {
     const check = (file: string, code: string) => problemsIn(join(src, file), code)
 
