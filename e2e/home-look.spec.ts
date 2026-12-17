@@ -84,7 +84,8 @@ test('the background: three orbits turning in 10, 14 and 18 minutes; still with 
       }))
     )
   const line = 'rgba(127, 208, 240, 0.14)'
-  expect(await state()).toEqual([
+  // The orbits, Reduce motion (set as an attribute when the media query changes) and the preference all arrive a moment later: poll.
+  await expect.poll(state).toEqual([
     { turning: ['running 600000'], stroke: line },
     { turning: ['running 840000'], stroke: line },
     { turning: ['running 1080000'], stroke: line },
@@ -93,13 +94,13 @@ test('the background: three orbits turning in 10, 14 and 18 minutes; still with 
   await expectNoPageOverflow(page)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect((await state()).map(orbit => orbit.turning)).toEqual([[], [], []])
+  await expect.poll(async () => (await state()).map(orbit => orbit.turning)).toEqual([[], [], []])
 
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.evaluate(() => localStorage.setItem('deck-atlas-preferences', JSON.stringify({ oled: true })))
   await page.reload()
   const dim = 'rgba(127, 208, 240, 0.08)'
-  expect(await state()).toEqual([
+  await expect.poll(state).toEqual([
     { turning: ['paused 600000'], stroke: dim },
     { turning: ['paused 840000'], stroke: dim },
     { turning: ['paused 1080000'], stroke: dim },

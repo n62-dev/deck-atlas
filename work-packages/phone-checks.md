@@ -238,3 +238,11 @@ your group › Share › Same Wi-Fi.
 4. **Two guests of one hotspot** (the most important for tomorrow: friends' phones as guests of Norman's): Jelly Star and one of the
    others both join the third's hotspot; do the two guests connect to each other?
 5. **The fallback:** with everyone on the hotspot, "Send a file" from one phone and "Open a file" on the other: same data afterwards.
+- **Home's look (et-22),** both phones: home at rest and while choosing a game: the grey sockets under the orbs, beams that stay while
+  choosing (fade only where places differ, sideways); the three dashed orbits turning very slowly (once in 10-18 minutes), the dark
+  vignette in the corners; still with Reduce motion, black and paused with burn-in protection. "Deck Atlas" in Philosopher (no jump
+  when it loads). The ring's groove and 8 ticks with 4, 6 players and Two-Headed Giant (all blue lights). Settings on top, Chronicle
+  left, Atlas right, sideways too; the way back's fan: Chronicle, Settings, Battlefield, Atlas. The motion of portals, type orbs, the
+  fan, the start screen opening and the table's turn mark (E3, 2-8 % settle). Ten quick taps on the title roll the credits; a tap or
+  Back closes. iPhone: quick taps on the title don't zoom the page. Smooth on the Fairphone (home at rest costs ~1 ms/s now, was 55).
+

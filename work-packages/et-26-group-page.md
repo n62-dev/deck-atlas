@@ -50,7 +50,8 @@ Commit the mockup by name, report, and **stop**: Norman picks, then the coordina
   - Invite gets an icon; drop "Only for your group".
   - "Same Wi-Fi" becomes **"Local network"** with a "?" whose help says it means the same Wi-Fi or a phone's hotspot.
   - By file: icons with the words: Send with a send/mail icon, Open with a file icon. The connection log's Send gets an icon too.
-  - **Leave the group in red** (the app's danger colour; the dialog stays).
+  - **Leave the group in red**, and its confirmation asks to type the group's name as written (like GitHub's delete confirm); the red
+    button works only when it matches, Enter submits. The message about what leaving deletes stays.
   - The key and QR card: good, but **no Copy button**: holding the key copies it (that's standard); the tap-to-copy et-20 built stays.
   - **Picking the alias:** the names in a plain list, one per line (in boxes their different lengths look random). A tap highlights one,
     then a button locks it in ("That's me" or similar). "+ New alias" apart, as in the mockup.

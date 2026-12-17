@@ -336,3 +336,13 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   Chronicle, records, a game after), moving-day.md's words match the screens. No S1/S2. D-1 (S3) Open a file's result below the fold,
   D-2 the way back covers half of "Open a file", D-3 a join link in a group is dropped silently, D-4 wishes → all into et-26. Not
   covered: camera QR scan, the installed app, the iPhone. Emulators stopped, forwards removed.
+- et-22 (7064cbe): L2, S2 sockets, B3 orbits 10/14/18 min + vignette, Philosopher title (self-hosted, OFL), groove 77.5 % + 8 ticks,
+  2HG all blue, E3 everywhere with 2/4/6/8 % by a rule (src/ui/settle.ts; heavy things 2, small things far 8), credits on ten taps;
+  the small orbs' rings now turn on the compositor (home at rest 1 ms/s, was 55). Agent's own calls: fan order Chronicle, Settings,
+  Battlefield, Atlas; groove inside; ticks may pass under lights while turning; table curves on the rule; spins start and end at rest.
+- Norman's checks tonight: holding the key copies; "Connected to 1 phone" on both over the hotspot: passed. et-26 pick: T2 + G1 with
+  icons, "Local network", red Leave, no Copy button, a plain alias list (tap, then lock in), taking a name visible not forbidden;
+  phase 2 runs in a worktree (branch et-26).
+
+- ~23:30 Norman moved the real group (run.mjs in his own terminal → Fairphone: join, open the file, alias), then the iPhone joined in
+  the installed app by QR and got the data over the hotspot: worked. First real group on Deck Atlas. Tomorrow: the friends join.
