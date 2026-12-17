@@ -9,7 +9,7 @@ styled. Also:
 - **One group, two taps:** with one group on the phone (always, today), Settings › Groups shows a list with one row, and only its row
   opens the group. Get there in one tap; Back from the group's page then goes to Settings. Joining or starting a group (no group yet)
   must still be found where it is now. Several groups per phone come later (`docs/groups-design.md` §3); keep the way open, don't build it.
-- **Settings' first page scrolls** although everything fits (also check the topic pages). It should only scroll when its content is
+- **Settings' first page scrolls** (seen on Norman's Android, Brave; on the iPhone home doesn't scroll past its content) although everything fits (also check the topic pages). It should only scroll when its content is
   taller than the screen (zoom 200 %, small phones).
 
 ## Phase 1: mockup, then stop
