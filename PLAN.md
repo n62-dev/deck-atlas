@@ -134,7 +134,7 @@ How data is stored, merged and shared: [docs/data-and-sync.md](docs/data-and-syn
 
 Each step ends with something to try on a phone. Tick it here when its "done" is met.
 
-- [ ] **1. Skeleton.** Built, tests pass. Left: the test on two phones. The folders above; `App.svelte`, `CommanderPicker.svelte` and `PlayerCounter.svelte` split up;
+- [x] **1. Skeleton.** Built, tests pass. The test on two phones passed (Fairphone and iPhone, 2026-12-17 evening). The folders above; `App.svelte`, `CommanderPicker.svelte` and `PlayerCounter.svelte` split up;
   `game.ts` moved to `core`; the four tabs, with Atlas and Chronicle still empty and the life counter in Battlefield;
   Settings with credits and forty-life's licence text; our own name and icon instead of Forty Life;
   Android's back button closes panels; relative paths, so it works at any address; our own small service worker in
@@ -155,7 +155,7 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
 - [ ] **4. Sharing.** Simplified with Norman on 2026-12-15, from the story of an evening in
   [docs/data-and-sync.md](docs/data-and-sync.md).
   - [x] **4a. Simpler data.** Done on 2026-12-15. No change history, signatures or conflict reports. Per field the owner's edit wins, otherwise the newest.
-  - [ ] **4b. By file.** Built, tests pass. Left: try the share menu and opening a file on real phones. In Settings: start or join a group, who you are, send and open the file, leave the group. The same file is the backup.
+  - [x] **4b. By file.** Built, tests pass. On real phones 2026-12-17: an iPhone's file opened on the Fairphone (sent over the hotspot), and the moved group's file opened on the Fairphone. In Settings: start or join a group, who you are, send and open the file, leave the group. The same file is the backup.
     The evening is a test with three simulated phones.
   - [ ] **4c. Connection test with an iPhone** on the same Wi-Fi, also after it was locked. On 2026-12-15 an iPhone joined a group from
     an Android phone in the app itself, and data arrived both ways. Later the Fairphone and the iPhone found each other in the group made by
