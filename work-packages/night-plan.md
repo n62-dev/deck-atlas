@@ -202,3 +202,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   changed "fade in place" to "fade riding along" while it was built); flyBack, `.back` and the reversed spring gone. 827 tests (one
   unknown unit test failed once while the machine was loaded with the emulator test; two reruns all pass), check, build; agent's
   Chromium e2e 231. Pushed.
+- Emulator chunk 6a (data): data-1 (S1): "That's me" for a name used on another phone always failed: WhoAreYou.svelte read `player.id`
+  after `asking = null` ({@const}). Fixed by the coordinator (read the id first) with an e2e test that fails before the fix; checked in a
+  separate copy (et-7 was editing the folder): 827 tests, check, build, database.spec 4/4. Pushed. Files: 25 bad files all refused
+  cleanly, save and reopen identical, leave wipes. data-2: first "Open a file" asks for the camera (input without `accept`).

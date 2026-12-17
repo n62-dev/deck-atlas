@@ -177,3 +177,5 @@ becomes a fix.
 - **Type orbs fade (et-6),** both phones: home, tap the Battlefield core, then Back or the way back: the type orbs fade in about 0.2 s
   while moving down with the device; Atlas, Chronicle and Settings come out at the same time; nothing hangs in the air, crosses a portal
   or seems to vanish and come back; tapping Atlas right away opens it; with Reduce motion everything changes at once.
+- **"That's me" (data-1 fix),** before moving day, two phones: phone A in a test group as you; phone B joins with the key and A's file,
+  taps your name, "That's me": "You are …" shows, no "Couldn't save". (Every "That's me" for a name used on another phone failed before.)

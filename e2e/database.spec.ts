@@ -48,6 +48,19 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await expect(anna.getByRole('textbox', { name: 'Join your group' })).toBeVisible()
 })
 
+test('Ben on a new phone takes his name with "That’s me"', async ({ browser }) => {
+  const ben = await phone(browser)
+  const key = await startGroup(ben, 'Ben')
+  const newPhone = await phone(browser)
+  await join(newPhone, key)
+  await newPhone.getByLabel('File to open').setInputFiles(await savedFile(ben))
+  await newPhone.getByRole('button', { name: 'Ben', exact: true }).click()
+  await expect(newPhone.getByRole('dialog')).toContainText('Ben already uses another phone')
+  await newPhone.getByRole('button', { name: 'That’s me' }).click()
+  await expect(newPhone.getByRole('heading', { name: 'You are Ben' })).toBeVisible()
+  await expect(newPhone.getByText('Couldn’t save')).toBeHidden()
+})
+
 test('refuses a file from another group', async ({ browser }) => {
   const [ben, stranger] = [await phone(browser), await phone(browser)]
   for (const page of [ben, stranger]) await startGroup(page, 'Ben')

@@ -55,8 +55,10 @@
     confirmLabel="That’s me"
     onCancel={() => (asking = null)}
     onConfirm={() => {
+      // Read the id before closing: `player` is `asking`, which is null once the dialog closes.
+      const id = player.id
       asking = null
-      void saving.run(() => chooseMe(db, player.id))
+      void saving.run(() => chooseMe(db, id))
     }}
   />
 {/if}
