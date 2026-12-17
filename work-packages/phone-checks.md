@@ -259,3 +259,8 @@ your group › Share › Same Wi-Fi.
   mentioning / Don't mention again. Check → the two side by side → "Merge for good": the other phone shows one Tobin with all games.
   Two players who sat in the same game are greyed "Played together". Atlas › a deck › Change the deck › "Merge with another deck"
   (same commander only). Settings › Display › "Mention possible duplicates". "Already in the list" offers "Seat Tobin" in Battlefield.
+- **Keeping the data (et-31),** each phone (Fairphone Brave, iPhone installed app, Jelly Star Firefox if at hand): Settings › About shows
+  one storage line ("This phone keeps the data." or the hint to install). Firefox may ask once after a game or a file, never twice.
+  Updating still works: after the next deploy, Update shows and About › Build shows the new commit (the iPhone above all: the offline
+  copy is now checked file by file; if this failed the phone would stay on the old version, data unharmed). Fairphone with the installed
+  app and a Brave tab: Update in one, the other offers Update too; a Display change in one shows in the other.

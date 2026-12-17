@@ -367,3 +367,10 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   notice only on the area's first screen (never at the table or in Settings); the switch in Settings › Display (per phone, every group);
   which stays at first: the one this phone can't merge away, then the app user, then more games. 890 unit tests, check, build, 303/303
   Chromium. Pushed. CI for 43c2070 (WebKit test fixes) green: et-26 group page and et-27 live. et-31 data safety started (wt-et31).
+- 00:25 et-31 data safety (eaeaca5, picked onto main): storage protection asked after join/start, a file, a game (once per start),
+  About shows whether the phone keeps the data; preferences saved on top of what's stored, windows follow each other; edit times capped
+  at what other phones accept (data-5); Update in one window offers it in the other (build-4); the offline copy checked by SHA-256 so a
+  mixed deploy keeps the old version (build-8). Agent's calls: the storage line only in About, no banner; a failed preference save kept
+  but not shown yet (App/Settings were being rewritten); stored times not capped when read (could hide real records). 898 unit tests
+  (a first full run under load 27 timed out in 6 tests, they pass alone and in a rerun), check, build, 307/307 Chromium. Pushed.
+  et-29 Planechase reported (4a53184), reviewed (plane text as text, pictures only via cards.scryfall.io); picked next.
