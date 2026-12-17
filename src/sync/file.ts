@@ -10,6 +10,13 @@ export const FORMAT = 1
 /** Why a file can't be opened, in words for whoever opens it. */
 export class FileProblem extends Error {}
 
+/** A file of another group than the one it was opened with; `group` is that group's id, so the phone can tell whether it has it (et-28). */
+export class OtherGroup extends FileProblem {
+  constructor(readonly group: unknown) {
+    super('This file is from another group.')
+  }
+}
+
 export async function pack(records: unknown[], key: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await encryptionKey(key), await gzip(JSON.stringify(records)))
@@ -20,7 +27,7 @@ export async function pack(records: unknown[], key: string): Promise<string> {
 
 export async function unpack(text: string, key: string): Promise<unknown[]> {
   const file = readFile(text)
-  if (file.group !== (await groupId(key))) throw new FileProblem('This file is from another group.')
+  if (file.group !== (await groupId(key))) throw new OtherGroup(file.group)
   if (typeof file.format !== 'number' || file.format > FORMAT) {
     throw new FileProblem('This file is from a newer version. Update the app first, then open it again.')
   }

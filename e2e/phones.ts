@@ -28,7 +28,7 @@ export async function phoneContext(browser: Browser, options: BrowserContextOpti
 }
 
 /**
- * A phone with Settings' "Join or start a group" open. It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
+ * A phone with Settings' first page open, where the "+" joins or starts a group (et-28). It finds no others, unless `relays` answers for the public ones. It can't reach Scryfall, unless a test
  * answers for it with `page.route`, which goes before the context's routes. Without the service worker: once it controls the page (after
  * a reload), WebKit sends the page's requests past Playwright's routes, to the real Scryfall.
  */
@@ -43,7 +43,6 @@ export async function phone(
   // Without a share menu the file is downloaded, which a test can catch.
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }))
   await openSettings(page)
-  await openGroupRow(page)
   return page
 }
 
@@ -86,9 +85,9 @@ export async function openSettingsTopic(page: Page, name: string) {
   await openTopic(page, name)
 }
 
-/** The group's row on Settings' first page, or "Join or start a group" on a phone without one: one tap to its page (et-26). */
+/** The open group's row on Settings' first page: one tap to its page (et-26). With several groups it is the one with the ✓ (et-28). */
 export async function openGroupRow(page: Page) {
-  await page.getByRole('list', { name: 'Your groups' }).getByRole('button').click()
+  await page.getByRole('list', { name: 'Your groups' }).getByRole('button').filter({ hasNotText: /Switch|After the game/ }).click()
 }
 
 /** Settings, then the group's page. */
@@ -97,11 +96,12 @@ export async function openGroup(page: Page) {
   await openGroupRow(page)
 }
 
-/** From Settings' first page to joining or starting a group, if that isn't open yet. */
-async function toGroups(page: Page) {
-  const row = page.getByRole('button', { name: 'Join or start a group' })
-  await expect(row.or(page.getByRole('heading', { name: 'Join or start a group' }))).toBeVisible()
-  if (await row.isVisible()) await row.click()
+/** Settings' "+" and one of its menu's items: Scan a QR code, Type a key, Start a new group (et-28). From any screen but a game. */
+export async function addGroup(page: Page, item: 'Scan a QR code' | 'Type a key' | 'Start a new group') {
+  const plus = page.getByRole('button', { name: 'Add a group' })
+  if (!(await plus.isVisible())) await openTab(page, 'Settings')
+  await plus.click()
+  await page.getByRole('menuitem', { name: item }).click()
 }
 
 /** The alias shown on the group's page. */
@@ -133,9 +133,12 @@ export async function newAlias(page: Page, name: string) {
   await page.getByRole('button', { name: 'Add', exact: true }).click()
 }
 
-/** Starts a group in Settings' Groups, the made-up "Friday table" unless another name is given, and returns its key. */
+/**
+ * Starts a group from Settings' "+", the made-up "Friday table" unless another name is given, and returns its key. On a phone in a group the
+ * app starts anew with the new one open.
+ */
 export async function startGroup(page: Page, name: string, groupName = 'Friday table'): Promise<string> {
-  await toGroups(page)
+  await addGroup(page, 'Start a new group')
   await page.getByRole('textbox', { name: 'The group’s name' }).fill(groupName)
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('textbox', { name: 'Your name' }).fill(name)
@@ -145,9 +148,9 @@ export async function startGroup(page: Page, name: string, groupName = 'Friday t
   return (await page.locator('code').textContent())!
 }
 
-/** Joins a group in Settings' Groups; the group's page follows. */
+/** Joins a group from Settings' "+", with its key typed; the group's page follows (after a new start, on a phone in a group). */
 export async function join(page: Page, key: string) {
-  await toGroups(page)
-  await page.getByRole('textbox', { name: 'Join your group' }).fill(key)
+  await addGroup(page, 'Type a key')
+  await page.getByRole('textbox', { name: 'The group’s key' }).fill(key)
   await page.getByRole('button', { name: 'Join' }).click()
 }

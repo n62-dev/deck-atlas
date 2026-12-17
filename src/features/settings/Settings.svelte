@@ -1,9 +1,9 @@
 <script module lang="ts">
   /**
-   * Settings' pages above its first page, null; there the group is listed, then the topics. `groups` is joining or starting a group, `group`
-   * the group's page (et-26); the list of modes and Planechase lie above Battlefield.
+   * Settings' pages above its first page, null; there the groups are listed, then the topics. `join` and `start` are joining or starting a
+   * group, from the "+" (et-28), `group` the open group's page (et-26); the list of modes and Planechase lie above Battlefield.
    */
-  export type SettingsPage = 'groups' | 'group' | 'battlefield' | 'game-types' | 'planechase' | 'display' | 'about' | null
+  export type SettingsPage = 'join' | 'start' | 'group' | 'battlefield' | 'game-types' | 'planechase' | 'display' | 'about' | null
 
   /** The page one level back, where Back goes. */
   export const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : null)
@@ -16,6 +16,7 @@
 </script>
 
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import type { Preferences } from '../../core/preferences'
   import About from './About.svelte'
   import BattlefieldSettings from './BattlefieldSettings.svelte'
@@ -23,11 +24,14 @@
   import GameTypes from './GameTypes.svelte'
   import Group from './Group.svelte'
   import Groups from './Groups.svelte'
-  import JoinOrStart from './JoinOrStart.svelte'
+  import AddGroup from './AddGroup.svelte'
+  import JoinGroup from './JoinGroup.svelte'
+  import StartGroup from './StartGroup.svelte'
   import Page from './Page.svelte'
   import PageRow from './PageRow.svelte'
   import PlanechaseSettings from './PlanechaseSettings.svelte'
   import type { Nearby } from './LocalNetwork.svelte'
+  import { forgetStarted } from './next-start'
   import './settings.css'
 
   /**
@@ -46,9 +50,9 @@
 
   let { page = $bindable(null), nearby, prefs, onChange, gameRunning, onAddDecks }: Props = $props()
 
-  /** The group has just started on this phone: on its page, what to do next comes first. */
-  let started = $state(false)
   const back = () => (page = pageBelow(page))
+  // "… is ready" stays until Settings is left.
+  onDestroy(forgetStarted)
 </script>
 
 <!-- Each page starts at its top. It ends above the way back, so nothing on it ever lies under the orb (et-26). -->
@@ -56,19 +60,28 @@
   <div class="settings-scroller overflow-y-auto">
     <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
       {#if page === null}
-        <h1 class="mb-3 text-3xl font-bold text-white">Settings</h1>
-        <Groups {nearby} onOpen={() => (page = 'group')} onJoin={() => (page = 'groups')} />
+        <div class="head">
+          <h1 class="text-3xl font-bold text-white">Settings</h1>
+          {#if !gameRunning}
+            <AddGroup onType={() => (page = 'join')} onStart={() => (page = 'start')} onJoined={() => (page = 'group')} />
+          {/if}
+        </div>
+        <Groups {nearby} {gameRunning} onOpen={() => (page = 'group')} />
         <ul aria-label="Topics" class="topics">
           {#each TOPICS as topic (topic.page)}
             <PageRow label={topic.label} onOpen={() => (page = topic.page)} />
           {/each}
         </ul>
-      {:else if page === 'groups'}
-        <Page title="Join or start a group" below="Settings" onBack={back}>
-          <JoinOrStart onStarted={() => ((started = true), (page = 'group'))} onJoined={() => (page = 'group')} />
+      {:else if page === 'join'}
+        <Page title="Join a group" below="Settings" onBack={back}>
+          <JoinGroup onJoined={() => (page = 'group')} />
+        </Page>
+      {:else if page === 'start'}
+        <Page title="Start a new group" below="Settings" onBack={back}>
+          <StartGroup onStarted={() => (page = 'group')} />
         </Page>
       {:else if page === 'group'}
-        <Group {nearby} {gameRunning} {started} {onAddDecks} onBack={back} onLeft={() => (page = 'groups')} />
+        <Group {nearby} {gameRunning} {onAddDecks} onBack={back} onLeft={back} />
       {:else if page === 'battlefield'}
         <Page title="Battlefield" below="Settings" onBack={back}>
           <BattlefieldSettings {prefs} {onChange} onOpenTypes={() => (page = 'game-types')} onOpenPlanechase={() => (page = 'planechase')} />

@@ -15,8 +15,8 @@ chat. The script's messages quote names too.
       offered during a game).
 - [ ] Every phone that is in a test group leaves it: Settings → the group → **Leave the group** (red), then type the group's name exactly as
       shown, capitals included, and tap **Leave**. Leaving deletes the test group's decks and games from that phone, so first check that
-      every game played in the app is also on the old page. A phone in a group can't join another one: a QR link opens its group's page,
-      which says to leave first.
+      every game played in the app is also on the old page. (A phone can be in several groups since et-28, but a test group left on it
+      only gets in the way.)
 - [ ] Everything is entered on the old page, and every game there has a winner or is a draw (the script stops on one that hasn't). Then make
       **a last backup** on the old page. From now on nobody enters anything there.
 - [ ] A private folder for the day on the computer, outside this repo and not synced anywhere shared, for example `~/moving-day/`. The backup
@@ -43,10 +43,11 @@ node tools/move-old-data/run.mjs ~/moving-day/old-backup.json "The group's name"
 Do it on the Fairphone: an iPhone opens files less easily (see below).
 
 1. Bring the file to the phone: a USB cable, or send it to yourself. It is encrypted with the key, so never send the key with it.
-2. In the app: Settings → **Join or start a group** → **Join your group**, type the key, **Join**. Spaces and capitals don't matter; a typo is caught.
+2. In the app: Settings → the **+** at the top right → **Type a key**, type the key into "The group's key", **Join**. Spaces and capitals
+   don't matter; a typo is caught.
 3. Under **Pick your alias**: **Open a file** and pick the file. It says right under the button "New: … games, … decks, … players, the
    group's name."
-4. **Pick your alias** → tap your name, then **That's me**. Never "+ New alias" for someone who is in the list, and never "Or start a new
+4. **Pick your alias** → tap your name, then **That's me**. Never "+ New alias" for someone who is in the list, and never "Start a new
    group".
 
 ## Checking
@@ -75,7 +76,7 @@ Each person:
 |---|---|---|
 | **Install** | open `atlas.n62.dev` in the browser, menu → "Add to Home screen" or "Install app" | open `atlas.n62.dev` in Safari, Share → "Add to Home Screen" |
 | **Open** | the app from the home screen | the app from the Home Screen. Everything happens inside it, never in Safari: Safari keeps its own storage |
-| **Join** | Settings → Join or start a group → the QR button beside the key field ("Scan QR code"), point it at your code; or type the key and tap Join | the same, inside the app. Not with the Camera app: it opens Safari |
+| **Join** | Settings → the **+** at the top right → **Scan a QR code**, point it at your code; or **Type a key**, type it and tap Join | the same, inside the app. Not with the Camera app: it opens Safari |
 | **Get the data** | comes over the Wi-Fi: "Local network: Connected to 1 phone"; if not, **Search again** on both, or you **Send a file** and they **Open a file** (under Pick your alias) | the same; a file has to be saved to Files first |
 | **Pick your alias** | tap their own name, then **That's me** | the same |
 

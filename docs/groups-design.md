@@ -1,7 +1,7 @@
 # The group's name, and several groups
 
 A design to decide from, written on 2026-12-16 for "A name for the group" in [BACKLOG.md](../BACKLOG.md). The first step is built (section 7);
-several groups are not.
+several groups are built too (section 10, et-28).
 Made-up names only: the group "Friday table" with Wren, Tobin, Isolde, Caspian and Fenn, and a second group "Tuesday pod".
 
 **In short:** the name is a label inside the group's shared, encrypted data, not part of the key. Everyone in the group may change it, and the
@@ -233,7 +233,7 @@ has to be rewritten later; no list of groups that can disagree with the database
 | 9 | Someone in two groups: one person or two? | **Two separate players, one per group, not linked** | Groups learn nothing about each other; no shared identity to merge or protect |
 | 10 | Should the name appear in the QR code or the file name? | **No, neither, for now** | Both pass through messengers and camera previews. The app can recognise a file's or link's group from the key |
 | 11 | Battlefield defaults (starting life, turn order balance and the like) with several groups | **Stay per phone, the same for all groups** | They are preferences of the phone today. Revisit if two groups really play with different house rules |
-| 12 | When to build several groups | **Not now; when someone is in a second group** | The first step doesn't block it, and nothing has to be moved when it comes |
+| 12 | When to build several groups | **Not now; when someone is in a second group** | The first step doesn't block it, and nothing has to be moved when it comes. **Changed by Norman on 2026-12-17: now** ("people will expect this"), built in et-28, section 10 |
 
 ## 6. Decided with Norman, 2026-12-16
 
@@ -366,6 +366,54 @@ taps away. From the mockup `mockups/group-page.html` he picked T2 and G1, with c
   1:1, otherwise it's pointless"); only spaces at the ends and the kind of apostrophe (' and ’, which an iPhone swaps by itself) don't count.
   The field asks the keyboard not to capitalise or correct. During a game, "Leave after the game." as before.
 - **A join link on a phone in a group** opens the group's page with "This phone is already in Friday table. To join another group, leave this
-  one first." (D-3), once.
+  one first." (D-3), once. Replaced in et-28 (section 10): a link of a group the phone has opens it, another fills in joining it.
 - **Nothing under the way back** (D-2): Settings' pages end above it (`--way-room`), with a short fade where a page goes on; only a page taller
   than that scrolls.
+
+## 10. Built: several groups (et-28, 2026-12-17)
+
+Norman, 2026-12-17 (late): build it now, so it works from the start; this changes decision 12. Built as section 3 says; Norman picked how a
+group is added from `mockups/add-group.html` (A2, with a plain "+"). The moved group's database `deck-atlas` stays as it is: no upgrade, no
+rename (`e2e/several-groups.spec.ts` opens a database written as before and finds the group, the alias, the decks, the games and Last table).
+
+- **Why `deck-atlas` stays the first group's, read in place** (Norman allowed another layout if clearly better): one naming for all groups
+  (`deck-atlas-<id>` for the first too) or a registry of groups would mean copying the real group's data, or a second list that can disagree
+  with the databases, and a copy that a killed tab could leave half done. Reading it in place copies nothing, so an update can't lose anything;
+  the only cost is that the first group's database and keys are named differently, which `keyOf` and `isGroupDatabase` handle in two lines.
+- **A database per group** (`src/db/groups.ts`): `deck-atlas` is the first group's, another's `deck-atlas-<group id>`. The list of groups is
+  the list of those databases that hold an `own` row (`Dexie.getDatabaseNames`; an empty `deck-atlas`, which every phone in no group has, and
+  Trystero's `trystero_identity_v1` aren't groups), by name, a group without its name yet at the end. Which one is open is in `localStorage`,
+  `deck-atlas-open-group`, missing means `deck-atlas`; `db` is opened from it once at the start (`src/db/database.ts`). If the open one holds
+  no group but another does (left in another window, storage cleared), the app opens the first group and starts anew (`settleOpenGroup`, from
+  `main.ts`).
+- **Switching starts the app anew** (`location.reload()`), and what it shows next is kept for that one start in `sessionStorage`
+  (`src/features/settings/next-start.ts`): Settings' first page after a tap on another group's row, the group's page after joining or
+  starting one ("… is ready" survives the start anew) or after a key the phone has ("You're already in …").
+- **Settings' first page:** a plain **+** at the right of "Settings" ("Add a group"), hidden during a game, opens a short menu: **Scan a QR
+  code** / **Type a key** / **Start a new group** (`AddGroup.svelte`, in the app's `Overlay`, so a tap beside it, Escape and Back close it). The "+" and the items act as the finger lifts,
+  each finger apart (`PressTracker`), so they work also while another finger rests on the screen.
+  Type a key opens **Join a group** (`JoinGroup.svelte`: "The group's key", the scan button beside it, Join); Start a new group opens **Start a
+  new group** (`StartGroup.svelte`: the group's name, Next, your name, Start), each with its field ready. The old page "Join or start a group"
+  is gone. A scan or a key: a group the phone has opens (`useKey` in `add-group.ts`); a new one is joined at once (Leave undoes it); any other
+  code: "That isn't a Deck Atlas key." On a phone in no group joining and starting happen in `deck-atlas` without a new start, as before.
+- **The group rows:** one row per group. With several, the open one has a ✓ (spoken "Open") and opens its page; each other says **Switch**,
+  and a tap switches at once; during a game it says "After the game" and can't be tapped. A joined group whose data hasn't come is "New group"
+  with "Pick your alias", in the list and as its page's title (was "Your group"). Without a group a dashed placeholder, **No group yet** /
+  "Tap + to join or start one", only text (Norman: people learn the "+").
+- **Where "no group" used to send people:** Battlefield's **Open Settings** opens Settings' first page with the "+" in view. A QR link from the
+  phone's camera fills in **Join a group** with the key, as before; a link of a group the phone has opens that group with "You're already in
+  …"; while a game runs a link only opens Settings' first page.
+- **Home:** with two or more groups the group's name under "Deck Atlas" is a button ("Friday table: your groups") that opens Settings' list.
+  With one it is text, as before. Home isn't reached during a game.
+- **Per group in `localStorage`:** "Last table" and the running game get the group's database name in their key,
+  `deck-atlas-<group id>-last-table`; the first group's keys stay `deck-atlas-last-table` and `deck-atlas-running-game` (`keyOf` in
+  `running-game.ts`), so the moved group keeps its Last table. Preferences, the commander art and the connection log stay per phone
+  (decision 11).
+- **Leaving** asks for the typed name as before, then deletes the group's database (`leaveOpenGroup`) with its running game and Last table,
+  chooses the next group (or none), and starts anew on Settings' first page.
+- **Sharing:** over the local network only the open group, as its room comes from its key; the "?" of Local network says "Only the open group
+  shares. In several groups: open the same group on both phones." A file of another group on this phone says "This file is from Tuesday pod.
+  Switch to it, then open the file again." with **Switch** (not during a game), which opens that group's page; a file of no group on the
+  phone says "This file is from another group." as before (`OtherGroup` in `src/sync/file.ts` carries the file's group id). The Invite card's
+  line names the "+": "Scan with the other phone's camera, or in this app with + at the top of Settings."
+- **Kept simple:** no rooms for the other groups in the background, no copying of decks between groups; a person in two groups is two players.

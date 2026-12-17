@@ -57,8 +57,8 @@
     chronicle.leave()
     area = to ?? (tabs ? 'battlefield' : null)
   }
-  /** To Settings' page where a group is joined or started, or another of its pages. */
-  function openGroups(page: SettingsPage = 'groups') {
+  /** To Settings, its first page with the "+" to join or start a group (et-28), or another of its pages. */
+  function openGroups(page: SettingsPage = null) {
     go('settings')
     settingsPage = page
   }
@@ -124,14 +124,14 @@
     if (tabs && area === null && choosing === null) area = 'battlefield'
   })
 
-  // A link from a group's QR code: joining, with the key; on a phone in a group, the group's page, which says why not. In a tab that already
-  // shows the app such a link only changes the address after the #, so the app listens for that too, and opens Settings anew.
+  // A link from a group's QR code: joining, with the key, or the group's page if the phone has it; after a new start for another group, Settings
+  // (join-link.ts). In a tab that already shows the app such a link only changes the address after the #, so the app listens for that too.
   let joinLinks = $state(0)
   const openedByLink = location.hash.startsWith('#join=')
   const followJoinLink = () =>
     void openedToJoin().then(link => {
       if (!link) return
-      openGroups(link === 'join' ? 'groups' : 'group')
+      openGroups(link === 'settings' ? null : link)
       joinLinks++
     })
   followJoinLink()
@@ -190,6 +190,7 @@
         choosing={choosing !== null}
         lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length) : []}
         groupName={homeLines.groupName}
+        onGroups={homeLines.several && !game.running ? () => go('settings') : null}
         lastGame={homeLines.lastGame}
         onGo={go}
         onCore={openBattlefield}

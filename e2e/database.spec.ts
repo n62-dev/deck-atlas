@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { expectAlias, join, nameInList, openGroup, phone, pickAlias, startGroup, test } from './phones.js'
+import { addGroup, expectAlias, join, nameInList, openGroup, phone, pickAlias, startGroup, test } from './phones.js'
 
 /* Two phones in real browsers: the unit tests run on an imitation of IndexedDB. */
 
@@ -76,7 +76,8 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await field.fill(' Friday table ')
   await expect(leave).toBeEnabled()
   await field.press('Enter')
-  await expect(anna.getByRole('textbox', { name: 'Join your group' })).toBeVisible()
+  // The app starts anew in no group: Settings' first page, with only the placeholder for one (et-28).
+  await expect(anna.getByText('Tap + to join or start one')).toBeVisible()
 })
 
 test('Ben on a new phone takes his name with "That’s me"', async ({ browser }) => {
@@ -106,6 +107,7 @@ test('says so when something could not be saved', async ({ browser }) => {
       throw new DOMException('The phone is full', 'QuotaExceededError')
     }
   })
+  await addGroup(ben, 'Start a new group')
   await ben.getByRole('textbox', { name: 'The group’s name' }).fill('Friday table')
   await ben.getByRole('button', { name: 'Next', exact: true }).click()
   await ben.getByRole('textbox', { name: 'Your name' }).fill('Ben')

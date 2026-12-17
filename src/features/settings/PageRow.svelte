@@ -1,18 +1,28 @@
 <script lang="ts">
-  import { ChevronRight } from '@lucide/svelte'
+  import { Check, ChevronRight } from '@lucide/svelte'
 
   /**
    * A row in a list of Settings that opens a page: its name, what is chosen there if it is a setting, and "›" at the end. `note` is a
-   * smaller line under the name, such as your alias under the group's.
+   * smaller line under the name, such as your alias under the group's. In a list of groups (et-28) `marked` puts a ✓ before the open one
+   * and keeps that room free before the others; a row that can't be used now is `disabled`, without "›".
    */
-  const { label, value, note, onOpen }: { label: string; value?: string; note?: string; onOpen: () => void } = $props()
+  interface Props {
+    label: string
+    value?: string
+    note?: string
+    marked?: boolean
+    disabled?: boolean
+    onOpen: () => void
+  }
+
+  const { label, value, note, marked, disabled = false, onOpen }: Props = $props()
 </script>
 
 <li class="settings-row">
-  <button type="button" onclick={onOpen}>
-    <span class="label">{label}{#if note}<small>{note}</small>{/if}</span>
+  <button type="button" onclick={onOpen} {disabled}
+    >{#if marked !== undefined}<span class="mark">{#if marked}<Check size={18} aria-label="Open" />{/if}</span>{/if}<span class="label">{label}{#if note}<small>{note}</small>{/if}</span>
     {#if value}<span class="value">{value}</span>{/if}
-    <ChevronRight size={20} aria-hidden="true" />
+    {#if !disabled}<ChevronRight size={20} aria-hidden="true" />{/if}
   </button>
 </li>
 
@@ -50,9 +60,22 @@
     text-align: right;
   }
 
-  button :global(svg) {
+  button > :global(svg) {
     flex: none;
     margin-right: -4px;
     color: var(--settings-hint);
+  }
+
+  .mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.25rem;
+    margin-right: -0.125rem;
+    color: var(--color-accent);
+  }
+
+  button:disabled {
+    color: rgb(255 255 255 / 0.45);
   }
 </style>

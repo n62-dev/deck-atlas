@@ -4,8 +4,9 @@
   /**
    * The top of home, as in mockups/3-atlas.html: "Deck Atlas" in Philosopher Bold (Norman's F4, et-22; only here), and the group's name
    * under it once there is one. Ten taps on the title, each within two seconds of the one before, roll the credits; the taps do nothing else.
+   * With several groups on the phone, a tap on the name opens their list (`onGroups`, et-28).
    */
-  const { groupName }: { groupName: string | null } = $props()
+  const { groupName, onGroups }: { groupName: string | null; onGroups: (() => void) | null } = $props()
 
   const TAPS = 10
   const WITHIN = 2000
@@ -22,7 +23,9 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <h1 onclick={tap}>Deck Atlas</h1>
-{#if groupName}<p>{groupName}</p>{/if}
+{#if groupName && onGroups}
+  <button type="button" class="tap-area name" aria-label="{groupName}: your groups" onclick={onGroups}>{groupName}</button>
+{:else if groupName}<p>{groupName}</p>{/if}
 {#if rolling}<CreditsRoll onClose={() => (rolling = false)} />{/if}
 
 <style>
@@ -49,11 +52,22 @@
     text-align: center;
     touch-action: manipulation;
   }
-  p {
-    margin: 2px 0 0;
+  p,
+  .name {
+    display: block;
+    margin: 2px auto 0;
     font-size: 14px;
     color: var(--soft);
     text-align: center;
     overflow-wrap: anywhere;
+  }
+
+  /* Its tap area reaches 48 px round it (tap-area), without moving it. */
+  .name {
+    min-height: 24px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    touch-action: manipulation;
   }
 </style>

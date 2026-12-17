@@ -27,6 +27,8 @@
     /** Where each seat of the new game is at the table, in degrees, while choosing. */
     lights: number[]
     groupName: string | null
+    /** With several groups on the phone, a tap on the group's name opens their list (et-28); null otherwise. */
+    onGroups: (() => void) | null
     /** The line about the latest game, which opens Chronicle; null without one. */
     lastGame: { when: string; text: string } | null
     onGo: (area: Area) => void
@@ -42,7 +44,7 @@
     windowRoom: number
   }
 
-  const { choosing, lights, groupName, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
+  const { choosing, lights, groupName, onGroups, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
 
   const [atlas, , chronicle, settings] = AREAS
   /**
@@ -104,7 +106,7 @@
 <svelte:window onresize={fit} />
 
 <div class="home" class:choosing bind:this={home}>
-  <header><HomeTitle {groupName} /></header>
+  <header><HomeTitle {groupName} {onGroups} /></header>
   <div class="middle">
     <div class="map" bind:this={map}>
       <HomeOrbits />

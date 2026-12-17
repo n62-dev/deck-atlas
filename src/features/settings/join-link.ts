@@ -1,22 +1,32 @@
-import { db } from '../../db/database'
-import { readGroup } from '../../db/group'
+import { loadRunningGame } from '../../db/running-game'
+import { groupId } from '../../sync/group-key'
 import { keyFromText } from '../../sync/key-link'
+import { groupWithId, switchTo } from './add-group'
+import { showNext, takeStartPage } from './next-start'
 
 let linkedKey = ''
-let ignored = false
 
 /**
- * Whether the app was opened by a link from a group's QR code: on a phone without a group (`join`) Settings opens with the key in the
- * join field, and the person taps Join; on a phone in a group (`in-group`) the group's page says why nothing happens (et-26). The key
- * leaves the address at once, so it stays neither there nor in the history.
+ * Where Settings opens at the app's start, if anywhere: after a new start for another group (et-28) its page or Settings' first page; after
+ * a link from a group's QR code, joining with the key filled in (`join`), or for a group this phone has, its page with "You're already in …"
+ * (another group of the phone opens first, which starts the app anew). While a game runs, Settings' first page, as groups switch only
+ * between games. The key leaves the address at once, so it stays neither there nor in the history.
  */
-export async function openedToJoin(): Promise<'join' | 'in-group' | null> {
+export async function openedToJoin(): Promise<'join' | 'group' | 'settings' | null> {
+  const page = takeStartPage()
+  if (page) return page
   if (!location.hash.startsWith('#join=')) return null
   const link = location.href
   history.replaceState(history.state, '', location.pathname + location.search)
   const key = await keyFromText(link)
   if (key === null) return null
-  if ((await readGroup(db)) !== null) return ((ignored = true), 'in-group')
+  if (loadRunningGame() !== null) return 'settings'
+  const ours = await groupWithId(await groupId(key))
+  if (ours && !ours.open) {
+    switchTo(ours.database, { page: 'group', already: true })
+    return null
+  }
+  if (ours) return (showNext({ already: true }), 'group')
   linkedKey = key
   return 'join'
 }
@@ -26,13 +36,6 @@ export function takeLinkedKey(): string {
   const key = linkedKey
   linkedKey = ''
   return key
-}
-
-/** Whether a link was opened on a phone in a group, once: the group's page says why nothing was joined (D-3 of the move rehearsal). */
-export function takeIgnoredLink(): boolean {
-  const was = ignored
-  ignored = false
-  return was
 }
 
 /** An iPhone keeps a browser tab's storage apart from the installed app's, so it must join inside the app. */

@@ -236,3 +236,12 @@
 .settings .settings-form .settings-problem {
   color: var(--color-accent-2);
 }
+
+/* Settings' first page: its title, and the "+" to add a group at its right (et-28). */
+.settings .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}

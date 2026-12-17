@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { expectAlias, join, leaveGroup, nameInList, newAlias, openGroup, phone, startGroup, test } from './phones.js'
+import { addGroup, expectAlias, join, leaveGroup, nameInList, newAlias, openGroup, phone, startGroup, test } from './phones.js'
 
 /* The group's name: starting a group in two steps, the name at home, renaming it, and a rename reaching another phone. */
 
@@ -31,7 +31,9 @@ const stored = (page: Page) =>
 
 test('a group starts with its name, then yours; home shows the name, and Rename changes it', async ({ browser }) => {
   const page = await phone(browser)
-  await expect(heading(page, 'Your group')).toBeVisible()
+  await addGroup(page, 'Start a new group')
+  await expect(heading(page, 'Start a new group')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'The group’s name' })).toBeFocused()
   const next = page.getByRole('button', { name: 'Next', exact: true })
   await expect(next).toBeDisabled()
   await page.getByRole('textbox', { name: 'The group’s name' }).fill('   ')
@@ -88,9 +90,8 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   await expect(page.locator('header p')).toHaveText("Tobin's pod")
   await openGroup(page)
   await leaveGroup(page, 'Tobin’s pod')
-  // On joining or starting one.
-  await expect(heading(page, 'Join or start a group')).toBeVisible()
-  await expect(heading(page, 'Your group')).toBeVisible()
+  // The app starts anew on Settings' first page, in no group.
+  await expect(page.getByText('Tap + to join or start one')).toBeVisible()
   await expect(await nameAtHome(page)).toBeHidden()
 })
 
@@ -139,6 +140,7 @@ test('Next and Start pressed with several fingers at once start one group with o
     await page.waitForTimeout(300)
   }
 
+  await addGroup(page, 'Start a new group')
   await page.getByRole('textbox', { name: 'The group’s name' }).fill('Friday table')
   await pressTwice('Next')
   await expect(heading(page, 'Friday table')).toBeVisible()

@@ -200,7 +200,7 @@ test('Invite: the QR code in the middle of the page; a tap or a long press on th
   // Not edge to edge, not tiny.
   expect(box.width).toBeGreaterThan(200)
   expect(box.width).toBeLessThan(page.viewportSize()!.width - 64)
-  await expect(page.getByText('Scan with the other phone’s camera or with this app.')).toBeVisible()
+  await expect(page.getByText('Scan with the other phone’s camera, or in this app with + at the top of Settings.')).toBeVisible()
 
   const key = (await page.locator('code').textContent())!
   expect(key).toMatch(/^[0-9a-f]{4}( [0-9a-f]{4})+$/)

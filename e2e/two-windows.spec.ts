@@ -78,6 +78,6 @@ test('Settings offers to leave the group only while no game runs, and suggests s
   await expect(other.getByRole('dialog')).toContainText('Those no other phone has are lost: send a file first')
   await other.getByRole('dialog').getByRole('textbox').fill('Friday table')
   await other.getByRole('button', { name: 'Leave', exact: true }).click()
-  await expect(other.getByRole('textbox', { name: 'Join your group' })).toBeVisible()
+  await expect(other.getByText('Tap + to join or start one')).toBeVisible()
   expect(await other.evaluate(() => [localStorage.getItem('deck-atlas-running-game'), localStorage.getItem('deck-atlas-last-table')])).toEqual([null, null])
 })

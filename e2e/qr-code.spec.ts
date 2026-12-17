@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test'
 import encodeQR from 'qr'
-import { openGroupRow, openSettings, openTab, phone, phoneContext, startGroup, test } from './phones.js'
+import { addGroup, openGroupRow, openSettings, openTab, phone, phoneContext, startGroup, test } from './phones.js'
 
 /* The key as a QR code on one phone, scanned in the app on another. A canvas stands in for the camera. */
 
@@ -8,7 +8,7 @@ test.use({ serviceWorkers: 'block' })
 
 const scanButton = (page: Page) => page.getByRole('button', { name: 'Scan QR code' })
 const scanner = (page: Page) => page.getByRole('dialog', { name: 'Scan QR code' })
-const keyField = (page: Page) => page.getByRole('textbox', { name: 'Join your group' })
+const keyField = (page: Page) => page.getByRole('textbox', { name: 'The group’s key' })
 const otherCode = encodeQR('https://example.com/', 'data-url', { scale: 8, border: 4 })
 
 /** A phone in a new group, with its key and a picture of its QR code. */
@@ -20,7 +20,7 @@ async function groupPhone(browser: Browser) {
 }
 
 /**
- * A phone with Settings' Groups open whose camera sees `picture` (a data URL), until `window.showToCamera` changes it. 'denied' refuses the
+ * A phone with Settings' "Join a group" open (its "+", then Type a key) whose camera sees `picture` (a data URL), until `window.showToCamera` changes it. 'denied' refuses the
  * camera, 'none' has no camera. The stream is `window.cameraStream`.
  */
 async function scanningPhone(browser: Browser, picture: string, url = '/'): Promise<Page> {
@@ -53,10 +53,7 @@ async function scanningPhone(browser: Browser, picture: string, url = '/'): Prom
     })
   }, picture)
   await page.goto(url)
-  if (url === '/') {
-    await openTab(page, 'Settings')
-    await openGroupRow(page)
-  }
+  if (url === '/') await addGroup(page, 'Type a key')
   return page
 }
 
@@ -137,7 +134,7 @@ test('the back button closes the scanner', async ({ browser, browserName }) => {
     }
   })
   await openSettings(anna)
-  await openGroupRow(anna)
+  await addGroup(anna, 'Type a key')
   await scanButton(anna).click()
   await expect(scanner(anna)).toBeVisible()
   await anna.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
@@ -166,24 +163,31 @@ test('a link with the key fills in the field, leaves the address and doesn’t j
   await expect(anna.getByText('Get the group’s data first')).toBeHidden()
   // The history entry itself lost the key.
   await anna.reload()
-  await openTab(anna, 'Settings')
-  await openGroupRow(anna)
+  await addGroup(anna, 'Type a key')
   await expect(keyField(anna)).toHaveValue('')
   await keyField(anna).fill(`http://192.168.1.5:5173/#join=${ben.key.replaceAll(' ', '')}`)
   await anna.getByRole('button', { name: 'Join' }).click()
   await expect(anna.getByText('Get the group’s data first')).toBeVisible()
 
-  // A phone that already has a group ignores such a link, and its group's page says why (et-26). It opens the app anew, as a link from
-  // the camera does. Once that page is left, the message is gone.
+  // On a phone in a group, a link of the same group opens its page, which says so (et-28); the app opens anew, as from the camera. Once that
+  // page is left, the message is gone.
   await anna.goto('about:blank')
-  await anna.goto(`/#join=${(await groupPhone(browser)).key.replaceAll(' ', '')}`)
+  await anna.goto(`/#join=${ben.key.replaceAll(' ', '')}`)
   expect(anna.url()).not.toContain('#')
-  await expect(anna.getByRole('status')).toHaveText('This phone is already in a group. To join another group, leave this one first.')
+  await expect(anna.getByRole('status')).toHaveText('You’re already in this group.')
   await anna.getByRole('button', { name: 'Settings', exact: true }).click()
   await openGroupRow(anna)
-  await expect(anna.getByText('This phone is already in')).toBeHidden()
+  await expect(anna.getByText('You’re already in')).toBeHidden()
   await anna.getByText('Show the key').click()
   await expect(anna.locator('code')).toHaveText(ben.key)
+
+  // A link of another group fills in joining it, and joins nothing by itself.
+  const other = await groupPhone(browser)
+  await anna.goto('about:blank')
+  await anna.goto(`/#join=${other.key.replaceAll(' ', '')}`)
+  await expect(keyField(anna)).toHaveValue(other.key)
+  await anna.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(anna.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveCount(1)
 })
 
 test('a link opened in a tab that already shows the app fills in the field too, also from another tab of the app', async ({ browser }) => {
@@ -191,7 +195,7 @@ test('a link opened in a tab that already shows the app fills in the field too, 
   const anna = await scanningPhone(browser, 'none')
   const link = `#join=${ben.key.replaceAll(' ', '')}`
 
-  // Settings' Groups is already open: it opens anew, with the key.
+  // Joining is already open: it opens anew, with the key.
   await anna.evaluate(link => (location.hash = link), link)
   await expect(keyField(anna)).toHaveValue(ben.key)
   expect(anna.url()).not.toContain('#')

@@ -7,6 +7,7 @@ import { resume, type Running } from '../core/running'
 import { COMMANDER_DAMAGE, type TableSetup } from '../core/table'
 import { isEntry } from '../core/timeline'
 import { isBalance, OLD_BALANCE } from '../core/turn-order'
+import { db, FIRST_GROUP } from './database'
 import type { SeatIds } from './seating'
 
 /**
@@ -17,8 +18,16 @@ import type { SeatIds } from './seating'
  * doesn't change a game that runs; a game kept by an older version is upgraded (`upgrade`).
  */
 
+/** The first group's keys, as they always were. */
 export const RUNNING_GAME_KEY = 'deck-atlas-running-game'
 export const LAST_TABLE_KEY = 'deck-atlas-last-table'
+
+/**
+ * A group's own key (et-28): another group's has its database's name in it, `deck-atlas-<group id>-last-table`, so each group has its own
+ * last table, and its own running game, whose seats are ids from its database. `database` is the open group's unless given.
+ */
+export const keyOf = (key: typeof RUNNING_GAME_KEY | typeof LAST_TABLE_KEY, database = db.name): string =>
+  database === FIRST_GROUP ? key : key.replace(FIRST_GROUP, database)
 const VERSION = 4
 
 type StorageReader = Pick<Storage, 'getItem'>
@@ -76,7 +85,7 @@ export interface SavedGame {
 
 export function loadRunningGame(storage: StorageReader = localStorage): SavedGame | null {
   try {
-    const saved: unknown = JSON.parse(storage.getItem(RUNNING_GAME_KEY) ?? 'null')
+    const saved: unknown = JSON.parse(storage.getItem(keyOf(RUNNING_GAME_KEY)) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
     const { version, type, setup, seats, planechase, planes, timeline, startedAt, ending } = upgrade(saved as Record<string, unknown>)
     if (version !== VERSION || !isGameType(type) || !isSetup(setup, type) || !isSeats(seats, setup.commanders.length)) return null
@@ -91,16 +100,16 @@ export function loadRunningGame(storage: StorageReader = localStorage): SavedGam
 
 export function saveRunningGame({ type, running: { setup, timeline }, seats, planechase, planes, startedAt, ending }: SavedGame, storage: StorageWriter = localStorage): boolean {
   try {
-    storage.setItem(RUNNING_GAME_KEY, JSON.stringify({ version: VERSION, type, setup, seats, planechase, planes, timeline, startedAt, ending }))
+    storage.setItem(keyOf(RUNNING_GAME_KEY), JSON.stringify({ version: VERSION, type, setup, seats, planechase, planes, timeline, startedAt, ending }))
     return true
   } catch {
     return false
   }
 }
 
-export function clearRunningGame(storage: StorageRemover = localStorage): void {
+export function clearRunningGame(storage: StorageRemover = localStorage, database = db.name): void {
   try {
-    storage.removeItem(RUNNING_GAME_KEY)
+    storage.removeItem(keyOf(RUNNING_GAME_KEY, database))
   } catch {
     // Storage can be unavailable in private or restricted browser contexts.
   }
@@ -112,7 +121,7 @@ export function clearRunningGame(storage: StorageRemover = localStorage): void {
  */
 export function watchRunningGame(changed: () => void, target: Pick<Window, 'addEventListener' | 'removeEventListener'> = window): () => void {
   const listener = (event: StorageEvent) => {
-    if (event.key === RUNNING_GAME_KEY || event.key === null) changed()
+    if (event.key === keyOf(RUNNING_GAME_KEY) || event.key === null) changed()
   }
   target.addEventListener('storage', listener)
   return () => target.removeEventListener('storage', listener)
@@ -128,7 +137,7 @@ export interface LastTable {
 
 export function loadLastTable(storage: StorageReader = localStorage): LastTable | null {
   try {
-    const saved: unknown = JSON.parse(storage.getItem(LAST_TABLE_KEY) ?? 'null')
+    const saved: unknown = JSON.parse(storage.getItem(keyOf(LAST_TABLE_KEY)) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
     const { version, seats, type, startingLife, planechase } = saved as Record<string, unknown>
     const count = Array.isArray(seats) ? seats.length : 0
@@ -142,9 +151,9 @@ export function loadLastTable(storage: StorageReader = localStorage): LastTable 
   }
 }
 
-export function clearLastTable(storage: StorageRemover = localStorage): void {
+export function clearLastTable(storage: StorageRemover = localStorage, database = db.name): void {
   try {
-    storage.removeItem(LAST_TABLE_KEY)
+    storage.removeItem(keyOf(LAST_TABLE_KEY, database))
   } catch {
     // As in clearRunningGame.
   }
@@ -152,7 +161,7 @@ export function clearLastTable(storage: StorageRemover = localStorage): void {
 
 export function saveLastTable(table: LastTable, storage: StorageWriter = localStorage): boolean {
   try {
-    storage.setItem(LAST_TABLE_KEY, JSON.stringify({ version: 1, ...table }))
+    storage.setItem(keyOf(LAST_TABLE_KEY), JSON.stringify({ version: 1, ...table }))
     return true
   } catch {
     return false

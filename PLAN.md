@@ -67,7 +67,7 @@ in the design (built in 5g); a setting swaps it for a bar with four tabs. Either
 | **Atlas** | list of decks with commander art, search and filters; deck page (style, bracket, record, who else played it, link); triangle map |
 | **Battlefield** | the table: seat players and decks, play, end of game |
 | **Chronicle** | ranking of players and decks, player pages, list of games, a page for each game, how games are won |
-| **Settings** (far right) | the group first, one tap to its page (et-26: Rename, your alias, Invite with the key, Share over the local network and by file, the connection log, Leave), or "Join or start a group" without one; then a list of topics, each its own page (et-19): Battlefield (defaults; Type of game opens the list of modes), Display (home navigation, burn-in protection, art, reduce motion), About (credits, notice, licence, build); one look across the pages (et-20) |
+| **Settings** (far right) | the group first, one tap to its page (et-26: Rename, your alias, Invite with the key, Share over the local network and by file, the connection log, Leave), each group a row (several since et-28: the open one ✓, the others "Switch"), a "+" at the top right to scan, type a key or start a group, a dashed "No group yet" without one; then a list of topics, each its own page (et-19): Battlefield (defaults; Type of game opens the list of modes), Display (home navigation, burn-in protection, art, reduce motion), About (credits, notice, licence, build); one look across the pages (et-20) |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
 description is the only reference. Don't go through the Lifetap app or reproduce its screens.
@@ -119,9 +119,9 @@ src/
   ui/         shared parts: atlas device, tab bar, buttons, dialogs, colours
 ```
 
-There is **one database** with a table each for players, decks and games, and one for the group's name. Games point to decks and players, so
-standings and deck records need them together. Several groups on one phone will later get a database each (Norman, 2026-12-16,
-[docs/groups-design.md](docs/groups-design.md)); inside a group it stays one.
+There is **one database per group** with a table each for players, decks and games, and one for the group's name. Games point to decks and
+players, so standings and deck records need them together. Several groups on one phone have a database each (et-28, section 10 of
+[docs/groups-design.md](docs/groups-design.md)): `deck-atlas` the first group's, as it always was; inside a group it stays one.
 
 1. `core` imports nothing from the other folders. Features don't import each other. A test enforces this.
 2. Screens don't calculate statistics or touch the database directly. They call `core` and `db`.
@@ -343,6 +343,13 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   moving script takes the name as its second argument. No code for groups without a name. Built and tried in Chromium, also pressed with several
   fingers at once, and a rename made on a second simulated phone reached the first over Wi-Fi (`e2e/group-name.spec.ts`). Left: Norman tries it
   on the phones. Details in section 7 of [docs/groups-design.md](docs/groups-design.md).
+- [x] **Several groups on one phone** (et-28, Norman 2026-12-17: now): a database per group, `deck-atlas` the first group's and untouched,
+  another's `deck-atlas-<group id>`; Settings lists the groups (a tap on another switches, which starts the app anew; never during a game), a
+  "+" at the top right to scan a QR code, type a key or start a group, a dashed "No group yet" without one; home's name opens the list with two
+  or more; Last table per group; leaving deletes the group's database; only the open group shares, and a file or link of another group on the
+  phone says which. Tried in Chromium (`e2e/several-groups.spec.ts`: a database written as before opens untouched, two groups stay apart, two
+  phones in different groups don't connect). Left: Norman tries it on the phones. Details in section 10 of
+  [docs/groups-design.md](docs/groups-design.md).
 - [x] **Less text on every screen** (tx-1, Norman 2026-12-17): Home, Battlefield, Atlas, Chronicle and Settings cut down; self-explanatory
   things lost their text, warnings that protect data are shorter but stay where the risk is, and what needs explaining is behind one shared
   "?" (`src/ui/Help.svelte`, opened as the finger lifts, closed by Back or a tap beside it): turn order balance (new game and Settings, where

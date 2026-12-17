@@ -3,7 +3,8 @@
   import { db } from '../../db/database'
   import { keepData } from '../../db/keep-data'
   import { everything, receive } from '../../db/receive'
-  import { FileProblem, pack, unpack } from '../../sync/file'
+  import { FileProblem, OtherGroup, pack, unpack } from '../../sync/file'
+  import { groupWithId, switchTo } from './add-group'
   import { fileName, sendFile } from './send-file'
   import Help from '../../ui/Help.svelte'
   import { summaryOf } from './summary'
@@ -16,15 +17,19 @@
   interface Props {
     groupKey: string
     groupName: string | null
+    /** A file of another group on this phone offers to switch to it, but not during a game. */
+    gameRunning?: boolean
     openOnly?: boolean
     button?: boolean
   }
 
-  const { groupKey, groupName, openOnly = false, button = true }: Props = $props()
+  const { groupKey, groupName, gameRunning = false, openOnly = false, button = true }: Props = $props()
 
   let picker: HTMLInputElement
   let message = $state('')
   let problem = $state('')
+  /** The database of another group on this phone that the file belongs to. */
+  let switchable = $state<string | null>(null)
 
   async function send() {
     message = problem = ''
@@ -40,11 +45,17 @@
     const file = picker.files?.[0]
     if (!file) return
     message = problem = ''
+    switchable = null
     try {
       message = summaryOf(await receive(db, await unpack(await file.text(), groupKey)))
       void keepData()
     } catch (error) {
       problem = error instanceof FileProblem ? error.message : 'Couldn’t open it. Nothing changed. Try again.'
+      const other = error instanceof OtherGroup && typeof error.group === 'string' ? await groupWithId(error.group) : null
+      if (other) {
+        problem = `This file is from ${other.name ?? 'a new group'}. Switch to it, then open the file again.`
+        switchable = other.database
+      }
     }
     picker.value = '' // so the same file can be picked again
   }
@@ -79,6 +90,12 @@
 {/if}
 {#if problem}
   <div role="alert" class="settings-result problem"><Info aria-hidden="true" />{problem}</div>
+  {#if switchable && !gameRunning}
+    {@const database = switchable}
+    <div class="settings-actions">
+      <button type="button" class="tap-area settings-button" onclick={() => switchTo(database, { page: 'group' })}>Switch</button>
+    </div>
+  {/if}
 {/if}
 
 <style>

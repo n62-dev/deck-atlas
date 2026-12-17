@@ -42,8 +42,30 @@ export class Database extends Dexie {
   }
 }
 
-/** This phone's database. Functions take the database as a parameter, because tests need several phones. */
-export const db = new Database('deck-atlas')
+/** The first group's database, as it always was; another group's is `deck-atlas-<group id>` (et-28, docs/groups-design.md). */
+export const FIRST_GROUP = 'deck-atlas'
+
+/** Which group is open, by its database's name; kept on this phone next to the preferences. Missing: the first group. */
+export const OPEN_GROUP_KEY = 'deck-atlas-open-group'
+
+/** Whether a database is one of this app's groups: Trystero's `trystero_identity_v1` and the tests' phones aren't. */
+export const isGroupDatabase = (name: string): boolean => /^deck-atlas(-[0-9a-f]{16})?$/.test(name)
+
+function openGroup(): string {
+  try {
+    const name = localStorage.getItem(OPEN_GROUP_KEY)
+    return name !== null && isGroupDatabase(name) ? name : FIRST_GROUP
+  } catch {
+    // No storage (private or restricted browser contexts, and the tests): the first group.
+    return FIRST_GROUP
+  }
+}
+
+/**
+ * The open group's database, chosen once at the start; switching groups starts the app anew (`src/db/groups.ts`). Functions take the database
+ * as a parameter, because tests need several phones.
+ */
+export const db = new Database(openGroup())
 
 /** A store for screens: the answer to this query, again after every change of what it read. undefined until the first one. */
 export function live<T>(query: () => Promise<T>): { subscribe: (run: (value: T | undefined) => void) => { unsubscribe: () => void } } {

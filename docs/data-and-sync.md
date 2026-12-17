@@ -3,14 +3,15 @@
 Simplified with Norman on 2026-12-15: no change history, no signatures, no conflict reports. What is built and what is next is in step 4
 of [the plan](../PLAN.md). These rules are hard to change once phones hold data.
 
-## One database
+## One database per group
 
-IndexedDB (through Dexie), because it is the database built into every phone's browser and works offline. One database
+IndexedDB (through Dexie), because it is the database built into every phone's browser and works offline. One database per group
 with the tables `players`, `decks` and `games`; not one per topic, since games refer to decks and players.
 A small table, `own`, holds what belongs to this phone alone: the group key and who its owner is. It is never shared.
 Another, `group` (Dexie version 2, 2026-12-17), holds one shared record, `group/this`, with the group's `name`: 1 to 40 characters, not only
-spaces, any letters, as a player's name. Several groups on one phone will later get a database each (Norman, 2026-12-16,
-[groups-design.md](groups-design.md)); inside a group it stays one database.
+spaces, any letters, as a player's name. Several groups on one phone have a database each (et-28, section 10 of
+[groups-design.md](groups-design.md)): the first group's is `deck-atlas`, as it always was, another's `deck-atlas-<group id>`. Which one is
+open is kept in `localStorage` (`deck-atlas-open-group`); switching starts the app anew. Inside a group it stays one database.
 
 Every phone keeps everything. A record has its fields, and `edits`: for each field, when it was last edited and whether its owner did it, and on a
 deck that got a new owner also since when it has them (`since`).
@@ -442,12 +443,12 @@ native one; `sync` is separate so it can be swapped.
   opening an empty group. Entering it as text is the basic way to join; the QR code is only faster. In a link it goes after `#`, so it isn't
   sent to the host.
 - **The QR code** (built on 2026-12-16) is under "Show the key" in Settings → the group → Invite: black on white, a quiet zone of four squares, error correction M.
-  It holds a link to the app, `https://atlas.n62.dev/#join=` and the key without spaces (`src/sync/key-link.ts`). "Scan QR code" beside the
-  key field reads it with the camera inside the app and joins the same way as typing. Another code says "That isn't a Deck Atlas key" and it
+  It holds a link to the app, `https://atlas.n62.dev/#join=` and the key without spaces (`src/sync/key-link.ts`). Settings' "+" → "Scan a QR code", or "Scan QR code" beside the
+  key field, reads it with the camera inside the app and joins the same way as typing. Another code says "That isn't a Deck Atlas key" and it
   keeps looking. The camera stops when the scanner closes, when it has read a key and when the app goes to the background. Without a camera
   the button isn't there; a camera that isn't allowed says to type the key.
-- **A link** with the key, from the phone's own camera or pasted into the key field, only fills in the field, on a phone without a group. The
-  key leaves the address and the history at once, and the person taps Join. A phone with a group ignores it. In an iPhone's browser tab it
+- **A link** with the key, from the phone's own camera or pasted into the key field, only fills in the field of "Join a group". The
+  key leaves the address and the history at once, and the person taps Join. A link of a group the phone has opens that group (et-28). In an iPhone's browser tab it
   adds "iPhone: add the app to the Home Screen first, and join there". In a tab where the app is already open the link only changes the
   address after `#`; the app notices that too and does the same.
 - The group's id, the encryption key and the room where phones meet are worked out from the key, so nothing else has to be entered.
@@ -458,8 +459,8 @@ native one; `sync` is separate so it can be swapped.
 - Picking someone who already uses the app asks first: it is right for a new phone.
 - "That's not me" takes back only this phone's answer. The player is given back to everyone once no other phone's answer stands: a wrong
   tap on Anna's name must not unlock Anna's decks, also when her own answer hadn't reached that phone yet. Tested in `src/db/uses-the-app.test.ts`.
-- Leaving the group deletes its data from this phone, for whoever started one instead of joining, with the running game and "Last table", which
-  point at its players and decks. Settings doesn't offer it while a game runs. Saving a player, deck or game on a phone in no group fails, so
+- Leaving the group deletes its database from this phone (et-28), for whoever started one instead of joining, with the running game and
+  "Last table", which point at its players and decks, and opens the next group, or none. Settings doesn't offer it while a game runs. Saving a player, deck or game on a phone in no group fails, so
   nothing goes to the next group. If the phone holds decks or games, the dialog says that those no other phone has yet are lost, and to send a
   file first.
 - A lost phone: install, enter the key, get the data from anyone, pick your name.

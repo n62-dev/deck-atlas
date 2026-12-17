@@ -117,8 +117,8 @@ export async function leaveGroup(db: Database, storage: Pick<Storage, 'removeIte
   await db.transaction('rw', db.tables, async () => {
     for (const table of db.tables) await table.clear()
   })
-  clearRunningGame(storage)
-  clearLastTable(storage)
+  clearRunningGame(storage, db.name)
+  clearLastTable(storage, db.name)
 }
 
 /** Whether this phone holds any of the group's decks or games, which leaving would delete. */

@@ -13,9 +13,10 @@ test('a phone that is in no group is sent to Settings', async ({ page }) => {
   await openTab(page, 'Battlefield')
   await expect(page.getByRole('heading', { name: 'No group yet' })).toBeVisible()
   await page.getByRole('button', { name: 'Open Settings' }).click()
-  // Settings' page where a group is joined or started.
-  await expect(page.getByRole('heading', { name: 'Join or start a group', exact: true })).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'The group’s name' })).toBeVisible()
+  // Settings' first page, where the "+" joins or starts a group (et-28).
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  await expect(page.getByText('Tap + to join or start one')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add a group' })).toBeInViewport()
 })
 
 test('every seat needs a player and a deck before the game can start', async ({ page }) => {

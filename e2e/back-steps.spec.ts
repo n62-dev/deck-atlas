@@ -28,11 +28,10 @@ const level = (page: Page) => page.evaluate(() => (history.state as { level?: nu
 /** Entries in the history, those in front of the current one included, minus its level: the same whenever no entry lies in front. */
 const entriesBelowLevels = (page: Page) => page.evaluate(() => history.length - ((history.state as { level?: number } | null)?.level ?? 0))
 
-/** Settings' page where a group is joined or started. */
+/** Settings' first page, where the "+" joins or starts a group. */
 async function openGroups(page: Page) {
   await page.goto('/')
   await openTab(page, 'Settings')
-  await openGroupRow(page)
 }
 
 /** Expects the history `count` levels above `from` (an entry read before), with a step back by the browser first if `back`. */
@@ -143,7 +142,7 @@ test('Settings › the group in one tap (et-26), and its "‹ Settings" and the 
   await expect(heading(page, 'Friday table is ready')).toBeVisible()
   const group = await level(page)
 
-  // Started from joining: Back goes to Settings' first page, where the group is listed now.
+  // Started from the "+": Back goes to Settings' first page, where the group is listed now.
   await levelIs(page, group, -1, true)
   await expect(page.getByRole('list', { name: 'Topics' })).toBeVisible()
 
