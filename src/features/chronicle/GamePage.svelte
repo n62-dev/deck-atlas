@@ -99,7 +99,7 @@
     align-items: center;
     gap: 10px;
     min-height: 60px;
-    padding: 6px 14px 6px 10px;
+    padding: 0 14px 0 10px;
     background: var(--tile);
   }
   .seat i {
@@ -111,14 +111,15 @@
   .winner i {
     color: var(--portal);
   }
+  /* Player and deck are two to a row, so each tap area is half of it (32 px, an exception in e2e/tap-targets.spec.ts): the row's padding is
+     theirs, and they reach across. */
   .who {
     display: grid;
-    justify-items: start;
     min-width: 0;
   }
   .who button {
     max-width: 100%;
-    min-height: 26px;
+    min-height: 32px;
     padding: 0;
     border: 0;
     background: none;
@@ -128,6 +129,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .who button:first-child {
+    padding-top: 6px;
+  }
+  .who button:last-child {
+    padding-bottom: 6px;
   }
   .who .deck {
     color: var(--soft);

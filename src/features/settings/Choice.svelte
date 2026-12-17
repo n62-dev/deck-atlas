@@ -14,7 +14,7 @@
   <span>{label}</span>
   <div>
     {#each options as option (option.value)}
-      <button type="button" class:word={typeof option.value === 'string'} aria-pressed={value === option.value} onclick={() => onChange(option.value)}>
+      <button type="button" class="tap-area" class:word={typeof option.value === 'string'} aria-pressed={value === option.value} onclick={() => onChange(option.value)}>
         {option.label}
       </button>
     {/each}
@@ -33,11 +33,13 @@
     color: white;
   }
 
+  /* The chips' tap areas are 48 px high (et-12): wrapped rows stand 12px apart, and the padding keeps them inside the row. */
   div div {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0.5rem;
+    gap: 0.75rem 0.5rem;
+    padding-block: 6px;
   }
 
   button {

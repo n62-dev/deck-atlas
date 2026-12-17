@@ -104,7 +104,7 @@
       <button
         type="button"
         aria-label={clearLabel}
-        class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
+        class="tap-area flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
         onclick={clear}
       >
         <X size={16} strokeWidth={2.25} />
@@ -119,7 +119,7 @@
         <li>
           <button
             type="button"
-            class="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm text-white hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none"
+            class="flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left text-sm text-white hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none"
             onclick={() => pick(card)}
           >
             <span class="flex-1 truncate">{card.name}</span>

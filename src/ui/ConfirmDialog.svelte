@@ -39,7 +39,7 @@
     <div class="mt-5 grid grid-cols-2 gap-2">
       <button
         type="button"
-        class="confirm-action border-white/15 text-white/75 hover:bg-white/10 hover:text-white"
+        class="tap-area confirm-action border-white/15 text-white/75 hover:bg-white/10 hover:text-white"
         onclick={onCancel}
       >
         Cancel
@@ -47,7 +47,7 @@
       <button
         bind:this={confirmButton}
         type="button"
-        class="confirm-action border-transparent text-white {destructive
+        class="tap-area confirm-action border-transparent text-white {destructive
           ? 'bg-red-600 hover:bg-red-500'
           : 'bg-cyan-700 hover:bg-cyan-600'}"
         onclick={onConfirm}

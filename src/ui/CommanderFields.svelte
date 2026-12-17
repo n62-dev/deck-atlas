@@ -50,5 +50,5 @@
     />
   </div>
 {:else}
-  <button type="button" class="link" onclick={() => (wantsSecond = true)}>+ Second commander</button>
+  <button type="button" class="tap-area link" onclick={() => (wantsSecond = true)}>+ Second commander</button>
 {/if}

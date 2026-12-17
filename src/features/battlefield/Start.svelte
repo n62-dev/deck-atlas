@@ -121,11 +121,11 @@
 <div class="start">
   <h1 class="sr-only">Set up your game</h1>
   <div class="row">
-    <button type="button" class="box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {MODES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
+    <button type="button" class="tap-area box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {MODES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
       <span class="what">{MODES[setup.type].label}<small>{count} players</small></span>
     </button>
-    <button type="button" class="box" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}>Planechase</button>
-    <button type="button" class="box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>
+    <button type="button" class="tap-area box" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}>Planechase</button>
+    <button type="button" class="tap-area box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>
       {setup.startingLife} life <Pencil />
     </button>
   </div>

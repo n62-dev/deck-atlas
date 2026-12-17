@@ -122,7 +122,7 @@
           {#if known}<p class="problem" role="alert">Already in the list</p>{/if}
         {/if}
       {:else}
-        <button type="button" class="link" onclick={() => (pickOwner = true)}>Someone else’s?</button>
+        <button type="button" class="tap-area link" onclick={() => (pickOwner = true)}>Someone else’s?</button>
       {/if}
 
       {#if duplicate}

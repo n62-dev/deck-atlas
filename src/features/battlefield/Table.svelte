@@ -234,17 +234,17 @@
       <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b></span>
     </TapButton>
     <svg class="turnmark" aria-hidden="true" style:stroke-width="{MARK}px" style:rotate={slim ? null : `${turned * 360}deg`}><path d={mark} /></svg>
-    <TapButton class="torb" aria-label="Menu" style={at(0)} onTap={() => unfolded() && (menu = true)}>
+    <TapButton class="tap-area torb" aria-label="Menu" style={at(0)} onTap={() => unfolded() && (menu = true)}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[0]}><Menu /></Orb>
     </TapButton>
     <!-- Planechase is set on the start screen for the whole game. Dimmed until the window for planes is designed. -->
-    <TapButton class="torb later" aria-label="Planechase" style={at(1)} onTap={() => unfolded() && say(game.planechase ? 'Planes: later' : 'Planechase is off')}>
+    <TapButton class="tap-area torb later" aria-label="Planechase" style={at(1)} onTap={() => unfolded() && say(game.planechase ? 'Planes: later' : 'Planechase is off')}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[1]}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /><path d="M17 9.5c3 .3 4.8 1.2 4.8 2.5 0 2-4.4 3.5-9.8 3.5S2.2 14 2.2 12c0-1.3 1.8-2.2 4.8-2.5" /></svg></Orb>
     </TapButton>
-    <TapButton class="torb later" aria-label="Dice" style={at(2)} onTap={() => unfolded() && say('Dice: later')}>
+    <TapButton class="tap-area torb later" aria-label="Dice" style={at(2)} onTap={() => unfolded() && say('Dice: later')}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[2]}><Dice5 /></Orb>
     </TapButton>
-    <TapButton class="torb later" aria-label="Mana" style={at(3)} onTap={() => unfolded() && say('Mana: later')}>
+    <TapButton class="tap-area torb later" aria-label="Mana" style={at(3)} onTap={() => unfolded() && say('Mana: later')}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[3]}><Pentagon /></Orb>
     </TapButton>
     {#if hint}<span class="hint" role="status">{hint}</span>{/if}

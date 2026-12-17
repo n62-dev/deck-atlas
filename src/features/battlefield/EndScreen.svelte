@@ -68,14 +68,14 @@
           <div class="chips">
             {#each table.seats as _, seat (seat)}
               {#if firstOfUnit(seat)}
-                <button type="button" aria-pressed={ending.winners.includes(seat)} onclick={() => game.toggleWinner(seat)}>{unitName(seat)}</button>
+                <button type="button" class="tap-area" aria-pressed={ending.winners.includes(seat)} onclick={() => game.toggleWinner(seat)}>{unitName(seat)}</button>
               {/if}
             {/each}
           </div>
           <button type="button" class="link" onclick={() => (changing = false)}>Close</button>
         </div>
       {:else}
-        <button type="button" class="link" onclick={() => (changing = true)}>Change result</button>
+        <button type="button" class="tap-area link" onclick={() => (changing = true)}>Change result</button>
       {/if}
     </header>
 
@@ -91,7 +91,7 @@
     />
     <div class="chips" role="group" aria-label="Type of the final move, optional">
       {#each MOVE_TYPES as [type, label] (type)}
-        <button type="button" aria-pressed={type === ending.moveType} onclick={() => game.describeEnding({ moveType: type === ending.moveType ? null : type })}>{label}</button>
+        <button type="button" class="tap-area" aria-pressed={type === ending.moveType} onclick={() => game.describeEnding({ moveType: type === ending.moveType ? null : type })}>{label}</button>
       {/each}
     </div>
 
@@ -121,9 +121,9 @@
       <div class="turns">
         <small>Turns</small>
         <span>
-          <button type="button" aria-label="One turn less" onclick={() => game.describeEnding({ turns: ending.turns - 1 })}>−</button>
+          <button type="button" class="tap-area" aria-label="One turn less" onclick={() => game.describeEnding({ turns: ending.turns - 1 })}>−</button>
           <b>{ending.turns}</b>
-          <button type="button" aria-label="One turn more" onclick={() => game.describeEnding({ turns: ending.turns + 1 })}>+</button>
+          <button type="button" class="tap-area" aria-label="One turn more" onclick={() => game.describeEnding({ turns: ending.turns + 1 })}>+</button>
         </span>
       </div>
       {#each lines as [title, who, value] (title)}

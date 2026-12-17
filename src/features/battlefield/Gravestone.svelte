@@ -24,6 +24,6 @@
   <div class="epitaph">
     <strong>{cause}</strong>
     <p>{lineFor(out.how, seed)}</p>
-    <TapButton onTap={onBackIn}>Back in</TapButton>
+    <TapButton class="tap-area" onTap={onBackIn}>Back in</TapButton>
   </div>
 </div>

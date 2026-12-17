@@ -31,14 +31,14 @@
 {:else}
   <div class="mt-3 flex flex-wrap gap-2">
     {#each players as player (player.id)}
-      <button type="button" class="settings-button" onclick={() => choose(player)}>{player.name}</button>
+      <button type="button" class="tap-area settings-button" onclick={() => choose(player)}>{player.name}</button>
     {/each}
   </div>
   <form class="settings-form" onsubmit={add}>
     <label for="new-name">Not in the list?</label>
     <div>
       <input id="new-name" bind:value={name} maxlength="40" autocomplete="off" placeholder="Your name" />
-      <button class="settings-button" disabled={!name.trim() || known}>Add me</button>
+      <button class="tap-area settings-button" disabled={!name.trim() || known}>Add me</button>
     </div>
     {#if known}
       <p role="alert" class="settings-problem">Already in the list</p>

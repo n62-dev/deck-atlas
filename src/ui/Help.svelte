@@ -46,7 +46,9 @@
 {/if}
 
 <style>
+  /* Positioned, so that it lies above a line that reaches into it (the heads in Settings) and keeps its whole tap area. */
   .help {
+    position: relative;
     display: inline-grid;
     flex: none;
     place-items: center;

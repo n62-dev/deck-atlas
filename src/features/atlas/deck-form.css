@@ -15,9 +15,11 @@
 .atlas-deck-form .field:focus-visible, .atlas-deck-form .search input:focus-visible { outline:2px solid var(--portal); }
 .atlas-deck-form .new-name { margin-top:8px; }
 .atlas-deck-form .link { align-self:flex-start; min-height:44px; margin-top:6px; padding:0 4px; border:0; background:none; color:var(--portal); font-size:15px; font-weight:600; }
-.atlas-deck-form .chips { display:flex; flex-wrap:wrap; gap:6px; }
-.atlas-deck-form .chip { min-width:44px; max-width:100%; min-height:40px; padding:0 14px; overflow:hidden; border:0; border-radius:99px; background:var(--tile); color:var(--soft); font-size:15px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
-.atlas-deck-form .chip[aria-pressed='true'] { background:var(--strong); color:var(--on-strong); }
+/* Chips are drawn 40 px high and at least 44 wide; a clear border makes their tap area 48 (et-12) and the margin takes it back. Wrapped rows
+   stand 8px apart, so the tap areas don't overlap. Not with .tap-area, as the ellipsis needs overflow: hidden, which would cut that box. */
+.atlas-deck-form .chips { display:flex; flex-wrap:wrap; gap:8px 6px; }
+.atlas-deck-form .chip { min-width:48px; max-width:calc(100% + 4px); min-height:48px; margin:-4px -2px; padding:0 14px; overflow:hidden; border:solid transparent; border-width:4px 2px; border-radius:99px; background:var(--tile) padding-box; color:var(--soft); font-size:15px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.atlas-deck-form .chip[aria-pressed='true'] { background-color:var(--strong); color:var(--on-strong); }
 .atlas-deck-form .dup { display:flex; flex-direction:column; gap:8px; margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:18px; background:var(--tile); }
 .atlas-deck-form .inner > .dup { margin-top:26px; }
 .atlas-deck-form .dup b { overflow-wrap:anywhere; }

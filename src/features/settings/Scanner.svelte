@@ -61,7 +61,7 @@
     {/if}
     <button
       type="button"
-      class="mt-4 min-h-11 w-full rounded-lg border border-white/15 text-sm font-semibold text-white/75"
+      class="tap-area mt-4 min-h-11 w-full rounded-lg border border-white/15 text-sm font-semibold text-white/75"
       onclick={onClose}
     >
       Close

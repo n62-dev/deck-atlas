@@ -52,14 +52,14 @@
           <i style:background="var(--{archetype})"></i>
           <span class="what"><b>{archetypeName(archetype)}</b></span>
           <HoldButton
-            class="step"
+            class="tap-area step"
             aria-label="Less {archetype}"
             disabled={shares[archetype] === 0}
             oneFinger={presses}
             onPress={() => step(archetype, -1)}>−</HoldButton
           >
           <output aria-label={archetypeName(archetype)}>{shares[archetype]}</output>
-          <HoldButton class="step" aria-label="More {archetype}" disabled={left === 0} oneFinger={presses} onPress={() => step(archetype, 1)}
+          <HoldButton class="tap-area step" aria-label="More {archetype}" disabled={left === 0} oneFinger={presses} onPress={() => step(archetype, 1)}
             >+</HoldButton
           >
         </div>

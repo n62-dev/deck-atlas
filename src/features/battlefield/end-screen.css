@@ -14,6 +14,8 @@
 .end .link { min-height:44px; padding:0 14px; color:var(--soft); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
 .end .change { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:16px; }
 .end .change p { margin:0 0 10px; font-size:14px; } .end .change .chips { justify-content:center; }
+/* Close is right under the chips, whose tap areas reach 2px into it, so its own grows downwards into the box's padding (et-12). */
+.end .change .link { min-height:52px; padding-bottom:8px; margin-bottom:-8px; }
 
 .end .label { display:block; font-weight:700; margin:0 2px 8px; } .end .label small { font-weight:400; color:var(--soft); }
 .end :is(input, textarea) { width:100%; border-radius:12px; border:1px solid var(--soft); background:var(--tile); color:inherit; font:inherit; padding:13px 14px; user-select:text; -webkit-user-select:text; resize:vertical; }

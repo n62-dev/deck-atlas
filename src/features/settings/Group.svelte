@@ -48,7 +48,7 @@
   {/if}
   {#if own.me}
     <h2>You are {me?.name}</h2>
-    <button type="button" class="settings-button mt-3" onclick={() => forgetting.run(() => forgetMe(db))}>That’s not me</button>
+    <button type="button" class="tap-area settings-button mt-3" onclick={() => forgetting.run(() => forgetMe(db))}>That’s not me</button>
     <NotSaved saving={forgetting} />
   {:else}
     <WhoAreYou {players} {usingApp} />
@@ -60,7 +60,7 @@
   <h2>Group key</h2>
   <p>Only for your group.</p>
   <details class="mt-2 text-sm text-white/70" bind:open={keyShown} bind:this={keyBox}>
-    <summary class="cursor-pointer py-2 text-accent">Show the key</summary>
+    <summary class="tap-area cursor-pointer py-2 text-accent">Show the key</summary>
     <code class="block py-2 text-base text-white select-text">{own.key}</code>
     <KeyQrCode groupKey={own.key} />
     <p>Scan it with this app on the other phone.</p>
@@ -68,7 +68,7 @@
   {#if gameRunning}
     <p class="mt-2">Leave after the game.</p>
   {:else}
-    <button type="button" class="settings-button mt-2" onclick={() => void askToLeave()}>Leave the group</button>
+    <button type="button" class="tap-area settings-button mt-2" onclick={() => void askToLeave()}>Leave the group</button>
   {/if}
   <NotSaved saving={leave} />
 {/if}

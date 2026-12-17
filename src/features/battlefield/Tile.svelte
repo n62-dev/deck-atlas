@@ -102,8 +102,8 @@
       <div class="ask" class:early={wait.early}>
         <p>{why}. Out?</p>
         <div>
-          <TapButton class="yes" onTap={wait.unlessEarly(onOut)}>Out</TapButton>
-          <TapButton onTap={wait.unlessEarly(onStillIn)}>Still in</TapButton>
+          <TapButton class="tap-area yes" onTap={wait.unlessEarly(onOut)}>Out</TapButton>
+          <TapButton class="tap-area" onTap={wait.unlessEarly(onStillIn)}>Still in</TapButton>
         </div>
       </div>
     {/if}
@@ -124,9 +124,9 @@
       {#each bonuses as bonus (bonus)}
         {@const { entry, words } = BONUSES[bonus]}
         {#if entry === 'scry'}
-          <TapButton class="bonus scry {active ? 'now' : ''}" aria-label="{name}: {words}, tap when done" onTap={() => onBonus(bonus)}><ICONS.scry /><span>{words[0].toUpperCase()}{words.slice(1)}</span></TapButton>
+          <TapButton class="tap-area bonus scry {active ? 'now' : ''}" aria-label="{name}: {words}, tap when done" onTap={() => onBonus(bonus)}><ICONS.scry /><span>{words[0].toUpperCase()}{words.slice(1)}</span></TapButton>
         {:else if entry === 'bonus-mana'}
-          <TapButton class="bonus mana" aria-label="{name}: use one mana of any colour" onTap={() => onBonus(bonus)}><ICONS.mana /></TapButton>
+          <TapButton class="tap-area bonus mana" aria-label="{name}: use one mana of any colour" onTap={() => onBonus(bonus)}><ICONS.mana /></TapButton>
         {/if}
       {/each}
       {#if choice}

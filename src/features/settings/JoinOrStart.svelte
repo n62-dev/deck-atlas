@@ -76,10 +76,10 @@
     <label for="first-name">Your name</label>
     <div>
       <input id="first-name" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
-      <button class="settings-button" disabled={!myName.trim()}>Start</button>
+      <button class="tap-area settings-button" disabled={!myName.trim()}>Start</button>
     </div>
   </form>
-  <button type="button" class="settings-button mt-3" onclick={() => (secondStep = false)}>Back</button>
+  <button type="button" class="tap-area settings-button mt-3" onclick={() => (secondStep = false)}>Back</button>
 {:else}
   <h2>Your group</h2>
   <form class="settings-form" onsubmit={join}>
@@ -87,11 +87,11 @@
     <div>
       <input id="group-key" bind:value={typedKey} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group key" />
       {#if canScan}
-        <button type="button" class="settings-button" aria-label="Scan QR code" title="Scan QR code" onclick={() => (scanning = true)}>
+        <button type="button" class="tap-area settings-button" aria-label="Scan QR code" title="Scan QR code" onclick={() => (scanning = true)}>
           <ScanQrCode size={20} aria-hidden="true" />
         </button>
       {/if}
-      <button class="settings-button" disabled={!typedKey.trim()}>Join</button>
+      <button class="tap-area settings-button" disabled={!typedKey.trim()}>Join</button>
     </div>
     {#if wrongKey}
       <p role="alert" class="settings-problem">Key incomplete or mistyped</p>
@@ -106,7 +106,7 @@
     <label for="group-name">The group’s name</label>
     <div>
       <input id="group-name" bind:value={groupName} maxlength="40" autocomplete="off" placeholder="Friday table" />
-      <button class="settings-button" disabled={!groupName.trim()}>Next</button>
+      <button class="tap-area settings-button" disabled={!groupName.trim()}>Next</button>
     </div>
   </form>
 {/if}

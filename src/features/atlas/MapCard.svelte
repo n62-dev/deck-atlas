@@ -49,7 +49,7 @@
           <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>
         </span>
       </button>
-      {#if deck.deckUrl}<a class="list-link" href={deck.deckUrl} target="_blank" rel="noreferrer" aria-label="Deck list">List ↗</a>{/if}
+      {#if deck.deckUrl}<a class="tap-area list-link" href={deck.deckUrl} target="_blank" rel="noreferrer" aria-label="Deck list">List ↗</a>{/if}
       {#if deck.mix}<span class="bar"><StyleBar mix={deck.mix} /></span>{/if}
     </div>
   {:else}

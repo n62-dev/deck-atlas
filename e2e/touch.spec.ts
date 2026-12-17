@@ -331,6 +331,37 @@ test('the orbs round the big button take their tap while other fingers are down:
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
 })
 
+test('an orb takes a tap at the edge of its larger tap area, and a finger just beyond it changes the life under it, at once', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await page.clock.install({ time: START })
+  await startGame(page, 4)
+  await page.locator('[data-player-id="0"] .name').click()
+  await page.clock.pauseAt(STILL)
+  const { touch } = await fingers(page)
+  const said = (words: string) => page.locator('.table').getByRole('status').filter({ hasText: words })
+  // The dice orb is drawn 44 px wide, its tap area is 48 (et-12): 23 px from its middle, across the line it stands on, is still the orb;
+  // 28 px is a tile's life.
+  const centre = async (name: string | RegExp) => {
+    const box = (await page.getByRole('button', { name }).boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  const orb = await centre('Dice'), big = await centre(/^End turn/)
+  const length = Math.hypot(orb.x - big.x, orb.y - big.y)
+  const across = { x: -(orb.y - big.y) / length, y: (orb.x - big.x) / length }
+  const edge = { x: orb.x + across.x * 23, y: orb.y + across.y * 23, id: 1 }
+  const beyond = { x: orb.x + across.x * 28, y: orb.y + across.y * 28, id: 2 }
+  const half = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label'), beyond)
+  const [, way, player] = half!.match(/^(Decrease|Increase) Player (\d)'s life$/)!
+  const life = page.locator(`[data-player-id="${Number(player) - 1}"] [data-life-total]`)
+
+  await touch('touchStart', [beyond])
+  await touch('touchStart', [beyond, edge])
+  await touch('touchEnd', [edge])
+  await expect(said('Dice: later')).toBeVisible()
+  await touch('touchEnd', [beyond])
+  await expect(life).toHaveText(way === 'Decrease' ? '39' : '41')
+})
+
 test('the help in a player window opens while another finger is down, and a tap beside its panel closes only the panel', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   await startGame(page, 4)

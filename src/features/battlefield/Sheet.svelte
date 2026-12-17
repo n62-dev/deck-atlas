@@ -32,7 +32,7 @@
         </span>
       {/if}
       <h2>{title}</h2>
-      <button type="button" class="close" aria-label="Close" onclick={onClose}><X /></button>
+      <button type="button" class="tap-area close" aria-label="Close" onclick={onClose}><X /></button>
     </div>
     {@render children()}
   </div>

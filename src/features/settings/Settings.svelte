@@ -69,12 +69,12 @@
     <h3 class="mt-4 text-sm font-semibold text-white">About</h3>
     <p>
       Deck Atlas is unofficial Fan Content permitted under the
-      <a class="text-accent underline" href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noreferrer">Fan Content Policy</a>.
+      <a class="tap-area text-accent underline" href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noreferrer">Fan Content Policy</a>.
       Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
     </p>
 
     <details class="mt-7">
-      <summary class="cursor-pointer font-semibold text-white">Licence</summary>
+      <summary class="tap-area cursor-pointer font-semibold text-white">Licence</summary>
       <p class="text-xs! leading-5! whitespace-pre-line">{licence}</p>
     </details>
   </div>

@@ -138,7 +138,7 @@
   {#if setup.first !== null && count >= 3 && !teams}
     <button
       type="button"
-      class="arrow"
+      class="tap-area arrow"
       style:left="{arrow.x}px"
       style:top="{arrow.y}px"
       aria-label="{nameOf(setup.seats[second!].player) || `Seat ${second! + 1}`} is second. Tap to go the other way round."

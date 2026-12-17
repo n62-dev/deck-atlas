@@ -65,6 +65,26 @@ button:disabled {
   cursor: default;
 }
 
+/* Every tap target is at least 48 px (et-12; e2e/tap-targets.spec.ts): a control drawn smaller gets an invisible box of 48 px round its
+   middle that takes its taps, so it looks as before. Its neighbours keep the difference clear, so the boxes don't overlap. */
+.tap-area::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 48px);
+  height: max(100%, 48px);
+  translate: -50% -50%;
+  border-radius: inherit;
+}
+
+/* The box is placed from the control; a control that is placed already (absolute, fixed) keeps that. */
+@layer base {
+  :where(.tap-area) {
+    position: relative;
+  }
+}
+
 input {
   user-select: text;
 }

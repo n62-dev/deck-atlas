@@ -43,7 +43,7 @@
 </script>
 
 {#snippet chip(label: string, pressed: boolean, onclick: () => void)}
-  <button type="button" class="chip" aria-pressed={pressed} {onclick}>{label}</button>
+  <button type="button" class="tap-area chip" aria-pressed={pressed} {onclick}>{label}</button>
 {/snippet}
 
 {#snippet rows(list: NonNullable<typeof shown>['ranked'])}
@@ -74,9 +74,9 @@
         </div>
       {:else if $games}
         <div class="views" role="group" aria-label="Show">
-          <button type="button" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
-          <button type="button" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
-          <button type="button" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
+          <button type="button" class="tap-area" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
+          <button type="button" class="tap-area" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
+          <button type="button" class="tap-area" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
         </div>
         {#if choice.view === 'games'}
           <!-- Not added to the pages: two fingers on two games open one page. -->
@@ -185,14 +185,18 @@
     background: var(--raised);
     color: var(--text);
   }
-  /* The rows run off the screen edge, so it is clear that they scroll. On a computer they wrap. */
+  /* The rows run off the screen edge, so it is clear that they scroll. On a computer they wrap. Their padding holds the chips' tap areas,
+     which a scrolling row would cut; the margins take the extra back (with the margins round them, which collapse). */
   .chips {
     display: flex;
     gap: 6px;
-    margin: 0 -18px 6px;
-    padding: 2px 18px;
+    margin: -3px -18px;
+    padding: 5px 18px;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  .chips + .chips {
+    margin-top: 3px;
   }
   .chips::-webkit-scrollbar {
     display: none;
@@ -200,8 +204,9 @@
   @media (min-width: 900px) {
     .chips {
       flex-wrap: wrap;
-      margin: 0 0 6px;
-      padding: 2px 0;
+      gap: 10px 6px;
+      margin: -3px 0;
+      padding: 5px 0;
       overflow: visible;
     }
   }

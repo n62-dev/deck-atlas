@@ -88,7 +88,7 @@
       {#if panel === null && !asking}
         <Help label="How to count">A tap on a number adds to it. Hold it to correct it. Commander damage also takes life.</Help>
       {/if}
-      <TapButton class="round" aria-label="Close" onTap={onClose}><X /></TapButton>
+      <TapButton class="tap-area round" aria-label="Close" onTap={onClose}><X /></TapButton>
     </div>
 
     <div class="body">

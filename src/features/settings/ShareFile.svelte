@@ -44,8 +44,8 @@
 </div>
 <p>It is also your backup.</p>
 <div class="mt-3 flex flex-wrap gap-2">
-  <button type="button" class="settings-button" onclick={send}>Send a file</button>
-  <button type="button" class="settings-button" onclick={() => picker.click()}>Open a file</button>
+  <button type="button" class="tap-area settings-button" onclick={send}>Send a file</button>
+  <button type="button" class="tap-area settings-button" onclick={() => picker.click()}>Open a file</button>
   <input bind:this={picker} type="file" hidden aria-label="File to open" onchange={open} />
 </div>
 {#if message}

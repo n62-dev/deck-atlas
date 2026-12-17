@@ -29,8 +29,8 @@
     />
     {#if showViews}
       <div class="views" role="group" aria-label="View">
-        <button type="button" aria-pressed={view === 'list'} onclick={() => (view = 'list')}>List</button>
-        <button type="button" aria-pressed={view === 'map'} onclick={() => (view = 'map')}>Map</button>
+        <button type="button" class="tap-area" aria-pressed={view === 'list'} onclick={() => (view = 'list')}>List</button>
+        <button type="button" class="tap-area" aria-pressed={view === 'map'} onclick={() => (view = 'map')}>Map</button>
       </div>
     {/if}
   </div>
@@ -52,7 +52,7 @@
     {/each}
   </div>
   <p class="found" aria-live="polite">
-    {#if isFiltered(filter)}{found} of {all.length} decks <button type="button" class="link" onclick={() => (filter = { ...NO_FILTER })}>Clear</button>{/if}
+    {#if isFiltered(filter)}{found} of {all.length} decks <button type="button" class="tap-area link" onclick={() => (filter = { ...NO_FILTER })}>Clear</button>{/if}
   </p>
 </div>
 
@@ -106,12 +106,13 @@
     background: var(--raised);
     color: var(--text);
   }
-  /* The rows run off the screen edge, so it is clear that they scroll. On a computer they wrap. */
+  /* The rows run off the screen edge, so it is clear that they scroll. On a computer they wrap. Their padding holds the chips' tap areas,
+     which a scrolling row would cut; the margin takes the extra back. */
   .chips {
     display: flex;
     gap: 6px;
-    margin: 0 -18px;
-    padding: 2px 18px;
+    margin: -3px -18px;
+    padding: 5px 18px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -121,20 +122,25 @@
   @media (min-width: 900px) {
     .chips {
       flex-wrap: wrap;
-      margin: 0;
-      padding: 2px 0;
+      gap: 10px 6px;
+      margin: -3px 0;
+      padding: 5px 0;
       overflow: visible;
     }
   }
+  /* Drawn 38 px high; a clear border of 5 px makes its tap area 48 (et-12), and the margin takes it back. Not with .tap-area, as the
+     ellipsis needs overflow: hidden, which would cut that box. */
   .chip {
     flex: none;
     max-width: 70vw;
-    min-height: 38px;
+    min-height: 48px;
+    margin: -5px 0;
     padding: 0 14px;
     overflow: hidden;
-    border: 0;
+    border: solid transparent;
+    border-width: 5px 0;
     border-radius: 99px;
-    background: var(--tile);
+    background: var(--tile) padding-box;
     color: var(--soft);
     font-size: 14px;
     font-weight: 600;
@@ -142,7 +148,7 @@
     white-space: nowrap;
   }
   .chip[aria-pressed='true'] {
-    background: var(--strong);
+    background-color: var(--strong);
     color: var(--on-strong);
   }
   .found:empty {

@@ -76,7 +76,7 @@
       />
       <div class="chips" role="group" aria-label="Type of the final move, optional">
         {#each MOVE_TYPES as [type, label] (type)}
-          <button type="button" class="chip" aria-pressed={move.type === type} onclick={() => (move!.type = move!.type === type ? null : type)}>{label}</button>
+          <button type="button" class="tap-area chip" aria-pressed={move.type === type} onclick={() => (move!.type = move!.type === type ? null : type)}>{label}</button>
         {/each}
       </div>
       {@render actions('move', cancelMove)}
@@ -88,7 +88,7 @@
     {:else}
       <p class="soft">None</p>
     {/if}
-    <button type="button" class="change" onclick={() => (move = { text: game.winningMove, type: game.winningMoveType })}>
+    <button type="button" class="tap-area change" onclick={() => (move = { text: game.winningMove, type: game.winningMoveType })}>
       {game.winningMove || game.winningMoveType ? 'Change' : 'Add'}
     </button>
   {/if}
@@ -103,7 +103,7 @@
     </div>
   {:else}
     {#if game.note}<p class="text">{game.note}</p>{:else}<p class="soft">No note.</p>{/if}
-    <button type="button" class="change" onclick={() => (note = game.note)}>{game.note ? 'Change' : 'Add'}</button>
+    <button type="button" class="tap-area change" onclick={() => (note = game.note)}>{game.note ? 'Change' : 'Add'}</button>
   {/if}
 </div>
 <Message fixed bind:this={message} />
@@ -154,10 +154,11 @@
   .field:focus-visible {
     outline: 2px solid var(--portal);
   }
+  /* Wrapped rows of chips stand apart by the room their tap areas need (et-12). */
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 10px 6px;
     margin-top: 10px;
   }
   .chip {

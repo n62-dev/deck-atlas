@@ -44,18 +44,18 @@
   <div class="menu-box" class:side={side === 'left' || side === 'right'} style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="head">
       <div><h2>Turn {running.table.turn}</h2><p>{who}</p></div>
-      <TapButton class="round" aria-label="Turn to another side" onTap={flip}><FlipHorizontal2 size={20} /></TapButton>
-      <TapButton class="round" aria-label="Close" onTap={onClose}><X size={20} /></TapButton>
+      <TapButton class="tap-area round" aria-label="Turn to another side" onTap={flip}><FlipHorizontal2 size={20} /></TapButton>
+      <TapButton class="tap-area round" aria-label="Close" onTap={onClose}><X size={20} /></TapButton>
     </div>
 
     {#if page === 'menu'}
       <div class="items">
-        <TapButton class="item" disabled={!game.canUndo} onTap={() => game.undo()}>
+        <TapButton class="tap-area item" disabled={!game.canUndo} onTap={() => game.undo()}>
           Undo<small>{last && game.canUndo ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing yet'}</small>
         </TapButton>
-        <TapButton class="item" onTap={() => (page = 'end')}>End game</TapButton>
-        <TapButton class="item" onTap={() => (page = 'start-over')}>Start over</TapButton>
-        <TapButton class="item" onTap={() => (page = 'discard')}>Discard game</TapButton>
+        <TapButton class="tap-area item" onTap={() => (page = 'end')}>End game</TapButton>
+        <TapButton class="tap-area item" onTap={() => (page = 'start-over')}>Start over</TapButton>
+        <TapButton class="tap-area item" onTap={() => (page = 'discard')}>Discard game</TapButton>
       </div>
       <div class="log">
         <h3>Changes</h3>
@@ -72,13 +72,13 @@
         <h2>Who won?</h2>
         <div class="row">
           {#each sidesIn as seat (seat)}
-            <TapButton onTap={() => { game.endGame(teamOf(running.table, seat).filter(mate => stillIn.includes(mate))); onClose() }}>{game.teamName(seat)}</TapButton>
+            <TapButton class="tap-area" onTap={() => { game.endGame(teamOf(running.table, seat).filter(mate => stillIn.includes(mate))); onClose() }}>{game.teamName(seat)}</TapButton>
           {/each}
         </div>
         <div class="row">
-          <TapButton onTap={() => (page = 'menu')}>Keep playing</TapButton>
+          <TapButton class="tap-area" onTap={() => (page = 'menu')}>Keep playing</TapButton>
           {#if sidesIn.length > 1}
-            <TapButton onTap={() => { game.endGame(stillIn); onClose() }}>Draw</TapButton>
+            <TapButton class="tap-area" onTap={() => { game.endGame(stillIn); onClose() }}>Draw</TapButton>
           {/if}
         </div>
       </div>
@@ -92,9 +92,9 @@
         </p>
         <!-- Keep playing is the main button and has the focus, so a hurried tap or Enter loses nothing. -->
         <div class="row">
-          <TapButton class="main" autofocus onTap={() => (page = 'menu')}>Keep playing</TapButton>
+          <TapButton class="tap-area main" autofocus onTap={() => (page = 'menu')}>Keep playing</TapButton>
           <TapButton
-            class="danger"
+            class="tap-area danger"
             onTap={() => {
               if (page === 'start-over') game.startOver()
               else game.discard()

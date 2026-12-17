@@ -15,7 +15,7 @@
 {:else}
   <p class="settings-message">No other phone found yet.</p>
   <!-- A fresh page, because joining again on an open one often fails (docs/data-and-sync.md). -->
-  <button type="button" class="settings-button mt-3" onclick={() => location.reload()}>Search again</button>
+  <button type="button" class="tap-area settings-button mt-3" onclick={() => location.reload()}>Search again</button>
 {/if}
 {#if nearby.outdated}
   <p role="alert" class="settings-problem">Another phone sent something newer. Update the app.</p>

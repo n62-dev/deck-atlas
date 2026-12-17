@@ -37,6 +37,8 @@ Agreed
 - Against burn-in the screen must **not** dim, because the numbers have to stay readable. Shift the picture instead, so that
   nothing keeps lighting the same pixels. How is under [AMOLED mode](#new-look-atlas-as-home-amoled-mode).
 - In AMOLED mode the tiles are real black (`#000`), so those pixels are off. Otherwise they are dark grey.
+- Every tap target is at least 48 by 48 px, and buttons look as they are drawn: a smaller button gets an invisible tap area round it
+  (Norman, 2026-12-17; see [Tap areas](#tap-areas-et-12)).
 
 ### New look, atlas as home, AMOLED mode
 
@@ -633,6 +635,38 @@ Inside the player's window the panel opens over that window, facing the player. 
   beside the heading, says what the OLED answer and commander art do; visible stays only "Not with an OLED screen: a still picture would burn
   in."
 - The gravestones' epitaphs stay: they are the design, not instructions.
+
+### Tap areas (et-12)
+
+Norman, 2026-12-17, after the emulator test (atlas-3, look-7a/7b/8/9): grow every tap area to 48 px and keep how the buttons look, where the
+room allows. A control drawn smaller gets the class `tap-area` (`src/app.css`): an invisible box of 48 px round its middle, its `::after`, takes
+its taps. Its neighbours keep the difference clear, so two tap areas never overlap.
+- **With it:** the orbs round the big button (44), scry and mana (44), the window's Close and "Turn to another side" (44), the menu's items and
+  the buttons of "Who won?", "Start over?" and "Discard this game?" (46), Out / Still in, Back in, the start screen's top buttons (46), the sheet's
+  Close (44) and the arrow for who is second (46); the end screen's move and winner chips, Change result and One turn less/more (44); Atlas's
+  List / Map (42), the style's − and + (46), Clear commander (40), "+ Second commander", "Someone else’s?" and Clear (links); Chronicle's switch
+  (44) and table-size chips (38), a game's Change / Add and its move chips (38); Settings' buttons (44), choice chips (36), "Show the key",
+  Licence, the Fan Content Policy link, the confirm dialog's buttons and the scanner's Close (44).
+- **Grown in place instead:** "starts" / "second" on a tile are 48 high, 4 px more below the name, which stays where it was (the tile's edge
+  is above). The end screen's Close under the winner chips grows only downwards. A chip whose name may be cut with "…" needs
+  `overflow: hidden`, which would cut the box, so Atlas's chips (38 and 40) have a clear border with the background only inside it, and a
+  negative margin takes the border back. Rows that scroll sideways (Atlas, Chronicle) got 3 px more padding above and below, taken back by
+  their margin, as a scrolling row cuts what reaches out of it. Card search's suggestions are 48 high instead of 44.
+- **What looks a little different:** wrapped rows of chips stand further apart where their tap areas need it: Settings' choices 12 px
+  instead of 8 (and a row of them is 1 px higher), the deck form's chips 8 instead of 6, a game's move chips and Atlas's chips on a computer 10
+  instead of 6.
+- **Left smaller, on purpose:** the credit links forty-life, Scryfall and qr stay at their line height, as a box of 48 would cover the links
+  on the lines round them. On a game's page player and deck are two to a row of 64 px, so each now takes half the row (32 px, across the
+  whole column) instead of 26. In the middle row with 5 and 6 players the bar lies over the top 11 px of "starts" and "second", and scry
+  and mana (drawn 38) stand between the bar and an orb: growing them away from those would take taps meant for the life total.
+- **The life total keeps its taps:** the orbs reach 2 px further, scry and mana 2 px (5 px in short tiles), "starts" / "second" 4 px,
+  all only into the edges of a tile's halves; the middle of each half stays the half's.
+- **Test:** `e2e/tap-targets.spec.ts` walks the start screen, its sheets and the window for a new game, the table with 4 and with 6 players
+  (choosing who starts, playing, a player out), the player's window, the menu and its three questions, the end screen, home, Atlas (list,
+  map, deck page, form, style), Chronicle (players, decks, games, a game and its move, a player) and Settings with and without a group. It
+  measures every button, link, switch and chip with the browser's own hit test (the middle 48 px of each must tap it and nothing else) and
+  lists what fails; the exceptions above are named in it. It runs in Chromium only (it counts whole pixels as Chromium's hit test takes
+  them). `e2e/touch.spec.ts` taps an orb at the edge of its tap area while another finger, just beyond it, changes a life total.
 
 ## Game table
 
