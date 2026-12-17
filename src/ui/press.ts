@@ -72,3 +72,23 @@ export class PressTracker {
     for (const pointerId of [...this.presses.keys()]) this.cancel(pointerId)
   }
 }
+
+/**
+ * After a tap a phone's browser sends a click, aimed at what lies under the finger by then. A button that acts as the finger lifts, and
+ * brings up something else there, calls this first: that click then opens nothing (a portal flying home past the finger, a seat of the
+ * start screen). The next finger down ends it, in case no click comes, as when another finger was down. Keys' clicks go through.
+ */
+export function swallowClick(): void {
+  const swallow = (click: MouseEvent) => {
+    if (click.detail === 0) return
+    click.stopPropagation()
+    click.preventDefault()
+    done()
+  }
+  const done = () => {
+    removeEventListener('click', swallow, true)
+    removeEventListener('pointerdown', done, true)
+  }
+  addEventListener('click', swallow, true)
+  addEventListener('pointerdown', done, true)
+}

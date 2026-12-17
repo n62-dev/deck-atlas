@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, type Snippet } from 'svelte'
   import type { HTMLButtonAttributes } from 'svelte/elements'
-  import { PressTracker } from '../../ui/press'
+  import { PressTracker, swallowClick } from '../../ui/press'
 
   interface Props extends HTMLButtonAttributes {
     onTap: () => void
@@ -21,7 +21,8 @@
     if (event.button !== 0) return
     const button = event.currentTarget as HTMLElement
     if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId)
-    presses.start(event.pointerId, onTap, onHold, false)
+    // The browser's click after a tap would land on what the tap brought up under the finger: Discard on a seat of the start screen.
+    presses.start(event.pointerId, () => (swallowClick(), onTap()), onHold, false)
   }
 </script>
 

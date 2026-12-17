@@ -3,6 +3,7 @@
   import { AREAS, type Area } from './areas'
   import { flyIn, land, takeOff } from './flight'
   import Orb from './Orb.svelte'
+  import { swallowClick } from './press'
 
   /**
    * The way back, from mockups/device-family.js: an orb of the atlas device's family waits half visible at the bottom edge, on a clear screen
@@ -63,8 +64,11 @@
     if (event.pointerId !== press?.id) return
     const [opened, target] = [open, to]
     letGo()
-    if (!opened) back()
-    else if (target) onGo(target)
+    if (!opened) {
+      // The browser's click comes after this, and would open what home shows under the finger: the portal's orb, flying back up.
+      swallowClick()
+      back()
+    } else if (target) onGo(target)
   }
 
   /** Home, with the portal's orb flying back up. */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { closeOnBack } from './close-on-back'
+  import { swallowClick } from './press'
 
   interface Props {
     onClose: () => void
@@ -19,12 +20,7 @@
   function lifted(event: PointerEvent) {
     if (!beside.delete(event.pointerId) || event.target !== event.currentTarget) return
     // The click that follows would land on whatever lies under the window once it is gone: that tap only closes the window.
-    const swallow = (click: MouseEvent) => {
-      click.stopPropagation()
-      click.preventDefault()
-    }
-    addEventListener('click', swallow, { capture: true, once: true })
-    setTimeout(() => removeEventListener('click', swallow, { capture: true }), 400)
+    swallowClick()
     onClose()
   }
 </script>

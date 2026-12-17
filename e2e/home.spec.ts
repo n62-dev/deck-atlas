@@ -20,10 +20,10 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name, 
 /** Where each area stands in the fan above the device, in degrees from straight up. */
 const FAN = { Atlas: -66, Battlefield: -22, Chronicle: 22, Settings: 66 }
 
-/** Until everything that moves has come to rest. Rings turn for ever; the rest ends. */
+/** Until everything that moves has come to rest. Rings turn for ever; the rest ends, or is cut off when its element goes. */
 const settled = (page: Page) =>
   page.evaluate(() =>
-    Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished))
+    Promise.allSettled(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished))
   )
 
 /** Where the device stands once it has risen from the bottom edge, half a second after an area opened. Measured earlier, the press can
@@ -61,6 +61,22 @@ test('the app opens on the atlas device; each area opens from it, and a tap on t
   await expectNoPageOverflow(page)
   await wayBack(page).click()
   await expect(home(page)).toBeVisible()
+})
+
+// The phone's browser sends a click after the finger lifts, aimed at what lies under it by then: home, where the portal's orb was flying
+// back up past the finger, and opened the area again (Norman's Fairphone and iPhone, 2026-12-17). Mouse clicks in the other tests don't
+// show it. A real tap, in Chromium and WebKit alike: pointerdown, touchstart, pointerup, touchend, then the mouse events and the click.
+test('a tap with a finger on the device comes home, and the click that follows opens nothing', async ({ page }) => {
+  await page.goto('/')
+  for (const name of ['Atlas', 'Chronicle', 'Settings']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(heading(page, name)).toBeVisible()
+    const box = await deviceBox(page)
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + 25)
+    await settled(page)
+    await expect(heading(page, name)).toBeHidden()
+    await expect(home(page)).toBeVisible()
+  }
 })
 
 test('press and slide on the device goes straight to another area', async ({ page }) => {

@@ -62,6 +62,22 @@ test('several fingers at once count once each, and a hold stops when lifted', as
   await expect(life(0)).toHaveText('29')
 })
 
+// A real tap, also in WebKit (not through the Chromium debugging protocol): the browser's click comes after the finger lifts.
+test('a tap that changes the screen: the click that follows opens nothing under the finger', async ({ page }) => {
+  await startGame(page, 4)
+  const tap = async (name: string | RegExp) => {
+    const box = (await page.getByRole('button', { name, exact: typeof name === 'string' }).boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  }
+  // Discard lies over a seat of the start screen it goes back to.
+  await tap('Menu')
+  await tap(/^Discard game/)
+  await tap('Discard')
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
+  await page.waitForTimeout(300)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 /** A finger in the middle of a button, and touches sent through the Chromium debugging protocol. */
 async function fingers(page: Page) {
   const finger = async (name: string, id: number) => {
