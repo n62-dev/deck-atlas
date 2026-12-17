@@ -268,3 +268,8 @@ your group › Share › Same Wi-Fi.
   twice ("costs 2"); Planeswalk, then "Back to …"; "Read the card", a tap beside it back to the text (the window keeps its size); arrows
   turn it; End turn and reopen: Roll is free again; the plane's name under End turn. Settings › Battlefield › Planechase › Download
   planes; then a game with Wi-Fi off. 3 or 5 players: the end seat's window.
+- **Several groups (et-28),** both phones, after Update: the real group is all there (home's name, Settings one row "Alias: …", Atlas,
+  Chronicle, Last table as before). On one phone: Settings › "+" › Start a new group "Test pod", your name, Start; switch back and forth
+  (the other row's "Switch"): each group only its own decks and games; home's name opens the list with two groups. The other phone stays
+  in the real group only; sharing over the same Wi-Fi still works there. Leave "Test pod" (typed name): back to the real group,
+  untouched on both. During a game: the "+" is hidden, other groups say "After the game".

@@ -106,6 +106,9 @@ test('the moved group’s database, as the app before several groups built it, o
     const now = await kept(page)
     // The running game's key goes once the game is over.
     if (!game) delete storage['deck-atlas-running-game']
+    // A running game saved again carries Planechase's deck (et-29), none in a game without it; everything else stays letter for letter.
+    const running = now['deck-atlas-running-game']
+    if (running) now['deck-atlas-running-game'] = running.replace(',"planes":null,', ',')
     // What was there stays as it was; the app adds nothing of a group's (only the phone's own, such as the connection log or card art).
     expect(Object.fromEntries(Object.keys(storage).map(key => [key, now[key]]))).toEqual(storage)
     expect(Object.keys(now).filter(key => !(key in storage) && /open-group|running-game|last-table|[0-9a-f]{16}/.test(key))).toEqual([])

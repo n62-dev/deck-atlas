@@ -382,3 +382,11 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   the turn-order balance's "1 mana" tap flashes the heal/damage overlay; day/night more visible (big sun/moon behind the middle orb);
   turn halo a quarter circle matching the seat; + and − centred between middle and edge; the player window's X flashes the cell below;
   player Rename stays as is.
+- 01:00 et-28 several groups (deba06d → dbc9653 on main; conflicts with et-29 in running-game.ts, Settings.svelte, README resolved:
+  the running game is keyed per group and carries Planechase's deck). The default path: the real group stays in `deck-atlas`, read in
+  place, nothing copied; other groups `deck-atlas-<id>` (reason in docs/groups-design.md §10). The upgrade test then failed on main only
+  because a running game saved again now carries `"planes":null` (et-29's field): the test allows exactly that, all else letter for
+  letter. 942 unit, check, build, 319 + 12 Chromium. Pushed (Norman's OK for overnight). Agent's calls for Norman: QR link during a game
+  opens Settings' first page; the "+" menu in the usual dimmed overlay; a joined group reads "New group" until its data arrives; the
+  running game per group; Battlefield's "Open Settings" lands on Settings' first page. CLAUDE.md still says "several groups later".
+  Norman's feedback written as et-33 (after et-32).
