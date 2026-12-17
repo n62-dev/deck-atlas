@@ -17,8 +17,11 @@ updates and still shows its group, players, decks, games and "me").
 - **Which group is open:** in `localStorage` next to the preferences. Missing or stale → the first that exists.
 - **Switching reloads the app,** from Settings' first page (the group rows et-26 built: one row per group) and from the group's name on
   home (a tap opens the list when there are two or more). **Not during a game:** not offered while one runs, as the tab bar isn't.
-- **"Add another group"** (join with key or QR, or start one) below the group rows. Joining a group the phone already has (same group id)
-  opens that group, no second copy.
+- **Adding a group: no permanent "+ Add another group" row** (Norman: the group rows are fine, an always-visible add row is not). His
+  idea: a QR icon at the top right of Settings' first page, beside the title; a scan tells the app what it is (a new group → join it;
+  one the phone has → open it; not ours → say so). Starting a new group and typing a key must still be clearly findable, never inside a
+  group's own page. A phone with no group keeps the plain "Join or start a group" row. Joining a group the phone already has (same group
+  id) opens that group, no second copy. **The entry is decided from a mockup first (phase 1 below).**
 - **Leaving** deletes that group's database (the typed-name confirmation from et-26 stays) and opens another group, or none.
 - **"Last table"** and anything else per group in `localStorage` get the group's database name in their key; the first group's keys
   keep working (no lost "Last table" for the moved group).
@@ -28,6 +31,17 @@ updates and still shows its group, players, decks, games and "me").
   link: a group the phone has → "You're already in <name>" (and open it); a new one → it fills in joining another group.
 - **Battlefield and display settings stay per phone** (decision 11). A person in two groups is two separate players (decision 9).
 - Keep it simple (KISS): no background rooms for other groups, no copying decks between groups.
+
+## Phase 1: mockup of adding a group, then stop
+
+`mockups/add-group.html` (static, the app's real look, as `mockups/group-page.html` from et-26), frames at 412 x 915, ids A1, A2, A3 …:
+A1 the QR icon opens the camera at once, under it quiet links "Type the key instead" and "Start a new group"; A2 the icon opens a short
+menu (Scan a QR code / Type a key / Start a new group); and one or two of your own (e.g. the icon plus a one-line hint under the group
+rows only until a second group exists, or the hint on the group's Invite page "Others scan this with the QR button at the top of
+Settings"). For each: Settings with one and with two groups, the scan results (new group: join and pick your name; already yours;
+not a group's code), starting a new group, the phone with no group. One or two lines under each on what it costs in clarity, and your
+recommendation. Commit by name, report, **stop**; the coordinator resumes you for phase 2 with Norman's pick. Phase 2 builds
+everything in this file.
 
 ## Tests and done
 
