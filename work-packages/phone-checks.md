@@ -164,3 +164,6 @@ becomes a fix.
   small lines; the spacing of Settings headings with a "?".
 - **Menu Back (et-1),** both phones (iPhone with swipe back): in a game, Menu, "End game", Back: the menu list; Back again: the table.
   The same from "Discard game" and "Start over". The X and a tap beside the menu still close it at once from a question.
+- **End turn, one press one pass (et-3),** both phones: two thumbs on End turn at once: one pass; a fast double tap: one pass; pass,
+  wait a second, pass again: two passes; tap life with several fingers while someone presses End turn: each life changes once.
+- **Older browsers (et-2):** nothing on new phones; if a friend has an older phone (Chrome 111–118, iOS 16.4–17.3), share over Wi-Fi.

@@ -182,3 +182,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   Chrome 111 / Safari 16.4; the agent scanned the bundle: nothing else newer is called on the sharing path. Agent's scratch test: two
   phones without withResolvers share with the polyfill, fail without. 823 tests, check, build; agent's Chromium e2e 226. The Chrome 113
   emulator is gone (it crashed), so no emulator check. Push with et-3.
+- et-3 (85bc004): TapButton `once` on End turn (not "Who starts?"): fingers are one press, acts on the first lift, 0.6 s quiet (`WAIT`
+  from "Out?"). Tests that passed quickly wait via `passTurn`; the 5/6-player touch test lifts the resting finger between passes (38,
+  not 39; still a finger on life while another ends the turn). 823 tests, check, build; agent's Chromium e2e 227. Pushed et-1 to et-3.
