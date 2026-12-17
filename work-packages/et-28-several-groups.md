@@ -47,8 +47,7 @@ everything in this file.
 
 - **The icon is a plain "+"**, at the right of "Settings" on its first page (not a QR symbol), hidden during a game. It opens a short
   menu: **Scan a QR code / Type a key / Start a new group**.
-- **No group yet:** instead of a group row, a **dashed placeholder row**: "No group yet" / "Tap + to join or start one". Tapping the row
-  opens the same menu as the "+". Gone once a group exists; then only real groups are listed and the "+" is the only way to add one.
+- **No group yet:** instead of a group row, a **dashed placeholder row**: "No group yet" / "Tap + to join or start one". It is **only a placeholder, not tappable** (Norman: users should learn the "+"): no button role, no tap area, read by screen readers as text. Gone once a group exists; then only real groups are listed and the "+" is the only way to add one.
 - Settled by the coordinator (Norman didn't object): scanning a new group's code joins it at once (Leave undoes it); a group the phone
   has opens with "You're already in …"; any other code: "That isn't a Deck Atlas key."; tapping another group's row switches at once
   (reload), never during a game ("After the game"); a joined group shows "New group" until its data with the name arrives; the Invite
