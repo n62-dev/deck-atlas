@@ -69,6 +69,10 @@ test('online: art in the list, on the deck page with its artist, and on the map�
   expect(partners).toEqual([26, 26])
   // No colours under the picture, only the plain grey.
   expect(await backgroundOf(rows(page).filter({ hasText: 'Krenko' }))).toBe(GREY)
+  // Small art has no artist: one line at the foot of the list says where it comes from, and the map's card has it too.
+  const credit = page.locator('.art-credit')
+  await expect(credit).toHaveText(['Art from Scryfall. ™ & © Wizards of the Coast'])
+  await expect(page.locator('.found-decks > :last-child')).toHaveClass(/art-credit/)
 
   await rows(page).filter({ hasText: 'Thrasios' }).click()
   await expect(loaded(deckPage(page))).toHaveCount(2)
@@ -84,6 +88,7 @@ test('online: art in the list, on the deck page with its artist, and on the map�
   await expect(loaded(which)).toHaveCount(2)
   await which.getByRole('button', { name: /Krenko/ }).click()
   await expect(loaded(card(page))).toHaveCount(1)
+  await expect(page.locator('.card-place .art-credit')).toHaveText('Art from Scryfall. ™ & © Wizards of the Coast')
   expect(asked).toHaveLength(1)
 
   // Nothing of it is stored with a deck, which is what is shared; the phone keeps it apart.

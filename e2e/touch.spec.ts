@@ -239,7 +239,7 @@ for (const count of [5, 6]) {
   })
 }
 
-test('the orbs round the big button take their tap while other fingers are down: Planechase switches, dice and mana come later', async ({ page, browserName }) => {
+test('the orbs round the big button take their tap while other fingers are down: Planechase, dice and mana come later', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   await page.clock.install({ time: START })
   await startGame(page, 4)
@@ -250,14 +250,14 @@ test('the orbs round the big button take their tap while other fingers are down:
   const said = (words: string) => page.locator('.table').getByRole('status').filter({ hasText: words })
   const planechase = page.getByRole('button', { name: 'Planechase' })
   const [minus, plane, dice, mana] = [await finger("Decrease Player 3's life", 1), await finger('Planechase', 2), await finger('Dice', 3), await finger('Mana', 4)]
-  await expect(planechase).toHaveAttribute('aria-pressed', 'false')
+  // Planechase is set on the start screen; the table can't switch it.
+  await expect(planechase).not.toHaveAttribute('aria-pressed')
 
   // A finger rests on a tile while others tap the orbs, one after the other and two at once.
   await touch('touchStart', [minus])
   await touch('touchStart', [minus, plane])
   await touch('touchEnd', [plane])
-  await expect(planechase).toHaveAttribute('aria-pressed', 'true')
-  await expect(said('Planechase is on.')).toBeVisible()
+  await expect(said('Planechase is off for this game.')).toBeVisible()
   await touch('touchStart', [minus, dice])
   await touch('touchStart', [minus, dice, mana])
   await touch('touchEnd', [dice])
@@ -266,10 +266,6 @@ test('the orbs round the big button take their tap while other fingers are down:
   await expect(said('Mana comes later.')).toBeVisible()
   await touch('touchEnd', [minus])
   await expect(life(2)).toHaveText('39')
-  // No turn was ended, and Planechase is kept with the game.
+  // No turn was ended.
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
-  await page.reload()
-  await expect(planechase).toHaveAttribute('aria-pressed', 'true')
-  await planechase.click()
-  await expect(planechase).toHaveAttribute('aria-pressed', 'false')
 })

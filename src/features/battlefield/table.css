@@ -133,7 +133,6 @@
 .table .strip .torb { position:absolute; left:calc(50% + var(--ox) - 22px); top:calc(50% + var(--oy) - 22px); display:block; width:44px; height:44px; background:none;
   --icon:20px; --hub:15%; --hub-bg:var(--raised); --hub-color:var(--soft); }
 .table .strip .torb.later { --hub-color:color-mix(in srgb, var(--soft) 55%, var(--raised)); }
-.table .strip .torb.on { --hub-bg:var(--strong); --hub-color:var(--on-strong); }
 .table .strip .torb .orb { transition:scale .2s; } .table .strip .torb:active .orb { scale:.9; }
 .table .strip .torb .hub svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 /* The bars, and the mark for whose turn it is: drawn in px from the button's middle (an SVG of no size isn't drawn at all, so 1px). The mark

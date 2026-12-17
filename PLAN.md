@@ -331,6 +331,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     Norman tries it on the phones, also restoring on one while the other is away and then sharing. Details in "Restoring and deleting for good"
     in [docs/data-and-sync.md](docs/data-and-sync.md#restoring-and-deleting-for-good) and "Built in 8a" in
     [docs/atlas-design.md](docs/atlas-design.md#built-in-8a).
+  - [x] **The "unofficial fan content" notice** (fb-5, Norman 2026-12-17): Wizards' wording, unchanged, in Settings → Credits under "About",
+    with "Fan Content Policy" linking to the policy, and in the README's "Credits" with a line that card names and art belong to Wizards and
+    aren't covered by the MIT licence; `LICENSE` stays. The small art in Atlas's list, under the map's card and in Chronicle's deck standings
+    has one line "Art from Scryfall. ™ & © Wizards of the Coast" at its foot. Built and tried in Chromium (`e2e/settings.spec.ts`,
+    `e2e/atlas-art.spec.ts`, `e2e/chronicle.spec.ts`). Left: Norman reads Scryfall's two pages once and tries it on a phone. Details in
+    [docs/fan-content.md](docs/fan-content.md).
   - [x] **The key as a QR code with a scanner.** Built on 2026-12-16, tried in Chromium with a canvas as the camera (`e2e/qr-code.spec.ts`):
     scanning joins, another code is refused, a refused camera, no camera, Back, the camera stops, a link only fills in the field. Left:
     Norman tries it on real phones (see "Norman's part"). Details in "Group" in [docs/data-and-sync.md](docs/data-and-sync.md#group).

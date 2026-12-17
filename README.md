@@ -50,3 +50,9 @@ Phones need HTTPS for offline use and for keeping the screen awake. With Tailsca
 The life counter started from [forty-life](https://github.com/slicedearth/forty-life) by slicedearth, MIT licence (see
 [LICENSE](LICENSE)). Its history is kept here; `git remote add upstream https://github.com/slicedearth/forty-life.git`
 gives access to its updates. Card data and art come from [Scryfall](https://scryfall.com).
+
+Deck Atlas is unofficial Fan Content permitted under the [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). Not
+approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+
+Card names and card art belong to Wizards of the Coast and aren't covered by the MIT licence, which covers only this code. No card data or
+art is kept in this repository; the app fetches it from Scryfall.

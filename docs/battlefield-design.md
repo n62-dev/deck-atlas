@@ -205,9 +205,10 @@ Built as approved; one orb (`src/ui/Orb.svelte`) for the portals, the type orbs 
 places come from `src/ui/orbs.ts` (types round the device, which turn which way, More) and `src/features/battlefield/table-orbs.ts` (the table). The types
 come from `GAME_TYPES` in `src/core/game-types.ts`, each with its label, icon (`icon`), counts and line (`lineFor`); a new type is a new
 entry there. Decided while building, all easy to change:
-- **Planechase is a switch** at the table: the orb turns the running game's Planechase on and off (blue while on) and says so for a moment.
-   It changes the running game, which is kept as ever, but has no undo step of its own. Dice and mana are dimmed and say "Dice come later." /
-   "Mana comes later."; they do nothing else yet.
+- **Planechase stays as set on the start screen** (corrected by Norman, 2026-12-17; it was first built as a switch at the table). If it
+   is on when the game starts, it is on for the whole game; the table can't switch it. Until the Planechase window is designed, its orb is
+   dimmed like dice and mana and says "Planes come later." while Planechase is on, "Planechase is off for this game." while it is off. Dice and
+   mana say "Dice come later." / "Mana comes later."; none of the three does anything else yet.
 - **Names beside the orbs.** On the tiles beside the round button the name moves over by as much as the orbs reach along the top edge
    (`--reach`), so it stays centred in the room left; the tiles in the middle row beside the slim bar have scry or mana a little smaller
    (38 px) beside an orb, the name moved to the other side and the life a little smaller while there is a bonus. With 5 players the bottom
@@ -242,7 +243,7 @@ Agreed
 Agreed with the mockup
 - Free-for-all (3 to 6), Duel (2), Two-Headed Giant (4, teams on the same long side, 60 shared life). Choosing 2 players
   switches to Duel. Star, Emperor and Archenemy are listed but can't be started, as in the plan.
-- Planechase can be switched on now and is saved with the game. Plane cards follow later.
+- Planechase is switched on here, before the game starts, and is saved with the game. Plane cards follow later.
 - After a deck is chosen, everything closes. (The next seat used to open by itself; Norman found closing it disruptive.)
 - Drag a tile onto another to swap seats. Choosing someone who is already seated swaps too.
 - **Every seat needs a player and a deck before the game can start** (changed 2026-12-15), because a saved game is final. Someone new or a new deck is
@@ -536,6 +537,15 @@ Norman's decisions on the findings of the architecture pass, built in work packa
 - "Out?" again after more commander damage, with life to spare, has its test; a second commander found only from its tax already had one
   (`game-types.test.ts`).
 
+### Built: Norman's morning answers (fb-5, 2026-12-17)
+
+- **Type orbs fly back.** When the window for a new game closes and home stays (its Back, or the way back), the type orbs go back into the
+  device the way they came out: the same 0.5 s and 30 ms between orbs, with the spring's curve run backwards, while the portals come out
+  as before (`flyBack` in `TypeOrbs.svelte`, a Svelte out transition that sets `.back` on the group). The leaving orbs are inert, so taps
+  go to the portals at once. Going to the table, or closing the window opened from the table (or with the tab bar), takes them away at
+  once, since home goes too. Nothing moves with Reduce motion. Tested in `e2e/home.spec.ts`, measured only once things rest.
+- **Planechase stays as set on the start screen**, see "Built (fb-3)" above: the table's orb no longer switches it.
+
 ## Game table
 
 Agreed
@@ -610,7 +620,9 @@ Agreed
   numbers and buttons on the tiles move away from it.
 - The middle button shows the turn number, and day or night.
 - "Start over" asks first, then starts over with the same players, seats and decks. Nothing of the old game is saved.
-- The Planechase symbol switches it on or off during the game.
+- The Planechase symbol doesn't switch it during the game (Norman, 2026-12-17): it will open the Planechase window, once that is designed.
+  Norman first checks what it should hold: the current plane card drawn at random from the deck, turning it so the other side can read it,
+  rerolling, maybe more.
 - The menu faces the player whose turn it is; arrows turn it to another side. Changes are grouped by turn.
 - The menu symbol took the place of reset, and "Start over" moved into the menu, because the middle button now ends the turn.
 - As long as nobody started, the middle button asks "Who starts?".

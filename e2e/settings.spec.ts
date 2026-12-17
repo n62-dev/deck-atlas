@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { discardGame, openStart, seatEveryone, startGame } from './helpers.js'
-import { openTab } from './phones.js'
+import { openSettings, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -100,4 +100,13 @@ test.describe('without less motion asked for by the phone', () => {
     await openTab(page, 'Settings')
     await expect(toggle(page, 'Reduce motion')).toBeChecked()
   })
+})
+
+test('Credits end with Wizards’ fan content notice, its policy a link', async ({ page }) => {
+  await openSettings(page)
+  await expect(page.getByRole('heading', { name: 'About' })).toBeVisible()
+  await expect(page.locator('.settings > p', { hasText: 'Fan Content' })).toHaveText(
+    'Deck Atlas is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.'
+  )
+  await expect(page.getByRole('link', { name: 'Fan Content Policy' })).toHaveAttribute('href', 'https://company.wizards.com/en/legal/fancontentpolicy')
 })

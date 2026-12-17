@@ -62,6 +62,13 @@
       <a class="text-accent underline" href="https://scryfall.com" target="_blank" rel="noreferrer">Scryfall</a>. QR codes:
       <a class="text-accent underline" href="https://github.com/paulmillr/qr" target="_blank" rel="noreferrer">qr</a> by Paul Miller.
     </p>
+    <!-- Wizards' required wording, unchanged (docs/fan-content.md). -->
+    <h3 class="mt-4 text-sm font-semibold text-white">About</h3>
+    <p>
+      Deck Atlas is unofficial Fan Content permitted under the
+      <a class="text-accent underline" href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noreferrer">Fan Content Policy</a>.
+      Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+    </p>
 
     <details class="mt-7">
       <summary class="cursor-pointer font-semibold text-white">Licence</summary>

@@ -4,12 +4,12 @@
   import { deleteDeckForGood, restoreDeck } from '../../db/deck-form'
 
   /**
-   * The buttons on a deleted deck's page, for whoever may change it: Restore, the link, and "Delete for good", which asks first. `played`
-   * says whether it has games, which still count. See "Built in 8a" in docs/atlas-design.md.
+   * The buttons on a deleted deck's page, for whoever may change it: Restore and "Delete for good", which both ask first, and the link.
+   * `played` says whether it has games, which still count. See "Built in 8a" in docs/atlas-design.md.
    */
   const { deck, played, onRestored, onGone }: { deck: DeckRecord; played: boolean; onRestored: () => void; onGone: () => void } = $props()
 
-  let asking = $state(false)
+  let asking = $state<'restore' | 'delete' | null>(null)
   let problem = $state(false)
 
   async function run(action: (db: Database, id: string) => Promise<void>, then: () => void) {
@@ -24,18 +24,24 @@
   }
 </script>
 
-{#if asking}
+{#if asking === 'restore'}
+  <div class="ask">
+    <b>Restore this deck?</b>
+    <button type="button" class="btn" onclick={() => run(restoreDeck, onRestored)}>Restore</button>
+    <button type="button" class="btn quiet" onclick={() => (asking = null)}>Cancel</button>
+  </div>
+{:else if asking === 'delete'}
   <div class="ask">
     <b>Delete this deck for good?</b>
     <p>It can’t be restored, also not from another phone.{played ? ' Its games still count.' : ''}</p>
     <button type="button" class="btn danger" onclick={() => run(deleteDeckForGood, onGone)}>Delete for good</button>
-    <button type="button" class="btn quiet" onclick={() => (asking = false)}>Keep it</button>
+    <button type="button" class="btn quiet" onclick={() => (asking = null)}>Keep it</button>
   </div>
 {:else}
   <div class="actions">
-    <button type="button" class="btn" onclick={() => run(restoreDeck, onRestored)}>Restore</button>
+    <button type="button" class="btn" onclick={() => (asking = 'restore')}>Restore</button>
     {#if deck.deckUrl}<a class="btn" href={deck.deckUrl} target="_blank" rel="noreferrer">Deck list ↗</a>{/if}
-    <button type="button" class="btn danger" onclick={() => (asking = true)}>Delete for good</button>
+    <button type="button" class="btn danger" onclick={() => (asking = 'delete')}>Delete for good</button>
   </div>
 {/if}
 {#if problem}<p class="problem" role="alert">That couldn’t be saved. Try again.</p>{/if}

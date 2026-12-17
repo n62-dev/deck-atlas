@@ -125,10 +125,6 @@
     if (!nobody) return game.endTurn()
     say('Tap whoever starts, on their tile.')
   }
-  function planechase() {
-    game.planechase = !game.planechase
-    say(game.planechase ? 'Planechase is on.' : 'Planechase is off.')
-  }
 
   /** Whoever may be tapped to start, or to be second. */
   function choiceOf(seat: number): 'starts' | 'second' | null {
@@ -240,7 +236,8 @@
     <TapButton class="torb" aria-label="Menu" style={at(0)} onTap={() => unfolded() && (menu = true)}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[0]}><Menu /></Orb>
     </TapButton>
-    <TapButton class={['torb', { on: game.planechase }]} aria-label="Planechase" aria-pressed={game.planechase} style={at(1)} onTap={() => unfolded() && planechase()}>
+    <!-- Planechase is set on the start screen for the whole game. Dimmed until the window for planes is designed. -->
+    <TapButton class="torb later" aria-label="Planechase" style={at(1)} onTap={() => unfolded() && say(game.planechase ? 'Planes come later.' : 'Planechase is off for this game.')}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[1]}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /><path d="M17 9.5c3 .3 4.8 1.2 4.8 2.5 0 2-4.4 3.5-9.8 3.5S2.2 14 2.2 12c0-1.3 1.8-2.2 4.8-2.5" /></svg></Orb>
     </TapButton>
     <TapButton class="torb later" aria-label="Dice" style={at(2)} onTap={() => unfolded() && say('Dice come later.')}>

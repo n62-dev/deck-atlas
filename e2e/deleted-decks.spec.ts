@@ -42,6 +42,13 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
   await expect(button(page, 'Change the deck')).toHaveCount(0)
   await expectNoPageOverflow(page)
 
+  // Restore asks first, in the same kind of box as "Delete for good".
+  await button(page, 'Restore').click()
+  await expect(deckPage(page).locator('.ask')).toHaveText(/Restore this deck\?/)
+  await button(page, 'Cancel').click()
+  await expect(deckPage(page).locator('.ask')).toHaveCount(0)
+  await expect(deckPage(page)).toContainText('This deck was deleted')
+  await button(page, 'Restore').click()
   await button(page, 'Restore').click()
   await expect(message(page)).toHaveText('Restored')
   await expect(deckPage(page)).not.toContainText('This deck was deleted')
@@ -122,17 +129,23 @@ test('Restore and "Delete for good" pressed with several fingers at once: at mos
     await page.waitForTimeout(300)
   }
 
+  const ask = deckPage(page).locator('.ask')
   await twoAtOnce('Restore', 'Delete for good')
-  // Two fingers down are no tap: neither restored nor asking, or one of them.
-  const restored = (await button(page, 'Change the deck').count()) > 0
-  const asking = (await deckPage(page).locator('.ask').count()) > 0
-  expect(restored && asking).toBe(false)
-  if (restored) {
+  // Two fingers down are no tap: nothing asks, or one of the two; nothing is done before it asks.
+  expect(await ask.count()).toBeLessThanOrEqual(1)
+  await expect(button(page, 'Change the deck')).toHaveCount(0)
+  if (await ask.count()) await button(page, (await ask.textContent())!.includes('Restore this deck?') ? 'Cancel' : 'Keep it').tap()
+
+  await button(page, 'Restore').tap()
+  await twoAtOnce('Restore', 'Cancel')
+  // At most one acts: restored, or back to the buttons, or still asking.
+  if (await button(page, 'Change the deck').count()) {
     await button(page, 'Back').tap()
     await expect(page.locator('.found-decks > .decks .deck', { hasText: 'Edgar' })).toBeVisible()
     return
   }
-  if (!asking) await button(page, 'Delete for good').tap()
+  if (await ask.count()) await button(page, 'Cancel').tap()
+  await button(page, 'Delete for good').tap()
 
   await twoAtOnce('Delete for good', 'Keep it')
   if (await deckPage(page).count()) {

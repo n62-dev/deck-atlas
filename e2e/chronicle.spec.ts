@@ -135,6 +135,11 @@ test('decks: only their owner’s games, owner beside the name, and a tap opens 
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Krenko | Wren | 50% | 3 of 5', '2 | Korvold | Isolde | 25% | 2 of 6', '3 | Kess | Tobin | 0% | 0 of 5'])
   await expect.poll(() => texts(fewer(page))).toEqual(['Atraxa | Wren | 0 of 1'])
   await expectNoPageOverflow(page)
+  // The deck rows have small art: one line at the foot says where it comes from. The players' rows have none, nor the line.
+  await expect(page.locator('.art-credit')).toHaveText('Art from Scryfall. ™ & © Wizards of the Coast')
+  await view(page, 'Players').click()
+  await expect(page.locator('.art-credit')).toHaveCount(0)
+  await view(page, 'Decks').click()
 
   await chip(page, 'Table size', 'Table of 3').click()
   await page.locator('.rank', { hasText: 'Korvold' }).click()

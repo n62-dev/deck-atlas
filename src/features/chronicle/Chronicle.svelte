@@ -16,6 +16,7 @@
   import { standings } from '../../core/standings'
   import { db, live } from '../../db/database'
   import { readGames } from '../../db/standings'
+  import ArtCredit from '../../ui/ArtCredit.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
   import GameList from './GameList.svelte'
   import GamePage from './GamePage.svelte'
@@ -112,6 +113,7 @@
             {@render rows(shown.few)}
           {/if}
           <p class="luck">After few games, one evening can swap places.</p>
+          {#if choice.view === 'decks'}<ArtCredit />{/if}
         {/if}
       {/if}
     </div>

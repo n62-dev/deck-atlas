@@ -215,6 +215,9 @@ two simulated phones over the Wi-Fi (`e2e/games.spec.ts`).
   page on top, a deck its page in Atlas; back, the page's own or Android's, goes one screen at a time, to the list with its night still open.
 - **Decided while building** (easy to change): the deck names of a Two-Headed Giant's winners in a list line are joined with "+", as in the
   mockup; the type chips are offered for a draw too; a note keeps its line breaks.
+- **The art line** (Norman, 2026-12-17): the deck standings show small art without the artist, so "Art from Scryfall. ™ & © Wizards of the
+  Coast" stands once at their foot, under the line about luck (`src/ui/ArtCredit.svelte`, as in Atlas). Decided while building: only with
+  Decks, since the players' rows have no art. Artist names are on the deck's page.
 
 ## List of games
 

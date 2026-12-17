@@ -59,7 +59,7 @@ Read work-packages/every-agent.md, then do the work package in work-packages/<fi
 | – | Push step 7 and the feedback packages, watch CI | 14 |
 | 15 | g-1-group-name.md: done, see the plan step "The group's name" | the push |
 | 16 | 8a-restore-decks.md: done, see the plan step "Restoring deleted decks, deleting one for good" | 15 |
-| 17 | [fb-5-morning-answers.md](fb-5-morning-answers.md): Norman's morning answers; afterwards push and watch CI (Norman, 2026-12-17) | 16 |
+| 17 | fb-5-morning-answers.md: done, see "Built: Norman's morning answers (fb-5)" in docs/battlefield-design.md; afterwards push and watch CI (Norman, 2026-12-17) | 16 |
 | 18 | [s-1-split-long-files.md](s-1-split-long-files.md): no change in behaviour; afterwards push and watch CI | 17 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
@@ -68,6 +68,6 @@ One at a time is safer.
 ## Not ready for an agent yet
 
 - **7e. How games are won:** Norman decides what it shows once there are live games (BACKLOG.md). Then a package like 7d.
-- **Step 8. Moving in.** The QR code is done. **Restoring deleted things** is done (package 16). **The "unofficial fan content" notice:** check Wizards' Fan Content Policy, then Norman approves the text. **Moving day** is
+- **Step 8. Moving in.** The QR code is done. **Restoring deleted things** is done (package 16). **The "unofficial fan content" notice** is done (package 17). **Moving day** is
   Norman's: last backup on the old page, publish, join with the key, make the old page read-only; after it an agent deletes
   `tools/move-old-data/` and its tests.

@@ -224,6 +224,10 @@ load, and several fingers at once on rows and the card with art (`e2e/atlas-art.
   partners, as in the player's window at the table. Scryfall asks that artist and source can be found where the art crop is shown.
 - **Test phones** (`phone()` in `e2e/phones.ts`) can't reach Scryfall unless a test answers for it, so the other Atlas tests never ask the
   real one.
+- **The art line** (Norman, 2026-12-17, from [fan-content.md](fan-content.md)): the small art in the list and on the map's card has no
+  artist, so "Art from Scryfall. ™ & © Wizards of the Coast" stands once at the foot of the list, after "Deleted decks", and under the map's
+  card (`src/ui/ArtCredit.svelte`, also used by Chronicle). On a computer, where list and map sit side by side, both lines show. Artist names
+  stay on the deck page.
 
 ### Built in 8a
 
@@ -238,8 +242,9 @@ is stored and merged is "Restoring and deleting for good" in [data-and-sync.md](
 - **The deleted deck's page** keeps "This deck was deleted. Its games still count." Below it, for whoever may change the deck (`mayRestore` in
   `src/core/deck-page.ts`), **Restore** as an ordinary button and **Delete for good** in red without a background, as the form's "Delete this
   deck", with "Deck list ↗" between them if there is a link (`src/features/atlas/DeletedDeckActions.svelte`). Anyone else sees no buttons.
-- **Restore** doesn't ask. The page stays open as the deck now is, with "Change the deck", and "Restored" shows low on the screen for a
-  moment. Back goes to the list, where the deck is in its place again.
+- **Restore** asks first (Norman, 2026-12-17; it first didn't), in the same kind of box as "Delete for good": "Restore this deck?" with
+  **Restore** and **Cancel**. Then the page stays open as the deck now is, with "Change the deck", and "Restored" shows low on the screen
+  for a moment. Back goes to the list, where the deck is in its place again.
 - **Delete for good** asks first in a box on the page, as the form does: "Delete this deck for good?", "It can’t be restored, also not from
   another phone. Its games still count." (the last sentence only if it has games), with "Delete for good" and "Keep it". Afterwards the list
   is shown with "Deleted for good". A deck deleted for good shows its page without buttons when reached from its games.

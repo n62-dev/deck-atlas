@@ -2,6 +2,7 @@
   import { commanderNamesOf, deckName } from '../../core/deck-names'
   import type { ListedDeck } from '../../core/deck-list'
   import { styleName } from '../../core/styles'
+  import ArtCredit from '../../ui/ArtCredit.svelte'
   import type { CardArt } from '../../ui/card-art'
   import CommanderArt from '../../ui/CommanderArt.svelte'
   import StyleBar from './StyleBar.svelte'
@@ -9,7 +10,7 @@
   /**
    * Under the map: the card of the chosen deck in one row (a tap opens its page), "Which one?" when a tap was close to several, or the
    * hint. Its place keeps its height whatever it shows, and "Which one?" grows upwards over the map, so that a tap never moves the page.
-   * `artOf` gives a deck's commander art.
+   * `artOf` gives a deck's commander art. The line about the art stands under it.
    */
   const {
     chosen,
@@ -55,6 +56,7 @@
     <p class="card hint">Tap a dot to see its deck.</p>
   {/if}
 </div>
+<ArtCredit />
 
 <style>
   .place {

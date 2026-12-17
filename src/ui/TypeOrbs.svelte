@@ -60,9 +60,20 @@
       fill: 'forwards',
     }).finished
   }
+
+  /**
+   * The way back: when the window closes, the orbs go back into the device the way they came out (`.back` in the style). Only when home
+   * stays; going to the table or another area takes them away at once. Taps go to the portals coming out meanwhile, since Svelte makes
+   * the leaving orbs inert. Nothing moves with Reduce motion.
+   */
+  function flyBack(node: HTMLElement) {
+    if (document.documentElement.hasAttribute('data-reduce-motion')) return {}
+    // tick(1) also comes when the window opens again before they are in: then they stand where they were.
+    return { duration: 650, tick: (t: number) => node.classList.toggle('back', t < 1) }
+  }
 </script>
 
-<div class="types" role="group" aria-label="Type of game" bind:this={group}>
+<div class="types" role="group" aria-label="Type of game" bind:this={group} out:flyBack>
   {#each places as type, i (type?.id ?? `more ${ring.page}`)}
     <button
       type="button"
@@ -122,6 +133,17 @@
   }
   @keyframes come-out {
     from {
+      translate: -50% -50%;
+      scale: 0.2;
+      opacity: 0;
+    }
+  }
+  /* Back in, as they came out: the same way and timing, with the spring's curve run backwards. */
+  .types:global(.back) .typeorb {
+    animation: go-in 0.5s cubic-bezier(0.5, 0, 0.7, -0.5) calc(var(--i) * 30ms) forwards;
+  }
+  @keyframes go-in {
+    to {
       translate: -50% -50%;
       scale: 0.2;
       opacity: 0;

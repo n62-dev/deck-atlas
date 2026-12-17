@@ -226,6 +226,36 @@ test('the window for a new game: type orbs round the device, players, turn order
   await expect(page.locator('.start .seat')).toHaveCount(2)
 })
 
+test('closing the window, the type orbs go back into the device; the portals take taps meanwhile; nothing moves with Reduce motion', async ({ page }) => {
+  await openStart(page, 4)
+  await wayBack(page).click()
+  const core = page.getByRole('button', { name: 'Battlefield', exact: true })
+  const types = page.locator('.types')
+  await core.click()
+  await settled(page)
+  await wayBack(page).click()
+  await expect(newGame(page)).toBeHidden()
+  // On their way in they take no taps, and they are gone once everything rests.
+  await expect(types).toHaveClass(/back/)
+  await expect(types).toHaveAttribute('inert')
+  await settled(page)
+  await expect(types).toHaveCount(0)
+
+  // Atlas takes its tap while they go back in.
+  await core.click()
+  await settled(page)
+  await wayBack(page).click()
+  await page.getByRole('button', { name: 'Atlas', exact: true }).click()
+  await expect(heading(page, 'Atlas')).toBeVisible()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await wayBack(page).click()
+  await core.click()
+  await expect(types).toBeVisible()
+  await wayBack(page).click()
+  expect(await types.count()).toBe(0)
+})
+
 test('the orb of a portal flies down and is the way back, with a halo once it rests; lists keep room at their end', async ({ page }) => {
   await openStart(page, 4)
   await wayBack(page).click()

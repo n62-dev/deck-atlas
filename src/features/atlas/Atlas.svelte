@@ -4,6 +4,7 @@
   import { db, live } from '../../db/database'
   import { readDeckForm } from '../../db/deck-form'
   import { readDeckList } from '../../db/deck-list'
+  import ArtCredit from '../../ui/ArtCredit.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
   import DeckForm from './DeckForm.svelte'
   import DeckList from './DeckList.svelte'
@@ -45,10 +46,7 @@
   const chosenDeck = $derived(all.find(({ deck }) => deck.id === chosen) ?? null)
   const whichDecks = $derived(which && all.filter(({ deck }) => which!.includes(deck.id)))
 
-  function choose(id: string | null) {
-    chosen = id
-    which = null
-  }
+  const choose = (id: string | null) => ((chosen = id), (which = null))
 
   /** A message low on the screen for a moment, after saving. A deck just added is the chosen one. */
   let message = $state('')
@@ -120,6 +118,7 @@
               />
               <!-- Not on the map, so a tap opens the page also on a computer. -->
               <DeletedDecks decks={findDecks(deleted, filter)} {artOf} onRow={id => (openDeck = id)} />
+              <ArtCredit />
             </div>
           {/if}
         </div>
