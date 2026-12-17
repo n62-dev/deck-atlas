@@ -13,6 +13,7 @@
   import DeckSearch from './DeckSearch.svelte'
   import DeletedDecks from './DeletedDecks.svelte'
   import MapCard from './MapCard.svelte'
+  import Message from './Message.svelte'
 
   /**
    * Atlas's first screen: the group's decks as a list and as the triangle map, with search and chips. See "Search and filters" and
@@ -48,15 +49,12 @@
 
   const choose = (id: string | null) => ((chosen = id), (which = null))
 
-  /** A message low on the screen for a moment, after saving. A deck just added is the chosen one. */
-  let message = $state('')
-  let hide: ReturnType<typeof setTimeout>
+  /** After saving: a message low on the screen for a moment. A deck just added is the chosen one. */
+  let message: Message
   function done(text: string, id: string | null = null) {
     editing = false
     if (id) choose(id)
-    message = text
-    clearTimeout(hide)
-    hide = setTimeout(() => (message = ''), 2600)
+    message.show(text)
   }
 </script>
 
@@ -150,7 +148,7 @@
       />
     {/await}
   {/if}
-  {#if message}<p class="message" role="status">{message}</p>{/if}
+  <Message bind:this={message} />
 </div>
 
 <style>
@@ -188,24 +186,6 @@
   }
   .empty .add {
     margin-top: 16px;
-  }
-  .message {
-    position: absolute;
-    z-index: 3;
-    bottom: 24px;
-    left: 50%;
-    max-width: min(90%, 420px);
-    margin: 0;
-    padding: 12px 18px;
-    border-radius: 14px;
-    background: var(--raised);
-    box-shadow: 0 4px 18px #0008;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: center;
-    translate: -50% 0;
-    overflow-wrap: anywhere;
-    pointer-events: none;
   }
   h1 {
     margin: 0;
