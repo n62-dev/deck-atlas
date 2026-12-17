@@ -220,7 +220,7 @@ table (et-13), sideways (et-14), one layer (et-15) and the small fixes (et-16) w
   picture under the finger is home, you land on home. A deck's page, its form, Settings › Groups › the group: each swipe shows the
   screen before. A "?" open: the swipe shows the page without it. At home two swipes leave. Known: right after the very first start the
   first swipe at home can still show the burn-in question once; from the start table the swipe can show an old picture of the window in
-  between. Android: unchanged.
+  between. Android: unchanged. **Passed 2026-12-17 on the iPhone** (Norman: "ios back swipe works perfectly").
 
 ## Tonight: the hotspot, before the trial move (2026-12-17)
 

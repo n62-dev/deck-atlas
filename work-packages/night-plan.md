@@ -324,4 +324,11 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   the friends never reached the app's group (Wednesday's exchange was blocked). Tomorrow: start the real group fresh. Norman: one
   group per phone today; several groups later as docs/groups-design.md §3 plans. Rehearsal of tomorrow's chain on emulators tonight
   (chunk D in the re-check brief), after the push.
-
+- 21:45 CI green for b4995d1 (et-19, et-20, et-24), deployed. et-25 round 2 (c68a333): B6a-d pipes, cheap (1-2 ms/s); Norman picked
+  none: B3 slower (orbits once in about 10, 14, 18 min), still with Reduce motion, a corner vignette → et-22 filled, committed, running
+  (Opus). Rehearsal of the move (chunk D, Sonnet) running on atlas-1/atlas-2. iPhone back swipe on b4995d1: passed.
+- Norman on the new Settings: the group page feels dumped (Share › Same Wi-Fi › Connected stacked; the log's Copy/Send/Clear), one
+  group needs two taps, Settings' first page scrolls (Android) → et-26, mockup first (Opus, running). Home scrolls on Android but not
+  on the iPhone, and a screen opened while home is scrolled down opens scrolled → a small package after et-22 (same files). Alias:
+  stays trust ("whoever has the group key is trusted"); a hint "also picked on another phone" is possible later. Norman may move the
+  real data tonight after the rehearsal, by docs/moving-day.md, run.mjs in his own terminal.
