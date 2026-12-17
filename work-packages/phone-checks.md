@@ -215,7 +215,7 @@ table (et-13), sideways (et-14), one layer (et-15) and the small fixes (et-16) w
   Commander art greyed (shown off) with "Turn off burn-in protection to show art."; off again brings back what you had. Battlefield:
   "Type of game ›" opens the list, a tap picks and goes back; Turn order balance's switch in line with the others. The first-start
   question reads "Protect this screen from burn-in?". (Norman: keep "‹ Settings"/"‹ Groups", "Change", the name alone on the Groups
-  row, Show/Hide the key, art shown off while protected.) **Holding the key copies it: passed 2026-12-17** (Norman).
+  row, Show/Hide the key, art shown off while protected.) **Holding the key copies it, and "Connected to 1 phone" on both over the hotspot: passed 2026-12-17** (Norman).
 - **iPhone back swipe (et-24),** iPhone, Safari tab and home-screen app: Battlefield → Discard → home → Chronicle, swipe back slowly: the
   picture under the finger is home, you land on home. A deck's page, its form, Settings › Groups › the group: each swipe shows the
   screen before. A "?" open: the swipe shows the page without it. At home two swipes leave. Known: right after the very first start the
