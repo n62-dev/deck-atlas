@@ -245,3 +245,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   like Back; the open menu keeps facing its opener: package et-15 (row 39). Checker v2 (areas 4-6): 5 reproduced (atlas-3 tap targets
   = et-12; atlas-4, atlas-5, Clear table resets type and players, a draw's list line names all three players), 8 not checked (share-*
   need two phones; data-2 camera permission already answered on atlas-2). Left on atlas-2: one soft-deleted test deck "Zorg".
+- Norman decided (checker v2 and design notes): Clear table only empties the seats; "Add the deck" looks normal and says what's missing
+  on tap; a draw's list line names only who drew; the map card shows a name once; "No internet" when offline; the way-back orb stays
+  where it is (home-3: only slides from the lowest ~20 px go to Android). Package et-16 (row 40) with share-1 and data-2 too.

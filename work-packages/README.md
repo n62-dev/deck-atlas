@@ -84,6 +84,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 37 | et-13-large-text.md: usable at Chrome zoom 150 %, readable at 200 %: life totals, menu, windows, start screen, ranking (look-*; Norman) | 36 |
 | 38 | et-14-landscape-table.md: the table usable sideways, no new layout (look-25 to 27; Norman) | 37 |
 | 39 | et-15-one-layer-and-menu-side.md: a tap beside closes one layer like Back; the open menu keeps facing its opener (checker v1; Norman) | 38 |
+| 40 | et-16-small-fixes.md: Clear table only empties seats, Add says what is missing, draw line, map card name once, "No internet", owner-save message, file picker without camera (emulator test; Norman) | 39 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
