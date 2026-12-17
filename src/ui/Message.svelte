@@ -1,7 +1,12 @@
 <script lang="ts">
-  /** A message low on Atlas for a moment, after saving. */
+  /**
+   * A short message low on the screen for a moment, after saving: `show('Saved')`. It sits low in its area (Atlas), or with `fixed` low on
+   * the whole screen, above the way back (a game's page).
+   */
+  const { fixed = false }: { fixed?: boolean } = $props()
   let message = $state('')
-  let hide: ReturnType<typeof setTimeout>
+  let hide: ReturnType<typeof setTimeout> | undefined
+  $effect(() => () => clearTimeout(hide))
   export function show(text: string) {
     message = text
     clearTimeout(hide)
@@ -9,7 +14,7 @@
   }
 </script>
 
-{#if message}<p class="message" role="status">{message}</p>{/if}
+{#if message}<p class="message" class:fixed role="status">{message}</p>{/if}
 
 <style>
   .message {
@@ -29,5 +34,9 @@
     translate: -50% 0;
     overflow-wrap: anywhere;
     pointer-events: none;
+  }
+  .fixed {
+    position: fixed;
+    bottom: max(24px, calc(var(--way-room) + 8px));
   }
 </style>

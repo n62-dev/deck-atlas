@@ -5,6 +5,7 @@
   import { edit } from '../../db/edit'
   import { focusFirst } from '../../ui/focus'
   import { MOVE_TYPES } from '../../ui/game-words'
+  import Message from '../../ui/Message.svelte'
 
   /**
    * The winning move with its type, and the note: on a game's page the only parts of a game that can still change, by anyone ("Who may
@@ -19,9 +20,7 @@
   let note = $state<string | null>(null)
   let saving = $state(false)
   let problem = $state(false)
-  let message = $state('')
-  let hide: ReturnType<typeof setTimeout> | undefined
-  $effect(() => () => clearTimeout(hide))
+  let message: Message
 
   /** Saves only what changed, since each change wins over what others wrote before. */
   async function save(part: 'move' | 'note') {
@@ -39,9 +38,7 @@
       if (Object.keys(values).length) await edit(db, game.id, values)
       if (part === 'move') move = null
       else note = null
-      message = 'Saved'
-      clearTimeout(hide)
-      hide = setTimeout(() => (message = ''), 2600)
+      message.show('Saved')
     } catch (error) {
       console.error(error)
       problem = true
@@ -102,7 +99,7 @@
     <button type="button" class="change" onclick={() => (note = game.note)}>{game.note ? 'Change' : 'Add'}</button>
   {/if}
 </div>
-{#if message}<p class="message" role="status">{message}</p>{/if}
+<Message fixed bind:this={message} />
 
 <style>
   .text {
@@ -202,21 +199,5 @@
     margin-top: 8px;
     color: #ff7b72;
     font-size: 14px;
-  }
-  .message {
-    position: fixed;
-    z-index: 3;
-    bottom: max(24px, calc(var(--way-room) + 8px));
-    left: 50%;
-    max-width: min(90%, 420px);
-    padding: 12px 18px;
-    border-radius: 14px;
-    background: var(--raised);
-    box-shadow: 0 4px 18px #0008;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: center;
-    translate: -50% 0;
-    pointer-events: none;
   }
 </style>

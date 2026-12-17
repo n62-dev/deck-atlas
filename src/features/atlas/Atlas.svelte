@@ -6,6 +6,7 @@
   import { readDeckList } from '../../db/deck-list'
   import ArtCredit from '../../ui/ArtCredit.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import Message from '../../ui/Message.svelte'
   import DeckForm from './DeckForm.svelte'
   import DeckList from './DeckList.svelte'
   import DeckMap from './DeckMap.svelte'
@@ -13,7 +14,6 @@
   import DeckSearch from './DeckSearch.svelte'
   import DeletedDecks from './DeletedDecks.svelte'
   import MapCard from './MapCard.svelte'
-  import Message from './Message.svelte'
 
   /**
    * Atlas's first screen: the group's decks as a list and as the triangle map, with search and chips. See "Search and filters" and

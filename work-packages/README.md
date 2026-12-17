@@ -66,7 +66,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 19 | v-1-vitest-5.md: done; vitest 4.1.12 to 5.1.2 (Dependabot #3), no config or test changes needed, still 71 files and 818 tests | 18 |
 | 20 | fb-6-table-look.md: done, see "Built: the table's look from Norman's phone checks (fb-6)" in docs/battlefield-design.md | way-back fix |
 | 21 | s-2-split-running-game.md: done; `TableGame` (table-game.svelte.ts, 179 lines: the game on the table, what players do to it, its ending; no database) and `RunningGame extends TableGame` (running-game.svelte.ts, 137 lines: starting, keeping on this phone, saving with Done). Screens unchanged | 20 |
-| 22 | s-3-one-message.md: one shared message part for Atlas and a game's notes (Norman, 2026-12-17) | 21 |
+| 22 | s-3-one-message.md: done; `src/ui/Message.svelte` (`show(text)`, 2.6 s) for Atlas and a game's notes, `fixed` for the game's page (whole screen, above the way back). The table's hint under the big button stays its own: it looks and sits differently | 21 |
 | 23 | ci-1-even-shards.md: even out the browser-test halves in CI (Norman, 2026-12-17) | 22 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
