@@ -265,3 +265,9 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   206x392). 300 before/after screenshots at normal sizes: same except a whole name with the pill under it at 360 wide (Norman: keep).
   Left: Atlas look-1/2b, Settings look-10/28, Chronicle player page and games list at 200 %, home at 200 %. 832 tests, check, build;
   coordinator's full Chromium e2e 254. Pushed.
+- et-13 CI green, live 17:28. et-14 (b11387a): sideways only (landscape, at most 560 px high), new sideways-table.css: long-side tiles
+  put the name below the orbs, scry/mana under it, life below with -/+ beside; 5-6 players poison under narrower small-field places;
+  end tiles name left, scry right, life the whole height; "Out?" and gravestones stack. Player window keeps 20/48 px room, stacks or
+  stands side by side, 48 px rows, scrolls; end screen bar at the end of the page. Standing pixel for pixel unchanged (2-6 players).
+  New e2e/sideways-table.spec.ts (863x304, 640x300, 783x412); gameOn/unreachable moved to e2e/fit.ts. Norman: don't turn the table
+  back by 90°. Not tested: partners with 5-6 players sideways (tight); 6 players with commander art, the window scrolls a little.

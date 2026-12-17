@@ -205,3 +205,8 @@ becomes a fix.
   end screen (both buttons on one row), start screen (top buttons on two lines). 200 %: life totals on every tile; every button reachable,
   scrolling inside the menu and player window with a finger that starts on a button; 2 players: orbs two and two; Start game and Clear
   table above the way back. Back to 100 %: as before (on a 360 px phone a long name now shows whole with "starts" under it; Norman: keep).
+- **The table sideways (et-14),** both phones, rotation on: a game with 4 and with 6 players, turn the phone sideways: names whole and
+  below the orbs, life totals readable, - and + beside them, the small fields and "Out?"/gravestones inside their tiles. A 3- or 5-player
+  game too (the end tile: name left, scry right, life total the whole height). Open a player's window sideways: buttons easy to tap, it
+  scrolls if needed. End a game sideways: the form uses the screen, Back to game and Done at the end of the page. Stand the phone up
+  again: as before. (Norman: the table is not turned back by 90°; a phone lying flat that rotates by accident: rotation lock.)
