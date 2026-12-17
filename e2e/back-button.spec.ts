@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { FRIDAY, groupWith } from './atlas-group.js'
 import { knockOut, openStart, startGame } from './helpers.js'
-import { openTab } from './phones.js'
+import { openTab, phone, test as phoneTest } from './phones.js'
 
-/* Android's back button, as a step back in the history. Chrome on a phone sends it to a CloseWatcher first when an overlay is open;
-   pwa.spec.ts tries that. Safari's swipe back is the same step back. */
+/* Android's back button, as a step back in the history. Chrome on a phone sends it to the app's CloseWatcher instead, and only the press
+   that leaves goes to the history; Escape is the same close request on a computer, so the tests of two presses in a row press it in
+   Chromium. Safari's swipe back is the step back in the history. */
 
 test.use({ serviceWorkers: 'block' })
 
@@ -223,4 +225,80 @@ test('a join link never comes back into the history', async ({ page }) => {
   await back(page)
   await expect(exitHint(page)).toBeVisible()
   await expect(page).not.toHaveURL(/#/)
+})
+
+/**
+ * Back with no tap before it: in Chromium Escape, the close request that Android's back button also is, which goes to the app's
+ * CloseWatcher; in WebKit a step back in the history. (A step back through Playwright doesn't skip entries as Chrome's button does, so
+ * it can't show chronicle-1 of the emulator test; the CloseWatcher can.)
+ */
+async function press(page: Page, browserName: string) {
+  if (browserName === 'chromium') await page.keyboard.press('Escape')
+  else await page.goBack()
+}
+
+phoneTest('two presses in a row, with no tap between, go one screen each and then ask', async ({ browser, browserName }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  const gamePage = page.getByRole('region', { name: 'Game' })
+  const playerPage = page.getByRole('region', { name: 'Player' })
+  const showGames = page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Games' })
+
+  // A game's page: the list, home, the question.
+  await openTab(page, 'Chronicle')
+  await showGames.click()
+  await page.locator('.night-head').first().click()
+  await page.locator('.night-games .game').first().click()
+  await expect(gamePage).toBeVisible()
+  await press(page, browserName)
+  await expect(gamePage).toBeHidden()
+  await expect(showGames).toBeVisible()
+  await press(page, browserName)
+  await expect(home(page)).toBeVisible()
+  await expect(exitHint(page)).toBeHidden()
+  await press(page, browserName)
+  await expect(exitHint(page)).toBeVisible()
+  await expect(exitHint(page)).toBeHidden({ timeout: 3000 })
+
+  // A player's page with an opponent's on top: the player, the ranking, home.
+  await openTab(page, 'Chronicle')
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Players' }).click()
+  await page.locator('[data-player="players/wren"]').click()
+  await playerPage.locator('.vs:not(.head)').filter({ hasText: 'Isolde' }).click()
+  await expect(playerPage.getByRole('heading', { name: 'Isolde' })).toBeVisible()
+  await press(page, browserName)
+  await expect(playerPage.getByRole('heading', { name: 'Wren' })).toBeVisible()
+  await press(page, browserName)
+  await expect(playerPage).toHaveCount(0)
+  await expect(page.locator('[data-player="players/wren"]')).toBeVisible()
+  await press(page, browserName)
+  await expect(home(page)).toBeVisible()
+
+  // An area: home, then the question.
+  await openTab(page, 'Settings')
+  await press(page, browserName)
+  await expect(home(page)).toBeVisible()
+  await expect(exitHint(page)).toBeHidden()
+  await press(page, browserName)
+  await expect(exitHint(page)).toBeVisible()
+})
+
+phoneTest('back closes an open card as Cancel does, and the page stays', async ({ browser, browserName }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  const gamePage = page.getByRole('region', { name: 'Game' })
+  const move = gamePage.locator('[data-part=move]')
+  await openTab(page, 'Chronicle')
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Games' }).click()
+  await page.locator('.night-head').first().click()
+  await page.locator('.night-games .game').first().click()
+
+  await move.getByRole('button', { name: 'Add' }).click()
+  await move.getByRole('textbox', { name: 'Winning move' }).fill('Ten goblins')
+  await press(page, browserName)
+  await expect(move.getByRole('textbox')).toBeHidden()
+  await expect(move).toContainText('None')
+  await expect(gamePage).toBeVisible()
+  await press(page, browserName)
+  await expect(gamePage).toBeHidden()
 })

@@ -2,6 +2,7 @@
   import type { DeckRecord } from '../../core/records'
   import { db, type Database } from '../../db/database'
   import { deleteDeckForGood, restoreDeck } from '../../db/deck-form'
+  import { closeOnBack } from '../../ui/close-on-back'
 
   /**
    * The buttons on a deleted deck's page, for whoever may change it: Restore and "Delete for good", which both ask first, and the link.
@@ -11,6 +12,8 @@
 
   let asking = $state<'restore' | 'delete' | null>(null)
   let problem = $state(false)
+  // Back closes the question as Cancel does.
+  $effect(() => (asking ? closeOnBack(() => (asking = null)) : undefined))
 
   async function run(action: (db: Database, id: string) => Promise<void>, then: () => void) {
     problem = false

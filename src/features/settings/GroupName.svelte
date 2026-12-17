@@ -1,6 +1,7 @@
 <script lang="ts">
   import { db } from '../../db/database'
   import { renameGroup } from '../../db/group'
+  import { closeOnBack } from '../../ui/close-on-back'
   import { focusFirst } from '../../ui/focus'
   import { Attempt } from './attempt.svelte'
   import NotSaved from './NotSaved.svelte'
@@ -21,6 +22,8 @@
   const saving = new Attempt()
   let renaming = $state(false)
   let newName = $state('')
+  // Back closes the form as Cancel does.
+  $effect(() => (renaming ? closeOnBack(() => (renaming = false)) : undefined))
 
   async function rename(event: SubmitEvent) {
     event.preventDefault()

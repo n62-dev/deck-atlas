@@ -83,7 +83,8 @@ test('Escape, which browsers treat like the back button, closes the menu and kee
 
 test('a close request from the browser closes the panel', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'CloseWatcher is only in Chromium here')
-  // Android's back button can't be pressed here, so this triggers the same CloseWatcher by hand.
+  // Android's back button can't be pressed here, so this triggers the same CloseWatcher by hand: the app's one, which back-button.ts
+  // opens again after each press.
   await page.addInitScript(() => {
     const scope = window as unknown as { CloseWatcher: new () => EventTarget; requestClose(): void }
     const Original = scope.CloseWatcher
@@ -100,7 +101,7 @@ test('a close request from the browser closes the panel', async ({ page, browser
   await requestClose()
   await expect(page.getByRole('dialog')).toBeHidden()
 
-  // In the menu a question goes back to the list first, through a new watcher.
+  // In the menu a question goes back to the list first; two presses in a row, with no tap between, close the menu.
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.getByRole('button', { name: /^Discard game/ }).click()
   await requestClose()

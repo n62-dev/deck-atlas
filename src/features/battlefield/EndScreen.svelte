@@ -5,6 +5,7 @@
   import { shownLife, teamOf } from '../../core/table'
   import { db, live } from '../../db/database'
   import { readDeckNames } from '../../db/seating'
+  import { closeOnBack } from '../../ui/close-on-back'
   import { HOW, listOf, MOVE_TYPES } from '../../ui/game-words'
   import { duration, ordinal } from './end'
   import './end-screen.css'
@@ -45,6 +46,8 @@
   )
 
   let changing = $state(false)
+  // Back closes "Change result" as Close does, before it goes back to the game.
+  $effect(() => (changing ? closeOnBack(() => (changing = false)) : undefined))
 
   // The tap that ended the game must not land on this screen too.
   let shield = $state(true)

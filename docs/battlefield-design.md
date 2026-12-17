@@ -678,8 +678,11 @@ Agreed
   lifts; for 0.6 s after a pass, taps on it do nothing, like "Out?" (a bounce, a quick double tap). Built in et-3: `once` of `TapButton.svelte`.
 - **Back** (Android's button, Safari's swipe back) on "Who won?", "Start over?" or "Discard this game?" goes to the menu's list, as "Keep
   playing" does; on the list it closes the menu (Norman, 2026-12-17, emulator test home-4). The X, a tap beside the menu and Escape still close
-  it from every page. Built in et-1: `onBack` of `src/ui/Overlay.svelte`, which gets a new CloseWatcher for each page, as Chrome's is used up
-  once Back went to it (`e2e/back-button.spec.ts`, `e2e/pwa.spec.ts`).
+  it from every page. Built in et-1: `onBack` of `src/ui/Overlay.svelte` (`e2e/back-button.spec.ts`, `e2e/pwa.spec.ts`).
+- **Back goes one step also twice in a row** (et-5, emulator test chronicle-1): in Chrome back goes to the app's one CloseWatcher, which
+  `src/ui/back-button.ts` opens again after each press, as a page may hold one without a tap; the guard entry in the history, put back
+  without a tap, was skipped by the next press, which left the app. Back also closes an open card or question with a Cancel (a game's
+  winning move and note, Rename, "Delete this deck?", a deleted deck's questions, "Change result") as Cancel does (chronicle-2).
 
 ## End of game
 

@@ -3,6 +3,7 @@
   import type { GameRecord } from '../../core/records'
   import { db } from '../../db/database'
   import { edit } from '../../db/edit'
+  import { closeOnBack } from '../../ui/close-on-back'
   import { focusFirst, intoView } from '../../ui/focus'
   import { MOVE_TYPES } from '../../ui/game-words'
   import Message from '../../ui/Message.svelte'
@@ -21,6 +22,12 @@
   let saving = $state(false)
   let problem = $state(false)
   let message: Message
+
+  const cancelMove = () => ((move = null), (problem = false))
+  const cancelNote = () => ((note = null), (problem = false))
+  // Back closes an open card as Cancel does, and the page stays.
+  $effect(() => (move ? closeOnBack(cancelMove) : undefined))
+  $effect(() => (note !== null ? closeOnBack(cancelNote) : undefined))
 
   /** Saves only what changed, since each change wins over what others wrote before. */
   async function save(part: 'move' | 'note') {
@@ -72,7 +79,7 @@
           <button type="button" class="chip" aria-pressed={move.type === type} onclick={() => (move!.type = move!.type === type ? null : type)}>{label}</button>
         {/each}
       </div>
-      {@render actions('move', () => ((move = null), (problem = false)))}
+      {@render actions('move', cancelMove)}
     </div>
   {:else}
     {#if game.winningMove || game.winningMoveType}
@@ -92,7 +99,7 @@
   {#if note !== null}
     <div use:focusFirst use:intoView>
       <textarea class="field" rows="3" maxlength={NOTE_LENGTH} aria-label="Note" bind:value={note}></textarea>
-      {@render actions('note', () => ((note = null), (problem = false)))}
+      {@render actions('note', cancelNote)}
     </div>
   {:else}
     {#if game.note}<p class="text">{game.note}</p>{:else}<p class="soft">No note.</p>{/if}

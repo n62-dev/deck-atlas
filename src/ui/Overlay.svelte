@@ -12,8 +12,15 @@
 
   const { onClose, onBack, children }: Props = $props()
 
-  // Read here, so a new onBack gets a new watcher: Chrome's CloseWatcher is used up once back went to it.
+  // Read here, so a new onBack is the one back uses.
   $effect(() => closeOnBack(onBack ?? (() => onClose())))
+
+  /** Escape closes it from every page. Kept here, so Chrome doesn't also take it as a back press (back-button.ts). */
+  function escape(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    onClose()
+  }
 
   /**
    * Fingers that went down beside the window. Lifting one of them there closes it; a finger that went down on the window and slid off beside it
@@ -29,7 +36,7 @@
 </script>
 
 <!-- Everything that opens on top of a screen. Closes on a tap beside it, Escape and Android's back button. -->
-<svelte:window onkeydown={event => event.key === 'Escape' && onClose()} />
+<svelte:window onkeydown={escape} />
 
 <div
   class="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm"

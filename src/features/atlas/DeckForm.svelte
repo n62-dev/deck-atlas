@@ -9,6 +9,7 @@
   import { deleteDeck, saveDeck, type DeckFormData } from '../../db/deck-form'
   import { addPlayer } from '../../db/seating'
   import CommanderFields from '../../ui/CommanderFields.svelte'
+  import { closeOnBack } from '../../ui/close-on-back'
   import { focusFirst, intoView } from '../../ui/focus'
   import './deck-form.css'
   import DeckStyle from './DeckStyle.svelte'
@@ -46,6 +47,8 @@
   /** The deck that was confirmed to be a different one: "add it anyway". */
   let anyway = $state<string | null>(null)
   let deleting = $state(false)
+  // Back closes "Delete this deck?" as Keep it does, and the form stays; with the style open above it, back closes that first.
+  $effect(() => (deleting && !styling ? closeOnBack(() => (deleting = false)) : undefined))
   let saving = $state(false)
   let problem = $state(false)
   /** Someone new who was already saved, in case the deck itself failed. */

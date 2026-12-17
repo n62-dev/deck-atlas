@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test'
 import encodeQR from 'qr'
-import { openTab, phone, phoneContext, startGroup, test } from './phones.js'
+import { openSettings, openTab, phone, phoneContext, startGroup, test } from './phones.js'
 
 /* The key as a QR code on one phone, scanned in the app on another. A canvas stands in for the camera. */
 
@@ -122,8 +122,8 @@ test('without a camera there is no scan button', async ({ browser }) => {
 test('the back button closes the scanner', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'CloseWatcher is only in Chromium here')
   const anna = await scanningPhone(browser, otherCode)
-  // Android's back button can't be pressed here, so this triggers the same CloseWatcher by hand.
-  await anna.evaluate(() => {
+  // Android's back button can't be pressed here, so this triggers the same CloseWatcher by hand: the app's one, opened as it starts.
+  await anna.addInitScript(() => {
     const scope = window as unknown as { CloseWatcher: new () => EventTarget; requestClose(): void }
     const Original = scope.CloseWatcher
     scope.CloseWatcher = class extends Original {
@@ -133,11 +133,13 @@ test('the back button closes the scanner', async ({ browser, browserName }) => {
       }
     }
   })
+  await openSettings(anna)
   await scanButton(anna).click()
   await expect(scanner(anna)).toBeVisible()
   await anna.evaluate(() => (window as unknown as { requestClose(): void }).requestClose())
   await expect(scanner(anna)).toBeHidden()
   expect(await cameraStopped(anna)).toBe(true)
+  await expect(scanButton(anna)).toBeVisible()
 })
 
 test('a step back in the history closes the scanner too, without leaving Settings', async ({ browser }) => {

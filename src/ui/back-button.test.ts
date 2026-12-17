@@ -158,3 +158,95 @@ describe('the back button', () => {
     expect(hint).toBe(false)
   })
 })
+
+describe('the back button in Chrome', () => {
+  /** Chrome's CloseWatchers, small: back goes to the newest that is open, if any; otherwise to the history. */
+  const watchers: { onclose: (() => void) | null; open: boolean }[] = []
+  class FakeWatcher {
+    onclose: (() => void) | null = null
+    open = true
+    constructor() {
+      watchers.push(this)
+    }
+    destroy() {
+      this.open = false
+    }
+  }
+  let home: boolean
+  let hint: boolean
+  const goBack = vi.fn()
+  let stop: () => void
+  let browser: ReturnType<typeof fakeBrowser>
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    watchers.length = 0
+    home = false
+    hint = false
+    goBack.mockReset()
+    browser = fakeBrowser(['/app/'])
+    vi.stubGlobal('CloseWatcher', FakeWatcher)
+    stop = guardBack({ atHome: () => home, goBack, showExitHint: shown => (hint = shown) })
+  })
+  afterEach(() => {
+    stop()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+  /** Back, without a tap before it. */
+  function back() {
+    const watcher = watchers.findLast(watcher => watcher.open)
+    if (!watcher) return browser.back()
+    watcher.open = false
+    watcher.onclose?.()
+  }
+
+  it('goes one step per press, also with no tap between presses', () => {
+    browser.tap()
+    goBack.mockImplementationOnce(() => {}).mockImplementationOnce(() => (home = true))
+    back()
+    back()
+    expect(goBack).toHaveBeenCalledTimes(2)
+    expect(hint).toBe(false)
+    back()
+    expect(hint).toBe(true)
+    expect(browser.left).toBe(false)
+    // The history wasn't touched, but its guard waits for the press that leaves.
+    expect(browser.entries).toHaveLength(2)
+    back()
+    expect(browser.left).toBe(true)
+  })
+
+  it('works from the start, before any tap', () => {
+    home = true
+    back()
+    expect(hint).toBe(true)
+    vi.advanceTimersByTime(EXIT_WINDOW)
+    expect(hint).toBe(false)
+    back()
+    expect(hint).toBe(true)
+    expect(browser.left).toBe(false)
+  })
+
+  it('closes the newest card or overlay first', () => {
+    const closed: string[] = []
+    const stops = ['overlay', 'card'].map(name => closeOnBack(() => closed.push(name)))
+    back()
+    expect(closed).toEqual(['card'])
+    stops[1]()
+    back()
+    expect(closed).toEqual(['card', 'overlay'])
+    stops[0]()
+    back()
+    expect(goBack).toHaveBeenCalledOnce()
+  })
+
+  it('keeps one watcher open, and none once stopped', () => {
+    browser.tap()
+    browser.tap()
+    back()
+    expect(watchers.filter(watcher => watcher.open)).toHaveLength(1)
+    stop()
+    expect(watchers.filter(watcher => watcher.open)).toHaveLength(0)
+  })
+})

@@ -210,7 +210,7 @@ two simulated phones over the Wi-Fi (`e2e/games.spec.ts`).
   chosen to go first shows "out" without a turn (turn 0). The times are by the phone's clock, the title is the night's date.
 - **Changing:** "Add" or "Change" opens the card's field, focused; Save writes only what changed (the winning move, its type, the note) with
   `edit`, so it is shared like any edit and the newest wins per field; Cancel keeps what was there. Anyone may, also someone who wasn't at
-  the table. "Saved" shows for a moment, as in Atlas.
+  the table. "Saved" shows for a moment, as in Atlas. Back, Android's or Safari's, closes an open card as Cancel does, and the page stays (et-5).
 - **The way back:** a game's page is one more kind of Chronicle page (`ChroniclePage` in `Chronicle.svelte`). A player's name opens their
   page on top, a deck its page in Atlas; back, the page's own or Android's, goes one screen at a time, to the list with its night still open.
 - **Decided while building** (easy to change): the deck names of a Two-Headed Giant's winners in a list line are joined with "+", as in the
