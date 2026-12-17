@@ -161,3 +161,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   (one more folder file), check, build; agent's Chromium e2e 223. Pushed with this entry.
 - Emulator test (docs/emulator-test.md), Norman: the last commit, all seven areas, no time box (check usage between agents). Starts
   after s-3 and ci-1.
+- s-3 (0891416): one src/ui/Message.svelte (prop `fixed` for the game's page), Atlas's copy and GameNotes' copy gone; own files only;
+  819 tests, check, build; agent's Chromium e2e 223. Pushed with this entry. Norman: the emulator-test workers all run on Sonnet
+  (one at a time); the image is downloaded.

@@ -155,3 +155,5 @@ becomes a fix.
   bar's ring and mark the same. Reduce motion: gone after 5 s without a fade. Change life with several fingers while it shows.
 - **running-game split (s-2),** short: a game with several fingers on life, end a turn and undo; end the game, "Back to game", Done;
   reload during a game.
+- **One message part (s-3),** short, nothing should look different: save a deck in Atlas, "Saved" or "Added …" low on the screen for
+  about 2.6 s; on a game's page save the winning move or the note, "Saved" above the way back.
