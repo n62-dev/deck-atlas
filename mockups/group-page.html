@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: the group's page, options to pick from (et-26)</title>
+<style>
+/* The mockup's own page around the frames, as in home-look.css. */
+:root { color-scheme:dark; --zoom:.6; }
+body { margin:0; padding:20px 28px 60px; background:#1a1c20; color:#e6e8eb; font:15px/1.5 system-ui, sans-serif; }
+body > h1 { margin:0 0 4px; font-size:24px; }
+body > h2, section > h2 { margin:44px 0 6px; padding-top:14px; border-top:1px solid #33363c; font-size:20px; }
+section > p, body > p, ul.notes { max-width:980px; margin:6px 0; }
+ul.notes { padding-left:20px; }
+code { font-size:13px; color:#b9dff0; }
+.id { padding:0 6px; border-radius:6px; background:#86d0ee; color:#0b1b22; }
+.answer { display:inline-block; margin:8px 0; padding:8px 14px; border-radius:10px; background:#24323a; color:#cfeaf6; }
+.controls { position:sticky; top:0; z-index:5; display:flex; gap:18px; align-items:center; margin:10px -28px 0; padding:10px 28px; background:#1a1c20ee; border-bottom:1px solid #2c2f35; font-size:14px; }
+.controls select { font:inherit; }
+.frames { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; margin-top:10px; }
+figure { margin:0; }
+figcaption { max-width:calc(412px * var(--zoom)); margin-top:4px; font-size:12px; color:#a3a8b0; }
+figcaption b { color:#e6e8eb; }
+.phone { overflow:hidden; border:1px solid #3a3e45; border-radius:calc(28px * var(--zoom)); background:#08090c; width:calc(412px * var(--zoom)); height:calc(915px * var(--zoom)); }
+.phone > .screen-zoom { zoom:var(--zoom); }
+.strips { display:flex; flex-wrap:wrap; gap:16px; margin-top:10px; }
+.strip-box { width:412px; }
+.strip-box figcaption { max-width:412px; }
+.rec { max-width:980px; padding:12px 18px; border-radius:12px; background:#24323a; color:#d6ecf6; }
+
+/* ---- The app's look, copied from src/app.css, Settings.svelte, Page.svelte, PageRow.svelte, Choice.svelte, Invite.svelte, Help.svelte ---- */
+.screen, .strip {
+  --color-bg:#08090c; --color-surface:#15171c; --color-accent:#22d3ee; --color-accent-2:#f59e0b; --soft:#a3a8b0;
+  --settings-hint:rgb(255 255 255 / 0.7); --settings-line:rgb(255 255 255 / 0.08);
+  background:var(--color-bg); color:#e5e7eb; font:16px/1.5 system-ui, sans-serif;
+}
+.screen *, .strip * { box-sizing:border-box; margin:0; padding:0; border:0 solid; }
+.screen ul, .strip ul { list-style:none; }
+.screen button, .strip button, .screen input { font:inherit; color:inherit; background:none; }
+.screen { position:relative; width:412px; height:915px; overflow:hidden; }
+/* D-2: the page scrolls above the way back and never under it: the band of --way-room (84 px) at the bottom is kept free. */
+.scroller { position:absolute; inset:0 0 84px 0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:rgb(255 255 255 / 0.18) transparent; }
+.screen::after { content:''; position:absolute; left:0; right:0; bottom:84px; height:14px; background:linear-gradient(transparent, var(--color-bg)); pointer-events:none; }
+.settings { max-width:42rem; margin:0 auto; padding:1.5rem 1rem; }
+.strip { padding:1rem; border-radius:12px; }
+.way { position:absolute; left:50%; bottom:-44px; width:96px; height:96px; margin-left:-48px; border-radius:50%;
+  background:radial-gradient(circle, #16232a 0 33px, #7fd0f0 34px 35.5px, #0c1216 36.5px 45px, #31454e 46px 48px); }
+.way::before { content:''; position:absolute; inset:-16px; border-radius:50%; background:radial-gradient(closest-side, var(--color-bg) 66%, transparent); z-index:-1; }
+.ico { flex:none; }
+
+.back { display:flex; width:fit-content; align-items:center; gap:4px; min-height:48px; margin:-12px 0 6px -10px; padding:0 12px; border-radius:14px; color:var(--color-accent) !important; font-weight:600; }
+.settings h1 { margin-bottom:0.75rem; font-size:1.875rem; line-height:2.25rem; font-weight:700; color:white; overflow-wrap:break-word; }
+.settings h2 { margin-top:2rem; font-size:1.125rem; line-height:1.75rem; font-weight:600; color:white; }
+.settings > p, .settings .block > p, .strip > p, .settings-form p { margin-top:0.25rem; font-size:0.875rem; line-height:1.5rem; color:var(--settings-hint); }
+.settings-row { display:flex; flex-wrap:wrap; align-items:center; gap:0 0.5rem; min-height:3rem; border-bottom:1px solid var(--settings-line); font-size:1rem; color:white; }
+/* The label keeps its words whole; what follows it goes under it where they don't fit side by side (Chrome's zoom, et-17). */
+.settings-row .label { flex:1 0 auto; max-width:100%; padding-block:0.5rem; overflow-wrap:anywhere; }
+.settings-row .label small { display:block; font-size:0.875rem; line-height:1.25rem; color:var(--settings-hint); }
+.settings-row .value { color:var(--settings-hint); text-align:right; }
+.settings-row > .ico { margin-right:-4px; color:var(--settings-hint); }
+.settings-row .end { display:flex; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; gap:0.5rem; padding-block:2px; }
+.settings-button { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:0.375rem; min-height:2.75rem; padding:0 1rem;
+  border:1px solid rgb(255 255 255 / 0.15) !important; border-radius:0.5rem; font-size:0.875rem; font-weight:600; color:white !important; }
+.settings-button .ico { width:16px; height:16px; }
+.settings-button.done { border-color:var(--color-accent) !important; color:var(--color-accent) !important; }
+.settings-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; margin-top:0.75rem; }
+/* After the hint rule above, which they would lose to. */
+p.settings-message, p.settings-problem { margin-top:0.5rem; }
+.block + .settings-row, .settings-form + .settings-row { margin-top:1rem; }
+.settings p.settings-message, .strip p.settings-message { font-size:0.875rem; line-height:1.5rem; color:var(--color-accent); }
+.settings p.settings-problem, .strip p.settings-problem { font-size:0.875rem; line-height:1.5rem; color:var(--color-accent-2); }
+.list { margin-top:1.5rem; }
+.list:first-child, h1 + .list { margin-top:0; }
+.settings h1 + .block h2 { margin-top:0; }
+.leave { margin-top:2rem; }
+p.leave-note { margin-top:2rem !important; }
+
+/* D-1: a file's result right under the button that was tapped, in a box that can't be missed. */
+.settings p.result, .strip p.result { display:flex; gap:0.5rem; align-items:flex-start; margin-top:0.75rem; padding:0.625rem 0.75rem; border-radius:0.5rem;
+  border:1px solid color-mix(in srgb, var(--color-accent) 45%, transparent); background:color-mix(in srgb, var(--color-accent) 10%, transparent);
+  font-size:0.875rem; line-height:1.375rem; color:white; }
+.result .ico { width:18px; height:18px; margin-top:2px; color:var(--color-accent); }
+.settings p.result.problem, .strip p.result.problem { border-color:color-mix(in srgb, var(--color-accent-2) 50%, transparent); background:color-mix(in srgb, var(--color-accent-2) 10%, transparent); }
+.result.problem .ico { color:var(--color-accent-2); }
+
+/* The Wi-Fi in one row: where it stands, and Search again only when nobody is found. */
+.status { display:inline-flex; align-items:center; gap:0.5rem; font-size:0.875rem; color:var(--settings-hint); text-align:right; }
+.status.on { color:var(--color-accent); }
+.status.warn { color:var(--color-accent-2); }
+.dot { flex:none; width:8px; height:8px; border-radius:50%; background:currentColor; }
+.dot.off { background:none; box-shadow:inset 0 0 0 1.5px currentColor; }
+.dot.pulse { animation:pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity:0.25; } }
+/* G3: the same as a line under the title. */
+.status-line { display:flex; flex-wrap:wrap; align-items:center; gap:0.25rem 0.5rem; min-height:2.75rem; margin-top:-0.25rem; font-size:0.9375rem; color:var(--settings-hint); }
+.status-line.on { color:var(--color-accent); }
+.status-line.warn { color:var(--color-accent-2); }
+.status-line .settings-button { margin-left:auto; }
+
+/* Help's "?" */
+.help { position:relative; display:inline-grid; flex:none; place-items:center; width:48px; height:48px; margin:-2px -8px; border-radius:50%; color:var(--soft) !important; }
+.help .ico { width:20px; height:20px; }
+
+/* The alias: names as chips, the current one marked as Choice's chips are; "+ New alias" apart, as a quiet line with what it is for. */
+.chips { display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.75rem; }
+.chip { display:inline-flex; align-items:center; gap:0.25rem; min-height:2.75rem; padding:0 1rem; border:1px solid rgb(255 255 255 / 0.15) !important; border-radius:0.5rem; font-size:0.875rem; font-weight:600; color:white !important; }
+.chip.on { border-color:var(--color-accent) !important; background:var(--color-accent) !important; color:black !important; }
+.chip .ico { width:16px; height:16px; margin-left:-4px; }
+.new-alias { display:flex; align-items:center; gap:0.5rem; width:100%; min-height:3rem; margin-top:1rem; padding:0 0.75rem; border:1px dashed rgb(255 255 255 / 0.22) !important; border-radius:0.5rem; text-align:left; color:white !important; font-size:0.9375rem; }
+.new-alias small { color:var(--settings-hint); font-size:0.8125rem; }
+
+.settings-form { margin-top:0.75rem; }
+.settings-form label { font-size:0.875rem; font-weight:600; color:white; }
+.settings-form div { display:flex; gap:0.5rem; margin-top:0.5rem; }
+.settings-form input { min-width:0; flex:1; min-height:2.75rem; padding:0 0.75rem; border:1px solid rgb(255 255 255 / 0.15); border-radius:0.5rem; background:var(--color-surface); color:white; font-size:1rem; }
+
+/* G1: Rename on the title's line. */
+.title-line { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:0.5rem 1rem; margin-bottom:0.75rem; }
+.title-line h1 { margin:0; }
+.title-line .settings-button { margin-top:-0.25rem; }
+
+/* Invite: the QR code in its white card, the key, Copy. */
+.qr { display:block; width:min(75%, 20rem); margin:1rem auto 0; border-radius:1rem; }
+.scan { margin-top:0.5rem !important; text-align:center; }
+.key { display:flex; align-items:center; gap:0.5rem; margin-top:1rem; }
+.key-box { flex:1; min-width:0; min-height:3rem; padding:0.5rem 0.75rem; border:1px solid rgb(255 255 255 / 0.15) !important; border-radius:0.5rem; background:var(--color-surface) !important; color:white !important; text-align:left; }
+.key-box code { font:0.9375rem/1.5rem ui-monospace, monospace; color:white; }
+
+/* T2: the group as the first row of Settings. */
+.group-row { min-height:4.5rem; }
+.group-row .label { font-size:1.0625rem; font-weight:600; }
+.group-row .label small { font-weight:400; margin-top:2px; }
+.group-row .status { display:inline; }
+
+/* A message at the top of a page (D-3). */
+.banner { margin-bottom:0.75rem; }
+</style>
+</head>
+<body>
+<h1>The group’s page: options to pick from (et-26)</h1>
+<p>Each frame is Settings at 412 × 915 in the app’s look (tokens and rules copied from <code>src/app.css</code> and the settings components; no app
+  code changed). The round thing at the bottom is the way back, drawn simply. Made-up names, a made-up key. Opens from the file, no outside requests.</p>
+<p class="answer">Pick one id per part, e.g. <b>T1, G2</b>. Questions for Norman are at the end.</p>
+<div class="controls">
+  <label>Frame size <select id="zoom"><option value=".4">40 %</option><option value=".5">50 %</option><option value=".6" selected>60 %</option><option value=".8">80 %</option><option value="1">100 %</option></select></label>
+</div>
+
+<section id="first">
+  <h2>1. One tap to the group, and the first page that doesn’t scroll</h2>
+  <p>Today: Settings › Groups › the group (two taps), Back to Groups. Both options open the group’s page in one tap, and its Back says
+    “‹ Settings”. Without a group, joining and starting stay under Groups, where they are now. Later, with several groups, the row opens the
+    list of groups instead (docs/groups-design.md §3); nothing is built for that now.</p>
+  <p>The first page fits in every frame below, also at Chrome’s 200 %: it scrolls only when it is taller than the screen. In all frames the page
+    scrolls above the way back and never under it (D-2): the bottom 84 px (<code>--way-room</code>) stay free, with a short fade where the page goes on.
+    Why the first page scrolls today on Norman’s Fairphone (Brave) is measured in phase 2; a likely cause is the document scrolling, not the list.</p>
+  <div class="frames" id="first-frames"></div>
+</section>
+
+<section id="g1">
+  <h2>2. <span class="id">G1</span> One tight page, everything on it</h2>
+  <p>Today’s page, tightened: every part is one row with its button at the end (Alias · Change, Invite · Show the key, Same Wi-Fi · its
+    status, By file · Send · Open, the log · Send), Rename on the title’s line, Leave at the end. Nothing moves to another page, so it is the
+    smallest change; but the key and the alias list still open inside the page, which then scrolls.</p>
+  <div class="frames" id="g1-frames"></div>
+</section>
+
+<section id="g2">
+  <h2>3. <span class="id">G2</span> A short list, the details on their own pages</h2>
+  <p>The group’s page looks like the rest of Settings: the Wi-Fi’s status as the first row, then rows that open a page (Invite, Share by file,
+    Alias, Name), the log’s row, Leave. Every state fits on one screen; the key, the alias list and the file each get a page of their own with
+    room for their message, and Back closes them (no “Hide the key”, no Cancel). Sending a file takes one tap more.</p>
+  <div class="frames" id="g2-frames"></div>
+</section>
+
+<section id="g3">
+  <h2>4. <span class="id">G3</span> Status and the table’s three actions first, the rest as rows</h2>
+  <p>Ordered by how often: under the title one line says whether phones are connected; then one row of buttons for what happens at the table
+    (Invite, Send a file, Open a file), the file’s result right under it; below them the rarely used things as rows (Alias, Name, the log), Leave
+    at the end. Invite, Alias and Name open G2’s pages.</p>
+  <div class="frames" id="g3-frames"></div>
+</section>
+
+<section id="shared">
+  <h2>5. The same in every option</h2>
+  <ul class="notes">
+    <li><b>Same Wi-Fi in one row</b> (one line in G3), not three labels: what it stands at, and Search again beside it only when nobody is
+      found. “Searching…” is new: shown while the phone connects to the relays after the start or Search again (today the app can’t tell it from
+      nobody there); the log already knows these states.</li>
+    <li><b>The connection log: one row, one button.</b> “Send” opens the share menu with the file; where the phone has none (or it fails),
+      it copies the log and says so. No Copy (D-4a: only the key has a Copy) and no Clear: every start of the app writes a line with the time,
+      so a test is found by its time. The log stays at the page’s end, quiet, for the trial (et-18).</li>
+    <li><b>A file’s result where the eye is</b> (D-1): “New: …”, “Nothing new.” and “This file is from another group.” right under the
+      button that was tapped, in a box, never as the page’s last line. The sent file is named after the group (D-4d):
+      <code>deck-atlas-friday-table-2026-12-18.txt</code>.</li>
+    <li><b>Copy feedback in the button</b> (D-4c): Copy turns into “✓ Copied” for 2 seconds, then back; a second tap shows it again. A tap on
+      the key does the same. No line that stays until the page is left.</li>
+    <li><b>The alias list</b> (D-4b): the current alias is marked (as the chosen chip in Battlefield’s settings); “+ New alias” is apart,
+      dashed, with “only for someone not in the list”; Back (or Cancel in G1) leaves it unchanged.</li>
+    <li><b>A join link on a phone already in a group</b> (D-3) opens the group’s page with a message at its top (below), instead of nothing.</li>
+  </ul>
+  <div class="strips" id="strips"></div>
+</section>
+
+<section id="recommendation">
+  <h2>6. Recommendation</h2>
+  <div class="rec" id="rec"></div>
+  <h2>7. Questions for Norman</h2>
+  <ol class="notes" id="questions"></ol>
+</section>
+
+<script>
+'use strict'
+/* Made up: not a real group's key, only the app's format (32 hex digits and a check of 4, in groups of four). */
+const KEY = '5c1e 93a7 0d42 b8f6 2e19 c7a0 64fd 8b35 e2c4'
+const GROUP = 'Friday table'
+const NAMES = ['Wren', 'Tobin', 'Isolde', 'Caspian', 'Fenn', 'Sorrel']
+
+const icon = (d, size = 20) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const RIGHT = icon('<path d="m9 18 6-6-6-6"/>')
+const LEFT = icon('<path d="m15 18-6-6 6-6"/>', 22)
+const CHECK = icon('<path d="M20 6 9 17l-5-5"/>', 16)
+const INFO = icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', 18)
+const HELP = `<button type="button" class="help" aria-label="About sharing by file">${icon('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>')}</button>`
+
+const button = (text, cls = '') => `<button type="button" class="settings-button ${cls}">${text}</button>`
+const back = below => `<button type="button" class="back">${LEFT}${below}</button>`
+const page = (below, title, body) => `${back(below)}<h1>${title}</h1>${body}`
+const opens = (label, value = '', sub = '') => `<li class="settings-row"><span class="label">${label}${sub ? `<small>${sub}</small>` : ''}</span>${value ? `<span class="value">${value}</span>` : ''}${RIGHT}</li>`
+const row = (label, end, sub = '', tag = 'div') => `<${tag} class="settings-row"><span class="label">${label}${sub ? `<small>${sub}</small>` : ''}</span>${end}</${tag}>`
+
+/* Same Wi-Fi: as a row (G1, G2), as a line (G3). */
+const WIFI = {
+  found: { row: '<span class="status on"><i class="dot"></i>Connected to 2 phones</span>', line: ['on', '<i class="dot"></i>Connected to 2 phones on this Wi-Fi'] },
+  one: { row: '<span class="status on"><i class="dot"></i>Connected to 1 phone</span>', line: ['on', '<i class="dot"></i>Connected to 1 phone on this Wi-Fi'] },
+  searching: { row: '<span class="status"><i class="dot pulse"></i>Searching…</span>', line: ['', '<i class="dot pulse"></i>Searching for phones on this Wi-Fi…'] },
+  none: { row: `<span class="status"><i class="dot off"></i>No phone found yet</span>${button('Search again')}`, line: ['', `<i class="dot off"></i>No phone found yet ${button('Search again')}`] },
+  offline: { row: '<span class="status warn">No internet</span>', line: ['warn', 'No internet: phones can’t find each other'] },
+}
+const OUTDATED = '<p role="alert" class="settings-problem">Another phone sent something newer. Update the app.</p>'
+const wifiRow = (s, tag) => row('Same Wi-Fi', WIFI[s.wifi].row, '', tag)
+const wifiLine = s => `<p class="status-line ${WIFI[s.wifi].line[0]}">${WIFI[s.wifi].line[1]}</p>`
+
+const RESULTS = {
+  new: ['', 'New: 7 games, 8 decks, 5 players, the group’s name.'],
+  nothing: ['', 'Nothing new.'],
+  other: ['problem', 'This file is from another group.'],
+}
+const result = what => what ? `<p role="status" class="result ${RESULTS[what][0]}">${INFO}<span>${RESULTS[what][1]}</span></p>` : ''
+
+const logRow = (s, tag) => row('Connection log', `<span class="value">128 lines</span>${button('Send')}`, '', tag) +
+  (s.logCopied ? '<p class="settings-message">No share menu here: copied it, paste it in a message.</p>' : '')
+
+/* A QR-like card: finder squares and a fixed random field; it holds nothing. */
+function qr() {
+  const n = 29, q = 4, size = n + 2 * q
+  let seed = 7, path = ''
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const finder = (x, y) => (x >= 0 && x < 7 && y >= 0 && y < 7) && (x === 0 || x === 6 || y === 0 || y === 6 || (x > 1 && x < 5 && y > 1 && y < 5))
+  const inFinder = (x, y) => (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const on = inFinder(x, y) ? finder(x, y) || finder(x - (n - 7), y) || finder(x, y - (n - 7)) : rand() < 0.5
+    if (on) path += `M${x + q} ${y + q}h1v1h-1z`
+  }
+  return `<svg class="qr" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="The group key as a QR code (made up)"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`
+}
+const invite = s => `${qr()}<p class="scan">Scan with the other phone’s camera or with this app.</p>
+  <div class="key"><button type="button" class="key-box" aria-label="Copy the key"><code>${KEY}</code></button>${s.copied ? button(`${CHECK}Copied`, 'done') : button('Copy')}</div>`
+
+const chips = current => `<div class="chips">${NAMES.map(name => `<button type="button" class="chip ${name === current ? 'on' : ''}" aria-pressed="${name === current}">${name === current ? CHECK : ''}${name}</button>`).join('')}</div>
+  <button type="button" class="new-alias">+ New alias <small>only for someone not in the list</small></button>`
+
+/* Right after joining: the alias is what comes next, with the way to the data inside it (moving day's steps 3 and 4). */
+const pickAlias = s => `<div class="block"><h2>Pick your alias</h2>${s.data
+  ? `${result(s.file)}<p>Tap your own name.</p>${chips(null)}`
+  : `<p>Get the group’s data first: same Wi-Fi, or open a file.</p><div class="settings-actions">${button('Open a file')}</div>`}</div>`
+
+const ready = s => s.ready ? `<div class="settings-actions" style="margin-top:0">${button('Add your decks')}${button('Invite the others')}</div>` : ''
+const leave = s => s.game ? '<p class="leave-note">Leave after the game.</p>' : `<button type="button" class="settings-button leave">Leave the group</button>`
+const title = s => s.alias === null && !s.data ? 'Your group' : s.ready ? `${GROUP} is ready` : GROUP
+const firstBlock = s => s.joinLink ? `<p role="status" class="result problem banner">${INFO}<span>This phone is already in ${GROUP}. To join another group, leave this one first.</span></p>` : ''
+
+/* ---------------- G1: one tight page ---------------- */
+function g1(s) {
+  const titleLine = s.renaming
+    ? `<h1>${title(s)}</h1><form class="settings-form" style="margin-top:0"><label>The group’s name</label><div><input value="${GROUP}">${button('Save')}${button('Cancel')}</div><p>Others see it once they share with this phone.</p></form>`
+    : `<div class="title-line"><h1>${title(s)}</h1>${s.alias === null && !s.data ? '' : button('Rename')}</div>`
+  const alias = s.alias === null ? pickAlias(s)
+    : s.changing ? `${row('Alias', button('Cancel'), 'Tap your own name.')}${chips(s.alias)}`
+    : row('Alias', `<span class="value">${s.alias}</span>${button('Change')}`)
+  return `${back('Settings')}${firstBlock(s)}${titleLine}${ready(s)}${alias}
+    ${row('Invite', button(s.keyShown ? 'Hide the key' : 'Show the key'), 'Only for your group.')}<div class="invite">${s.keyShown ? invite(s) : ''}</div>
+    <h2>Share</h2>
+    ${wifiRow(s)}${s.outdated ? OUTDATED : ''}
+    ${row(`By file`, `${HELP}<span class="end">${button('Send a file')}${button('Open a file')}</span>`)}${s.alias === null ? '' : result(s.file)}
+    ${logRow(s)}
+    ${leave(s)}`
+}
+
+/* ---------------- G2: a short list, details on pages ---------------- */
+function g2(s) {
+  return page('Settings', title(s), `${firstBlock(s)}${ready(s)}${s.alias === null ? pickAlias(s) : ''}
+    <ul class="list" ${s.alias === null ? 'style="margin-top:1.5rem"' : ''}>${wifiRow(s, 'li')}${opens('Invite')}${opens('Share by file', 'Send · Open')}</ul>${s.outdated ? OUTDATED : ''}
+    <ul class="list">${s.alias === null ? '' : opens('Alias', s.alias)}${opens('Name', s.alias === null && !s.data ? '' : GROUP)}</ul>
+    <ul class="list">${logRow(s, 'li')}</ul>
+    ${leave(s)}`)
+}
+const g2Invite = s => page(GROUP, 'Invite', `<p>Only for your group.</p>${invite(s)}`)
+const g2Alias = s => page(GROUP, 'Alias', `<p>Which player in ${GROUP} you are: your decks are yours. Tap your own name.</p>${chips(s.alias)}`)
+const g2Name = () => page(GROUP, 'Name', `<form class="settings-form" style="margin-top:0"><label>The group’s name</label><div><input value="${GROUP}">${button('Save')}</div>
+  <p>Everyone in the group may rename it. Others see it once they share with this phone.</p></form>`)
+const g2File = s => page(GROUP, 'Share by file', `<p>The file holds everything this phone knows, and only your group can open it. Opening one adds what this phone
+  doesn’t have yet; nothing newer is lost. It is also your backup.</p>
+  <div class="settings-actions">${button('Send a file')}${button('Open a file')}</div>${result(s.file)}`)
+
+/* ---------------- G3: status and actions first ---------------- */
+function g3(s) {
+  const actions = s.ready
+    ? `<div class="settings-actions">${button('Add your decks')}${button('Invite the others')}${button('Send a file')}${button('Open a file')}</div>`
+    : `<div class="settings-actions">${button('Invite')}${button('Send a file')}${button('Open a file')}${HELP}</div>`
+  return page('Settings', title(s), `${firstBlock(s)}${wifiLine(s)}${s.outdated ? OUTDATED : ''}
+    ${s.alias === null && !s.data ? '' : actions + result(s.alias === null ? null : s.file)}
+    ${s.alias === null ? pickAlias(s) : ''}
+    <ul class="list" style="margin-top:2rem">${s.alias === null ? '' : opens('Alias', s.alias)}${opens('Name', s.alias === null && !s.data ? '' : GROUP)}${logRow(s, 'li')}</ul>
+    ${leave(s)}`)
+}
+
+/* ---------------- Settings' first page ---------------- */
+const TOPICS = ['Battlefield', 'Display', 'About'].map(t => opens(t)).join('')
+const t1 = group => `<h1>Settings</h1><ul class="list">${opens('Groups', group ? GROUP : '')}${TOPICS}</ul>`
+const t2 = group => `<h1>Settings</h1><ul class="list">${group
+  ? `<li class="settings-row group-row"><span class="label">${GROUP}<small>Alias Wren · <span class="status on"><i class="dot" style="display:inline-block;margin-right:4px"></i>2 phones</span></small></span>${RIGHT}</li>`
+  : opens('Join or start a group')}</ul><ul class="list">${TOPICS}</ul>`
+
+/* ---------------- frames ---------------- */
+const BASE = { wifi: 'found', alias: 'Wren', data: true, file: null }
+const at = (over = {}) => ({ ...BASE, ...over })
+
+function frame({ id, caption, html, zoom = 1, scrollTo }) {
+  const size = zoom === 1 ? '' : `width:${412 / zoom}px;height:${915 / zoom}px;`
+  return `<figure data-id="${id}"><div class="phone"><div class="screen-zoom"><div class="screen" style="${size}zoom:${zoom}"${scrollTo ? ` data-scroll-to="${scrollTo}"` : ''}>
+    <div class="scroller"><div class="settings">${html}</div></div><div class="way"></div></div></div></div>
+    <figcaption><b>${id}</b> ${caption}</figcaption></figure>`
+}
+const fill = (where, frames) => (document.getElementById(where).innerHTML = frames.map(frame).join(''))
+
+fill('first-frames', [
+  { id: 'T1', caption: 'Recommended. Groups shows the group’s name and opens its page directly. No other change.', html: t1(true) },
+  { id: 'T1, no group', caption: 'Groups without a value: joining and starting, as now.', html: t1(false) },
+  { id: 'T2', caption: 'The group as Settings’ first row, with your alias and the Wi-Fi; the topics under it.', html: t2(true) },
+  { id: 'T2, no group', caption: '“Join or start a group”.', html: t2(false) },
+  { id: 'T1 at 200 %', caption: 'Chrome’s zoom 200 %: still fits, no scroll.', html: t1(true), zoom: 2 },
+])
+
+fill('g1-frames', [
+  { id: 'G1 ready', caption: 'Right after Start: what comes next first; nobody else yet (searching).', html: g1(at({ ready: true, wifi: 'searching' })) },
+  { id: 'G1', caption: 'Normal: two phones connected, a file just opened: its result under By file.', html: g1(at({ file: 'nothing' })) },
+  { id: 'G1 key', caption: 'Show the key opens the card inside the page and scrolls to it; Copy just tapped.', html: g1(at({ keyShown: true, copied: true })), scrollTo: '.invite' },
+  { id: 'G1 joined', caption: 'Just joined, no data yet: the alias says how to get it, with Open a file in it.', html: g1(at({ alias: null, data: false, wifi: 'none' })) },
+  { id: 'G1 file opened', caption: 'After Open a file: the result, then the names. Nothing else moved.', html: g1(at({ alias: null, file: 'new', wifi: 'one' })) },
+  { id: 'G1 change', caption: 'Change: the names inline, Wren marked, Cancel; the page now scrolls.', html: g1(at({ changing: true })) },
+  { id: 'G1 game', caption: 'During a game, no internet, Rename open; Leave waits.', html: g1(at({ game: true, wifi: 'offline', renaming: true })) },
+])
+
+fill('g2-frames', [
+  { id: 'G2 ready', caption: 'Right after Start; “Invite the others” opens the Invite page.', html: g2(at({ ready: true, wifi: 'searching' })) },
+  { id: 'G2', caption: 'Normal. Every state of this page fits on one screen.', html: g2(at()) },
+  { id: 'G2 joined', caption: 'Just joined, no data yet: Open a file inside the alias block.', html: g2(at({ alias: null, data: false, wifi: 'none' })) },
+  { id: 'G2 file opened', caption: 'After Open a file: the result where the finger was, the names under it.', html: g2(at({ alias: null, file: 'new', wifi: 'one' })) },
+  { id: 'G2 › Invite', caption: 'The key at once (one tap, as Show the key today); Back closes it.', html: g2Invite(at({ copied: true })) },
+  { id: 'G2 › Share by file', caption: 'The “?” text as plain lines; the result right under the buttons.', html: g2File(at({ file: 'other' })) },
+  { id: 'G2 › Alias', caption: 'Wren marked; a tap picks and goes back, Back changes nothing.', html: g2Alias(at()) },
+  { id: 'G2 › Name', caption: 'Rename as a page with its field, as Type of game is one.', html: g2Name() },
+  { id: 'G2 game', caption: 'During a game, no internet, another phone newer.', html: g2(at({ game: true, wifi: 'offline', outdated: true })) },
+  { id: 'G2 at 200 %', caption: 'Chrome’s zoom 200 %: scrolls, as it should; nothing under the way back.', html: g2(at({ wifi: 'none' })), zoom: 2 },
+])
+
+fill('g3-frames', [
+  { id: 'G3 ready', caption: 'Right after Start: four buttons in the bar.', html: g3(at({ ready: true, wifi: 'searching' })) },
+  { id: 'G3', caption: 'Normal, a file just opened: its result under the bar.', html: g3(at({ file: 'new' })) },
+  { id: 'G3 none', caption: 'Nobody found: Search again on the status line.', html: g3(at({ wifi: 'none' })) },
+  { id: 'G3 joined', caption: 'Just joined, no data yet.', html: g3(at({ alias: null, data: false, wifi: 'none' })) },
+  { id: 'G3 file opened', caption: 'After Open a file in the alias block.', html: g3(at({ alias: null, file: 'new', wifi: 'one' })) },
+  { id: 'G3 game', caption: 'During a game, no internet.', html: g3(at({ game: true, wifi: 'offline' })) },
+])
+
+const strip = (caption, html) => `<figure class="strip-box"><div class="strip">${html}</div><figcaption>${caption}</figcaption></figure>`
+document.getElementById('strips').innerHTML = [
+  strip('Same Wi-Fi, each state (G1, G2: a row)', ['found', 'one', 'searching', 'none', 'offline'].map(w => row('Same Wi-Fi', WIFI[w].row)).join('') + OUTDATED),
+  strip('The same as G3’s line', ['found', 'searching', 'none', 'offline'].map(w => wifiLine({ wifi: w })).join('')),
+  strip('The log: one button; without a share menu it copies and says so', logRow({ logCopied: true })),
+  strip('A file’s three results', result('new') + result('nothing') + result('other')),
+  strip('D-3: a join link while this phone is in a group (top of the group’s page)', firstBlock({ joinLink: true })),
+  strip('Copy, during its 2 seconds and after', `<div class="key"><button type="button" class="key-box"><code>${KEY}</code></button>${button(`${CHECK}Copied`, 'done')}</div><div class="key"><button type="button" class="key-box"><code>${KEY}</code></button>${button('Copy')}</div>`),
+].join('')
+
+document.getElementById('rec').innerHTML = `<p><b>T1 and G2.</b> T1 changes the least: the same list, the group’s name as the row’s value, one tap; and
+  “Groups” keeps its place for joining today and for several groups later. G2 makes the group’s page what Settings already is, a short list of
+  rows, so it reads tight and every state fits on one screen: nothing under the way back, no “Hide the key” and no scrolling to the key, and
+  the alias list and the file each get a page where their message sits under the finger. The cost is one tap more for Send a file; Open a file,
+  moving day’s step, stays one tap inside the alias block right after joining. G3 is the pick if sending a file at the table should be one tap;
+  G1 if nothing should move to another page.</p>`
+
+document.getElementById('questions').innerHTML = [
+  'Which one: T1 or T2, and G1, G2 or G3?',
+  'The connection log: drop Clear (each start writes a line with the time, so a test is found by its time)? And no Copy: Send copies only where there is no share menu.',
+  '“Searching…” for the first seconds after the start or Search again: wanted, or keep only “No phone found yet”?',
+  'In G2, “Share by file” and “Name” as pages of their own (as Type of game is), or Rename inline under its row?',
+].map(q => `<li>${q}</li>`).join('')
+
+/* Show the key scrolls to it, as the app does. */
+for (const screen of document.querySelectorAll('[data-scroll-to]')) {
+  const scroller = screen.querySelector('.scroller'), target = screen.querySelector(screen.dataset.scrollTo)
+  scroller.scrollTop = target.offsetTop - 80
+}
+document.querySelector('#zoom').addEventListener('change', event => document.documentElement.style.setProperty('--zoom', event.target.value))
+</script>
+</body>
+</html>
