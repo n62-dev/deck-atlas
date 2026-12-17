@@ -70,3 +70,5 @@ No deadline: Friday is not a deadline, "don't hurry, take your time" (Norman, 23
   drew; the move types also offered for a draw.
   The one failure: the two "press and slide" tests in e2e/home.spec.ts fail 9 of 12 times, also without 7d; first seen now, likely
   since fb-3's flying way-back orb. The push waits: an agent is finding whether the app or the test is wrong, and fixing it.
+- 2026-12-17 02:05: the agent found the test wrong, not the app: since fb-3 the start screen opens out of the core (~0.5 s, no taps on purpose) and the test pressed during that. Test fixed (3823088), 20 of 20 and the whole suite (209) pass. For Norman: should the way back take a press during that half second? Today it doesn't, on purpose.
+- 2026-12-17 02:10: pushed 3823088 (14 commits: fb-3, 7b, 7c, 7d, the test fix). CI running. g-1 started.
