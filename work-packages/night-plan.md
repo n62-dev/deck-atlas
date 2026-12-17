@@ -178,3 +178,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   Norman: the ranking's "?" keeps waiting for its backlog task. Pushed as separate commits in one push (Norman).
 - 3c55d8e pushed (tx-1): CI all green, live 11:28. Emulator test now on 3c55d8e. et-1 (a0381d2): Overlay `onBack`, TableMenu passes it
   on the three questions; fresh CloseWatcher per page. 820 tests, check, build; agent's Chromium e2e 226. Push with et-2 and et-3.
+- et-2 (2dbee58): `src/polyfills.ts` (Promise.withResolvers only where missing), imported first in main.ts; unit test; build targets
+  Chrome 111 / Safari 16.4; the agent scanned the bundle: nothing else newer is called on the sharing path. Agent's scratch test: two
+  phones without withResolvers share with the polyfill, fail without. 823 tests, check, build; agent's Chromium e2e 226. The Chrome 113
+  emulator is gone (it crashed), so no emulator check. Push with et-3.
