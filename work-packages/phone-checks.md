@@ -143,3 +143,9 @@ becomes a fix.
   leaves the turn mark out in AMOLED), and bars around an empty middle look bad. Norman: show the middle blue orb too, briefly, with
   the bars and orbs; then everything fades together and only the "End turn" text stays. A tap on the orbs shows everything briefly too.
 - iPhone round otherwise not reported on in detail.
+- **Table look (fb-6),** once pushed, both phones:
+  - Two-Headed Giant: the blue halo covers most of both tiles of the team whose turn it is; their life stays easy to read; it moves
+    to the other team after "End turn".
+  - AMOLED, 4 players and 5 or 6: after "End turn" the blue middle orb shows with the small orbs and their bars; about 5 s later they
+    fade together and only the blue "End turn" words stay. A tap on a hidden orb brings everything back without opening it; a second
+    tap opens it. Ending the turn while another finger holds a life total still works.

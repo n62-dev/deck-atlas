@@ -150,3 +150,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - Phone walkthrough with Norman (Fairphone, iPhone): way-back tap bug on both; fixed in c329f6b (swallowClick in press.ts for the way
   back, TapButton and Overlay; touch tests in Chromium and WebKit). 818 tests, check, build, agent's Chromium e2e 220. Two look wishes
   became package fb-6 (row 20).
+- 87f47b1 pushed (way-back fix): CI all green incl. WebKit touch tests. fb-6 (65a9ca4, d1fa6ff): 2HG halo twice as far, AMOLED shows
+  the big button as its orb while the controls are awake; own files only (Norman's session added c7b9047, docs/emulator-test.md, in
+  between). 818 tests, check, build; agent's Chromium e2e 222.
