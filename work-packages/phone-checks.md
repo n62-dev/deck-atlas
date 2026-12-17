@@ -18,7 +18,7 @@ becomes a fix.
 - **iPhone:** Safari swipe back; the device above the home indicator; the keyboard in the deck form; no long-press callout on −/+.
 - The bigger End turn button size.
 
-## After the next push (local now)
+## Also live (since 2026-12-17)
 
 - **Home:** the last-game line is readable and well placed; tapping it opens Chronicle.
 - **Artist line on the tile** (art on, 4 and 6 players): readable but faint; a tap on it changes life on that half.
@@ -124,3 +124,18 @@ becomes a fix.
   - Android's "Press back again to exit", at home and during a game.
   - The message after adding or saving a deck in Atlas.
   - At the table: turn order balance, Scry and mana buttons.
+
+## Norman's findings, walkthrough 2026-12-17 (Fairphone)
+
+- **Bug, fix running:** a tap on the way back hops, the screen flickers, and it stays in the area (every area). The fan works.
+- **Two-Headed Giant:** the blue halo that marks the team's turn should be about twice as big (or more), so it covers more of the two
+  players it points to.
+- Fine: home portals, switching areas by the fan; the new-game window, type orbs flying back, Undo greyed, starting life, Planechase orb.
+- Table: ending the turn with the big orb while a finger holds a player's life works; Norman finds that fine as it is. The rest of
+  the table round fine.
+- Settings round fine (fan notice and link, room above the orb, group name, Reduce motion). Atlas and Chronicle skipped for now.
+- **Bug, also on the iPhone:** the way back's tap (fix running).
+- **AMOLED table:** after the turn passes (or a tap on the orbs) the orbs' grey bars show, but the middle blue orb doesn't (the design
+  leaves the turn mark out in AMOLED), and bars around an empty middle look bad. Norman: show the middle blue orb too, briefly, with
+  the bars and orbs; then everything fades together and only the "End turn" text stays. A tap on the orbs shows everything briefly too.
+- iPhone round otherwise not reported on in detail.
