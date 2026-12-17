@@ -31,17 +31,20 @@ Before it starts, the coordinator asks Norman (AskUserQuestion, one question at 
    `docs/battlefield-design.md`, `docs/atlas-design.md`, `docs/chronicle-design.md`, `docs/data-and-sync.md`, `docs/groups-design.md`, or
    your own tally of the games you played (for ranking and records). Android's own rule counts too: back closes the top layer first.
 5. **Put every setting back** that you changed (rotation, font, locale, dark mode, airplane mode, Don't keep activities) before you hand over.
-6. **One agent at a time,** on Opus. The coordinator checks in with Norman on usage between agents.
+6. **One agent at a time,** on Sonnet (Norman, 2026-12-17), in short chunks: stop at about 45-60 minutes or 100-150 tool calls and
+   write a hand-over note; the next chunk is a fresh agent. The coordinator checks in with Norman on usage between agents.
 7. **Clean up only what you started:** our emulators, our port forwards.
 
 ## Setup (the coordinator)
 
 1. Tools: `adb version`, `~/Android/Sdk/emulator/emulator -version`, `ls /dev/kvm`. `adb devices` shows what else is running.
 2. Image with Chrome and root, downloaded once (about 1.5 GB):
-   `sdkmanager "system-images;android-34;google_apis;x86_64"`
-3. AVDs, once: `avdmanager create avd -n atlas-1 -k "system-images;android-34;google_apis;x86_64" -d pixel_7`, the same for `atlas-2`.
+   `sdkmanager "system-images;android-36;google_apis;x86_64"` (Android 16, Chrome 133). Android 34 (Chrome 113) crashed the emulator
+   on a Chrome force-stop on 2026-12-17.
+3. AVDs, once: `avdmanager create avd -n atlas-1 -k "system-images;android-36;google_apis;x86_64" -d pixel_7`, the same for `atlas-2`.
 4. Start one headless (the second only for sharing and for the verifier):
-   `~/Android/Sdk/emulator/emulator -avd atlas-1 -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect &`
+   `~/Android/Sdk/emulator/emulator -avd atlas-1 -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu host &`
+   (`-gpu swiftshader_indirect` and `-gpu guest` segfault qemu on this machine.)
    Wait: `adb -s emulator-5580 wait-for-device; until [ "$(adb -s emulator-5580 shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done`
 5. Prepare it: `adb -s <serial> root`; animations off (`settings put global window_animation_scale 0`, the same for
    `transition_animation_scale` and `animator_duration_scale`); `svc power stayon true`; `wm dismiss-keyguard`.
@@ -97,7 +100,8 @@ One tester per area, one after the other, each from a fresh start. Read the desi
 6. **Settings and data.** Making and joining a group with a made-up key, who you are, "That's not me", saving a file and opening it again
    (same data?), opening an empty, a cut-off and a random file, leaving the group. Sharing over the same Wi-Fi between `atlas-1` and
    `atlas-2`, both on a made-up group: both end with the same data.
-7. **Look and comfort,** a pass over the main screens: font 1.5 and 2.0, display size, dark mode, German, landscape, a tablet
+7. **Look and comfort,** a pass over the main screens: font 1.5 and 2.0 (Chrome 133 ignores Android's font scale: use Chrome's own
+   zoom, Settings > Accessibility, 150 % and 200 %), display size, dark mode, German, landscape, a tablet
    (`-d pixel_tablet` as a third AVD only if time is left). Clipping, overlap, tap targets under 48 dp, buttons without a spoken name.
 
 Clear the page errors before each case and read them after. Try each problem a second time from a fresh start before writing it down.

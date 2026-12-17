@@ -248,3 +248,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - Norman decided (checker v2 and design notes): Clear table only empties the seats; "Add the deck" looks normal and says what's missing
   on tap; a draw's list line names only who drew; the map card shows a name once; "No internet" when offline; the way-back orb stays
   where it is (home-3: only slides from the lowest ~20 px go to Android). Package et-16 (row 40) with share-1 and data-2 too.
+- Checker v3 (look S2/S3, atlas-2): all 10 reproduced 2 of 2; look-21 S2 → S3 (no crash), look-16 and look-3 → S4; shared cause at
+  200 %: panels wider than a 206-275 px screen. REPORT.md written in deck-atlas-tests/2026-12-17/ (top 10, all decided: fixed today or
+  in et-12 to et-16). Emulator test closed: settings checked back (font 1.0, rotation, density 420, airplane off, animations 1), adb
+  reverse and forwards removed, atlas-1 and atlas-2 stopped (emu kill), the 4180 and 4181 previews stopped. docs/emulator-test.md
+  updated by the coordinator: -gpu host, the Android 36 image, Sonnet workers in short chunks, Chrome zoom for font size.
