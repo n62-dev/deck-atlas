@@ -50,7 +50,21 @@ function tipPath(p, half, close = false) {
   for (let deg = -half; deg <= half; deg += 0.5) at.push(xy(81.5 + 15 * (1 - Math.abs(deg) / 22.5) ** 3, p + deg))
   return `M${at.join('L')}${close ? 'Z' : ''}`
 }
-const gearSvg = () => `<svg class="gear" viewBox="-100 -100 200 200"><circle class="groove" r="80"/>${[0, 120, 240].map(s =>
+/**
+ * J's inner ring while choosing: the strip between the arcs (71) and the whitish groove (77.5) fills soft blue, under the lines, and a small
+ * white touch on it turns with the ring: a comet (a short bright arc with a fading tail), a thin white edge, a faint shimmer, or ticks.
+ */
+const STRIP = { r: 74.25, width: 6.5 }
+function accentSvg(look) {
+  const { r } = STRIP
+  if (look === 'comet') return [0, 120, 240].map(s => Array.from({ length: 8 }, (_, i) =>
+    `<path class="accent" style="opacity:${((i + 1) / 8) ** 1.6}" d="${arc(r, s + 60 + i * 3, s + 60 + (i + 1) * 3 + 0.3)}"/>`).join('')).join('')
+  if (look === 'edge') return `<circle class="accent edge" r="${r - STRIP.width / 2 + 0.6}"/>`
+  if (look === 'shimmer') return [20, 200].map(s => Array.from({ length: 16 }, (_, i) =>
+    `<path class="accent shimmer" style="opacity:${(Math.sin(Math.PI * (i + 0.5) / 16) ** 2 * 0.3).toFixed(3)}" d="${arc(r, s + i * 5, s + (i + 1) * 5 + 0.3)}"/>`).join('')).join('')
+  return Array.from({ length: 36 }, (_, i) => `<path class="accent tick" d="M${xy(r - 1.8, i * 10)}L${xy(r + 1.8, i * 10)}"/>`).join('')
+}
+const gearSvg = (accent = '') => `<svg class="gear" viewBox="-100 -100 200 200">${accent ? `<g class="alive"><circle class="strip" r="${STRIP.r}" stroke-width="${STRIP.width}"/>${accentSvg(accent)}</g>` : ''}<circle class="groove" r="80"/>${[0, 120, 240].map(s =>
   `<path d="${arc(71, s + 9, s + 111)}"/><circle class="stud" r="3.4" cy="-71" transform="rotate(${s})"/>`).join('')}<circle class="detail" r="77.5"/></svg>`
 
 /** Each seat on the nearest free socket within 30°, or none (-1). */
@@ -80,14 +94,17 @@ const FOUR = { a: [0, 1, 3, 4], b: [0, 2, 3, 5], c: [1, 2, 4, 5] }
 const OPTIONS = [
   {
     id: 'J', name: 'Norman\u2019s pick', pick: true,
-    what: 'A 6-point star with a socket on each tip, always there. Closed, both rings turn together. Open, the inner ring glows blue and turns the other way, a little faster; the outer ring keeps turning, its sockets filled in balanced patterns, and the lights ride in them.',
-    variants: [['four', '4 players', [['a', 'open 120° + 300°'], ['b', 'open 60° + 240°'], ['c', 'open top + bottom']]]],
+    what: 'A 6-point star with a socket on each tip, always there. Closed, both rings turn together. Open, the inner ring\u2019s strip turns soft blue with a white touch that travels with it, and the ring turns the other way, 3× as fast; the outer ring keeps turning, its sockets filled in balanced patterns, and the lights ride in them.',
+    variants: [
+      ['accent', 'Touch', [['comet', 'white comets'], ['edge', 'thin white edge'], ['shimmer', 'faint shimmer'], ['ticks', 'white ticks']]],
+      ['four', '4 players', [['c', 'open top + bottom'], ['a', 'open 120° + 300°'], ['b', 'open 60° + 240°']]],
+    ],
     pros: ['The lights move with the device and never touch the star: each sits on a tip.', 'A new count never moves a light: it fades in or out in its own socket (0.25 s).', 'Balanced patterns: 2 opposite, 3 a triangle, 4 two pairs, 5 all but one, 6 all.'],
     cons: ['The lights no longer say where the seats are at the table.', 'A light passing under the chosen type orb (1.32×, at the top) is overlapped by about 4 px; the other orbs stay clear.'],
     model: (v, n) => ({
-      gear: 'inner', star: { points: 6, mode: 'turn' },
+      gear: 'inner', accent: v.accent, star: { points: 6, mode: 'turn' },
       lights: { kind: 'sockets', layer: 'turn', sockets: [0, 60, 120, 180, 240, 300], seatOf: n === 4 ? FOUR[v.four] : BALANCED[n], holes: 'always', fadeOnly: true, ...LIGHT },
-      note: `Open: the inner ring turns the other way at ${INNER_OPEN}× the outer ring\u2019s speed (once in ${TURN / INNER_OPEN / 1000} s, the outer once in ${TURN / 1000} s). Closed: both as one.`,
+      note: `Open: the inner ring turns the other way at ${INNER_OPEN}× the outer ring\u2019s speed (once in ${+(TURN / INNER_OPEN / 1000).toFixed(1)} s, the outer once in ${TURN / 1000} s). Closed: both as one.`,
     }),
   },
   {
@@ -224,7 +241,7 @@ function build(card) {
     : `<path class="line" data-p="${p}" d="${tipPath(p, 14)}"/>${tips.look === 'jewel' ? jewel(p) : ''}`).join('')}</svg>`) : ''
   card.stage.innerHTML = `<div class="map">
     <i class="disc"></i>
-    ${layer(m.gear, gearSvg(), m.gear === 'inner' ? 'glow-inner' : '')}
+    ${layer(m.gear, gearSvg(m.accent))}
     ${starSvg ? layer(star.mode, starSvg, `star-layer${star.fade != null ? ' fade' : ''}`, star.dockTo ?? 0) : ''}
     ${TYPES.map(a => `<span class="beam" style="--a:${a}deg;--or:${orbR}px"></span>`).join('')}
     ${tipLayer}${lightLayer}<div class="layer lost-layer" data-mode="still" data-at="0"></div>
@@ -278,8 +295,8 @@ let openedAt = clock()
 let mix = S.open ? 1 : 0
 let mixFrom = mix
 let mixSince = -1e9
-/** J's inner ring: with the outer one, as one, while closed; while open the other way and 1.25 times as fast (eased with the window). */
-const INNER_OPEN = 1.25
+/** J's inner ring: with the outer one, as one, while closed; while open the other way and 3 times as fast (eased with the window). */
+const INNER_OPEN = 3
 let inner = clock()
 let previous = inner
 

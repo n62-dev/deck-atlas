@@ -54,9 +54,14 @@ header.top p { margin:4px 0; color:var(--soft); }
 .gear { fill:none; stroke:#5b6069; stroke-width:1.8; }
 .gear .groove { stroke:#3f434a; stroke-width:1.2; }
 .gear .stud { fill:var(--portal); stroke:none; }
-/* J: the inner ring glows a little blue while choosing. */
-.glow-inner .gear, .glow-inner .gear * { transition:stroke .4s, filter .4s; }
-.choosing .glow-inner .gear :is(path, .groove, .detail) { stroke:rgb(127 208 240 / .6); filter:drop-shadow(0 0 2px rgb(127 208 240 / .7)); }
+/* J: while choosing, the inner ring's strip fills soft blue under its lines, with a white touch on it; it fades in with the 0.7 s switch. */
+.gear .alive { opacity:0; transition:opacity .7s var(--ease); }
+.choosing .gear .alive { opacity:1; }
+.gear .strip { stroke:rgb(127 208 240 / .32); }
+.gear .accent { stroke:#fff; stroke-width:1.6; stroke-linecap:round; }
+.gear .accent.edge { stroke:rgb(255 255 255 / .55); stroke-width:.7; }
+.gear .accent.shimmer { stroke-width:6.5; stroke-linecap:butt; }
+.gear .accent.tick { stroke:rgb(255 255 255 / .45); stroke-width:.7; stroke-linecap:butt; }
 .detail { fill:none; stroke:rgb(232 238 244 / 0.34); stroke-width:1.1; }
 .star-layer.fade { transition:opacity .4s; }
 .choosing .star-layer.fade { opacity:var(--fade); }
