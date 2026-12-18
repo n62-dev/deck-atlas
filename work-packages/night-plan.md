@@ -471,3 +471,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   et-47 device band mockup (96589c1, picked; a plain script so it opens from a file): Norman picked V1, the 8-point star; built by me in
   Device.svelte. Norman: title in STIX Two Math; Fontsource's 403 KB file cut to Latin (22 KB woff, no brotli here), OFL beside it with
   what changed, credits, README, fan-content doc; Philosopher removed. Home specs 18/18.
+- CI of b116121 failed: WebKit gives the title's font family unquoted (test fixed) and a flaky QR test passed on retry; not live. touch.spec
+  :334 failing ~2 in 10 since et-43: the rings' turned square box reached past the round orb and took a finger meant for the life beside it;
+  `.turn` takes no taps now (15/15). et-46 Planechase (89643ac, picked; Norman: tap beside from the picture stays one layer at a time),
+  et-40 Atlas blocks 1-5 (8f31fe5, picked), et-48 Chronicle swipe (picked). 969 unit, check, build, 411/412 Chromium (the swipe's two
+  fingers under load, 25/25 alone). Pushed. et-44 design kit started (wt-et44, port 4192).
