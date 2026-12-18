@@ -9,6 +9,11 @@ together. Read `every-agent.md` first. Made-up names only.
    right of the title with a small list (players, "+ Someone new"), on both pages, replacing "Someone else’s?" and the chips; "Deck name"
    for "Short name"; bracket circles; "Link". Tests: picking an owner through the list (also "+ Someone new" and "Already in the list"),
    the circles' width equals their height, the existing deck-form tests with the new words.
+2. **The style page and pages that barely scroll** (`docs/atlas-design.md`, same section): one button, grey with "35 left", blue "Set"
+   at 0; Clear as an undo arrow beside "?", applied at once, Back returns with no style; pages that nearly fit don't scroll, others keep
+   Back, title and the main button in place. Tests: the button's words and state through a share-out, Clear then Back leaves the deck
+   without a style, no page in the list scrolls at 412 x 915 / 390 x 844 / 360 x 640 unless it must, and where it must, Back and the main
+   button stay in view after scrolling (WebKit too; no mouse wheel there).
 
 ## Done when
 

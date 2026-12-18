@@ -302,6 +302,22 @@ The New deck and Change the deck pages:
 - **"Link to the deck list" is "Link".**
 - Later, with the filter rework: rounder chips above the list (BACKLOG).
 
+The style page:
+- **One button at the end:** grey and not tappable while points are left, with the number on it ("35 left", "100 left"); once all 100 are
+  given it turns the usual blue and says **"Set"**. "Leave the style empty" and the red/green "35 left" line under the map go.
+- **Clear moves to the top right,** beside the "?", as an undo-arrow button (label "Clear"). It sets every share to 0 and that is applied:
+  the page stays open, and Back then returns to the deck with no style (the deck itself is saved with the form's Save, as before).
+  No separate remove button.
+
+Every page that scrolls inside itself (Norman on the FP6: "the content would fit, or barely, and then you are allowed to scroll, but
+scrolling makes it worse, elements at the top and bottom vanish"):
+- A page whose content fits, or nearly, **doesn't scroll**: tighter spacing (and, on the style page, a smaller map) so that it fits at the
+  FP6's size (412 x 915, less Brave's bars) and on the test phones.
+- Where a page must scroll (a long list, Chrome's zoom), **Back and the title stay at the top** and the page's main button (Set, Add the
+  deck, Save) **stays at the bottom**, clear of the orb; only what is between them scrolls.
+- As home in et-27: the app itself never scrolls; the check covers the New deck, Change the deck, style, deck, merge, Chronicle's and
+  Settings' pages.
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
