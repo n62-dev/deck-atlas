@@ -14,10 +14,8 @@ Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 
 ## How to use the mockups
 
-- On the phone, through Tailscale: `python3 -m http.server 8123 --bind <this computer's Tailscale address> --directory mockups`, then open
-  `/3-atlas.html` and the Atlas portal (`?home=tabs` gives the tab bar instead). The purple **mockup** tab switches the example group.
-- Norman's computer has a firewall: the phone reaches the port only after `sudo firewall-cmd --add-port=8123/tcp`. That lasts until the next restart;
-  `sudo firewall-cmd --remove-port=8123/tcp` closes it sooner.
+- Opened on the computer: `mockups/3-atlas.html` and the Atlas portal (`?home=tabs` gives the tab bar instead). The purple **mockup** tab
+  switches the example group. Mockups are not served over the network (Norman, 2026-12-18).
 - `node mockups/check-areas.mjs [folder for pictures]` tries every Atlas screen in Chromium at phone size and on a computer, also holding + with real touches.
 
 ## Decks

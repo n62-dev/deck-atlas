@@ -17,8 +17,8 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 2. **Open:** 4c (an iPhone reconnecting after it was locked), 7e (how games are won, decided with Norman from live games), et-45 (the
    filter window) and et-49 ("Delete for good" only on your own decks), then step 8 (moving in). Step 5's "done", a whole game night
    recorded without Lifetap, waits for a game night.
-3. **Real data:** Norman moved the group on 2026-12-17 and tries it beside the old page (the trial, 2026-12-18); the old page stays the record
-   until step 8. So a change to stored data needs an upgrade step and a test that opens old data (folder rule 4), and a group's database is
+3. **Real data:** Norman moved the group on 2026-12-17; the move is over (step 8, 2026-12-18) and the old page is archived, so the app is
+   the record. So a change to stored data needs an upgrade step and a test that opens old data (folder rule 4), and a group's database is
    never copied or moved.
 4. The work is in packages for one agent at a time, in [work-packages/](work-packages/README.md); what Norman still tries on a phone is in
    [work-packages/phone-checks.md](work-packages/phone-checks.md).
@@ -45,7 +45,6 @@ feature needs a situation that really happens in the group.
 | When | What |
 |---|---|
 | Now | The QR code: show it in Settings → the group → "Show the key" on one phone and tap "Scan QR code" on another that has no group yet. Try it with the Fairphone (Brave), the Jelly Star (Firefox) and the iPhone's installed app, each as the one that scans, in a dim room and in daylight. On the iPhone, close the app completely and scan again: does it ask for the camera again? Also once with the phone's own camera app: the link must open the app with the key filled in, and not join by itself. And once with the app already open in a browser tab: open a QR link in that same tab. |
-| On moving day | Make a last backup on the old page, then join with the key that the script shows; the checklist is [docs/moving-day.md](docs/moving-day.md). |
 
 **The web address.** A browser ties stored data to the address, so moving later leaves everyone's data behind. `atlas.n62.dev`
 can move between hosts without that. The host only delivers the app's files and never sees group data. It is GitHub

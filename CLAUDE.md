@@ -1,7 +1,7 @@
 # Working in this repository
 
-Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `atlas.n62.dev`; the successor of the claude.ai page in
-`../deck-atlas`. Read `PLAN.md` first, from "Start here": it says what is next and what Norman has to provide. Read `docs/data-and-sync.md` before touching stored data or sharing.
+Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `atlas.n62.dev`; the successor of an earlier claude.ai page (archived since
+2026-12-18). Read `PLAN.md` first, from "Start here": it says what is next and what Norman has to provide. Read `docs/data-and-sync.md` before touching stored data or sharing.
 
 - Work one step at a time and tick it in `PLAN.md` when its "done" is met. Ask Norman before changing the plan's decisions.
 - Keep it simple (KISS) and maintainable: the smallest thing that meets the step's "done", no layers for later needs, no file
