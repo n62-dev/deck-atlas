@@ -28,11 +28,10 @@ because files work everywhere.
   an installed app, and with the browser restarted by Android instead of by us.
 - Other Chromium browsers (Chrome) as the provider: is it Brave's setting or Chromium?
 
-## Explaining the number in Chronicle
+## Swipe between Chronicle's views
 
-Norman, 2026-12-16: the "?" beside "Win rate at a table of 4" needs a better page. The first try is `explain` in `mockups/chronicle.js`
-(see [docs/chronicle-design.md](docs/chronicle-design.md)): a few paragraphs, a table of the same strength at other table sizes, and your own games
-as the worked example. Ask Norman what is missing before changing it. Step 7 can build the ranking without it and add the "?" once it is decided.
+Norman, 2026-12-18: maybe later, a sideways swipe between Games, Decks and Players in Chronicle. Never between the app's tabs (Atlas,
+Battlefield, Chronicle, Settings).
 
 ## Turn order balance, changed by the players
 

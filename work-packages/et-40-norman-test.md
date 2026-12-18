@@ -1,7 +1,8 @@
-# et-40: Norman's test, 2026-12-18
+# et-40: Norman's test of Atlas, 2026-12-18
 
-Norman goes through the app part by part. Each block is agreed with him and written into the docs first; this package builds them
-together. Read `every-agent.md` first. Made-up names only.
+Build "Norman's test, 2026-12-18 (et-40, to build)" in `docs/atlas-design.md`, blocks 1 to 5 below, all but the filter UI (its mockup
+comes first; leave the chip rows and "3 of 18 decks · Clear" as they are). Chronicle is et-42, built at the same time in another worktree:
+touch only Atlas's files and shared ones you need (say which in the report). Read `every-agent.md` first. Made-up names only.
 
 ## Blocks
 
@@ -28,4 +29,5 @@ together. Read `every-agent.md` first. Made-up names only.
 ## Done when
 
 Every block is built with its tests, docs say "Built" where they said "to build", npm test, check, build and the full mobile-chromium run
-pass, and the phone check is in `phone-checks.md`.
+pass, and the phone check is in `phone-checks.md`. Keep `src/ui/press.test.ts` and `e2e/touch.spec.ts` passing. WebKit runs in CI: no mouse
+wheel there, wider fonts. Update the docs ("Built"), the README row, delete this file.

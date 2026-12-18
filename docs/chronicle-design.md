@@ -246,6 +246,25 @@ From the polish audit (`mockups/polish-audit.html`, P10, P11), Norman's picks of
 - **Long names in the ranking** (P11): a deck's or player's name takes a second line before it is cut with "…" ("Thrasios + Tymna"); the
   owner's line stays under it. Below 300 px wide (Chrome's zoom) a deck's name wraps without a limit, as before (et-17).
 
+### Norman's test, 2026-12-18 (et-42, to build)
+
+- **The count beside the title:** "Chronicle  42 games · 9 nights", smaller and grey on the title's line, as Atlas's "18 decks".
+- **"Few games: one evening can swap places." goes.**
+- **"Win rate at a table of 4" / "Win rate at tables of 4" goes** (the chip says the size). Instead a small "?" by the ranking explains it
+  in two or three sentences, not a page: the win rate is how often a deck (player) wins, worked out for a table of 4 so that games at other
+  sizes count fairly; with a table size chosen it is the plain win rate there; below 5 games there is no place yet. This settles BACKLOG's
+  "Explaining the number in Chronicle" (Norman: brief, not a full page).
+- **Below 5 games:** the group under the ranking is folded, **"Other · 7"**, as Atlas's "Other"; opened, a small grey line "Fewer than 5
+  games, no place yet" and the rows. Decks and Players alike.
+- **Players:** your own row stays blue; the "you" line under your name goes.
+- **Table of 4: the decks' pictures are indented.** Norman saw the art moved in from the left with a table size chosen; find why and line
+  them up with the other rows.
+- **Games, a night opened and closed:** a chevron (› closed, ⌄ open) shows that it opens. The games under an open night are indented, each
+  joined to the night by a faint "L" line (a thin vertical line from the night down, a short branch to each game; barely visible, `--line`).
+  The open night's box is made clean: no heavy box round the games, the night's row and its games read as one quiet group.
+- **Filters:** the same new filter UI as Atlas (mockup first, `mockups/filters.html`).
+- **No swipe** between Games, Decks and Players for now (BACKLOG); the app's tabs never switch by swipe.
+
 ## List of games
 
 Agreed
