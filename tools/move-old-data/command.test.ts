@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, expect, it } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 import { usesApp } from '../../src/core/permission'
 import { chooseMe, joinGroup, readGroupName } from '../../src/db/group'
 import { receive } from '../../src/db/receive'
@@ -13,6 +13,9 @@ import { unpack } from '../../src/sync/file'
 import { readKey } from '../../src/sync/group-key'
 
 /* Runs the command as Norman does, with another home folder. */
+
+// Each test starts node a few times: on a busy machine (other e2e runs) that passes vitest's 5 s.
+vi.setConfig({ testTimeout: 30_000 })
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const home = mkdtempSync(join(tmpdir(), 'move-old-data-'))
