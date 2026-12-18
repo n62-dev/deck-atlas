@@ -341,8 +341,8 @@ The map tab:
   circle (et-44, C4).
 
 The deck page:
-- **Change the deck is a pen** (spoken "Change the deck") right after the name's last word in the top line (as the group's name in
-  Settings), drawn within the name's line with a 48 px tap area, only for whoever may change the deck. The "Change the deck" button is
+- **Change the deck is a pen** (spoken "Change the deck") at the right end of Back's line (Norman, 2026-12-18; it followed the name's
+  last word before, which pushed it onto a line of its own after a long name), with a 48 px tap area, only for whoever may change the deck. The "Change the deck" button is
   gone; "Add the style" stays. The style card moved to `DeckPageStyle.svelte` (the page had grown past 300 lines).
 - **The deck list is a blue link** at the end of the owner line: "Wren’s deck · Bracket 4 · Deck list ↗", which never breaks inside (the
   line wraps before it). A deleted deck has it there too instead of beside Restore.
@@ -383,10 +383,10 @@ Norman's picks of 2026-12-18 (`docs/ui-kit.md`), looks only. Tried in Chromium a
 200 % (`e2e/kit.spec.ts`, `e2e/page-scroll.spec.ts`, `e2e/zoom.spec.ts`).
 - **"+ Deck"** is a blue pill with its words, at the top right as before.
 - **One top bar** (`TopBar.svelte`) on a deck's page, New deck, Change the deck, the style and merging: "‹ Back" and the title, the pen
-  (deck's page), "?" and the undo arrow (style) right after the title's last word, the owner switch at the end of the line (forms). New deck
+  (deck's page), "?" and the undo arrow (style) and the owner switch (forms) at the right end of Back's line, the title between where it
+  fits on one line, else on its own line under them (Norman, 2026-12-18; see docs/ui-kit.md). New deck
   and Change the deck say **"Cancel"**, as leaving drops what was typed (Change the deck said "Deck" before); the style says "Back" (its
-  changes apply at Set or at once). Where an icon follows a title on a second line, that line is 48 px high, so nothing lies under the
-  icon's tap area (it had reached into the line above).
+  changes apply at Set or at once).
 - **The search** is the kit's field, with its own × (an icon button, "Clear the search") instead of the browser's; List | Map the kit's
   switch; the player and style chips the kit's (40 px, round); "Clear" a blue link.
 - **Folds:** "Other" and "Deleted decks" are `Fold.svelte`, with the number and a chevron at the end of the line (› closed, ⌄ open).

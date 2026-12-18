@@ -73,8 +73,12 @@ function offKit(page: Page): Promise<string[]> {
       const title = bar.querySelector('h2')
       if (getComputedStyle(back).color !== BLUE || !back.textContent!.match(/^(Back|Cancel)$/)) problems.push(`top bar: Back "${back.textContent}"`)
       if (title && getComputedStyle(title).fontSize !== '20px') problems.push(`top bar: title ${getComputedStyle(title).fontSize}`)
-      // On Back's line, unless its longest word doesn't fit beside it.
-      if (title && title.getBoundingClientRect().top > back.getBoundingClientRect().bottom - 1 && bar.offsetWidth > 300) problems.push('top bar: the title under Back')
+      // The icons always at the end of Back's line; the title beside Back on one line, or on a line of its own under it.
+      const tools = bar.querySelector('.tools')
+      const middle = (part: Element) => part.getBoundingClientRect().top + part.getBoundingClientRect().height / 2
+      if (tools && Math.abs(middle(tools) - middle(back)) > 1) problems.push('top bar: the icons off Back’s line')
+      const under = title && title.getBoundingClientRect().top > back.getBoundingClientRect().bottom - 1
+      if (title && !under && title.getBoundingClientRect().height > 30) problems.push('top bar: the title beside Back on two lines')
     }
     return problems
   }, [BLUE, ON_BLUE, GREY, RED])

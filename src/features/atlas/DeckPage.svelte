@@ -35,7 +35,7 @@
 
 <section class="deck-page" aria-label="Deck">
   <div class="inner">
-    <!-- The pen right after the name's last word, as the group's name in Settings (et-40). -->
+    <!-- The pen at the end of Back's line, as the group's name in Settings (et-40, Norman 2026-12-18). -->
     <TopBar title={$page ? deckName($page.deck) : ''} {onBack}>
       {#snippet icons()}
         {#if $page?.mayChange}<button type="button" class="kit-icon" aria-label="Change the deck" onclick={() => onChange(false)}><Pencil aria-hidden="true" /></button>{/if}

@@ -223,11 +223,11 @@ test('a deck’s page: commanders, owner and bracket, style, record, and its las
   // The deck list is a link that ends the owner line (et-40).
   await expect(deckPage(page).locator('.owner')).toHaveText('Wren’s deck · Bracket 3 · Deck list ↗')
   await expect(deckPage(page).locator('.owner').getByRole('link', { name: 'Deck list ↗' })).toHaveAttribute('href', 'https://moxfield.com/decks/example')
-  // Wren doesn't use the app, so everyone may change the deck: the pen right after its name.
+  // Wren doesn't use the app, so everyone may change the deck: the pen at the end of the name's line, 10 px into the page's padding.
   const pen = deckPage(page).getByRole('button', { name: 'Change the deck' })
   await expect(pen).toBeEnabled()
   const [name, penBox] = [(await deckPage(page).getByRole('heading', { name: 'Krenko' }).boundingBox())!, (await pen.boundingBox())!]
-  expect(Math.abs(penBox.x - (name.x + name.width))).toBeLessThan(8)
+  expect(Math.abs(penBox.x + penBox.width - (page.viewportSize()!.width - 8))).toBeLessThan(1)
   expect(Math.abs(penBox.y + penBox.height / 2 - (name.y + name.height / 2))).toBeLessThan(4)
   await expect(deckPage(page).locator('.legend li')).toHaveText(['Aggro 60', 'Control 0', 'Combo 0', 'Midrange 40'])
   await expect(deckPage(page).locator('.record')).toHaveText(/1 of 2\s*games/)

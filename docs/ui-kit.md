@@ -52,10 +52,12 @@ A card or window sets `--kit-fill: var(--raised)`, so that its fields and chips 
 
 ## Top bar (C3)
 
-`TopBar.svelte` on every inner page outside the table: "‹ Back" in blue, then the title, 20 px 700, on the same line; icons right after
-the title's last word (`icons`: pen, "?", undo) and the owner at the end of the line (`end`). Back says **"Cancel"** only where leaving
+`TopBar.svelte` on every inner page outside the table: "‹ Back" in blue on the left; the icons (`icons`: pen, "?", undo), then the
+owner (`end`), always together at the right end of Back's line (Norman, 2026-12-18). The title, 20 px 700, sits between them where it
+fits on one line, else on a line of its own under them, where it may wrap (a long deck name, Chrome's zoom); nothing lands between the
+icons. Spoken: Back, the title, the icons. Icons at the end reach 10 px into the page's padding, as Back does on the left. Back says **"Cancel"** only where leaving
 drops what was typed (New deck, Change the deck); everywhere else "Back", also in Settings. Where a page scrolls the bar stays at the top
-(sticky, on windows at least 440 px high). The title goes under Back where its longest word doesn't fit beside it. `--page-pad` (18 px) is
+(sticky, on windows at least 440 px high). `--page-pad` (18 px) is
 the page's side padding it reaches over, `--top-bar-top` (12 px) the room above Back, `--top-bar-gap` (8 px) the room below.
 
 Used by: a deck's page, New deck and Change the deck, the style, merging, Chronicle's pages (a game, a player) and every Settings page. The start screen has none (et-44 gave it one, Norman took it back: its

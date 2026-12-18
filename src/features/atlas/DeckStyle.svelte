@@ -44,7 +44,7 @@
 
 <section class="atlas-deck-form deck-style" aria-label="Style">
   <div class="inner">
-    <!-- "?" and Clear right after the title (et-40). -->
+    <!-- "?" and Clear at the end of Back's line (et-40, Norman 2026-12-18). -->
     <TopBar title="Style of {name}" {onBack}>
       {#snippet icons()}
         <Help label="About the style">
