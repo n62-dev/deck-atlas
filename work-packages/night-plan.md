@@ -404,3 +404,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   pages); P1 table log, P2 partners in the player window, P5 one "Are you sure?" after et-33; P10-P15 for Norman. The move-old-data
   command test now has 30 s (it starts node three times; it timed out under load in every busy full run). Tester (Sonnet) on atlas-1/2
   started with E4 several groups.
+- 03:20 et-34 polish first round (1c4d1b9, picked): P3 one soft blue (#86d0ee) for the accent, dialogs without teal; P4 lettered squares in
+  the style colours without art, no grey block on a deck's page; P6 the notice with one switch; P7 Chronicle's empty card with Start a
+  game; P8 one "No group yet" card pointing to Settings' "+"; P9 join/start pages with a hint and a full-width main button. 943 unit,
+  check, build; full Chromium run under load 46 had 7 timeouts (amoled, deck-style hold, wifi), all 26 pass rerun. Pushed.
+  Tester E4 (several groups): 0 S1, 2 S2, 3 S3, 4 S4; switching, reloads, force-stops, sharing in all combinations held. → et-35.

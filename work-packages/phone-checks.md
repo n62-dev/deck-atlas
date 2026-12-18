@@ -277,3 +277,7 @@ your group › Share › Same Wi-Fi.
   letters at least), life clear of the small field, − and + visible beside it; several fingers on them. The start screen after a game:
   names readable at 200 %; at 150 % with 6 players none under "first?". A player window at 150 %: "Experience", "Monarch" whole; at
   200 % its edge fades and a finger sliding on a button scrolls. iPhone: the start screen after a game has no empty grey box per seat.
+- **Polish, first round (et-34),** Fairphone and iPhone: one soft blue everywhere (Settings' switches and chips, "‹ Settings", the
+  New version bar, dialogs' main button), readable in daylight. Airplane mode: Atlas and Chronicle › Decks show lettered squares in the
+  style colours; a deck's page has no grey block. A test phone without a group: Battlefield, Atlas, Chronicle show one "No group yet"
+  card; Open Settings lands with the "+" in view. Join a group / Start a new group with the keyboard open. The duplicates notice's switch.
