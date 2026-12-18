@@ -17,7 +17,7 @@
 <div class="top-bar">
   <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />{back}</button>
   {#if title || icons}
-    <div class="title">{#if title}<h2>{title}</h2>{/if}{@render icons?.()}</div>
+    <div class="title">{#if title}<h2>{title}</h2>{/if}{#if icons}<span class="icons">{@render icons()}</span>{/if}</div>
   {/if}
   {@render end?.()}
 </div>
@@ -74,7 +74,11 @@
     font-weight: 700;
     line-height: 1.3;
   }
-  .title > :global(button) {
+  /* The icons go together: where the title fills its line they move to the next one as a group, never "?" here and undo there (CI's
+     wider fonts showed it on the style's long title). */
+  .icons {
+    display: inline-flex;
+    align-items: center;
     vertical-align: middle;
   }
 </style>

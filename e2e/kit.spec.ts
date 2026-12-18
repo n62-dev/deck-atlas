@@ -81,10 +81,12 @@ test('the kit measures the same on every screen', async ({ browser }) => {
   test.setTimeout(120_000)
   const page = await phone(browser)
   const problems: string[] = []
+  // Once the screen has drawn its parts (CI counted Chronicle's before they were there), then measured.
   const look = async (screen: string, count: number) => {
+    const parts = page.locator('.kit-button, .kit-chip, .kit-field, .kit-icon, .kit-switch, .top-bar').filter({ visible: true })
+    await expect.poll(() => parts.count(), { message: screen }).toBeGreaterThanOrEqual(count)
     const found = await offKit(page)
     problems.push(...found.map(problem => `${screen}: ${problem}`))
-    expect(await page.locator('.kit-button, .kit-chip, .kit-field, .kit-icon, .kit-switch, .top-bar').filter({ visible: true }).count(), screen).toBeGreaterThanOrEqual(count)
   }
   await look('Settings without a group', 1)
   await groupWith(page, FRIDAY)
