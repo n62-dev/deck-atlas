@@ -62,15 +62,11 @@ table (et-13), sideways (et-14), one layer (et-15) and the small fixes (et-16) w
   - Leaving: with decks on the phone, the dialog suggests sending a file first. Installed app and a tab open, a game in one: the
     other's Settings says you can leave once the game is over.
 - **Cleanup (a-4):**
-  - Choose who goes first on the start screen and start: Undo is greyed out ("Nothing has happened yet").
-  - Set your own starting life (e.g. 60 in free-for-all), switch to Two-Headed Giant and back: it stays 60. Type 0: it becomes 1.
   - At 5 life with 16 commander damage from one commander, add 5 more: "Out?" says "21 commander damage", and the end screen
     prefills commander damage.
   - Deck form: a "Partner—Survivors" commander (Abby) or a Friends forever one offers only its own kind as second commander.
   - After a push that changes only docs, no "A new version is available".
 - **New look (fb-3),** Fairphone and iPhone:
-  - Home: tap each portal, its orb flies to the bottom and becomes the way back; tap it, it flies home. The halo shows only once the
-    orb rests. iPhone: the way back sits above the home indicator. Press the Battlefield core: a soft inner glow.
   - Scroll Atlas, Settings and the deck form to the end: the last row ends above the orb; a focused field doesn't hide under it.
   - New game: the type orbs' places, the chosen one grows; tap it again: it goes into the core and the start screen opens out of it.
   - Table, 2–6 players and Two-Headed Giant: orbs, bars and the blue mark on every turn (slim bar at 5 and 6: corners). Tap the orbs
@@ -108,36 +104,25 @@ table (et-13), sideways (et-14), one layer (et-15) and the small fixes (et-16) w
     good on both. Open an older backup file afterwards: the deck doesn't come back.
   - Press Restore and Delete for good with two fingers at once.
 - **Morning answers (fb-5):**
-  - Settings → Credits: the "About" paragraph with Wizards' wording; the "Fan Content Policy" link opens.
   - "Art from Scryfall. ™ & © Wizards of the Coast" at the foot of Atlas's list, under the map's card, and under Chronicle → Decks.
   - Open the new-game window from home and close it with the way back: the type orbs fade quickly while moving down with the device
     (et-6; they used to fly back in). Tap a portal right away; try once with Reduce motion on (nothing moves).
   - A deleted deck's page: Restore asks "Restore this deck?"; Cancel, then Restore. Also press Restore and Cancel with two fingers.
-  - Start one game with Planechase on and one with it off; tap the table's Planechase orb in each: dimmed, says which, no switch.
 - **Split files (s-1),** nothing should look or behave differently:
   - Home's core glows while held, and shows "New game" with the type's line while choosing.
   - Android's "Press back again to exit", at home and during a game.
   - The message after adding or saving a deck in Atlas.
   - At the table: turn order balance, Scry and mana buttons.
 
-## Norman's findings, walkthrough 2026-12-17 (Fairphone)
+## Since the walkthrough of 2026-12-17
 
-- **Bug, fixed in c329f6b:** a tap on the way back hops, the screen flickers, and it stays in the area (every area). The fan works.
-  Cause: the browser's click after the tap landed on the portal flying home under the finger. Try on both phones once pushed:
-  one tap on the orb from Atlas, Chronicle and Settings (also high on the orb, near "Last game") goes home and stays; the fan and
-  Android back as before; in a game Menu, "Discard game", "Discard": the start screen with no player list open; Menu, "End game",
-  a winner, the end screen, "Start over"; several fingers on the table still count once each.
-- **Two-Headed Giant:** the blue halo that marks the team's turn should be about twice as big (or more), so it covers more of the two
-  players it points to.
-- Fine: home portals, switching areas by the fan; the new-game window, type orbs flying back, Undo greyed, starting life, Planechase orb.
-- Table: ending the turn with the big orb while a finger holds a player's life works; Norman finds that fine as it is. The rest of
-  the table round fine.
-- Settings round fine (fan notice and link, room above the orb, group name, Reduce motion). Atlas and Chronicle skipped for now.
-- **Bug, also on the iPhone:** the way back's tap (fixed in c329f6b, see above).
-- **AMOLED table:** after the turn passes (or a tap on the orbs) the orbs' grey bars show, but the middle blue orb doesn't (the design
-  leaves the turn mark out in AMOLED), and bars around an empty middle look bad. Norman: show the middle blue orb too, briefly, with
-  the bars and orbs; then everything fades together and only the "End turn" text stays. A tap on the orbs shows everything briefly too.
-- iPhone round otherwise not reported on in detail.
+Passed in Norman's walkthrough (Fairphone): home's portals and the fan, the new-game window, Undo greyed, starting life, the Planechase
+orb, the table round, the Settings round (the notice and its link, room above the orb, the group's name, Reduce motion); its wishes were
+built in fb-6.
+
+- **The way back's tap (fixed in c329f6b),** both phones: one tap on the orb from Atlas, Chronicle and Settings (also high on the orb, near
+  "Last game") goes home and stays; the fan and Android back as before; in a game Menu, "Discard game", "Discard": the start screen with no
+  player list open; Menu, "End game", a winner, the end screen, "Start over"; several fingers on the table still count once each.
 - **Table look (fb-6),** once pushed, both phones:
   - Two-Headed Giant: the blue halo covers most of both tiles of the team whose turn it is; their life stays easy to read; it moves
     to the other team after "End turn".
@@ -181,7 +166,7 @@ table (et-13), sideways (et-14), one layer (et-15) and the small fixes (et-16) w
 - **Start over and Discard (et-8),** both phones: in a game, Menu, "Start over": "Keep playing" is the blue main button, "Start over"
   grey with red text; tap Keep playing: the menu. Choose a starter (and the second player counterclockwise), count some life, Menu,
   Start over: turn 1, starting life, the same player starts the same way round, no "Who starts?". Menu, "Discard game": "Keep playing"
-  highlighted. Norman: on the end screen, "Back to game" drops a winning move already typed without asking; should it ask?
+  highlighted.
 - **Defaults (et-9),** both phones: seat a few players, Settings: Players 6, life 30; back in Battlefield the seated table stays; "Clear
   table": 6 seats, 30 life, no reload. With "Start on the last table" off, finish a game: the start screen is empty with 6 seats and 30
   life. (Switching "Start on the last table" off keeps a last table already shown; Norman: leave as is.)
@@ -191,10 +176,6 @@ table (et-13), sideways (et-14), one layer (et-15) and the small fixes (et-16) w
   The table's End turn orb unchanged.
 - **Back to game keeps the text (et-11),** both phones: end a game, type a winning move, pick a type, write a description, "Back to
   game", end again: all three still there; Menu, Start over, end again: empty. (Kept only while the app is open; Norman: no reload.)
-- **Tap areas 48 px (et-12),** both phones: a game with 4 and with 6 players: the strip's small round buttons, a window's Close and
-  "Turn to another side", the menu and its questions, the end screen's chips and -/+ are easy to hit and look as before; life taps right
-  next to the orbs and scry/mana land on the right seat, also with several fingers. Settings: choice rows a little further apart
-  ("Type of game" a little taller). (Norman: the 5-6-player middle row stays a bit smaller.)
 - **Large text, the rest (et-17),** both phones, Chrome zoom. 150 %: Atlas list, the map with nothing chosen ("Tap a dot" under the
   map; Norman: keep) and after a tap, a deck's page, its form, the style screen; Settings and the turn-order "?"; a player's page in
   Chronicle and the games list with a night open; home: nothing cut or overlapping. 200 %: everything readable and reachable; home
@@ -207,20 +188,14 @@ table (et-13), sideways (et-14), one layer (et-15) and the small fixes (et-16) w
   with Rename, "Alias: Norman" with Change (Change shows "Pick your alias", the names and "+ New alias"; pick yourself again),
   Invite (Show the key, the QR code), Share (Same Wi-Fi with the connection log, By file), Leave at the end. Back goes one level at a
   time (Android's button, the iPhone swipe, "‹ Settings"/"‹ Groups" at the top); a "?" closes alone. About: the build matches the
-  commit. On a phone with no group, a QR link and Battlefield's "Open Settings" land on Groups. Open questions: "‹ Settings" or
-  "‹ Back"? Anything besides the name on the Groups row? Is "Change" fine for the alias?
+  commit. On a phone with no group, a QR link and Battlefield's "Open Settings" land on Groups.
 - **Settings details (et-20),** both phones: Invite: Show the key: the QR code centred in its white card, the other phone's camera
   scans it; hold the key: "Copied.", no text selection or menu; a short tap copies too; scrolling from the key doesn't; paste in a note.
   Every Settings page looks of one piece. Display: "Home navigation", "Burn-in protection" and its "?" read clearly; with it on,
   Commander art greyed (shown off) with "Turn off burn-in protection to show art."; off again brings back what you had. Battlefield:
   "Type of game ›" opens the list, a tap picks and goes back; Turn order balance's switch in line with the others. The first-start
   question reads "Protect this screen from burn-in?". (Norman: keep "‹ Settings"/"‹ Groups", "Change", the name alone on the Groups
-  row, Show/Hide the key, art shown off while protected.) **Holding the key copies it, and "Connected to 1 phone" on both over the hotspot: passed 2026-12-17** (Norman).
-- **iPhone back swipe (et-24),** iPhone, Safari tab and home-screen app: Battlefield → Discard → home → Chronicle, swipe back slowly: the
-  picture under the finger is home, you land on home. A deck's page, its form, Settings › Groups › the group: each swipe shows the
-  screen before. A "?" open: the swipe shows the page without it. At home two swipes leave. Known: right after the very first start the
-  first swipe at home can still show the burn-in question once; from the start table the swipe can show an old picture of the window in
-  between. Android: unchanged. **Passed 2026-12-17 on the iPhone** (Norman: "ios back swipe works perfectly").
+  row, Show/Hide the key, art shown off while protected.)
 
 ## Tonight: the hotspot, before the trial move (2026-12-17)
 
@@ -238,10 +213,13 @@ your group › Share › Same Wi-Fi.
 4. **Two guests of one hotspot** (the most important for tomorrow: friends' phones as guests of Norman's): Jelly Star and one of the
    others both join the third's hotspot; do the two guests connect to each other?
 5. **The fallback:** with everyone on the hotspot, "Send a file" from one phone and "Open a file" on the other: same data afterwards.
+
+## Live since the evening of 2026-12-17
+
 - **Home's look (et-22),** both phones: home at rest and while choosing a game: the grey sockets under the orbs, beams that stay while
   choosing (fade only where places differ, sideways); the three dashed orbits turning very slowly (once in 10-18 minutes), the dark
-  vignette in the corners; still with Reduce motion, black and paused with burn-in protection. "Deck Atlas" in Philosopher (no jump
-  when it loads). The ring's groove and 8 ticks with 4, 6 players and Two-Headed Giant (all blue lights). Settings on top, Chronicle
+  vignette in the corners; still with Reduce motion, black and paused with burn-in protection. The title and the ring's band: see "Home
+  device and title" below. The ring's groove with 4, 6 players and Two-Headed Giant (all blue lights). Settings on top, Chronicle
   left, Atlas right, sideways too; the way back's fan: Chronicle, Settings, Battlefield, Atlas. The motion of portals, type orbs, the
   fan, the start screen opening and the table's turn mark (E3, 2-8 % settle). Ten quick taps on the title roll the credits; a tap or
   Back closes. iPhone: quick taps on the title don't zoom the page. Smooth on the Fairphone (home at rest costs ~1 ms/s now, was 55).

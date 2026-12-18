@@ -1,7 +1,7 @@
 # For every agent
 
 You do one work package: the file in this folder that your prompt names. Read CLAUDE.md, then PLAN.md from "Start here", then this
-file, then your package. A part of step 6 or 7 also reads [steps-6-and-7.md](steps-6-and-7.md). Don't read the other packages.
+file, then your package, and the design doc it names. Don't read the other packages.
 
 - **Norman is not in this conversation.** If a decision is his and isn't answered in your package or the docs, stop and report the
   question instead of guessing.
