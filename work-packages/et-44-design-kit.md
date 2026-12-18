@@ -21,13 +21,14 @@ Norman's decisions of 2026-12-18 on `mockups/consistency-audit.html` (C1 to C10,
 - **The Battlefield** (Norman, 2026-12-18): the New game window's "To the table" says **"Enter"**; the seating screen after it (Last table,
   Clear table, Start game) gets the shared top bar with "‹ Back" to the New game window (the orb at the bottom still goes home). Not on
   the running game's table: the menu orb is the way out there.
+- **Chronicle's "Other" rows** keep an empty place column, so their pictures line up with the ranked rows' (Norman, after et-42).
 - **Folds:** everything that opens in place (nights, "Other" in Atlas and Chronicle, deleted decks) shows › closed and ⌄ open.
 - **Scroll leftovers** (the audit's S list): S2 the map at 360x640, S8's fixed head with a big group, S10 to S14 (a game, its note, a
   player, Settings' group page, Planechase and About) and S16 (the start screen's deck sheet): pages that barely overflow are tightened,
   the others get the fixed top bar (and a fixed main button where they have one). S1 comes with the filters (et-45). Check each at
   412x915, 412x840, 390x844, 360x640 and 200 %.
-- Write the kit down in `docs/ui-kit.md` (the kinds, their measures, where each is used) so later work follows it; link it from CLAUDE.md's
-  docs list only if Norman agrees (ask the coordinator).
+- Write the kit down in `docs/ui-kit.md` (the kinds, their measures, where each is used) so later work follows it; and add one line to CLAUDE.md:
+  "Follow `docs/ui-kit.md` for buttons, chips, top bars and fields." (Norman agreed, 2026-12-18.)
 
 Tests: a kit test that measures the kinds on a sample of screens; the scroll rule per page (no scroll where it fits; Back and the main
 button in view after scrolling); the existing tests with new words. WebKit in CI: no mouse wheel, wider fonts. Keep `src/ui/press.test.ts`
