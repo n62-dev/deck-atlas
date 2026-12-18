@@ -88,4 +88,5 @@ filters (et-45): the chip rows went, and Atlas's title, search and chosen filter
 One filter window for Atlas and Chronicle (et-45, `src/ui/FilterButton.svelte`, `FilterChips.svelte`, `filters.ts`): the list opener
 beside the search or the switch opens a window from the bottom (corners 18, `--tile`, chips `--raised`) with a section head and chips per
 kind, the undo arrow and × at its top and the main button "Show 3 decks" at its foot. On the page only the chosen filters, then "3 of 18"
-and the undo arrow. A new kind is one entry in the list of kinds.
+and the undo arrow. A new kind is one entry in the list of kinds. A kind may take several values (`many`, Chronicle's Table size), and
+**Sort** is a kind too (`sort`, fb-9): its default order shows as chosen in the window only, another as a chosen chip on the page.

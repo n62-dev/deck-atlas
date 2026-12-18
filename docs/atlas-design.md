@@ -59,10 +59,11 @@ Agreed with the mockup (2026-12-16)
 - **Search and filters:** one search field matches the short name, both commanders, the owner and the main style; every word must match. Beside it
   the filter button opens the filter window (et-45): Player, Style and Bracket, at most one of each, combined with each other and the search. A style
   finds decks where that style is the **largest share** (both on an exact tie), the same style the list shows. On the page only the chosen filters
-  show, with "3 of 18" and the undo arrow; see "Filter window (et-45, built)". The map shows the same result.
+  show, with "3 of 18" and the undo arrow; see "Filter window (et-45, built)". The map shows the same result. **Sort** (fb-9) in the same
+  window: Name (the default), Newest, Most played.
 - **A row in the list:** commander art, short name, "Owner · main style · B4", the record ("2 of 5", wins of games) and the style as a thin bar.
 - **Deck page:** art, the full commander names, "Wren's deck · Bracket 4", "Change the deck" (only for whoever may) and "Deck list ↗"; then style (bar,
-  numbers, small map), record (a percentage from 5 games on, before that "2 of 4") and who else played it, with their wins.
+  numbers, small map), record (a percentage from 5 games on, before that "2 of 4") and its last games (fb-9; until then who else played it).
 
 Left out: the history of who owned a deck. If the owner changes, old games show the new one.
 
@@ -417,6 +418,27 @@ players, also the window's buttons and chips pressed with several fingers at onc
   Chronicle, with the kinds as data (`src/ui/filters.ts`); Atlas's kinds in `DeckSearch.svelte`, the bracket in `findDecks`
   (`src/core/deck-list.ts`).
 
+### Sorting, Record and Last games (fb-9, built)
+
+Norman's decisions from his phone test, 2026-12-18. Tried in Chromium at 393x727 with a made-up group, also the last games and the record
+pressed with several fingers at once (`e2e/filters.spec.ts`, `e2e/atlas.spec.ts`, `e2e/deck-games.spec.ts`).
+- **Sort** is the last section of the filter window: **Name** (the default, as the list was), **Newest** and **Most played** (the owner's
+  games, the row's record), on a tie by name. The default shows as chosen in the window, not on the page; another shows on the page as a
+  blue chip ("Newest first", "Most played") with ×, and the undo arrow resets it with the filters. Kept while Atlas is open, as the filters.
+  The list and the map's "found" order follow it; the count doesn't change.
+- **Newest** goes by when the deck was added: decks have no such field, so it is the oldest of its stored edit times (a new owner renews
+  them all). The decks moved from the old page were all added at the move and tie, so they keep their order by name; decks added since come
+  first.
+- **Record** is a button when the deck has games: the card with a chevron (›) at its end, which opens Chronicle › Games with only this deck
+  chosen (a blue chip). Back returns to the deck's page (see "Filters and sorting (fb-9, built)" in
+  [chronicle-design.md](chronicle-design.md)). Without games it stays a plain card, "No games yet."
+- **Last games** replaces "Played by others": the deck's **5** most recent games, whoever played it, draws too, newest first; each a row with
+  who won ("Tobin won", or "Draw"), the evening's day ("Fri 11 Dec", with the year if not this one) and the table size ("4 players", "2 vs
+  2"), and a chevron; a tap opens the game's page in Chronicle, whose Back returns here. Under them **"All games"** with how many, which
+  opens Games as Record does. A deck without games has no such section.
+- **How:** `lastGames` and `games` in `src/core/deck-page.ts` (from `nightsOf` with the deck as filter), `DeckLastGames.svelte`;
+  `ChronicleScreens.openFromDeck` keeps the way back. `src/ui/when.ts` (the day) moved there from Chronicle, which Atlas may not import.
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text" in
@@ -425,7 +447,7 @@ battlefield-design.md).
   Midrange mean. It replaced the line "Share out 100 points, in steps of 5." and the small line under each archetype.
 - **List and map:** no "The decks of your group" while there are none, and the empty Atlas lost its paragraph (the button stays); "No match.
   Clear search"; "2 without style, not on the map"; the map's card says "Tap a dot".
-- **Deck page:** "Deleted. Its games still count."; "Nobody yet." under "Played by others"; Delete for good says "It can’t be restored." (plus
+- **Deck page:** "Deleted. Its games still count."; "Nobody yet." under "Played by others" (gone with fb-9); Delete for good says "It can’t be restored." (plus
   "Its games still count." if it has games).
 - **Form:** labels lost "(optional)" and "(shown in lists and at the table)"; "Someone else’s?" (as at the table), "Add anyway", "Not set",
   "Already in the list", "Not a web address", "Not saved. Try again."; "+ Second commander" and "None found" in the commander fields.

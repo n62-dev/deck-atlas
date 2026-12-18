@@ -24,14 +24,15 @@ this repo. Where it differs, this document holds.
 Agreed
 - Players and decks are ranked by their **win rate at a table of 4**, always with the real record beside it: `40%, 7 of 16`.
   Three-player games are easier to win, so 50% there counts like 40% at a table of 4.
-- With one table size chosen, it is the plain win rate at that size.
+- With one table size chosen, it is the plain win rate at that size. With several chosen (fb-9), the plain win rate over the games at those
+  sizes, wins ÷ games: the table-of-4 maths would need a reference size, and Norman picked the plain rate (2026-12-18). The "?" says so.
 - A place and a percentage need **5 games**. Players and decks with fewer stand below the others with only their record, `1 of 3`.
   The same holds on the pages: a table size or a deck with fewer than 5 games shows only its record.
 - **Order and places** (Norman, 2026-12-16): the higher percentage as shown first. At the same percentage, **fewer games** first (the same
   wins in fewer games is the better result). Only the same percentage and the same number of games share a place, and the next one is skipped,
   as in sports: 1, 1, 3.
-- A deck's number counts **only the games its owner played with it**. Games others played with it are on the deck's page under
-  "Played by others". A win always counts for whoever played. There is no switch and no "doesn't count" mark.
+- A deck's number counts **only the games its owner played with it**. Games others played with it are on the deck's page in its
+  "Last games" and under "All games" (fb-9; "Played by others" went). A win always counts for whoever played. There is no switch and no "doesn't count" mark.
 - With 16 games, luck alone often makes gaps as big as the real ones. The line under the list that said so ("Few games: one evening can
   swap places.") went on 2026-12-18 (et-42); the "?" by the ranking explains the number in three sentences.
 
@@ -75,7 +76,8 @@ Agreed
 
 Chronicle's first screen has **one switch: Players | Decks | Games** (2026-12-16). Players is open first.
 
-**Two filters,** in the filter window beside the switch (et-45, as Atlas's), on Players and Decks only. Pages always show all games.
+**Filters and sorting,** in the filter window beside the switch (et-45, as Atlas's; fb-9). Pages always show all games. Players and Decks
+have Table size, Year and Sort; Games has its own Player, Deck, Table size and Year (see "Filters and sorting (fb-9, built)").
 - **Table size:** circles "3", "4" and so on under the heading "Table size", for the sizes that occurred; chosen, the page shows "Table of 3".
   Nothing chosen is every size; a second tap on the chosen chip unchooses it (et-44: "All tables" and "All years" went).
 - **Year:** appears once there are games from two years, newest first.
@@ -126,12 +128,12 @@ interface Result {                  // one seat of one game
   player: string; deck: string; owner: string | null
   won: boolean
 }
-interface Filter { sides?: number; year?: number }
+interface Filter { sides?: number[]; year?: number }   // any of the sizes (fb-9)
 interface Row { id: string; games: number; wins: number; rate: number; place: number | null }
 
 resultsOf(games, players, decks): Result[]   // the only place that knows deleted, merged and draws
 pick(results, filter): Result[]              // the only place that filters
-winRate(results, table = 4): number          // the only place with the formula
+winRate(results, table = 4): number          // the only place with the formula; table null: the plain rate
 ranking(results, keyOf, table = 4): Row[]    // group, count, place
 ```
 
@@ -141,8 +143,8 @@ ranking(results, keyOf, table = 4): Row[]    // group, count, place
 | Decks | results where `owner === player`, by deck |
 | One player's decks | the same, for one owner |
 | Decks someone borrowed | their results where `owner !== player`, by deck |
-| A deck "played by others" | its results where `owner !== player`, by player |
-| Table size 3 chosen | `pick(results, { sides: 3 })`, then `table = 3`, which gives the plain win rate |
+| Table size 3 chosen | `pick(results, { sides: [3] })`, then `table = 3`, which gives the plain win rate |
+| Table sizes 3 and 4 chosen | `pick(results, { sides: [3, 4] })`, then `table = null`, the plain win rate over both |
 
 - `winRate`: try the middle between 0 and 1, count the expected wins, keep the half that fits, about 30 times. It never falls after a win.
 - **A filter only says which games count, never how.** Screens hand over a `Filter` and draw rows. A new filter is one field, one
@@ -335,13 +337,31 @@ of 5 and one of 6 players with 60 games (`e2e/chronicle.spec.ts`, `e2e/scroll-le
 Norman picked design A of `mockups/filters.html` on 2026-12-18; the same window as Atlas's (see "Filter window (et-45, built)" in
 [atlas-design.md](atlas-design.md)). Tried in Chromium with a made-up group, also the switch and the filter button, and two table sizes,
 pressed with several fingers at once (`e2e/filters.spec.ts`, `e2e/chronicle.spec.ts`, `e2e/chronicle-swipe.spec.ts`).
-- **The filter button** stands right of Players | Decks | Games, in the head that stays at the top. Only on Players and Decks: the list of
-  games always shows all, so on Games the button goes and the switch takes the width.
+- **The filter button** stands right of Players | Decks | Games, in the head that stays at the top. Since fb-9 also on Games, with
+  its own kinds (until then only on Players and Decks).
 - **The window:** Table size as circles (read out as "Table of 3"), Year once there are two; the main button counts what the view
   ranks, **"Show 3 players"** or **"Show 5 decks"**, ranked and "Other" together.
 - **On the page,** under the switch and scrolling with the ranking: the chosen ones as blue chips with × ("Table of 3", "2026"), then
   "3 of 5" (of everyone the view ranks without a filter) and the undo arrow. They wrap and never scroll sideways, so a swipe on them moves
   between the views. The choice is kept while the app runs, as before.
+
+### Filters and sorting (fb-9, built)
+
+Norman's decisions from his phone test, 2026-12-18. Tried in Chromium at 393x727 with a made-up group (`e2e/filters.spec.ts`,
+`e2e/chronicle.spec.ts`, `e2e/games.spec.ts`, `e2e/deck-games.spec.ts`).
+- **Sort** is a section of the filter window on Players and Decks, after the filters: **Win rate** (the default, the order of the places) and
+  **Games played**. Sorted by games, the rows with a place come most games first (on a tie by place) and keep their places, the win rate's;
+  "Other" is most games first anyway. A chosen sort shows on the page as a blue chip, "Most games first", and the undo arrow resets it too.
+- **Table size picks several** (the circles stay): the ranking counts games at any of them, with the plain win rate over them; each chosen
+  size is its own chip on the page ("Table of 3", "Table of 4").
+- **Games has the filter button** (it had none): Player, Deck, Table size (several) and Year, the players and decks that played, by name. A
+  game shows if it matches every kind chosen, any of the chosen sizes; a night lists only those games, its wins count only them, and a night
+  without one is hidden. The window's button says "Show 3 games", the page "3 of 18" of all games. Games keeps its own choice, apart from the
+  ranking's; both are kept while the app runs (`chronicle-filters.ts`).
+- **From a deck's page:** its record and "All games" open Games with only that deck chosen (a blue chip), and a last game opens its page.
+  Back (Android's, the browser's, or a game page's "‹ Back") returns to the deck's page, and from there to what was below it
+  (`chronicle-screens.svelte.ts`). Chronicle's first screen has no "‹ Back" of its own, so on an iPhone the way back there is the way back
+  to the atlas, or Atlas › the deck again.
 
 ## List of games
 
