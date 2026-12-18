@@ -44,9 +44,9 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
 
   // Restore asks first, in the same kind of box as "Delete for good".
   await button(page, 'Restore').click()
-  await expect(deckPage(page).locator('.ask')).toHaveText(/Restore this deck\?/)
+  await expect(deckPage(page).locator('.confirm')).toHaveText(/Restore this deck\?/)
   await button(page, 'Cancel').click()
-  await expect(deckPage(page).locator('.ask')).toHaveCount(0)
+  await expect(deckPage(page).locator('.confirm')).toHaveCount(0)
   await expect(deckPage(page)).toContainText('Deleted. Its games still count.')
   await button(page, 'Restore').click()
   await button(page, 'Restore').click()
@@ -85,7 +85,7 @@ test('a deck without games, deleted for good, asks without its games; the only d
   await expect(page.getByRole('heading', { name: 'No decks yet' })).toBeVisible()
   await openDeleted(page, 'Lathril')
   await button(page, 'Delete for good').click()
-  await expect(deckPage(page).locator('.ask p')).toHaveText('It can’t be restored.')
+  await expect(deckPage(page).locator('.confirm p')).toHaveText('It can’t be restored.')
   await button(page, 'Delete for good').click()
   await expect(message(page)).toHaveText('Deleted for good')
   await expect(deleted(page)).toHaveCount(0)
@@ -129,7 +129,7 @@ test('Restore and "Delete for good" pressed with several fingers at once: at mos
     await page.waitForTimeout(300)
   }
 
-  const ask = deckPage(page).locator('.ask')
+  const ask = deckPage(page).locator('.confirm')
   await twoAtOnce('Restore', 'Delete for good')
   // Two fingers down are no tap: nothing asks, or one of the two; nothing is done before it asks.
   expect(await ask.count()).toBeLessThanOrEqual(1)
@@ -149,7 +149,7 @@ test('Restore and "Delete for good" pressed with several fingers at once: at mos
 
   await twoAtOnce('Delete for good', 'Keep it')
   if (await deckPage(page).count()) {
-    if (!(await deckPage(page).locator('.ask').count())) await button(page, 'Delete for good').tap()
+    if (!(await deckPage(page).locator('.confirm').count())) await button(page, 'Delete for good').tap()
     await button(page, 'Delete for good').tap()
   }
   await expect(deckPage(page)).toBeHidden()

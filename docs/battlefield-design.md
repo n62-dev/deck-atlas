@@ -295,7 +295,7 @@ Decided while building the player window, 2026-12-16. The rest is as in "Player 
 
 Decided while building the end of the game, 2026-12-16. The rest is as in "End of game" and "Gravestones" above and `mockups/end-game.js`.
 - The game ends by itself after the change that leaves one player in (unless that player is being asked "Out?"), and as a draw if nobody is left. The draw is everyone who went out since the turn was last ended with the big button, because a board wipe is tapped one player at a time (`wonBy` in `src/core/ending.ts`). Rare case: if the last player answers "Out" only after the turn was ended, they alone come out as the winner; "Change result" puts it right.
-- "I win" sits in the player window next to K.O., with a confirmation (with partners it has a row of its own). The menu has "End game": who won, or a draw for everyone still in.
+- "I win" sits in the player window next to K.O., with a confirmation (with partners too: they share one Tax cell, et-36). The menu has "End game": who won, or a draw for everyone still in.
 - The end screen replaces the table and is kept with the running game, so a reload on it loses nothing. "Back to game" takes the ending back, and the latest change too if the table ended the game by itself. **Done** saves the game once, however often it is tapped; if saving fails the screen says so and nothing is lost.
 - The winning move's type is filled in by itself from the last knock-out (poison, commander damage, empty library, gave up); otherwise empty.
 - Facts: length, turns (corrected here), longest turn (from one minute), biggest hit (from 5 life, in one change) and the commander that dealt the most damage. Only what there is to tell.
@@ -958,6 +958,40 @@ Found on the live app; built the next night while Norman slept, each choice by w
   as Scryfall answers), `home-look.spec.ts` (the rings on the clock after a reload, back home and waking), `stray-flash.spec.ts` (every frame
   watched for a lit half while mana, scry and the window's X are tapped), `turn-mark.spec.ts` (the mark with 2 to 6 players, the sun and
   moon), `table-fit.spec.ts` with the stricter − and + checks, and `zoom.spec.ts` (turn order balance at 150 and 200 %, whoever goes first).
+
+### Polish, second round (et-36)
+
+From the polish audit (`mockups/polish-audit.html`, P1, P2, P5), built while Norman slept, each choice by the app's existing look.
+- **The menu's log (P1)** takes the rest of the menu: under the four buttons in a menu that stands (2 players), beside them in a menu turned to
+  a long side and wide enough (4 and 6 players, at least 480 × 281 px: the buttons on the left half, the log on the right). The buttons and
+  their order stay. Newest first as before, grouped by turn under "Changes", which stays put while the lines scroll; what lies below fades
+  out over the last 40 px instead of being cut, and the same 40 px of room after the last line let the end come out of the fade. A low menu
+  (Chrome's zoom, under 281 px) keeps et-13's two buttons to a row and scrolls as a whole, the log with it, without the fade.
+- **Partners in the player window (P2):** one Tax cell, as with one commander, so the counters keep their three rows of four and "I win"
+  sits beside K.O. as before. The cell has two halves, one per partner, the first one's at the start as in the window's table; a tap adds
+  2 to that partner's tax, a hold opens its correction ("Commander tax for Tymna the Weaver"). The two numbers sit either side of the tax
+  symbol, which lies on the thin line between the halves, with "Tax" below. In a cell narrower than 90 px (Chrome's zoom) the symbol is left
+  out, so that two numbers of two digits fit. The halves are named for screen readers ("Commander tax for Thrasios, 2").
+- **One look for "Are you sure?" (P5):** every question before something is done is ConfirmDialog's box as et-34 left it: a title, a line on
+  what happens, two equal buttons side by side. First the safe choice: the main button, in the soft blue, with the focus, so a hurried tap
+  or Enter loses nothing (Norman's rule for Keep playing, et-8, now everywhere). Then the action, named for what it does: plain where nothing
+  is lost, red text where something is, red where it can't be undone on any phone. `src/ui/Confirm.svelte` draws it, `src/ui/confirm.css`
+  holds the look; the table's menu uses the same classes on its own buttons (TapButton, for several fingers at once).
+
+  | Question | Safe, main | Action | Was |
+  |---|---|---|---|
+  | Delete this deck? (Atlas, the deck's form) | Keep it | Delete, red text | red text over a quiet "Keep it", stacked |
+  | Restore this deck? (a deleted deck) | Cancel | Restore, plain | grey Restore over Cancel; now with a line, "It goes back into the lists." |
+  | Delete this deck for good? | Keep it | Delete for good, red text | red text over "Keep it", stacked |
+  | Merge these two decks / players? | Keep both | Merge for good, red | full-width red over a quiet "Keep both" |
+  | Leave the group? (typed name) | Cancel | Leave, red | outlined Cancel, dark red Leave; the field keeps the focus |
+  | Are you Tobin? (alias on another phone) | Cancel | Yes, that's me, plain | outlined Cancel, blue "Yes, that's me" with the focus |
+  | Start over? / Discard this game? (table menu) | Keep playing | Start over / Discard, red text | pills, the same colours |
+
+  The red is the merge's #b4231f; Leave's lighter red-600 became it. Not changed, as they are no "Are you sure?": the player window's "Out?"
+  and "… wins the game?", the tile's "Out?" and "Who won?" (they can be taken back, et-8), the duplicates notice and the OLED question.
+- **Test:** `e2e/confirm.spec.ts` (each question: order, main and focused, the action's colour, side by side in its own frame), the menu's log
+  in `e2e/gameplay.spec.ts` (2, 4, 6 players), partners in `e2e/player-window.spec.ts` (2, 4, 6 players, at 100, 150 and 200 %).
 
 ## Game table
 

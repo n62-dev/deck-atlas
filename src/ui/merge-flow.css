@@ -27,11 +27,6 @@
 .merge-flow .choose[aria-pressed='true'] .dot { border-color:var(--portal); background:radial-gradient(circle, var(--portal) 0 5px, transparent 6px); }
 .merge-flow .who { display:grid; min-width:0; }
 .merge-flow .who b { font-weight:600; overflow-wrap:anywhere; }
-.merge-flow .ask { display:flex; flex-direction:column; gap:8px; margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:18px; background:var(--tile); }
-.merge-flow .ask p { color:var(--soft); }
-.merge-flow .btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 18px; border:0; border-radius:14px; font-size:15px; font-weight:600; }
-.merge-flow .btn:disabled { opacity:0.38; }
-/* Red like "Delete for good": it can't be undone. */
-.merge-flow .red { background:#b4231f; color:#fff; font-weight:700; }
-.merge-flow .quiet { background:none; color:var(--soft); }
+/* The question "Merge these two …?" is every question's (Confirm.svelte). */
+.merge-flow .asking { margin-top:16px; }
 .merge-flow .problem { margin:10px 2px 0; color:#ff7b72; font-size:14px; }

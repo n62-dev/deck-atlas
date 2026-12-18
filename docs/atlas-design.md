@@ -274,6 +274,12 @@ From the polish audit (`mockups/polish-audit.html`, P4 and P8), with Norman's "u
 - **No group yet:** Atlas shows the shared card (`src/ui/NoGroup.svelte`), not "No decks yet" with "Add the first deck", which had no group
   to add to. "No decks yet" is the same card (`src/ui/EmptyCard.svelte`).
 
+### Polish, second round (et-36)
+
+"Delete this deck?", "Restore this deck?", "Delete this deck for good?" and "Merge these two decks?" ask in the app's one look for questions
+(`src/ui/Confirm.svelte`): the safe choice first as the focused main button, the action beside it; see "Polish, second round (et-36)" in
+[battlefield-design.md](battlefield-design.md). Restore's question has a line now: "It goes back into the lists."
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in

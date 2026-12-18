@@ -9,6 +9,7 @@
   import { deleteDeck, notSaved, saveDeck, type DeckFormData } from '../../db/deck-form'
   import { addPlayer } from '../../db/seating'
   import CommanderFields from '../../ui/CommanderFields.svelte'
+  import Confirm from '../../ui/Confirm.svelte'
   import { closeOnBack } from '../../ui/close-on-back'
   import { focusFirst, intoView } from '../../ui/focus'
   import './deck-form.css'
@@ -229,11 +230,8 @@
 
     {#if deck}
       {#if deleting}
-        <div class="dup" use:intoView>
-          <b>Delete this deck?</b>
-          <p>Its games still count.</p>
-          <button type="button" class="btn danger" onclick={remove}>Delete</button>
-          <button type="button" class="btn quiet" onclick={() => (deleting = false)}>Keep it</button>
+        <div class="asking" use:intoView>
+          <Confirm title="Delete this deck?" lines={['Its games still count.']} keep="Keep it" act="Delete" tone="loses" onKeep={() => (deleting = false)} onAct={remove} />
         </div>
       {:else}
         <button type="button" class="btn merge" onclick={onMerge}>Merge with another deck</button>

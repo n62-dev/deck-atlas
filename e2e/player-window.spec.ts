@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { startGame } from './helpers.js'
+import { resize, unreachable, ZOOM_150, ZOOM_200 } from './fit.js'
+import { openStart, seatEveryone, startGame } from './helpers.js'
+import { openTab } from './phones.js'
 
 const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
 const tile = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"]`)
@@ -277,3 +279,65 @@ test('with the "?" open, a tap beside the window closes only the panel, the next
   await expect(dialogOf(page, 'Player 1')).toBeHidden()
   await expect(life(page, 0)).toHaveText('40')
 })
+
+/** A game whose Player 1 plays partners, Thrasios and Tymna, with Player 1 chosen to start. */
+async function partnersGame(page: Page, count: number) {
+  await openStart(page, count)
+  await page.evaluate(async () => {
+    const idb = await new Promise<IDBDatabase>(resolve => (indexedDB.open('deck-atlas').onsuccess = event => resolve((event.target as IDBOpenDBRequest).result)))
+    const decks = idb.transaction('decks', 'readwrite').objectStore('decks')
+    const deck = await new Promise<Record<string, unknown>>(resolve => (decks.get('decks/test-1').onsuccess = event => resolve((event.target as IDBRequest).result)))
+    await new Promise(resolve => (decks.put({ ...deck, commander: 'Thrasios, Triton Hero', secondCommander: 'Tymna the Weaver' }).onsuccess = resolve))
+    idb.close()
+  })
+  await page.reload()
+  await openTab(page, 'Battlefield')
+  await seatEveryone(page, count)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
+}
+
+/** Where the cells of the counters lie in the window's own frame (it is turned), and the labels cut short. */
+const cells = (page: Page) => page.locator('.pw .counters > *').evaluateAll(all => all.map(cell => {
+  const box = cell as HTMLElement
+  return { text: box.textContent!.replace(/\s+/g, ' ').trim(), x: box.offsetLeft, y: box.offsetTop, width: box.offsetWidth, height: box.offsetHeight }
+}))
+const cutLabels = (page: Page) => page.locator('.pw .body small').evaluateAll(labels => labels.filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent))
+
+for (const count of [2, 4, 6]) {
+  test(`${count} players, partners: one Tax cell counts each commander's, and the grid holds as with one commander, at 100, 150 and 200 % (et-36)`, async ({ page }) => {
+    await partnersGame(page, count)
+    for (const seat of [1, 0]) {
+      await field(page, seat).click()
+      await expect(page.locator('.pw')).toBeVisible()
+      // Laid out as a window with one commander: K.O. and "I win" cells like every other, in the same row, all of a size.
+      const laid = await cells(page)
+      const [ko, win] = [laid.find(cell => cell.text === 'K.O.')!, laid.find(cell => /win$/.test(cell.text))!]
+      expect(laid).toHaveLength(12)
+      expect(win.y).toBe(ko.y)
+      for (const cell of laid) expect([cell.width, cell.height], cell.text).toEqual([ko.width, ko.height])
+      if (seat === 1) await close(page)
+    }
+    const tax = page.locator('.pw .counters .pair')
+    await expect(tax).toHaveCount(1)
+    await expect(tax.locator('small')).toHaveText('Tax')
+    // Each half counts its partner's tax, Thrasios's first.
+    await number(page, /^Commander tax for Thrasios,/).click()
+    await expect(number(page, /^Commander tax for Thrasios, 2$/)).toBeVisible()
+    await expect(number(page, /^Commander tax for Tymna the Weaver, 0$/)).toBeVisible()
+    await expect(tax.locator('b')).toHaveText(['2', '0'])
+    await hold(page, /^Commander tax for Tymna the Weaver,/)
+    await expect(page.locator('.pw').getByRole('heading', { name: /^Commander tax for Tymna/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Done' }).click()
+    expect(await cutLabels(page)).toEqual([])
+
+    for (const [label, size] of [['150 %', ZOOM_150], ['200 %', ZOOM_200]] as const) {
+      await resize(page, size)
+      expect(await unreachable(page, '.pw'), label).toEqual([])
+      expect(await cutLabels(page), label).toEqual([])
+      const laid = await cells(page)
+      const ko = laid.find(cell => cell.text === 'K.O.')!
+      for (const cell of laid) expect([cell.width, cell.height], `${label}: ${cell.text}`).toEqual([ko.width, ko.height])
+    }
+  })
+}

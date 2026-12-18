@@ -201,3 +201,37 @@ test('life changes are announced for assistive technology', async ({ page }) => 
   await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
   await expect(page.locator('[data-game-announcement]')).toHaveText('Player 1 lost 1 life. 39 life remaining.')
 })
+
+for (const count of [2, 4, 6]) {
+  test(`${count} players: the menu's log of changes has the rest of the menu, newest first, and fades out at its end (et-36)`, async ({ page }) => {
+    await startGame(page, count)
+    await page.locator('[data-player-id="0"] .name').click()
+    const second = page.locator('.table .name.may-start').first()
+    if (await second.count()) await second.click()
+    // More changes than fit: a life lost by each, turn after turn.
+    for (let turn = 0; turn < 4; turn++) {
+      for (let seat = 1; seat <= count; seat++) await page.getByRole('button', { name: `Decrease Player ${seat}'s life` }).click()
+      await passTurn(page)
+    }
+    await page.getByRole('button', { name: `Decrease Player ${count}'s life` }).click()
+    await page.getByRole('button', { name: 'Menu' }).click()
+    const log = menu(page).locator('.log')
+    // Newest first: what Undo takes back is the first line.
+    await expect(log.locator('.lines p').first()).toHaveText(`Player ${count}: −1 life`)
+    await expect(menu(page).getByRole('button', { name: /^Undo/ })).toContainText(`Player ${count}: −1 life`)
+    const [items, list, lines] = await Promise.all(['.items', '.log', '.log .lines'].map(selector => menu(page).locator(selector).evaluate(element => {
+      const box = element as HTMLElement
+      const style = getComputedStyle(box)
+      return { x: box.offsetLeft, y: box.offsetTop, width: box.offsetWidth, height: box.offsetHeight, scrolls: box.scrollHeight > box.clientHeight,
+        mask: style.maskImage || style.webkitMaskImage, room: parseFloat(style.paddingBottom) }
+    })))
+    // The rest of the menu: beside the buttons in a menu turned to a long side, else under them; many lines, not one cut in half.
+    if (await page.locator('.menu-box.side').count()) expect(list.x).toBeGreaterThanOrEqual(items.x + items.width)
+    else expect(list.y).toBeGreaterThanOrEqual(items.y + items.height)
+    expect(lines.height).toBeGreaterThan(180)
+    // It scrolls, and fades out at its end; after the last line there is room as deep as the fade, so the end comes out of it.
+    expect(lines.scrolls).toBe(true)
+    expect(lines.mask).toContain('gradient')
+    expect(lines.room).toBe(40)
+  })
+}

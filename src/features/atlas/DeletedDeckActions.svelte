@@ -3,6 +3,7 @@
   import { db, type Database } from '../../db/database'
   import { deleteDeckForGood, notSaved, restoreDeck } from '../../db/deck-form'
   import { closeOnBack } from '../../ui/close-on-back'
+  import Confirm from '../../ui/Confirm.svelte'
 
   /**
    * The buttons on a deleted deck's page, for whoever may change it: Restore and "Delete for good", which both ask first, and the link.
@@ -28,17 +29,20 @@
 </script>
 
 {#if asking === 'restore'}
-  <div class="ask">
-    <b>Restore this deck?</b>
-    <button type="button" class="btn" onclick={() => run(restoreDeck, onRestored)}>Restore</button>
-    <button type="button" class="btn quiet" onclick={() => (asking = null)}>Cancel</button>
+  <div class="asking">
+    <Confirm title="Restore this deck?" lines={['It goes back into the lists.']} keep="Cancel" act="Restore" onKeep={() => (asking = null)} onAct={() => run(restoreDeck, onRestored)} />
   </div>
 {:else if asking === 'delete'}
-  <div class="ask">
-    <b>Delete this deck for good?</b>
-    <p>It can’t be restored.{played ? ' Its games still count.' : ''}</p>
-    <button type="button" class="btn danger" onclick={() => run(deleteDeckForGood, onGone)}>Delete for good</button>
-    <button type="button" class="btn quiet" onclick={() => (asking = null)}>Keep it</button>
+  <div class="asking">
+    <Confirm
+      title="Delete this deck for good?"
+      lines={[`It can’t be restored.${played ? ' Its games still count.' : ''}`]}
+      keep="Keep it"
+      act="Delete for good"
+      tone="loses"
+      onKeep={() => (asking = null)}
+      onAct={() => run(deleteDeckForGood, onGone)}
+    />
   </div>
 {:else}
   <div class="actions">
@@ -50,7 +54,7 @@
 {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
 <style>
-  /* The buttons as on the deck's page; red and quiet as in the form's "Delete this deck?" (deck-form.css). */
+  /* The buttons as on the deck's page; red as the form's "Delete this deck". Both questions as every question (Confirm.svelte). */
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -76,26 +80,8 @@
     background: none;
     color: #ff7b72;
   }
-  .quiet {
-    background: none;
-    color: var(--soft);
-  }
-  .ask {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  .asking {
     margin-top: 12px;
-    padding: 14px;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--tile);
-  }
-  .ask p {
-    margin: 0;
-    color: var(--soft);
-  }
-  .ask .btn {
-    flex: none;
   }
   .problem {
     margin: 8px 2px 0;

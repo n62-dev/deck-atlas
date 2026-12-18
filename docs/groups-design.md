@@ -365,6 +365,8 @@ taps away. From the mockup `mockups/group-page.html` he picked T2 and G1, with c
   is greyed out until it matches, then Enter leaves too. Letter for letter, capitals and accents included (Norman: "the letters must match
   1:1, otherwise it's pointless"); only spaces at the ends and the kind of apostrophe (' and ’, which an iPhone swaps by itself) don't count.
   The field asks the keyboard not to capitalise or correct. During a game, "Leave after the game." as before.
+  Since et-36 it looks like every question ("Polish, second round (et-36)" in battlefield-design.md): Cancel first as the main button, Leave
+  beside it in red; "Are you …?" for an alias on another phone the same, with "Yes, that’s me" plain.
 - **A join link on a phone in a group** opens the group's page with "This phone is already in Friday table. To join another group, leave this
   one first." (D-3), once. Replaced in et-28 (section 10): a link of a group the phone has opens it, another fills in joining it.
 - **Nothing under the way back** (D-2): Settings' pages end above it (`--way-room`), with a short fade where a page goes on; only a page taller

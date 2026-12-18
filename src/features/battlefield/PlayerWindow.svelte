@@ -72,8 +72,8 @@
 
   /** How someone can be out: a limit they reached, or something they or the table decided. */
   const hows: KnockOutHow[] = $derived([...limitsReached(seat), 'gave-up', 'empty-library', 'card-effect', 'other'])
-  /** Poison and tax come after the counters; a partner has a tax of its own. */
-  const numbers: Target[] = $derived([...COUNTER_TARGETS, { kind: 'poison' }, ...seat.tax.map((_, commander): Target => ({ kind: 'tax', commander }))])
+  /** Poison and tax come after the counters; partners share one cell for their taxes (below). */
+  const numbers: Target[] = $derived([...COUNTER_TARGETS, { kind: 'poison' }, ...(partners ? [] : [{ kind: 'tax', commander: 0 } as Target])])
   const iconOf = (what: Target) => ICONS[what.kind === 'counter' ? what.counter : what.kind === 'damage' ? 'out' : what.kind]
   const SkyIcon = $derived(ICONS[table.sky ?? 'day'])
   const artists = $derived([...new Set(pictures.map(picture => picture.artist))].join(' and '))
@@ -181,8 +181,26 @@
               <small>{shortTitleOf(what)}</small>
             </TapButton>
           {/each}
+          {#if partners}
+            <!-- One Tax cell as with one commander (P2, et-36): each half counts one partner's, the first at the start as in the table above;
+                 the numbers and the label lie over the two halves as in every cell. -->
+            <div class="pair">
+              {#each seat.tax as _, commander (commander)}
+                {@const what = { kind: 'tax', commander } as Target}
+                <TapButton aria-label="{titleOf(what)}, {valueOf(what, seat)}" {...press(what)}></TapButton>
+              {/each}
+              <span class="shown" aria-hidden="true">
+                <span class="value">
+                  {#each seat.tax as value, commander (commander)}
+                    {#if commander === 1}<ICONS.tax />{/if}<b class:zero={value === 0}>{value}</b>
+                  {/each}
+                </span>
+                <small>Tax</small>
+              </span>
+            </div>
+          {/if}
           <TapButton onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
-          <TapButton class={partners ? 'full' : ''} onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>{teams ? 'We win' : 'I win'}</small></TapButton>
+          <TapButton onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>{teams ? 'We win' : 'I win'}</small></TapButton>
         </div>
       {/if}
     </div>

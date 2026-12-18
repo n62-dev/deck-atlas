@@ -4,6 +4,7 @@
   import { turnsOf, type Running } from '../../core/running'
   import { teamOf } from '../../core/table'
   import { bonusOf } from '../../core/turn-order'
+  import '../../ui/confirm.css'
   import Overlay from '../../ui/Overlay.svelte'
   import { describe } from './changes'
   import type { RunningGame } from './running-game.svelte'
@@ -50,23 +51,29 @@
     </div>
 
     {#if page === 'menu'}
-      <div class="items">
-        <TapButton class="tap-area item" disabled={!game.canUndo} onTap={() => game.undo()}>
-          Undo<small>{last && game.canUndo ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing yet'}</small>
-        </TapButton>
-        <TapButton class="tap-area item" onTap={() => (page = 'end')}>End game</TapButton>
-        <TapButton class="tap-area item" onTap={() => (page = 'start-over')}>Start over</TapButton>
-        <TapButton class="tap-area item" onTap={() => (page = 'discard')}>Discard game</TapButton>
-      </div>
-      <div class="log">
-        <h3>Changes</h3>
-        {#if log.length === 0}
-          <p>Nothing yet</p>
-        {/if}
-        {#each log as item, i (log.length - i)}
-          {#if i === 0 || log[i - 1].turn !== item.turn}<h3>{item.turn === 0 ? 'Before turn 1' : `Turn ${item.turn}`}</h3>{/if}
-          <p>{item.text}</p>
-        {/each}
+      <!-- The buttons, then the log of changes in the rest of the menu: under them, or beside them in a menu turned to a long side (P1, et-36). -->
+      <div class="list">
+        <div class="items">
+          <TapButton class="tap-area item" disabled={!game.canUndo} onTap={() => game.undo()}>
+            Undo<small>{last && game.canUndo ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing yet'}</small>
+          </TapButton>
+          <TapButton class="tap-area item" onTap={() => (page = 'end')}>End game</TapButton>
+          <TapButton class="tap-area item" onTap={() => (page = 'start-over')}>Start over</TapButton>
+          <TapButton class="tap-area item" onTap={() => (page = 'discard')}>Discard game</TapButton>
+        </div>
+        <div class="log">
+          <h3>Changes</h3>
+          <!-- Newest first; it scrolls, and what goes on below fades out at its end. -->
+          <div class="lines">
+            {#if log.length === 0}
+              <p>Nothing yet</p>
+            {/if}
+            {#each log as item, i (log.length - i)}
+              {#if i === 0 || log[i - 1].turn !== item.turn}<h3>{item.turn === 0 ? 'Before turn 1' : `Turn ${item.turn}`}</h3>{/if}
+              <p>{item.text}</p>
+            {/each}
+          </div>
+        </div>
       </div>
     {:else if page === 'end'}
       <div class="ask-panel">
@@ -84,18 +91,15 @@
         </div>
       </div>
     {:else}
-      <div class="ask-panel">
-        <h2>{page === 'start-over' ? 'Start over?' : 'Discard this game?'}</h2>
-        <p>
-          {page === 'start-over'
-            ? 'Everything counted is lost. Nothing is saved.'
-            : 'Nothing is saved.'}
-        </p>
-        <!-- Keep playing is the main button and has the focus, so a hurried tap or Enter loses nothing. -->
-        <div class="row">
+      <!-- As every question (confirm.css, et-36), with the table's own buttons. Keep playing is the main button and has the focus, so a hurried
+           tap or Enter loses nothing. -->
+      <div class="confirm" role="group" aria-labelledby="menu-question">
+        <h2 id="menu-question" class="confirm-title">{page === 'start-over' ? 'Start over?' : 'Discard this game?'}</h2>
+        <p class="confirm-line">{page === 'start-over' ? 'Everything counted is lost. Nothing is saved.' : 'Nothing is saved.'}</p>
+        <div class="confirm-buttons">
           <TapButton class="tap-area main" autofocus onTap={() => (page = 'menu')}>Keep playing</TapButton>
           <TapButton
-            class="tap-area danger"
+            class="tap-area loses"
             onTap={() => {
               if (page === 'start-over') game.startOver()
               else game.discard()

@@ -195,16 +195,27 @@
 .menu-box .item { min-height:46px; border-radius:12px; background:#31353b; padding:6px 16px; text-align:left; font-weight:700; border:0; color:inherit; }
 .menu-box .item small { display:block; font-weight:400; color:#a3a8b0; } .menu-box .item:disabled { opacity:.4; }
 .menu-box .main { background:#86d0ee; color:#0b1b22; }
-.menu-box .log { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; border-radius:12px; border:1px solid #3a3e45; padding:4px 14px 10px; font-size:14px; }
+/* The log of changes takes the rest of the menu (P1, et-36): under the buttons, or beside them where the menu is wide enough. Its lines scroll
+   under the heading "Changes", and what lies below fades out at the end instead of being cut; the room as deep as the fade after the last
+   line lets the end come out of it. */
+.menu-box .list { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; }
+.menu-box .log { flex:1; min-height:0; display:flex; flex-direction:column; border-radius:12px; border:1px solid #3a3e45; padding:4px 14px 0; font-size:14px; }
+.menu-box .log .lines { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:40px;
+  mask-image:linear-gradient(#000 calc(100% - 40px), transparent); -webkit-mask-image:linear-gradient(#000 calc(100% - 40px), transparent); }
 .menu-box .log h3 { margin:10px 0 3px; font-size:12px; color:#a3a8b0; } .menu-box .log p { margin:0; padding:4px 0; }
+@container (min-width: 480px) and (min-height: 281px) {
+  .menu-box .list { flex-direction:row; } .menu-box .list > * { flex:1 1 0; min-width:0; }
+}
 .menu-box .ask-panel p { margin:6px 0 14px; color:#a3a8b0; font-size:14px; }
 .menu-box .ask-panel .row { display:flex; flex-wrap:wrap; align-content:flex-start; gap:8px; } .menu-box .ask-panel .row + .row { margin-top:8px; } .menu-box .ask-panel .row button { flex:1 1 auto; min-height:46px; padding:0 16px; border-radius:99px; font-weight:700; background:#31353b; color:inherit; border:0; }
-.menu-box .ask-panel .row .main { background:#86d0ee; color:#0b1b22; } .menu-box .ask-panel .row .danger { color:#ff7b72; }
+.menu-box .ask-panel .row .main { background:#86d0ee; color:#0b1b22; }
 /* A low menu (sideways on a narrow screen, or at Chrome's zoom, et-13) puts its items two to a row; whatever still doesn't fit scrolls, and a
    finger that slides on a button scrolls too (TapButton sets none inline). */
 .menu-box { container-type:size; overflow-y:auto; overscroll-behavior:contain; }
 @container (max-height: 280px) {
-  .menu-box .items { display:grid; grid-template-columns:1fr 1fr; } .menu-box .log { min-height:4em; }
+  .menu-box .items { display:grid; grid-template-columns:1fr 1fr; }
+  /* The menu scrolls as a whole, the log with it. */
+  .menu-box .list, .menu-box .log { flex:none; } .menu-box .log { padding-bottom:10px; } .menu-box .log .lines { overflow:visible; padding-bottom:0; mask-image:none; -webkit-mask-image:none; }
   .menu-box .item small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .menu-box button { touch-action:manipulation !important; }
 }

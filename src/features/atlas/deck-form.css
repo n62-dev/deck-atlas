@@ -24,7 +24,7 @@
 .atlas-deck-form .chip { min-width:48px; max-width:calc(100% + 4px); min-height:48px; margin:-4px -2px; padding:0 14px; overflow:hidden; border:solid transparent; border-width:4px 2px; border-radius:99px; background:var(--tile) padding-box; color:var(--soft); font-size:15px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 .atlas-deck-form .chip[aria-pressed='true'] { background-color:var(--strong); color:var(--on-strong); }
 .atlas-deck-form .dup { display:flex; flex-direction:column; gap:8px; margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:18px; background:var(--tile); }
-.atlas-deck-form .inner > .dup { margin-top:26px; }
+.atlas-deck-form .asking { margin-top:26px; }
 .atlas-deck-form .dup b { overflow-wrap:anywhere; }
 .atlas-deck-form .dup p { margin:0; color:var(--soft); }
 .atlas-deck-form .anyway { min-height:44px; border:0; background:none; color:var(--soft); font-size:15px; font-weight:500; }

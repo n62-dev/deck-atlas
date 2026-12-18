@@ -2,6 +2,7 @@
   import { ChevronLeft, ChevronRight } from '@lucide/svelte'
   import type { Candidate, MergeAccess, MergePair, Side } from '../core/merging'
   import { closeOnBack } from './close-on-back'
+  import Confirm from './Confirm.svelte'
   import './merge-flow.css'
 
   /**
@@ -101,12 +102,17 @@
             </li>
           {/each}
         </ul>
-        <div class="ask">
-          <b>Merge these two {noun}s?</b>
-          <p>{outcome(pair, stays)}</p>
-          <p>This can’t be undone, on any phone.</p>
-          <button type="button" class="btn red" disabled={busy} onclick={merge}>Merge for good</button>
-          <button type="button" class="btn quiet" onclick={onClose}>Keep both</button>
+        <div class="asking">
+          <Confirm
+            title="Merge these two {noun}s?"
+            lines={[outcome(pair, stays), 'This can’t be undone, on any phone.']}
+            keep="Keep both"
+            act="Merge for good"
+            tone="final"
+            actDisabled={busy}
+            onKeep={onClose}
+            onAct={merge}
+          />
         </div>
       {/if}
       {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
