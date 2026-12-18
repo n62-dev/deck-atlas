@@ -390,3 +390,11 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   opens Settings' first page; the "+" menu in the usual dimmed overlay; a joined group reads "New group" until its data arrives; the
   running game per group; Battlefield's "Open Settings" lands on Settings' first page. CLAUDE.md still says "several groups later".
   Norman's feedback written as et-33 (after et-32).
+- 01:00-02:00 paused near the usage limit (Norman). Live 00:51 (CI green, Chromium + WebKit): et-28 several groups, et-29 Planechase,
+  et-31 data safety. Norman tested from bed at 00:40 (feedback → et-33).
+- 02:05 et-32 zoom leftovers (8fc9c16, picked): narrow side tiles (narrow-tile.css), upright seat faces on the start screen at 200 %,
+  "first?" 44 px below 250 px, player window labels whole, a fade + pan where the 200 % window scrolls; the "same as last game" mark
+  was drawn as an empty grey 54 px button at every size (fixed; the only change at 100 %, 15 screenshots otherwise pixel-identical).
+  Left, written in the design doc: short-end tiles at 200 % with 2/3/5 players, turn-order balance buttons over − and + (→ et-33), the
+  start arrow over "40 life" at 200 %, the duel window's Close. 942 unit, check, build, 322/322 Chromium. Pushed. et-33 (Norman's
+  feedback) and et-23 (polish audit, a page for Norman to pick from) started.

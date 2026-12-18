@@ -273,3 +273,7 @@ your group › Share › Same Wi-Fi.
   (the other row's "Switch"): each group only its own decks and games; home's name opens the list with two groups. The other phone stays
   in the real group only; sharing over the same Wi-Fi still works there. Leave "Test pod" (typed name): back to the real group,
   untouched on both. During a game: the "+" is hidden, other groups say "After the game".
+- **Zoom leftovers (et-32),** Fairphone at Chrome's zoom 200 %, then 150 %: 6 and 4 players: every side tile shows its name (two
+  letters at least), life clear of the small field, − and + visible beside it; several fingers on them. The start screen after a game:
+  names readable at 200 %; at 150 % with 6 players none under "first?". A player window at 150 %: "Experience", "Monarch" whole; at
+  200 % its edge fades and a finger sliding on a button scrolls. iPhone: the start screen after a game has no empty grey box per seat.
