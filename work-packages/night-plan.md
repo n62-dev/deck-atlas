@@ -415,3 +415,10 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   turn; the turn mark spans the active tile's angle from the middle (a quarter with 4); − and + centred in their half (not on narrow or
   sideways tiles; at 150/200 % below scry and mana). Open: a three-digit life can cover a sign. 949 unit, check, build, 337/337
   Chromium (--workers=4). Pushed. et-35 (tester's E4 fixes) and et-36 (polish P1, P2, P5) building.
+- 04:00 Tester round 1 (Sonnet, atlas-1/2, live app) done: E4 in full, E1/E2/E5 in part; 0 S1 anywhere; S2 only E4-1/E4-2 (in et-35);
+  E1-1 (own old alias counted as another phone, also after an alias change) sent to et-35. Left for Norman (S4 / design): E1-2 Leave
+  takes ‘ (U+2018) like ', E1-3 the group page sideways needs scrolling, E1-4 a new alias stays a player for good, E2-1 after "Merge for
+  good" the app lands on Atlas, E5-1 the start screen's Planechase switch keeps its last value, E4-9 Back at the table exits. What held:
+  12 fast switches, switch refused in a game, reload/Back/force-stop after Switch, sharing in all group combinations, opposite merges
+  converging, Planechase state over reload and offline. Round 2 started (E3 two windows, several fingers on merge/Planechase/− +,
+  et-33's table at 100/150/200 %, round 1's leftovers), stops by 06:00.
