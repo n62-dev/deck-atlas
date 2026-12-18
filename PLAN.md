@@ -305,6 +305,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     New deck and the style fit at 412 x 915; the map tab's example card, "Select" and the count beside the title; the deck page's pen and
     link, and a deck's description, shared like its other fields; "Other", "No decks match". Tried in Chromium; left: Norman tries it on a
     phone. Details in "Norman's test, 2026-12-18" in [docs/atlas-design.md](docs/atlas-design.md).
+  - [x] **One design kit** (et-44, 2026-12-18, Norman's picks C1 to C10 of the consistency audit): every button, chip, field, icon button,
+    switch and top bar outside the table measures and looks the same (`src/ui/kit.css`, `TopBar.svelte`, `Fold.svelte`), written down in
+    [docs/ui-kit.md](docs/ui-kit.md); "+ Deck" and "+ Group" blue pills, red always filled, one blue; folds with › and ⌄; "Enter" in the
+    New game window and "‹ Back" on the start screen; Chronicle's head stays at the top and "Other" keeps its place column; the scroll
+    leftovers tightened or with the top bar kept. Tried in Chromium (`e2e/kit.spec.ts`, `e2e/scroll-leftovers.spec.ts`); left: Norman tries it
+    on a phone.
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

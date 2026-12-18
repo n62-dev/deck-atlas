@@ -341,3 +341,12 @@ your group › Share › Same Wi-Fi.
   list up and down with a slightly crooked finger: it never switches. Two fingers across the list: nothing switches, no page opens. A
   swipe that starts on a row or the "?" opens nothing; taps still work right after. Start a swipe away from the screen's edge (Android's
   back gesture and Safari's take the edge). With Reduce motion on: a swipe switches without sliding. Does it feel like a photo gallery?
+- **One design kit (et-44),** Fairphone (Brave) and iPhone: buttons everywhere 48 px with rounded corners, the main one blue with dark
+  words, Delete / Leave / Delete for good dark red and filled; "+ Deck" (Atlas) and "+ Group" (Settings) blue pills at the top right. Every
+  inner page (a deck, New deck, Change the deck, the style, a game, a player, each Settings page) starts with blue "‹ Back" (New deck and
+  Change the deck: "Cancel") and the title on one line; where a page scrolls (a long player page, the group's page with the key) Back stays
+  at the top. Chips are round, grey, blue when chosen; brackets and Players 3 to 6 circles. Chronicle: no "All tables" / "All years"; tap
+  "Table of 4", tap it again: back to all. Scroll the Decks ranking: the title and Players | Decks | Games stay. In "Other" the pictures
+  line up with the ranked ones. "Other", "Deleted decks" and the nights show › closed, ⌄ open. Battlefield: the New game window says
+  "Enter"; on the seating screen "‹ Back" opens the New game window again, the orb still goes home; no Back on the running table. At
+  Chrome's 200 % the seating screen scrolls a little: still usable? The search's × clears it. Does anything look out of place, or too big?
