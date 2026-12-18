@@ -309,6 +309,17 @@ The style page:
   the page stays open, and Back then returns to the deck with no style (the deck itself is saved with the form's Save, as before).
   No separate remove button.
 
+The map tab:
+- **"3 without style, not on the map" goes.** (Those decks stay in the list's "No style yet".)
+- **Instead of "Tap a dot",** a greyed-out example card in the card's place: an empty art square and grey lines "Commander name" and
+  "Owner · Style", so it shows what a tap brings rather than saying it.
+- **"Which one?" is "Select".**
+- **The deck count** sits right of the title on its line, smaller and grey: "Atlas  18 decks". It stays the total while a filter is on
+  ("3 of 18 decks · Clear" stays where it is).
+- **Filters:** Norman finds the chip rows bad; they should be more robust and scale to more players and kinds of filter. A mockup with 2 or 3
+  designs comes first (`mockups/filters.html`), Norman picks, then it is built; it also decides the round chips (BACKLOG, "Atlas: the
+  filter rework").
+
 Every page that scrolls inside itself (Norman on the FP6: "the content would fit, or barely, and then you are allowed to scroll, but
 scrolling makes it worse, elements at the top and bottom vanish"):
 - A page whose content fits, or nearly, **doesn't scroll**: tighter spacing (and, on the style page, a smaller map) so that it fits at the

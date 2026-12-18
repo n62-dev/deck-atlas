@@ -50,7 +50,8 @@ Start when Norman says so.
 ## Atlas: the filter rework
 
 Norman, 2026-12-18: when the search and filter chips above the list are reworked, think about circles for them too, as the bracket became
-on the New deck page (et-40). Nothing is decided yet.
+on the New deck page (et-40). Norman, same day, on the map tab: the chip rows are bad, they should be more robust and scale. Next: a
+mockup with 2 or 3 designs (`mockups/filters.html`), Norman picks, then a package builds it.
 
 ## From the architecture pass
 

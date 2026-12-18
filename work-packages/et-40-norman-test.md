@@ -14,6 +14,9 @@ together. Read `every-agent.md` first. Made-up names only.
    Back, title and the main button in place. Tests: the button's words and state through a share-out, Clear then Back leaves the deck
    without a style, no page in the list scrolls at 412 x 915 / 390 x 844 / 360 x 640 unless it must, and where it must, Back and the main
    button stay in view after scrolling (WebKit too; no mouse wheel there).
+3. **The map tab** (same section): no "not on the map" line; a greyed-out example card for "Tap a dot"; "Select" for "Which one?"; "18
+   decks" right of the title. Tests: the example card and its words, "Select", the count beside the title (also at 200 %). The filter
+   rework is not in this package: its mockup comes first.
 
 ## Done when
 
