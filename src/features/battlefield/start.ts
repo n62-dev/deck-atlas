@@ -65,17 +65,6 @@ export const isEmpty = (setup: Setup): boolean => setup.seats.every(seat => seat
 /** Every seat needs a player and a deck, because a saved game is final. */
 export const isReady = (setup: Setup): boolean => setup.seats.every(seat => seat.player !== null && seat.deck !== null)
 
-/** Every seat has a player and a deck, so it is a table that can start. Otherwise null. */
-export function lastOf(setup: Setup): LastTable | null {
-  if (!isReady(setup)) return null
-  return {
-    seats: setup.seats.map(seat => ({ player: seat.player!, deck: seat.deck! })),
-    type: setup.type,
-    startingLife: setup.startingLife,
-    planechase: setup.planechase,
-  }
-}
-
 /**
  * Another number of players. Everyone keeps their place at the table; only those whose place disappears move to a free seat,
  * and whoever doesn't fit is left out. A mode that doesn't take that many may switch to one that does (`typeFor`): two players are a Duel.

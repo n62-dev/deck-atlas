@@ -5,8 +5,7 @@ import { arc } from '../../ui/arc'
  * mockups/family-table.js (approved 2026-12-16). Everything is in px from the middle of the big button, x to the right and y down.
  */
 
-/** Menu, Planechase, dice and mana, in this order everywhere below. */
-export const TABLE_ORBS = ['menu', 'planechase', 'dice', 'mana'] as const
+// The orbs are menu, Planechase, dice and mana, in this order everywhere below.
 
 /** An orb's size, the room between it and the button, and between two orbs in a row. */
 const ORB = 44

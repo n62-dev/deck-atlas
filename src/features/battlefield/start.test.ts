@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../core/preferences'
-import { chooseLife, cleared, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, lastOf, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
+import type { LastTable } from '../../db/running-game'
+import { chooseLife, cleared, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -13,6 +14,14 @@ function seated(count = 4): Setup {
   return setup
 }
 
+/** The last table as `RunningGame` keeps it after a game of the four above. */
+const lastFour: LastTable = {
+  seats: ['a', 'b', 'c', 'd'].map(player => ({ player, deck: `deck-${player}` })),
+  type: 'free-for-all',
+  startingLife: 40,
+  planechase: false,
+}
+
 describe('the table before the game', () => {
   it('starts empty, and a game can start only when every seat has a player and a deck', () => {
     let setup = fresh(3)
@@ -20,10 +29,8 @@ describe('the table before the game', () => {
     expect(isReady(setup)).toBe(false)
     setup = seatPlayer(setup, 0, 'a')
     expect(isEmpty(setup)).toBe(false)
-    expect(lastOf(seated(3))).toMatchObject({ startingLife: 40, planechase: false, seats: [{ player: 'a', deck: 'deck-a' }, { player: 'b' }, { player: 'c' }] })
     expect(isReady(seated(3))).toBe(true)
     expect(isReady(seatPlayer(seated(3), 1, 'x'))).toBe(false) // someone new has no deck yet
-    expect(lastOf(seatPlayer(seated(3), 1, 'x'))).toBeNull()
   })
 
   it('Clear table empties the seats and keeps the type, the number of players, the life and Planechase', () => {
@@ -110,7 +117,7 @@ describe('the table before the game', () => {
     expect(retype(retype(own, 'two-headed-giant'), 'free-for-all').startingLife).toBe(60)
     const usual = chooseLife(retype(seated(4), 'duel'), 40)
     expect(retype(usual, 'two-headed-giant').startingLife).toBe(60)
-    const last = fromLast({ ...lastOf(seated())!, startingLife: 60 }, ['a', 'b', 'c', 'd'], ['deck-a', 'deck-b', 'deck-c', 'deck-d'])
+    const last = fromLast({ ...lastFour, startingLife: 60 }, ['a', 'b', 'c', 'd'], ['deck-a', 'deck-b', 'deck-c', 'deck-d'])
     expect(retype(retype(last, 'two-headed-giant'), 'free-for-all').startingLife).toBe(60)
   })
 
@@ -145,7 +152,7 @@ describe('the table before the game', () => {
   })
 
   it('brings the last table back with its decks, leaving out whoever or whatever is gone', () => {
-    const last = lastOf(seated())!
+    const last = lastFour
     const back = fromLast({ ...last, startingLife: 30, planechase: true }, ['a', 'b', 'c', 'd'], ['deck-a', 'deck-b', 'deck-c', 'deck-d'])
     expect(back).toMatchObject({ type: 'free-for-all', startingLife: 30, planechase: true, first: null })
     expect(back.seats.every(seat => seat.again)).toBe(true)
