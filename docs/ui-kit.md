@@ -25,8 +25,8 @@ orbs, the window's big squares) in the same colours.
 
 ## Corners (C9)
 
-14 for buttons, fields and rows; 18 for cards, windows and every "Are you sure?"; fully round for chips and pills; a circle for icon
-buttons and orbs.
+14 for buttons, fields, rows and word chips (Norman, 2026-12-18); 18 for cards, windows and every "Are you sure?"; fully round for pills;
+a circle for icon buttons, circle chips and orbs.
 
 ## The kinds
 
@@ -40,11 +40,12 @@ buttons and orbs.
 | Link | `kit-link` | no fill, `--strong`, 15 px 600, 48 px to tap | inline adds "+ Second commander", "+ New alias", "Someone else’s?", "Pick Isolde", Chronicle's "Add" and "Change", Clear |
 | Icon button | `kit-icon` | 48 px circle, no fill, 20 px icon in `--soft`, `--raised` while pressed (C7) | "?" (`Help.svelte`), pens, Clear (undo), the commander's and the search's × |
 | List opener | `kit-square` | 48 px square, corners 14, `--tile`, blue while its list is open | the owner switch on New deck (et-40); the filter button (et-45) |
-| Chip | `kit-chip` | drawn 40 px, fully round, 15 px 600, `--soft` on `--tile` (`--raised` on a card); chosen `--strong`; a 48 px tap area through a clear border | filters, the winning move's type, Settings' choices, who won at the end of a game |
-| Circle chip | `kit-chip circle` | 40 × 40 for a value of one or two characters | brackets 1 to 5, Settings' Players 3 to 6, the filter window's brackets and table sizes |
-| Chosen filter | `kit-chip chosen` | a blue chip with its name and an 18 px × at the end; a tap lets go of it | the chosen filters on Atlas's and Chronicle's pages (et-45) |
+| Chip | `kit-chip` | drawn 40 px, corners 14, 15 px 600, `--soft` on `--tile` (`--raised` on a card); chosen `--strong`; a 48 px tap area through a clear border | filters, the winning move's type, Settings' choices, who won at the end of a game |
+| Circle chip | `kit-chip circle` | a 40 × 40 circle for a value of one or two characters | brackets 1 to 5, Settings' Players 3 to 6, the filter window's brackets and table sizes |
+| Chosen filter | `kit-chip chosen` | a blue chip (corners 14) with its name and an 18 px × at the end; a tap lets go of it | the chosen filters on Atlas's and Chronicle's pages (et-45) |
 | Switch | `kit-switch` | track `--tile`, 3 px, corners 14; segments 44 px, corners 11, 14 px 600; chosen `--raised` (C5) | only to change what a page shows: List \| Map, Players \| Decks \| Games. Picking a value is chips |
 | Field | `kit-field` | 48 px, corners 14, no border, `--tile` (`--raised` on a card), 16 px, a 2 px blue ring while typing, a red ring when `aria-invalid` (C8) | every text field, also at the start screen and the end of a game |
+| Short field | `kit-field short` | drawn 40 px among chips, corners 14, number centred; a 48 px tap area through a clear border | Settings › Battlefield's Starting life |
 | Section head | `kit-head` | 14 px, `--soft`, 600 (C9) | Settings' sections; Atlas's and Chronicle's pages have the same in their own h3 |
 
 A card or window sets `--kit-fill: var(--raised)`, so that its fields and chips stand out from it (`confirm.css`, Chronicle's notes).

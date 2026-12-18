@@ -50,7 +50,7 @@
   <label for="starting-life">Starting life</label>
   <input
     id="starting-life"
-    class="kit-field"
+    class="kit-field short"
     type="number"
     inputmode="numeric"
     min="1"
@@ -94,10 +94,9 @@
     gap: 1rem;
   }
 
-  /* The kit's field (C8), narrow. */
+  /* The kit's short field, 5rem drawn, its border's 8 px added. */
   input {
-    width: 5rem;
+    width: calc(5rem + 8px);
     padding: 0 0.5rem;
-    text-align: center;
   }
 </style>

@@ -124,8 +124,9 @@
 }
 
 /*
- * A chip (C4): drawn 40 px high and fully round, chosen in blue. A clear border makes its tap area 48 px (et-12) and the margin takes it
- * back, so it lays out as 40; rows of chips wrap 8 px apart, where the tap areas meet. A value of one or two characters is a 40 px circle.
+ * A chip (C4): drawn 40 px high with corners 14 like the buttons (Norman, 2026-12-18), chosen in blue. A clear border makes its tap area
+ * 48 px (et-12) and the margin takes it back, so it lays out as 40; rows of chips wrap 8 px apart, where the tap areas meet. The corners
+ * are 18 px high on the outside so that 14 are left inside the 4 px border. A value of one or two characters is a 40 px circle.
  */
 .kit-chip {
   flex: none;
@@ -137,7 +138,7 @@
   overflow: hidden;
   border: solid transparent;
   border-width: 4px 0;
-  border-radius: 99px;
+  border-radius: 14px / 18px;
   background: var(--kit-fill, var(--tile)) padding-box;
   color: var(--soft);
   font-size: 15px;
@@ -234,6 +235,18 @@ textarea.kit-field {
 }
 .kit-field[aria-invalid='true'] {
   box-shadow: inset 0 0 0 2px #ff7b72;
+}
+/* A short field among chips (Settings' Starting life): drawn 40 px like them, its tap area 48 through the same clear border, which the
+   margin takes back. Its width is the page's, plus the border's 8 px. */
+.kit-field.short {
+  margin: -4px;
+  border: 4px solid transparent;
+  border-radius: 18px;
+  background-clip: padding-box;
+  text-align: center;
+}
+.kit-field.short:focus-visible {
+  outline-offset: -4px;
 }
 
 /* A section head (C9): 14 px, grey. */

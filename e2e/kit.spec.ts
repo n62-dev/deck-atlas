@@ -42,12 +42,15 @@ function offKit(page: Page): Promise<string[]> {
       const pressed = chip.getAttribute('aria-pressed') === 'true'
       if (pressed && (style.backgroundColor !== BLUE || style.color !== ON_BLUE)) problems.push(`chosen chip "${name(chip)}" isn't blue`)
       if (chip.classList.contains('circle') && !near(chip.offsetWidth, chip.offsetHeight)) problems.push(`circle "${name(chip)}" is ${chip.offsetWidth} wide`)
+      if (!chip.classList.contains('circle') && style.borderTopLeftRadius !== '14px 18px') problems.push(`chip "${name(chip)}": corners ${style.borderTopLeftRadius}`)
       if (style.fontSize !== '15px') problems.push(`chip "${name(chip)}": ${style.fontSize}`)
     }
     for (const field of all('.kit-field')) {
       const style = getComputedStyle(field)
       if (field.offsetHeight < 48) problems.push(`field "${name(field)}": ${field.offsetHeight} px high`)
-      if (style.borderTopLeftRadius !== '14px' || style.borderTopWidth !== '0px') problems.push(`field "${name(field)}": corners or border`)
+      const short = field.classList.contains('short')
+      if (short && !near(field.offsetHeight - 8, 40)) problems.push(`short field "${name(field)}": drawn ${field.offsetHeight - 8} px high`)
+      if (style.borderTopLeftRadius !== (short ? '18px' : '14px') || style.borderTopWidth !== (short ? '4px' : '0px')) problems.push(`field "${name(field)}": corners or border`)
       if (style.fontSize !== '16px') problems.push(`field "${name(field)}": ${style.fontSize}`)
     }
     for (const icon of all('.kit-icon')) {
