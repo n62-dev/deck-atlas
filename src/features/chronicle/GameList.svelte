@@ -1,13 +1,15 @@
 <script lang="ts">
+  import { ChevronRight } from '@lucide/svelte'
   import { db, live } from '../../db/database'
   import { readNights } from '../../db/standings'
   import { listOf } from '../../ui/game-words'
   import { dayOf } from './when'
 
   /**
-   * Games in Chronicle's switch: one line per night with its date, the number of games, the wins per player and the draws. A tap opens the
-   * night's games below it, one at a time; a tap on a game opens its page. See "List of games" in docs/chronicle-design.md and
-   * mockups/chronicle.js. `open` is the evening of the open night, kept by Chronicle while the app runs.
+   * Games in Chronicle's switch: one line per night with its date, the number of games, the wins per player and the draws, and a chevron
+   * that turns down when it is open. A tap opens the night's games below it, one at a time, indented and joined to the night by faint "L"
+   * lines; a tap on a game opens its page. See "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `open` is the evening
+   * of the open night, kept by Chronicle while the app runs.
    */
   let { open = $bindable(null), onGame }: { open?: number | null; onGame: (id: string) => void } = $props()
 
@@ -27,6 +29,7 @@
           {#each night.wins as { name, wins }}<span>{name} <b>{wins}</b></span>{/each}
           {#if night.draws}<span>{night.draws} {night.draws === 1 ? 'draw' : 'draws'}</span>{/if}
         </span>
+        <span class="chevron" aria-hidden="true"><ChevronRight size={20} /></span>
       </button>
       {#if open === key}
         <div class="night-games">
@@ -61,25 +64,21 @@
     font-size: 14px;
     font-weight: 600;
   }
-  .night {
-    border-radius: 14px;
-    background: var(--tile);
-    overflow: hidden;
-  }
   .night-head {
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: 96px minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
     width: 100%;
     min-height: 58px;
-    padding: 8px 14px;
+    padding: 8px 10px 8px 14px;
     border: 0;
-    background: none;
+    border-radius: 14px;
+    background: var(--tile);
     color: var(--text);
     text-align: left;
   }
-  .open .night-head {
+  .night-head:active {
     background: var(--raised);
   }
   .when {
@@ -107,24 +106,52 @@
     color: var(--text);
     font-variant-numeric: tabular-nums;
   }
+  /* › closed, ⌄ open (Norman, 2026-12-18). */
+  .chevron {
+    display: grid;
+    color: var(--soft);
+  }
+  .open .chevron {
+    transform: rotate(90deg);
+  }
+  /* The open night's games: no box, indented under the night, each joined to it by a faint "L" (Norman, 2026-12-18). The vertical runs
+     down from the night's tile, below its date, to the last game's branch. */
   .night-games {
     display: grid;
-    gap: 1px;
-    border-top: 1px solid var(--line);
-    background: var(--line);
+    margin: 0 0 4px 22px;
   }
   .game {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
     width: 100%;
     min-height: 56px;
-    padding: 8px 14px 8px 28px;
+    padding: 8px 14px 8px 24px;
     border: 0;
-    background: var(--tile);
+    border-radius: 12px;
+    background: none;
     color: var(--text);
     text-align: left;
+  }
+  .game::before,
+  .game:not(:last-child)::after {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-left: 1px solid var(--line);
+    content: '';
+    pointer-events: none;
+  }
+  .game::before {
+    width: 14px;
+    height: 50%;
+    border-bottom: 1px solid var(--line);
+    border-bottom-left-radius: 6px;
+  }
+  .game:not(:last-child)::after {
+    bottom: 0;
   }
   .game:active {
     background: var(--raised);
@@ -147,12 +174,20 @@
   }
   @media (max-width: 360px) {
     .night-head {
-      grid-template-columns: 84px minmax(0, 1fr);
+      grid-template-columns: 84px minmax(0, 1fr) auto;
     }
   }
-  /* Narrower still (Chrome's zoom, et-17), who won goes under the night, and the size of the table under the game. */
+  /* Narrower still (Chrome's zoom, et-17), who won goes under the night, and the size of the table under the game. The chevron stays at
+     the night's right. */
   @media (max-width: 300px) {
-    .night-head,
+    .night-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px;
+    }
+    .night-head > .chevron {
+      grid-row: 1 / 3;
+      grid-column: 2;
+    }
     .game {
       grid-template-columns: minmax(0, 1fr);
       gap: 4px;

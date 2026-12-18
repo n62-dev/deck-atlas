@@ -311,3 +311,8 @@ your group › Share › Same Wi-Fi.
   "Still in" last in the row of four (one row on the iPhone too?). Planechase on a long side and standing (a duel): a short plane leaves the
   window its size with the text's box short; Read the card, Planeswalk and the die together; Read the card fills the same window. Merge a
   deck without a short name: "Merge Yuriko".
+- **Chronicle, Norman's test (et-42),** Fairphone and iPhone: "42 games · 9 nights" on the title's line, also at 200 %; the "?" above the
+  ranking opens three sentences, closes with back. Decks with "Table of 4": "Other · N" folded, opened it shows the grey line and the
+  pictures at the row's left; ranked pictures in one column; open "Other", tap a deck, back: still open. Your own row blue, no "you".
+  Games: › on each night, ⌄ on the open one; its games indented with faint L lines (visible but quiet in daylight, and in AMOLED?), no
+  box. iPhone: "Other" shows no extra triangle beside the word.

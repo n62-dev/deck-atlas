@@ -74,7 +74,7 @@ async function inGames(page: Page) {
 test('one line per night, a night runs until 6 in the morning, a tap opens its games', async ({ browser }) => {
   const page = await phone(browser)
   await inGames(page)
-  await expect(page.locator('.count')).toHaveText('7 games on 4 nights')
+  await expect(page.locator('.count')).toHaveText('7 games · 4 nights')
   // The game at 00:30 on New Year's Day belongs to New Year's Eve.
   await expect.poll(() => texts(page.locator('.nights > h3, .night-head'))).toEqual([
     '2027',
@@ -100,6 +100,62 @@ test('one line per night, a night runs until 6 in the morning, a tap opens its g
   await expect(lines(page)).toHaveCount(1)
   await nights(page).nth(3).click()
   await expect(lines(page)).toHaveCount(0)
+})
+
+test('a night’s chevron is › closed and ⌄ open; its games are indented, joined to it by faint L lines, with no box round them', async ({ browser }) => {
+  const page = await phone(browser)
+  await inGames(page)
+  const night = nights(page).nth(2)
+  /** The chevron's turn in degrees: 0 is ›. */
+  const turn = (head: Locator) => head.locator('.chevron').evaluate(chevron => {
+    const matrix = new DOMMatrix(getComputedStyle(chevron).transform)
+    return Math.round((Math.atan2(matrix.b, matrix.a) * 180) / Math.PI)
+  })
+  expect(await turn(night)).toBe(0)
+  await night.click()
+  // A quarter turn: › becomes ⌄.
+  expect(await turn(night)).toBe(90)
+  expect(await turn(nights(page).nth(3))).toBe(0)
+
+  // No box: only the night's own line is a tile; the games lie on the page, and are pressed lighter.
+  const look = (selector: string) => page.locator(selector).first().evaluate(box => getComputedStyle(box).backgroundColor)
+  expect(await look('.night.open')).toBe('rgba(0, 0, 0, 0)')
+  expect(await look('.night.open .night-head')).toBe('rgb(33, 36, 41)')
+  expect(await look('.night-games')).toBe('rgba(0, 0, 0, 0)')
+  expect(await look('.night-games .game')).toBe('rgba(0, 0, 0, 0)')
+
+  // Each game indented under the night, joined to it by an L in the thin --line colour: a vertical from the night's tile down to the last
+  // game's branch, a short branch to each game.
+  const head = (await night.boundingBox())!
+  const games = await lines(page).evaluateAll(all => all.map(game => {
+    const box = game.getBoundingClientRect()
+    const branch = getComputedStyle(game, '::before')
+    const on = getComputedStyle(game, '::after')
+    return {
+      left: box.left, top: box.top, bottom: box.bottom,
+      branch: [branch.borderLeftWidth, branch.borderBottomWidth, branch.borderLeftColor, branch.borderBottomColor, Math.abs(parseFloat(branch.height) - box.height / 2) < 1],
+      // The vertical goes on below the branch to the next game; the last game's L ends it.
+      goesOn: on.borderLeftStyle === 'solid' && on.borderLeftWidth === '1px',
+      text: game.querySelector('.what')!.getBoundingClientRect().left - box.left,
+    }
+  }))
+  expect(games).toHaveLength(4)
+  for (const game of games) {
+    expect(game.left).toBeGreaterThanOrEqual(head.x + 20)
+    expect(game.branch).toEqual(['1px', '1px', 'rgb(58, 62, 69)', 'rgb(58, 62, 69)', true])
+    expect(game.text).toBeGreaterThan(14)
+  }
+  expect(games.map(game => game.goesOn)).toEqual([true, true, true, false])
+  expect(Math.abs(games[0].top - (head.y + head.height))).toBeLessThanOrEqual(1)
+  for (let i = 1; i < games.length; i++) expect(Math.abs(games[i].top - games[i - 1].bottom)).toBeLessThanOrEqual(1)
+  await expectNoPageOverflow(page)
+
+  // On a small phone too.
+  await page.setViewportSize({ width: 360, height: 640 })
+  await expectNoPageOverflow(page)
+  expect((await lines(page).first().boundingBox())!.x).toBeGreaterThanOrEqual((await night.boundingBox())!.x + 20)
+  const chevron = (await night.locator('.chevron').boundingBox())!
+  expect(chevron.x + chevron.width).toBeLessThanOrEqual(head.x + 360)
 })
 
 test('a game’s page: a live game by place with the turn and the way out, one from the old page winners first, a draw', async ({ browser }) => {

@@ -144,7 +144,7 @@ test('the moved group’s database, as the app before several groups built it, o
     // Chronicle: both games, you among the players.
     await home(page)
     await openTab(page, 'Chronicle')
-    await expect(page.getByText('2 games on 2 nights')).toBeVisible()
+    await expect(page.getByText('2 games · 2 nights')).toBeVisible()
     // Battlefield: Last table brings the three back.
     await home(page)
     await openTab(page, 'Battlefield')

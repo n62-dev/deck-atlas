@@ -10,7 +10,7 @@ with the group's real games and simulations; the mockups on 2026-12-16). All nam
 | Player page | `mockups/chronicle-pages.js`, tap a player | approved 2026-12-16 |
 | List of games, one line per night | `mockups/chronicle.js`, Games | approved 2026-12-16 |
 | A game's page | `mockups/chronicle-pages.js`, tap a game | approved 2026-12-16 |
-| How the number works (the "?") | `mockups/chronicle.js`, `explain` | a first try; to be made better, see [BACKLOG.md](../BACKLOG.md) |
+| How the number works (the "?") | `mockups/chronicle.js`, `explain` (a first try, not built) | three sentences, built 2026-12-18 (et-42) |
 
 The mockups use the example group in `mockups/example-group.js`, whose numbers come from the formula below; `mockups/chronicle-games.js` makes up
 turns, knock-outs and winning moves. `node mockups/check-chronicle.mjs [folder]` tries them in Chromium, with pictures.
@@ -32,8 +32,8 @@ Agreed
   as in sports: 1, 1, 3.
 - A deck's number counts **only the games its owner played with it**. Games others played with it are on the deck's page under
   "Played by others". A win always counts for whoever played. There is no switch and no "doesn't count" mark.
-- A line under the list says that after few games one evening can swap places ("Few games: one evening can swap places.", since tx-1). With 16 games, luck alone often makes gaps
-  as big as the real ones. The "?" beside the heading explains the number; how exactly is in the backlog.
+- With 16 games, luck alone often makes gaps as big as the real ones. The line under the list that said so ("Few games: one evening can
+  swap places.") went on 2026-12-18 (et-42); the "?" by the ranking explains the number in three sentences.
 
 **The formula.** `s` is how strong someone is compared with one average opponent, so their chance to win against `n − 1`
 opponents is `s / (s + n − 1)`. Find the `s` whose chances, added up over all games, give the number of wins. Show `s / (s + 3)`.
@@ -76,7 +76,7 @@ Agreed
 Chronicle's first screen has **one switch: Players | Decks | Games** (2026-12-16). Players is open first.
 
 **Two filters,** as rows of chips, on Players and Decks only. Pages always show all games.
-- **Table size:** "All tables", or "Table of 3" and so on for the sizes that occurred. The heading then says "Win rate at tables of 3".
+- **Table size:** "All tables", or "Table of 3" and so on for the sizes that occurred. The chip says the size; there is no heading (et-42).
 - **Year:** appears once there are games from two years.
 
 **The player page** shows the total with the place, then a row per table size, their own decks, the decks they borrowed, and **Against**:
@@ -246,7 +246,7 @@ From the polish audit (`mockups/polish-audit.html`, P10, P11), Norman's picks of
 - **Long names in the ranking** (P11): a deck's or player's name takes a second line before it is cut with "…" ("Thrasios + Tymna"); the
   owner's line stays under it. Below 300 px wide (Chrome's zoom) a deck's name wraps without a limit, as before (et-17).
 
-### Norman's test, 2026-12-18 (et-42, to build)
+### Norman's test, 2026-12-18 (et-42, built)
 
 - **The count beside the title:** "Chronicle  42 games · 9 nights", smaller and grey on the title's line, as Atlas's "18 decks".
 - **"Few games: one evening can swap places." goes.**
@@ -262,8 +262,30 @@ From the polish audit (`mockups/polish-audit.html`, P10, P11), Norman's picks of
 - **Games, a night opened and closed:** a chevron (› closed, ⌄ open) shows that it opens. The games under an open night are indented, each
   joined to the night by a faint "L" line (a thin vertical line from the night down, a short branch to each game; barely visible, `--line`).
   The open night's box is made clean: no heavy box round the games, the night's row and its games read as one quiet group.
-- **Filters:** the same new filter UI as Atlas (mockup first, `mockups/filters.html`).
+- **Filters:** the same new filter UI as Atlas (mockup first, `mockups/filters.html`). Not built yet: the chips are as they were.
 - **No swipe** between Games, Decks and Players for now (BACKLOG); the app's tabs never switch by swipe.
+
+**Built** on 2026-12-18, all but the filters. Tried in Chromium at 412x915, 390x844, 360x640 and Chrome's 150 and 200 %, also "Other", the
+"?" and the chips pressed with several fingers at once (`e2e/chronicle.spec.ts`, `e2e/games.spec.ts`, `e2e/zoom.spec.ts`).
+- **The count** "42 games · 9 nights" is on the title's line (`.head` in `Chronicle.svelte`, baseline-aligned, 14 px grey); where the two
+  don't fit (Chrome's zoom) the count goes under the title.
+- **The "?"** (`Help`, "About the win rate") stands at the right above the ranking, over the percentages, where the heading was. Its three
+  sentences: "The win rate is how often a player (deck) wins, worked out for a table of 4 so that games at other table sizes count fairly.",
+  "With a table size chosen, it is the plain win rate there.", "Below 5 games there is no place yet."
+- **The ranking under the chips** moved to `src/features/chronicle/RankList.svelte` (the "?", the rows, "Other", the art line), which keeps
+  `Chronicle.svelte` under 300 lines.
+- **"Other"** is a `<details>` with Atlas's look ("Other" and the number in a grey pill, no marker, as Atlas's), folded; opened, "Fewer than
+  5 games, no place yet" and the rows. Decided while building: it opens by itself when nobody has a place (the screen would show nothing
+  else), and an "Other" opened by hand stays open while the app runs, like the chips, so back from a deck's page finds it open.
+- **"you"** is gone; your own row keeps its blue frame, your decks their owner in blue.
+- **Why the pictures were indented:** a row without a place kept an empty place column (24 px and a gap), so its picture started 34 px in
+  from the row's left. With a table size chosen most decks have fewer than 5 games there, so most rows had the gap. Rows without a place now
+  have no place column (`RankRow.svelte`): in "Other" a picture starts at the row's left, as in Atlas's list and on a player's page; ranked
+  rows keep the place, and their pictures line up with each other with or without a chip.
+- **Nights** (`GameList.svelte`): only the night's line is a tile, with a chevron at its right (› closed, turned a quarter to ⌄ open). An
+  open night's games lie on the page without a box, indented 22 px; a 1 px line in `--line` runs down from the night's tile, below the
+  date, with a short branch (rounded corner) to each game and ends at the last one. A pressed game lights up as before. At Chrome's 200 %
+  the chevron stays at the night's right.
 
 ## List of games
 
@@ -298,7 +320,8 @@ and the winner can't be changed once a game is saved."). For a draw the winning 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
 battlefield-design.md).
 - **No help panel yet:** the "?" beside "Win rate at a table of 4" waits for its backlog task ("Explaining the number in Chronicle"), so the
-  line under the list stays, shorter: "Few games: one evening can swap places."
+  line under the list stays, shorter: "Few games: one evening can swap places." (Since et-42 the heading and the line are gone and the "?" is
+  there.)
 - **Ranking:** no "The games of your group" without games, and "No games yet" lost "Games played in Battlefield show up here, with the
   ranking."
 - **Player page:** "1 of 3, won · a place needs 5 games"; "None" without own decks.

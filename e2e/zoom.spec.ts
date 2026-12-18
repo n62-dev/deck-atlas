@@ -375,6 +375,13 @@ test('Chronicle at 150 % and 200 %: the ranking of decks, a player’s page and 
   const show = (name: string) => page.getByRole('group', { name: 'Show' }).getByRole('button', { name }).click()
   await show('Decks')
   await usable(page, '.chronicle .ranking', 'the ranking of decks', '.rank b')
+  // The "?" by the ranking (et-42), and "Other" with its rows folded: nobody in FRIDAY has 5 games, so it opened by itself.
+  await page.getByRole('button', { name: 'About the win rate' }).click()
+  await usable(page, '.help-panel', 'About the win rate')
+  await page.mouse.click(2, 2)
+  await page.locator('.other summary').click()
+  await expect(page.locator('.other')).not.toHaveAttribute('open')
+  await usable(page, '.chronicle .ranking', 'the ranking with "Other" folded', '.count, summary')
   await show('Players')
   await page.locator('[data-player="players/wren"]').click()
   await usable(page, 'section[aria-label="Player"]', 'a player’s page', '.rank b, .vs b, h2')

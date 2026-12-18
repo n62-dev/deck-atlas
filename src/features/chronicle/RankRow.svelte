@@ -5,9 +5,10 @@
   import CommanderArt from '../../ui/CommanderArt.svelte'
 
   /**
-   * One row of the ranking: place, name, percentage and the record, "7 of 16". Below the line (no place) only the record. A deck has its
-   * art and its owner, in blue if it is yours; your own player row has a blue frame and "you". `onOpen` makes it a button that opens the
-   * page of the deck or the player. On a player's page the rows have no place column (`ranked` false), and a deck without games says so.
+   * One row of the ranking: place, name, percentage and the record, "7 of 16". Below the line (no place) only the record, and no place
+   * column, so that a deck's art starts at the row's left as everywhere else: an empty column moved it in (Norman, 2026-12-18). A deck has
+   * its art and its owner, in blue if it is yours; your own player row has a blue frame. `onOpen` makes it a button that opens the page of
+   * the deck or the player. On a player's page the rows have no place column (`ranked` false), and a deck without games says so.
    */
   const {
     row,
@@ -16,14 +17,15 @@
     onOpen,
   }: { row: Standing; pictures?: CardArt[] | null; ranked?: boolean; onOpen?: () => void } = $props()
   const player = $derived(ranked && !row.deck)
+  const placed = $derived(ranked && row.place !== null)
 </script>
 
 {#snippet inside()}
-  {#if ranked}<i>{row.place ?? ''}</i>{/if}
+  {#if placed}<i>{row.place}</i>{/if}
   {#if pictures}<span class="art" aria-hidden="true"><CommanderArt {pictures} deck={row.deck ?? undefined} /></span>{/if}
   <span class="who">
     <b>{row.name}</b>
-    {#if row.owner}<small>{row.owner}</small>{:else if row.mine}<small>you</small>{/if}
+    {#if row.owner}<small>{row.owner}</small>{/if}
   </span>
   <span class="pct">{row.place !== null ? `${percent(row.rate)}%` : ''}</span>
   <span class="rec">{row.games ? `${row.wins} of ${row.games}` : 'No games'}</span>
@@ -35,7 +37,7 @@
       type="button"
       class="rank"
       class:art-row={pictures}
-      class:unranked={!ranked}
+      class:unranked={!placed}
       class:me={row.mine}
       class:player
       class:few={ranked && row.place === null}
@@ -44,7 +46,7 @@
       onclick={onOpen}>{@render inside()}</button
     >
   {:else}
-    <div class="rank" class:unranked={!ranked} class:me={row.mine} class:player class:few={ranked && row.place === null} data-player={player ? row.id : undefined}>
+    <div class="rank" class:unranked={!placed} class:me={row.mine} class:player class:few={ranked && row.place === null} data-player={player ? row.id : undefined}>
       {@render inside()}
     </div>
   {/if}

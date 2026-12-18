@@ -11,7 +11,7 @@ import { expectAlias, join as joinGroup, openTab, phone, pickAlias, test } from 
 
 const MOVING = join(import.meta.dirname, '../tools/move-old-data')
 const ranked = (page: Page) => page.locator('.ranks').first().locator('.rank')
-const fewer = (page: Page) => page.locator('h3:has-text("Fewer than 5 games") + .ranks .rank')
+const fewer = (page: Page) => page.locator('.other .rank')
 const chip = (page: Page, row: 'Table size' | 'Year', name: string) => page.getByRole('group', { name: row }).getByRole('button', { name, exact: true })
 const view = (page: Page, name: 'Players' | 'Decks') => page.getByRole('group', { name: 'Show' }).getByRole('button', { name })
 /** Every row as its texts: "place | name | owner or you | percentage | record", empty parts left out. */
@@ -37,7 +37,7 @@ test('games and wins of the backup the script moved over are those of the old pa
   await pickAlias(page, 'Ada')
   await expectAlias(page, 'Ada')
   await openTab(page, 'Chronicle')
-  await expect(page.getByText('7 games on 3 nights')).toBeVisible()
+  await expect(page.getByText('7 games · 3 nights')).toBeVisible()
 
   // The made-up players' ids on the old page are their names; the decks' are "owner--deck", or "owner: name" for a deck that wasn't listed.
   const old: { players: Record<string, [number, number]>; ownDecks: Record<string, [number, number]> } = JSON.parse(
@@ -57,7 +57,10 @@ test('games and wins of the backup the script moved over are those of the old pa
   const players = await all()
   expect(players).toHaveLength(Object.keys(old.players).length)
   for (const [id, count] of Object.entries(old.players)) expect(players.find(row => row.split(' | ').includes(id)), id).toMatch(new RegExp(`${record(count)}$`))
-  await expect(page.locator('.rank.me')).toHaveText(/Ada\s*you/)
+  // Your own row is framed in blue, without a "you" under the name (Norman, 2026-12-18).
+  await expect(page.locator('.rank.me.player b')).toHaveText('Ada')
+  await expect(page.locator('.rank.me.player small')).toHaveCount(0)
+  expect(await page.locator('.rank.me.player').evaluate(row => getComputedStyle(row).outlineColor)).toBe('rgb(127, 208, 240)')
 
   await view(page, 'Decks').click()
   await expect(page.getByText('Nobody has 5 games yet.')).toBeVisible()
@@ -71,7 +74,7 @@ test('games and wins of the backup the script moved over are those of the old pa
   await expect(page.locator('.rank.me small')).toHaveText(['Ada', 'Ada'])
 })
 
-test('players: places, your own row, those with fewer than 5 games below the line, and the line about luck', async ({ browser }) => {
+test('players: places, the count beside the title, the "?" by the ranking, and those with fewer than 5 games folded in "Other"', async ({ browser }) => {
   const page = await phone(browser)
   // Five games each for Wren, Tobin and Isolde; Fenn plays once.
   const group = records(FRIDAY_PLAYERS, FRIDAY_DECKS, [
@@ -79,13 +82,35 @@ test('players: places, your own row, those with fewer than 5 games below the lin
     [['wren:0', 'tobin:3', 'isolde:4'], 2], [['wren:0', 'tobin:3', 'isolde:4', 'fenn:7'], 0],
   ])
   await inChronicle(page, group)
-  await expect(page.getByText('5 games on 5 nights')).toBeVisible()
+  // On the title's line, smaller and grey (Norman, 2026-12-18).
+  const count = page.locator('.count')
+  await expect(count).toHaveText('5 games · 5 nights')
+  const [title, beside] = await Promise.all([page.getByRole('heading', { name: 'Chronicle' }).boundingBox(), count.boundingBox()])
+  expect(beside!.x).toBeGreaterThan(title!.x + title!.width)
+  expect(beside!.y + beside!.height).toBeGreaterThan(title!.y + title!.height / 2)
+  expect(beside!.y + beside!.height).toBeLessThanOrEqual(title!.y + title!.height + 1)
   await expect(view(page, 'Players')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('heading', { name: 'Win rate at a table of 4' })).toBeVisible()
+  // No heading and no line about luck: a "?" by the ranking says what the number is.
+  await expect(page.getByRole('heading', { name: /Win rate/ })).toHaveCount(0)
+  await expect(page.getByText(/one evening can swap places/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'About the win rate' }).click()
+  const help = page.getByRole('dialog', { name: 'About the win rate' })
+  await expect(help).toContainText('how often a player wins, worked out for a table of 4')
+  await expect(help).toContainText('With a table size chosen, it is the plain win rate there.')
+  await expect(help).toContainText('Below 5 games there is no place yet.')
+  await page.mouse.click(2, 2)
+  await expect(help).toBeHidden()
   // Wren won 3 of 4 at tables of 3 and 1 of 1 at a table of 4. The same percentage and games share a place.
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Wren | 52% | 3 of 5', '2 | Tobin | 15% | 1 of 5', '2 | Isolde | 15% | 1 of 5'])
+  // Below 5 games, folded as Atlas's "Other"; opened, a grey line and the rows, without a place column.
+  const other = page.locator('.other')
+  await expect(other.locator('summary')).toHaveText('Other 1')
+  await expect(other).not.toHaveAttribute('open')
+  await expect(other.locator('.rank')).toBeHidden()
+  await other.locator('summary').click()
+  await expect(other.locator('.few-line')).toHaveText('Fewer than 5 games, no place yet')
   await expect.poll(() => texts(fewer(page))).toEqual(['Fenn | 0 of 1'])
-  await expect(page.getByText('Few games: one evening can swap places.')).toBeVisible()
+  await expect(other.locator('.rank i')).toHaveCount(0)
   // The phone is Mira's, who hasn't played: no row is hers.
   await expect(page.locator('.rank.me')).toHaveCount(0)
   await expectNoPageOverflow(page)
@@ -101,7 +126,6 @@ test('table size chips give the plain win rate there; the year chips come with a
   await expect(page.getByRole('group', { name: 'Year' })).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Table size' }).getByRole('button')).toHaveText(['All tables', 'Table of 3', 'Table of 4'])
   await chip(page, 'Table size', 'Table of 3').click()
-  await expect(page.getByRole('heading', { name: 'Win rate at tables of 3' })).toBeVisible()
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Tobin | 60% | 3 of 5', '2 | Wren | 40% | 2 of 5', '3 | Isolde | 0% | 0 of 5'])
   await chip(page, 'Table size', 'Table of 4').click()
   await expect(page.getByText('Nobody has 5 games with this choice.')).toBeVisible()
@@ -133,6 +157,8 @@ test('decks: only their owner’s games, owner beside the name, and a tap opens 
   await inChronicle(page, group)
   await view(page, 'Decks').click()
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Krenko | Wren | 50% | 3 of 5', '2 | Korvold | Isolde | 25% | 2 of 6', '3 | Kess | Tobin | 0% | 0 of 5'])
+  await expect(page.locator('.other summary')).toHaveText('Other 1')
+  await page.locator('.other summary').click()
   await expect.poll(() => texts(fewer(page))).toEqual(['Atraxa | Wren | 0 of 1'])
   await expectNoPageOverflow(page)
   // The deck rows have small art: one line at the foot says where it comes from. The players' rows have none, nor the line. Offline, the
@@ -157,6 +183,52 @@ test('decks: only their owner’s games, owner beside the name, and a tap opens 
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Chronicle' })).toBeVisible()
   await expect(view(page, 'Decks')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('with a table size chosen the pictures line up: in "Other" they start at the row’s left, no empty place column; Other stays open', async ({ browser }) => {
+  const page = await phone(browser)
+  const group = records(FRIDAY_PLAYERS, FRIDAY_DECKS, [
+    ...Array.from({ length: 5 }, (_, i): [string[], number] => [['wren:0', 'tobin:3', 'isolde:4'], i < 3 ? 0 : 2]),
+    [['tobin:0', 'wren:1', 'isolde:4'], 0], [['wren:0', 'tobin:3', 'isolde:4', 'caspian:6'], 3],
+  ])
+  await inChronicle(page, group)
+  await view(page, 'Decks').click()
+  await page.locator('.other summary').click()
+  /** Where each row's picture starts, from the row's left edge. */
+  const art = (rows: ReturnType<Page['locator']>) =>
+    rows.evaluateAll(list => list.map(row => Math.round(row.querySelector('.art')!.getBoundingClientRect().left - row.getBoundingClientRect().left)))
+  const all = { ranked: await art(ranked(page)), other: await art(fewer(page)) }
+  await chip(page, 'Table size', 'Table of 3').click()
+  await expect.poll(() => texts(ranked(page))).toEqual(['1 | Krenko | Wren | 60% | 3 of 5', '2 | Korvold | Isolde | 33% | 2 of 6', '3 | Kess | Tobin | 0% | 0 of 5'])
+  const three = { ranked: await art(ranked(page)), other: await art(fewer(page)) }
+  // The ranked rows' pictures all stand after the place, as without a choice; those in "Other" at the left padding, as in Atlas's list.
+  expect(new Set([...all.ranked, ...three.ranked]).size).toBe(1)
+  expect(three.other).toEqual([10])
+  expect(new Set(all.other)).toEqual(new Set([10]))
+  await page.setViewportSize({ width: 360, height: 640 })
+  expect(new Set(await art(fewer(page)))).toEqual(new Set([10]))
+  await expectNoPageOverflow(page)
+
+  // Back from a deck's page "Other" is still open, as the chips are.
+  await fewer(page).first().click()
+  await expect(page.getByRole('region', { name: 'Deck' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.locator('.other')).toHaveAttribute('open')
+  await page.locator('.other summary').click()
+  await expect(page.locator('.other')).not.toHaveAttribute('open')
+})
+
+test('when nobody has a place yet, "Other" opens by itself', async ({ browser }) => {
+  const page = await phone(browser)
+  await inChronicle(page, FRIDAY)
+  await expect(page.getByText('Nobody has 5 games yet.')).toBeVisible()
+  await expect(page.locator('.other')).toHaveAttribute('open')
+  await expect(page.locator('.other .few-line')).toBeVisible()
+  await view(page, 'Decks').click()
+  await expect(page.locator('.other')).toHaveAttribute('open')
+  await expect(fewer(page).first()).toBeVisible()
+  await page.getByRole('button', { name: 'About the win rate' }).click()
+  await expect(page.getByRole('dialog', { name: 'About the win rate' })).toContainText('how often a deck wins')
 })
 
 test('a long deck name takes a second line instead of being cut (P11, et-39)', async ({ browser }) => {
@@ -206,6 +278,16 @@ test('switch, chips and deck rows pressed with several fingers at once: one choi
   await press([await finger(view(page, 'Decks'), 1), await finger(chip(page, 'Table size', 'Table of 3'), 2), await finger(chip(page, 'Table size', 'Table of 4'), 3)])
   await expect(page.getByRole('group', { name: 'Show' }).locator('[aria-pressed=true]')).toHaveCount(1)
   await expect(page.getByRole('group', { name: 'Table size' }).locator('[aria-pressed=true]')).toHaveCount(1)
+
+  // "Other" and the "?" with another finger: at most one panel, and "Other" still opens and closes with a tap.
+  const other = page.locator('.other')
+  await press([await finger(other.locator('summary'), 1), await finger(page.getByRole('button', { name: 'About the win rate' }), 2)])
+  if (await page.getByRole('dialog').count()) await page.mouse.click(2, 2)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const open = await other.evaluate(details => (details as HTMLDetailsElement).open)
+  await other.locator('summary').click()
+  expect(await other.evaluate(details => (details as HTMLDetailsElement).open)).toBe(!open)
+  if (open) await other.locator('summary').click()
 
   await view(page, 'Decks').click()
   await press([await finger(page.locator('.rank', { hasText: 'Krenko' }), 1), await finger(page.locator('.rank', { hasText: 'Kess' }), 2)])

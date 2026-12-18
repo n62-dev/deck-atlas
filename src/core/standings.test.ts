@@ -73,3 +73,18 @@ it('knows you, and your decks, after you were merged into another player', () =>
   expect(standings(games, 'players', {}).ranked.filter(row => row.mine).map(row => row.id)).toEqual(['ada'])
   expect(standings(games, 'decks', {}).ranked.filter(row => row.mine).map(row => row.id)).toEqual(['regent'])
 })
+
+it('gives "Other" (fewer than 5 games) its rows without a place, most games first, for decks as for players', () => {
+  const games = gamesOf('dora', players, decks, [
+    ...Array.from({ length: 5 }, (_, i) => game(three, [i % 3])), game(four, [3]), game(four, [3]), game(['ada:regent', 'dora:vale'], [1]),
+  ])
+  const { ranked, few } = standings(games, 'decks', {})
+  expect(ranked.map(row => row.name).sort()).toEqual(['moth, the Made Up', 'regent, the Made Up', 'tide, the Made Up'])
+  expect(rows(few)).toEqual([[null, 'vale, the Made Up', 'Dora', true, '3 of 3']])
+  // With a table size chosen, those below 5 games there move to "Other".
+  const atFour = standings(games, 'players', { sides: 4 })
+  expect(atFour.ranked).toEqual([])
+  expect(rows(atFour.few)).toEqual([
+    [null, 'Dora', '', true, '2 of 2'], [null, 'Ada', '', false, '0 of 2'], [null, 'Brik', '', false, '0 of 2'], [null, 'Cleo', '', false, '0 of 2'],
+  ])
+})
