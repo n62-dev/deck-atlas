@@ -237,8 +237,8 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
 - [x] **Several groups on one phone** (et-28, section 10 of [docs/groups-design.md](docs/groups-design.md)), hardened in et-35. Left: phone.
 - [x] **Less text on every screen** (tx-1): one shared "?" (`src/ui/Help.svelte`); "Less text (tx-1)" in the battlefield, Atlas and
   Chronicle docs and section 8 of groups-design.md. Left: Norman says on the phones what to put back.
-- [ ] **8. Moving in.** Restoring deleted things, the "unofficial fan content" notice. Then publish, move the group's data over, close the old
-  page (everyone agrees to enter nothing there; no code, Norman 2026-12-17), and delete `tools/move-old-data/`.
+- [x] **8. Moving in** (done 2026-12-18, Norman: the move is done). Restoring deleted things, the "unofficial fan content" notice. Then publish, move the group's data over, close the old
+  page (everyone agrees to enter nothing there; no code, Norman 2026-12-17), and delete `tools/move-old-data/` (done; the old folder is archived privately).
   - [x] **Restoring deleted decks, deleting one for good** (8a, Norman 2026-12-16): only decks; games and players can't be deleted, merges stay
     final. A folded "Deleted decks" at the end of Atlas's list, shown only when there is one; a deleted deck's page has Restore and "Delete for
     good" (which asks first), for whoever may change the deck. Restore is an edit newer than the delete. "For good" (`goneAt`, Dexie version 3)

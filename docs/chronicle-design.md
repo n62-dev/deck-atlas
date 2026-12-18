@@ -169,9 +169,9 @@ once (`e2e/chronicle.spec.ts`).
 - **A deck** opens its page in Atlas, through `src/App.svelte` (`openDeckFrom`). Back, the page's own or Android's, returns to Chronicle;
   so does deleting the deck there. A player's row opens the player page (7c).
 - Left out: Games in the switch (7d) and the "?" beside the heading (its backlog task).
-- **Checked against the old page:** `e2e/chronicle.spec.ts` runs `tools/move-old-data/run.mjs` on the made-up backup, opens its file on a
-  phone, and compares every player's and every own deck's games and wins with `made-up-standings.json`, less the one draw, which the old page
-  counted and the app leaves out.
+- **Checked against the old page** until moving day: a test moved a made-up backup over with the script and compared every player's and
+  own deck's games and wins with the old page's standings (less the one draw, which the old page counted and the app leaves out). Script and
+  test went with step 8 (in git at 0f55a28).
 
 ### Built in step 7c
 

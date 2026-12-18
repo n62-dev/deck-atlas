@@ -86,11 +86,11 @@ their data from anyone over the Wi-Fi later, or a file.
 
 ## After
 
-- [ ] Close the old page: everyone agrees to enter nothing there any more (Norman, 2026-12-17: just agree, no code).
+- [x] Close the old page: everyone agrees to enter nothing there any more (Norman, 2026-12-17: just agree, no code).
 - [ ] Send yourself a file from the app (**Send a file**) and keep it in the private folder: the first backup of the new group.
-- [ ] Archive the old `../deck-atlas` folder privately: zip it (with the old backups and the file the script wrote) somewhere private,
+- [x] Archive the old `../deck-atlas` folder privately: zip it (with the old backups and the file the script wrote) somewhere private,
       outside this repo, then delete the folder and the loose copies. The key stays in the password manager.
-- [ ] Ask an agent to delete `tools/move-old-data/` as PLAN.md step 8 says: with it go the first test in `e2e/chronicle.spec.ts`, which runs
+- [x] Ask an agent to delete `tools/move-old-data/` as PLAN.md step 8 says: with it go the first test in `e2e/chronicle.spec.ts`, which runs
       the script, its line in `tsconfig.node.json` and the "Running it" part of data-and-sync.md. Then step 8 is ticked.
 
 ## If something goes wrong

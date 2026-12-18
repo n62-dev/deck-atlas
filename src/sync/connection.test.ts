@@ -1,3 +1,5 @@
+/// <reference types="node" />
+// For setImmediate: the moving script used to bring Node's types into the app's check.
 import { afterEach, expect, it, vi } from 'vitest'
 import page from '../../index.html?raw'
 import type { Database } from '../db/database'

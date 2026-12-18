@@ -1,16 +1,11 @@
 import { expect, type Page } from '@playwright/test'
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { chosenFilters, filterButton, filterChip, filterWindow, pickFilter, showButton } from './filters.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { expectAlias, join as joinGroup, openTab, phone, pickAlias, test } from './phones.js'
+import { expectAlias, openGroup, openTab, phone, pickAlias, test } from './phones.js'
 
-/* Chronicle's ranking: the made-up backup moved over by the script, compared with the old page's standings; a made-up group for the rest. */
+/* Chronicle's ranking, with a made-up group. (Until moving day the first test compared the old page's standings; in git before step 8.) */
 
-const MOVING = join(import.meta.dirname, '../tools/move-old-data')
 const ranked = (page: Page) => page.locator('.ranks').first().locator('.rank')
 const fewer = (page: Page) => page.locator('.other .rank')
 const view = (page: Page, name: 'Players' | 'Decks') => page.getByRole('group', { name: 'Show' }).getByRole('button', { name })
@@ -23,55 +18,20 @@ async function inChronicle(page: Page, group: { id: string }[]) {
   await openTab(page, 'Chronicle')
 }
 
-test('games and wins of the backup the script moved over are those of the old page', async ({ browser }) => {
-  // The script, as Norman runs it, with another home folder for its file.
-  const home = mkdtempSync(join(tmpdir(), 'chronicle-'))
-  const { stdout, stderr } = spawnSync('node', [join(MOVING, 'run.mjs'), join(MOVING, 'made-up-backup.json'), 'Friday table'], { encoding: 'utf8', env: { ...process.env, HOME: home } })
-  expect(stderr).toBe('')
-  const file = join(home, readdirSync(home)[0])
+test('your own row is framed in blue, without a "you" under the name, and your decks have their owner in blue (Norman, 2026-12-18)', async ({ browser }) => {
   const page = await phone(browser)
-  await joinGroup(page, stdout.match(/Group key: (.*)/)![1])
-  await page.getByLabel('File to open').first().setInputFiles(file)
-  await expect(page.getByRole('status')).toContainText('7 games')
-  rmSync(home, { recursive: true })
-  await pickAlias(page, 'Ada')
-  await expectAlias(page, 'Ada')
+  const game = (winner: number): [string[], number] => [['wren:0', 'tobin:3', 'isolde:4'], winner]
+  await groupWith(page, records(FRIDAY_PLAYERS, FRIDAY_DECKS, [game(0), game(0), game(1), game(2), game(0)]))
+  await openGroup(page)
+  await page.getByRole('button', { name: 'Change your alias' }).click()
+  await pickAlias(page, 'Wren')
+  await expectAlias(page, 'Wren')
   await openTab(page, 'Chronicle')
-  await expect(page.getByText('7 games · 3 nights')).toBeVisible()
-
-  // The made-up players' ids on the old page are their names; the decks' are "owner--deck", or "owner: name" for a deck that wasn't listed.
-  const old: { players: Record<string, [number, number]>; ownDecks: Record<string, [number, number]> } = JSON.parse(
-    readFileSync(join(MOVING, 'made-up-standings.json'), 'utf8')
-  )
-  const backup = JSON.parse(readFileSync(join(MOVING, 'made-up-backup.json'), 'utf8'))
-  // The old page counted the made-up backup's one draw as a game for everyone in it; the app leaves draws out.
-  const draws = backup.games.filter((game: { status: string; draw: boolean }) => game.status === 'done' && game.draw)
-  expect(draws).toHaveLength(1)
-  for (const seat of draws[0].seats as { player: string; deck: string; borrowed: boolean }[]) {
-    old.players[seat.player][0]--
-    if (!seat.borrowed) old.ownDecks[seat.deck][0]--
-  }
-  const record = ([games, wins]: [number, number]) => `${wins} of ${games}`
-  const all = async () => (await texts(page.locator('.rank'))).map(row => row.toLowerCase())
-
-  const players = await all()
-  expect(players).toHaveLength(Object.keys(old.players).length)
-  for (const [id, count] of Object.entries(old.players)) expect(players.find(row => row.split(' | ').includes(id)), id).toMatch(new RegExp(`${record(count)}$`))
-  // Your own row is framed in blue, without a "you" under the name (Norman, 2026-12-18).
-  await expect(page.locator('.rank.me.player b')).toHaveText('Ada')
+  await expect(page.locator('.rank.me.player b')).toHaveText('Wren')
   await expect(page.locator('.rank.me.player small')).toHaveCount(0)
   expect(await page.locator('.rank.me.player').evaluate(row => getComputedStyle(row).outlineColor)).toBe('rgb(134, 208, 238)')
-
   await view(page, 'Decks').click()
-  await expect(page.getByText('Nobody has 5 games yet.')).toBeVisible()
-  const decks = await all()
-  expect(decks).toHaveLength(Object.keys(old.ownDecks).length)
-  for (const [id, count] of Object.entries(old.ownDecks)) {
-    const [owner, deck] = id.includes('--') ? [id.split('--')[0], backup.players[id.split('--')[0]].decks[id.split('--')[1]].label] : id.split(': ')
-    expect(decks, id).toContain(`${deck.toLowerCase()} | ${owner} | ${record(count)}`)
-  }
-  // Ada's decks have their owner in blue.
-  await expect(page.locator('.rank.me small')).toHaveText(['Ada', 'Ada'])
+  await expect(page.locator('.rank.me small').first()).toHaveText('Wren')
 })
 
 test('players: places, the count beside the title, the "?" by the ranking, and those with fewer than 5 games folded in "Other"', async ({ browser }) => {

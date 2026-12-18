@@ -37,6 +37,3 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 ## Not ready for an agent yet
 
 - **7e. How games are won:** Norman decides what it shows once there are live games (BACKLOG.md). Then a package like 7d.
-- **Step 8. Moving in.** The QR code is done. **Restoring deleted things** is done (package 16). **The "unofficial fan content" notice** is done (package 17). **Moving day** is
-  Norman's: last backup on the old page, publish, join with the key, close the old page (agreed, no code); after it an agent deletes
-  `tools/move-old-data/` and its tests.

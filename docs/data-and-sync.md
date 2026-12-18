@@ -498,55 +498,10 @@ native one; `sync` is separate so it can be swapped.
 
 ## Moving over from the old page
 
-Once, for this group only (decided 2026-12-15). Norman's checklist for the day is [moving-day.md](moving-day.md). The app can't read old backups. A script in `tools/move-old-data/` turns one into an
-ordinary Deck Atlas file for the new group. Norman opens it on his phone, and the others get everything through sharing.
-
-**On moving day** (decided with Norman on 2026-12-15): back up the old page and run the script with it on Norman's computer. The script makes the
-group key and shows it. Norman joins with that key, opens the file and picks his name; then he shares. Nobody starts the group in the app,
-because that would add Norman a second time. Before that, try it as often as needed. Every run makes a new group with new ids, so leave the
-group in the app before the next try.
-
-**Settled for the script:** nobody has answered "Who are you?" yet, so every record has `edits` with `byOwner: false`, and players have
-no `phones`. One listed deck has "//" in its commander's name. That is one two-sided card, so `secondCommander` stays empty. The file is
-written with `pack()` from `src/sync/file.ts`. Files in `src/` import each other without endings, so plain Node can't run them; `run.mjs` lets Vite do it.
-Never copy, print or commit the real backup, the file made from it or the group key.
-
-**Running it:** `node tools/move-old-data/run.mjs backup.json "Friday table"` writes a new `deck-atlas-moved-….txt` in the home folder, never inside this repo, and
-shows the group's name with the numbers of players, decks and games, what was left behind, the group key, and what to do next on the phone. The group's name is the second
-argument, so the real name never enters this repo; without it the script stops. The file carries it as the record `group/this`, made by hand like
-the others (`edits` with the time of the run, `byOwner: false`). It prints the key on purpose, for Norman to join with,
-and writes it into no file. Its stop messages quote names and notes too. So **only Norman runs it on the real backup, in his own terminal**;
-an agent runs it only on the made-up one. `.gitignore` keeps `deck-atlas-*.txt` and backups out of git as a safety net.
-
-**What the script does**
-
-| Old | New |
-|---|---|
-| Players | name and when they were added. Nobody is in the backup twice and it holds no "This is me" claims, so nothing has to be matched |
-| Decks | owner, commander, short name, style, bracket, link |
-| "Deck not listed" seats | one new deck per owner and commander, without a style, and the seats point at it. The owner is `ownerPlayer`, or else whoever played it |
-| Finished games | type, seats, winners (all seats for a draw), `startedAt` as `playedAt`, winning move, note, turns if there are any |
-| `endedAt` | left out: these games were entered afterwards, so it says nothing |
-
-**Left behind:** deleted and cancelled games, Verified, claims, `borrowed`, `ownerName`, `labelWas`, areas and accounts, colours and pictures (the app gets
-them from Scryfall), theme, key cards, game plan, land counts and other numbers, type line, mana cost. The old backup file keeps them.
-
-**It stops with a message** instead of guessing when something is different from the backup of 2026-12-15: an unknown field, a claim, a moved or
-deleted deck, a `tempo` share, a seat whose player or deck isn't in the file, a team game. Then look at the case. Cases that weren't foreseen here
-stop it too: a deleted player, two players with the same name, a running game, several winners without a draw, a game that is neither a draw nor
-has a winner, a deck that isn't listed and has two different names or spaces around its name, and a borrowed deck that isn't listed and
-doesn't say whose it is (a-4, 2026-12-16: the old page counts both by the name as typed, so the script can't decide them). Each message names the
-game and the seat. Names of players and listed decks lose spaces around them, as in the app's forms, and two players whose names differ only in
-case, accents or spaces stop it. It names all problems at once and writes no file. A game without a winner is
-fixed on the old page, and then the script runs again with a new backup (Norman, 2026-12-16).
-
-Planechase and who went first aren't moved. The script says in how many games they were set.
-
-**Its test:** numbers of players, decks and games are right, and games and wins are the same as with the old page's `standings()`: all games of each player,
-and the owner's games of each deck. The script compares this on every run, and writes no file if something differs. Its copy of `standings()` is tested
-against what the page itself gives for the made-up backup. Draws are left out
-of both, since the new ranking doesn't count them. The old "+/−" is not wanted any more. Real backups hold the group's names, so they never go into this repo;
-only the made-up one does. The script and its tests are deleted after the move.
+Done (Norman, 2026-12-18). Once, for this group only: a script turned the old page's last backup into an ordinary Deck Atlas file for
+the new group, Norman joined with the key it made, opened the file and shared it. The script (`tools/move-old-data/`) and the test that
+ran it on a made-up backup are gone, in git at 0f55a28; the old folder is archived privately. `.gitignore` still keeps `deck-atlas-*.txt`
+and backups out of git as a safety net.
 
 ## Keeping the app and its data on the phone (et-31)
 
