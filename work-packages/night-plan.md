@@ -442,3 +442,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   turn at 200 %, the update bar's button at 200 %), 5 S4. Held: Update and Display across the installed app and a tab, a running game
   shared live between windows and saved once, reload and airplane mode mid-game, a game from the old build surviving the update,
   several fingers on Roll/Planeswalk/− +/merge, E2-1 already gone. → et-38 (after et-37). Emulators atlas-1/2 stopped.
+- 05:20 et-37 small leftovers (58a69f4, picked): after a merge the kept one's page (a quick second tap no longer lands on a deck), Settings
+  sideways full height, three-digit life at two thirds, end tiles and the start arrow at 200 %, the duel's Close round, counter labels
+  shrink to their cell (WebKit's "Experience" cut, also at 360 px in Chromium), partners' Tax cell as two halves; the 100 % label check
+  back for WebKit. Agent's call: Settings sideways scrolls under the orb as Atlas/Chronicle do (upright still ends above it, et-26).
+  954 unit, check, build, 368/368 Chromium. Pushed. et-38 (tester round 2's fixes + the art line at 150 %) started.

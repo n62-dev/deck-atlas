@@ -296,3 +296,8 @@ your group › Share › Same Wi-Fi.
   scrolling, fading at its end. A partner deck's player window: one Tax cell with two halves, each counting on its own, "I win" next to
   K.O.; both halves with two fingers at once. Delete a deck, Restore, Delete for good, a merge, Leave, Discard: the blue Keep/Cancel
   always first; a quick tap on it loses nothing.
+- **Small leftovers (et-37),** Fairphone at Chrome's 200 %: 3 and 5 players: the bottom player's name, "starts" and life don't touch;
+  choosing who goes first: the arrow beside "40 life"; a duel's player window: Close round. Any phone, life at 120: − and + clear of
+  it. Sideways: Settings and the group page use the full height, Leave reachable by scrolling. Merge on a player's page and tap twice
+  quickly: you land on the kept player's page, no deck opens. iPhone: a sideways player window shows "Experience" whole; partners' Tax
+  reads as one cell with two halves.
