@@ -166,7 +166,7 @@ test('About: the build, the credits, and Wizards’ fan content notice, its poli
 
 test('what needs explaining is behind a "?": burn-in protection, the local network and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
   await openStart(page, 4)
-  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'lasting shadow'], ['Group', 'About the local network', 'close the app or browser completely'], ['Group', 'About sharing by file', 'nothing newer is lost']]) {
+  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'lasting shadow'], ['Group', 'About the local network', 'Settings → Apps → Chrome → Force stop'], ['Group', 'About sharing by file', 'nothing newer is lost']]) {
     if (topic === 'Group') await openGroup(page)
     else await openSettingsTopic(page, topic)
     const help = page.getByRole('button', { name })
