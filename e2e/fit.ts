@@ -76,6 +76,11 @@ async function measure(page: Page) {
       const rect = el.getBoundingClientRect(), corner = getComputedStyle(el).borderTopLeftRadius
       return { ...box(rect), radius: corner.endsWith('%') ? (rect.width * parseFloat(corner)) / 100 : parseFloat(corner) }
     })
+    // The words on the big button (et-38): "Turn" and the clock, End turn, the plane; what shows of a name shortened with "…". Not in
+    // AMOLED mode, where they wander over a button that is only drawn for a while after a touch.
+    const words = [...document.querySelectorAll(document.documentElement.hasAttribute('data-amoled') ? 'none' : '.table .strip .middle .label :is(.turn, .clock, b, .plane)')]
+      .filter(el => el.checkVisibility())
+      .map(el => ({ what: el.textContent!, box: shown(text(el), box(el.getBoundingClientRect())) }))
     // The bars that join the orbs to the big button and the mark for whose turn it is, as points every 2 px, each with half its stroke. They
     // are drawn from the button's middle; the mark is turned there.
     const lines = [...document.querySelectorAll<SVGGeometryElement>('.table .strip :is(.joins, .turnmark) :is(line, path)')].flatMap(element => {
@@ -105,7 +110,7 @@ async function measure(page: Page) {
       joins: { x: joins.x, y: joins.y },
       belongs: { x: table.x + table.width / 2, y: slim ? table.y + table.height / 2 : (firstRow + below) / 2 },
     }
-    return { tiles, buttons, lines, orb, width: innerWidth, height: innerHeight }
+    return { tiles, buttons, words, lines, orb, width: innerWidth, height: innerHeight }
   })
 }
 
@@ -116,9 +121,18 @@ const reach = (b: Button, box: Box) => {
   return Math.hypot(Math.max(b.x + r - (box.x + box.width), box.x - (b.x + b.width - r), 0), Math.max(b.y + r - (box.y + box.height), box.y - (b.y + b.height - r), 0)) - r
 }
 
+/** Whether a box lies inside a button's shape, within 1 px. */
+const within = (b: Button, box: Box) => {
+  const r = Math.min(b.radius, b.width / 2, b.height / 2)
+  const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2]
+  return [[box.x, box.y], [box.x + box.width, box.y], [box.x, box.y + box.height], [box.x + box.width, box.y + box.height]]
+    .every(([x, y]) => Math.hypot(Math.max(Math.abs(x - cx) - (b.width / 2 - r), 0), Math.max(Math.abs(y - cy) - (b.height / 2 - r), 0)) <= r + 1)
+}
+
 /**
  * Everything is on the screen and inside its tile, nothing lies on something else, and the buttons in the middle cover nothing: neither the
- * big button nor the small orbs round it, nor the bars that join them or the mark for whose turn it is (which also keeps off the orbs).
+ * big button nor the small orbs round it, nor the bars that join them or the mark for whose turn it is (which also keeps off the orbs). The
+ * big button's words stay inside it.
  */
 export async function expectFits(page: Page, label: string) {
   expect(await fitProblems(page), label).toEqual([])
@@ -126,8 +140,9 @@ export async function expectFits(page: Page, label: string) {
 
 /** What expectFits finds. */
 export async function fitProblems(page: Page): Promise<string[]> {
-  const { tiles, buttons, lines, orb, width, height } = await measure(page)
+  const { tiles, buttons, words, lines, orb, width, height } = await measure(page)
   const problems: string[] = []
+  for (const { what, box } of words) if (box.width > 0 && !within(buttons[0], box)) problems.push(`"${what}" sticks out of the big button`)
   const off = (a: { x: number; y: number }, b: { x: number; y: number }) => `${Math.round(a.x - b.x)}px across, ${Math.round(a.y - b.y)}px along`
   if (Math.hypot(orb.at.x - orb.belongs.x, orb.at.y - orb.belongs.y) > 1) problems.push(`the big button is off the middle by ${off(orb.at, orb.belongs)}`)
   if (Math.hypot(orb.joins.x - orb.at.x, orb.joins.y - orb.at.y) > 1) problems.push(`the bars to the orbs are off the big button by ${off(orb.joins, orb.at)}`)

@@ -1,8 +1,9 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
-import { expectApart, expectFits, fitProblems, gameOn, homeBoxes, layoutProblems, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
+import { expectApart, expectFits, fitProblems, gameOn, homeBoxes, layoutProblems, resize, SIZES, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
 import { openStart, passTurn, seatEveryone, startGame, startingLife } from './helpers.js'
 import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
+import { fakeScryfall, preferences } from './table-art.js'
 
 /*
  * Chrome's own zoom, which a friend who needs bigger text uses (ZOOM_150 and ZOOM_200 in fit.ts; Norman, et-13 and et-17): at 150 % everything
@@ -86,21 +87,65 @@ for (const count of [2, 3, 4, 5, 6]) {
 }
 
 for (const count of [3, 4, 5, 6]) {
-  test(`${count} players with turn order balance at 150 % and 200 %: − and + keep clear of scry and mana, whoever goes first (et-33)`, async ({ page }) => {
+  test(`${count} players with turn order balance at 150 % and 200 %: the table fits with scry and mana, whoever goes first (et-33, et-38)`, async ({ page }) => {
     await wideFont(page)
     await startGame(page, count)
     for (let first = 0; first < count; first++) {
       await gameOn(page, first, 'clockwise', true)
       for (const [zoom, size] of [['150 %', ZOOM_150], ['200 %', ZOOM_200]] as const) {
         await resize(page, size)
-        // − and + against everything; the rest of these tiles at 200 % isn't there yet (et-32's "Not done"), but with 4 players it all fits.
-        const problems = await fitProblems(page)
-        expect(count === 4 ? problems : problems.filter(problem => problem.includes('sign')), `${count} players at ${zoom}, seat ${first} first`).toEqual([])
+        // Everything fits, scry and mana too (et-38: at 200 % they are half their size beside the slim bar and at the ends), and the names
+        // keep two letters or more.
+        expect(await fitProblems(page), `${count} players at ${zoom}, seat ${first} first`).toEqual([])
+        expect(await cutNames(page, '.table [data-player-name]'), `${count} players at ${zoom}, seat ${first} first`).toEqual([])
         await resize(page, NORMAL)
       }
     }
   })
 }
+
+for (const count of [2, 3, 4, 5, 6]) {
+  test(`${count} players: a long plane's name stays on the big button at every phone size, 150 % and 200 %, every turn (R2-1, R2-3, et-38)`, async ({ page }) => {
+    await wideFont(page)
+    await page.route('https://api.scryfall.com/cards/search?**', route => route.fulfill({ json: { has_more: false, data: [PLANE] } }))
+    await openStart(page, count)
+    await seatEveryone(page, count)
+    await page.getByRole('button', { name: 'Planechase' }).click()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('deck-atlas-planes') !== null)).toBe(true)
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.locator('[data-player-id="0"] .name').click()
+    const second = page.locator('.table .name.may-start').first()
+    if (await second.count()) await second.click()
+    await expect(page.locator('.table .middle .plane')).toHaveText(PLANE.name)
+    for (let turn = 0; turn < count; turn++) {
+      for (const size of [...SIZES, ZOOM_150, ZOOM_200]) {
+        await resize(page, size)
+        await expectFits(page, `${count} players at ${size.width}x${size.height}, turn ${turn + 1}`)
+      }
+      await passTurn(page)
+    }
+  })
+}
+
+test.describe('with commander art', () => {
+  test.use(preferences({ oled: false, commanderArt: true }))
+  for (const count of [2, 3, 4, 5, 6]) {
+    test(`${count} players: the table fits at 150 % and 200 % with the artist's line, whoever goes first (et-38)`, async ({ page }) => {
+      await wideFont(page)
+      await fakeScryfall(page)
+      await startGame(page, count)
+      for (let first = 0; first < count; first++) {
+        await gameOn(page, first, 'clockwise', false)
+        await expect(page.locator('.table .seat .artist')).toHaveCount(count)
+        for (const [zoom, size] of [['150 %', ZOOM_150], ['200 %', ZOOM_200]] as const) {
+          await resize(page, size)
+          await expectFits(page, `${count} players with art at ${zoom}, seat ${first} first`)
+          await resize(page, NORMAL)
+        }
+      }
+    })
+  }
+})
 
 for (const count of [2, 4, 6]) {
   test(`${count} players: the player window, the menu, who won, Planechase and the end screen can be used at 150 % and 200 %`, async ({ page }) => {

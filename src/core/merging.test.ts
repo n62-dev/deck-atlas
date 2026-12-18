@@ -95,8 +95,10 @@ describe('candidates', () => {
       ['Isolde', false, 3, false],
       ['Wren', false, null, false],
     ])
-    // On Tobin's page, Isolde can be neither merged away nor into him on Wren's phone.
-    expect(candidates('players/tobin', data()).others.find(({ side }) => side.name === 'Isolde')?.locked).toBe(true)
+    // On Tobin's page, Isolde can be neither merged away nor into him on Wren's phone; Tobin's phone can, as Tobin may go (R2-9, et-38).
+    const isolde = candidates('players/tobin', data()).others.find(({ side }) => side.name === 'Isolde')
+    expect([isolde?.locked, isolde?.only]).toEqual([true, 'Tobin'])
+    expect(candidates('players/tobin2', data()).others.every(({ only }) => only === '')).toBe(true)
   })
 
   it('offers for a deck only decks with the same commander, the same owner first', () => {

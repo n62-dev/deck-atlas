@@ -114,9 +114,13 @@ export function mergePair(a: string, b: string, data: MergeData): MergePair {
     else if (x.usesApp !== y.usesApp) stays = x.usesApp ? x.id : y.id
     else stays = y.games > x.games ? y.id : x.id
   }
-  const locked = sides.find(side => !side.mayGo && side.usesApp)
-  const only = !x.mayGo && !y.mayGo && locked ? (kind === 'players' ? locked.name : locked.owner) : ''
-  return { kind, sides, together, stays, only }
+  return { kind, sides, together, stays, only: onlyOf(kind, x, y) }
+}
+
+/** Whose phone can merge the two when this one can't: the one who uses the app among those that may go nowhere here. Empty otherwise. */
+function onlyOf(kind: MergeKind, x: Side, y: Side): string {
+  const locked = [x, y].find(side => !side.mayGo && side.usesApp)
+  return !x.mayGo && !y.mayGo && locked ? (kind === 'players' ? locked.name : locked.owner) : ''
 }
 
 /** One the page's player or deck may be merged with. */
@@ -128,6 +132,8 @@ export interface Candidate {
   together: number | null
   /** Neither of the two may go on this phone. */
   locked: boolean
+  /** Then whose phone can merge them (MergePair's `only`); empty if no phone named. */
+  only: string
 }
 
 /**
@@ -148,7 +154,7 @@ export function candidates(id: string, data: MergeData): { self: Side; others: C
     .map(other => {
       const side = sideOf(kind, other.id, data, games)
       const likely = kind === 'players' ? sameName(side.name, self.name) : personOf((other as DeckRecord).player) === personOf(deck!.player)
-      return { side, likely, together: playedTogether(kind, self.id, other.id, data), locked: !self.mayGo && !side.mayGo }
+      return { side, likely, together: playedTogether(kind, self.id, other.id, data), locked: !self.mayGo && !side.mayGo, only: onlyOf(kind, self, side) }
     })
     .sort((a, b) => Number(b.likely) - Number(a.likely) || a.side.name.localeCompare(b.side.name) || a.side.owner.localeCompare(b.side.owner))
   return { self, others: list }

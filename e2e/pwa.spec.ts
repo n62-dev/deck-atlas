@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { serveInSubfolder } from './app-server.js'
+import { resize, unreachable, ZOOM_200 } from './fit.js'
 import { discardGame, startGame } from './helpers.js'
 
 // The first screen: home, the atlas device.
@@ -59,6 +60,11 @@ test.describe('service worker', () => {
     // The bar ends above the way back, so neither covers the other (E4-8).
     const [bar, orb] = [page.getByRole('status').filter({ hasText: 'New version' }), page.getByRole('button', { name: /^Back to the atlas/ })]
     expect((await bar.boundingBox())!.y + (await bar.boundingBox())!.height).toBeLessThanOrEqual((await orb.boundingBox())!.y)
+    // Also at Chrome's zoom of 200 % (R2-4, et-38): the whole of Update can be pressed.
+    await resize(page, ZOOM_200)
+    expect((await bar.boundingBox())!.y + (await bar.boundingBox())!.height).toBeLessThanOrEqual((await orb.boundingBox())!.y)
+    expect(await unreachable(page, '[role="status"]')).toEqual([])
+    await resize(page, { width: 393, height: 727 })
 
     await Promise.all([page.waitForEvent('load'), update.click()])
     await expect(firstScreen(page)).toBeVisible()

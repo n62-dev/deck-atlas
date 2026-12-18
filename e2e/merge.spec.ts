@@ -179,6 +179,30 @@ test('two fingers on “Merge for good” and “Keep both” at once: at most o
   await expect(rankRows(page).filter({ hasText: 'Tobin' })).toContainText('2 of 3')
 })
 
+test('one finger on “Merge for good”, touch only, as soon as the two show: it merges once (R2-8, et-38)', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Touch without mouse events needs the Chromium debugging protocol')
+  const page = await phone(browser)
+  await inChronicle(page)
+  await notice(page).getByRole('button', { name: 'Close' }).click()
+  await page.locator('[data-player="players/tobi"]').click()
+  await page.getByRole('button', { name: 'Merge with another player' }).click()
+  // Touch events only, as the night tester's DevTools taps (Input.dispatchTouchEvent, 60 ms down): the browser makes the click from them,
+  // nothing sends mouse events. The finger lands as soon as the two show.
+  const client = await page.context().newCDPSession(page)
+  await flow(page).locator('.pick').filter({ has: page.locator('b', { hasText: 'Tobin' }) }).click()
+  const box = (await flow(page).getByRole('button', { name: 'Merge for good' }).boundingBox())!
+  const finger = [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }]
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger })
+  await page.waitForTimeout(60)
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(flow(page)).toHaveCount(0)
+  const player = page.getByRole('region', { name: 'Player' })
+  await expect(player.getByRole('heading', { name: 'Tobin' })).toBeVisible()
+  await expect(player).toContainText('2 of 3')
+  await player.getByRole('button', { name: 'Back' }).click()
+  await expect(rankRows(page).filter({ hasText: 'Tobin' })).toHaveCount(1)
+})
+
 test('a deck merges from “Change the deck”, only with decks of the same commander, and its page then shows the kept one', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, group)

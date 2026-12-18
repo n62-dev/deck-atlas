@@ -50,7 +50,7 @@
 /* − and + in the middle of their half, between the tile's middle and its end (Norman, et-33), but no nearer the middle than leaves a two-digit
    life total 12 px: its digits are at most .7 of its size each side of the middle (in the tests' wide font), the sign about 8 px. The sum
    of quick taps grows outwards from there. */
-.table .face { --sign:min(50%, var(--w) / 2 - max(18px, var(--life)) * .7 - 12px); }
+.table .face { --sign:min(var(--w) / 4, var(--w) / 2 - max(18px, var(--life)) * .7 - 12px); }
 .table .minus span { left:var(--sign); translate:-50% 0; } .table .plus span { right:var(--sign); translate:50% 0; }
 .table .minus span.delta { translate:calc(8px - 100%) 0; } .table .plus span.delta { translate:calc(100% - 8px) 0; }
 .table .half .delta { color:var(--text); font-weight:700; font-size:24px; }
@@ -68,7 +68,7 @@
 /* With 5 players the small field of the player at the short end is three rows deep, so their number keeps clear of it. */
 .table.deep .bottom .life { top:53px; bottom:84px; }
 .table.deep .bottom .face { --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 139px) / .76));
-  --sign:min(50%, var(--w) / 2 - max(18px, var(--life)) * .7 - 12px, var(--w) / 2 - 62px); } /* and clear of its small field, 97 px wide */
+  --sign:min(var(--w) / 4, var(--w) / 2 - max(18px, var(--life)) * .7 - 12px, var(--w) / 2 - 62px); } /* and clear of its small field, 97 px wide */
 /* And the orbs at the slim bar's lower end reach 19.5px into the top of their tile, so the name stands below them. */
 .table.deep .bottom .name { margin-top:9px; }
 
@@ -104,6 +104,10 @@
 /* Who painted the commander art: tiny and faint, just above the small field, and never wider than the room between − and +. */
 .table .artist { position:absolute; bottom:calc(100% + 1px); left:50%; translate:-50% 0; max-width:calc(var(--w) * .82 - 44px); overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; font-size:9px; line-height:10px; font-weight:500; color:var(--soft); opacity:.75; pointer-events:none; }
+/* On a low tile (Chrome's zoom at 150 %, et-38) − and + come down to its height: there it keeps between them, 12 px from each. (--sign is in
+   px for this: a quarter of the face is the middle of a half.) */
+@container (max-width: 160px) { .table .seat:is(.left, .right) .artist { max-width:min(var(--w) * .82 - 44px, var(--w) - 2 * var(--sign) - 24px); } }
+@container (max-height: 190px) { .table .seat:is(.bottom, .top) .artist { max-width:min(var(--w) * .82 - 44px, var(--w) - 2 * var(--sign) - 24px); } }
 .table .mini { display:grid; gap:2px; grid-auto-columns:28px; grid-auto-rows:19px; }
 .table.partners .mini { grid-auto-columns:37px; }
 .table .cell { border-radius:5px; background:var(--tile); display:flex; align-items:center; justify-content:center; gap:3px; font-size:13px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
@@ -158,7 +162,8 @@
    dark grey bars; Table.svelte places them from the button's middle (table-orbs.ts), on the lines between the tiles. */
 .table .strip { position:relative; grid-area:2 / 1 / auto / span 2; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; }
 .table .strip button { border-radius:50%; display:grid; place-content:center; color:var(--soft); pointer-events:auto; border:0; padding:0; }
-.table .strip .middle { position:relative; width:var(--size); height:var(--size); color:var(--on-strong); background:var(--strong); box-shadow:0 0 0 3px var(--line); transition:background .3s; }
+.table .strip .middle { position:relative; width:var(--size); height:var(--size); color:var(--on-strong); background:var(--strong); box-shadow:0 0 0 3px var(--line); transition:background .3s;
+  container-type:size; --small:min(13px, 18cqw); --plane:min(11.5px, 16cqw); }
 .table .strip .middle:active { filter:brightness(1.2); }
 .table .strip .torb { position:absolute; left:calc(50% + var(--ox) - 22px); top:calc(50% + var(--oy) - 22px); display:block; width:44px; height:44px; background:none;
   --icon:20px; --hub:15%; --hub-bg:var(--raised); --hub-color:var(--soft); }
@@ -179,11 +184,17 @@
   stroke-width:1.1; opacity:.2; pointer-events:none; transition:rotate .5s var(--settle-4); }
 .table.slim .middle .sky { width:92%; }
 .table .middle .meta { display:flex; flex-direction:column; align-items:center; gap:3px; }
-.table .middle .turn { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; opacity:.75; } .table .middle .turn svg { width:15px; height:15px; }
+.table .middle .turn { display:flex; align-items:center; gap:4px; font-size:var(--small); font-weight:600; opacity:.75; } .table .middle .turn svg { width:15px; height:15px; }
 /* O3 (et-29): the plane the table is on, small under End turn. */
-.table .middle .plane { max-width:calc(var(--size) * .72); font-size:11.5px; font-weight:650; line-height:1.15; opacity:.8; text-align:center;
+.table .middle .plane { max-width:72cqw; font-size:var(--plane); font-weight:650; line-height:1.15; opacity:.8; text-align:center;
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
-.table .middle .clock { font-size:13px; font-weight:600; opacity:.75; font-variant-numeric:tabular-nums; }
+/* The words fit the button at any size (et-38): the button is a container, and on a small one (a duel at Chrome's 150 %, any table at 200 %)
+   "Turn", the clock and the plane get smaller with it (--small, --plane; at every phone size they are 13 and 11.5 px), and the plane's name
+   takes one line, shortened with "…". */
+@container (max-width: 80px) {
+  .table:not(.slim) .middle .plane { display:block; white-space:nowrap; text-overflow:ellipsis; }
+}
+.table .middle .clock { font-size:var(--small); font-weight:600; opacity:.75; font-variant-numeric:tabular-nums; }
 .table .strip.nobody .middle { color:var(--text); background:var(--raised); } .table .strip.nobody .meta { display:none; }
 .table .strip .hint { position:absolute; top:100%; margin-top:8px; padding:8px 14px; border-radius:10px; background:var(--raised); font-size:14px; white-space:nowrap; }
 

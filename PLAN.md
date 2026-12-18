@@ -288,6 +288,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     Close stays round; the player window's labels fit their cells in any font, and partners' Tax cell reads as one. Normal size unchanged
     (412x915, pixel for pixel with two digits) but for the window's labels in narrow cells. Tried in Chromium; left: Norman tries it on a
     phone. Details in "Small leftovers (et-37)" in [docs/battlefield-design.md](docs/battlefield-design.md).
+  - [x] **Tester round 2** (et-38, 2026-12-18): the big button's words fit it at any size (the plane's name on one line with "…" on the slim
+    bar and on a small round button); turn order balance fits at Chrome's 150 and 200 % with 3 to 6 players (scry and mana half their size
+    beside the life total or in the corner at 200 %); the slim bar's turn mark has round ends; commander art's line keeps between − and + at
+    150 %; the pick list of a merge names whose phone can; Merge for good merges with a touch-only tap; Update at 200 % was already free
+    (et-35). 412x915 unchanged with 2 to 4 players; with 5 and 6 only the slim bar. Tried in Chromium; left: Norman tries it on a phone.
+    Details in "Tester round 2 (et-38)" in [docs/battlefield-design.md](docs/battlefield-design.md).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

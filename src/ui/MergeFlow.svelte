@@ -128,12 +128,12 @@
       {:else}
         <h3>{noun === 'deck' ? 'Same commander' : 'Same person as'}</h3>
         <ul class="rows">
-          {#each others as { side, likely, together, locked } (side.id)}
+          {#each others as { side, likely, together, locked, only } (side.id)}
             <li>
               <button type="button" class="pick" class:likely disabled={together !== null || locked} onclick={() => compare(self.id, side.id)}>
                 <span class="who">
                   <b>{side.name}</b>
-                  <small>{together !== null ? `Played together · ${day(together)}` : locked ? 'Can’t be merged on this phone' : facts(side)}</small>
+                  <small>{together !== null ? `Played together · ${day(together)}` : locked ? (only ? `Only on ${only}’s phone` : 'Can’t be merged on this phone') : facts(side)}</small>
                 </span>
                 {#if together === null && !locked}<ChevronRight size={20} aria-hidden="true" />{/if}
               </button>

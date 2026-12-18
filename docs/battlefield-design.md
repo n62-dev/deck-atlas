@@ -834,7 +834,8 @@ show and every button can be reached, even if cramped. Rules that hold at any si
     or the arrow, also after a game with a first player chosen; the player window's labels are whole and a scrolling one fades and pans.
     `expectFits` counts only what shows of a name cut with "…".
   - **Not done:** turn order balance at 200 % with 3, 5 and 6 players (scry and mana meet the name or the life total). Scry and mana no longer
-    meet − and + (et-33). The tiles at the ends, the arrow on the start screen and the duel window's Close are done (et-37, below).
+    meet − and + (et-33). The tiles at the ends, the arrow on the start screen and the duel window's Close are done (et-37, below); turn
+    order balance at 200 % too (et-38, below).
 - **Left for later:** landscape (et-14).
 
 ### The table sideways (et-14)
@@ -1024,12 +1025,46 @@ the start screen are the same pixel for pixel with two-digit totals; the player 
   query of et-14) each Settings page now runs the whole height, as Atlas and Chronicle do, and ends with that room, so scrolled to its end
   nothing lies under the orb (`settings.css`). Standing is unchanged (et-26's "ends above the way back").
 - **Found, not done:** with commander art at 150 % the artist's line meets − and + on the tiles of 4 players and the end tile of 5
-  (BACKLOG).
+  (done in et-38, below).
 - **Test:** `e2e/player-window.spec.ts` (labels whole at 100 % with one commander, 2, 4, 6 players, 412, 390 and 360 px wide; the
   partners' check back in WebKit, and the Tax cell's halves at 100, 150 and 200 %), `e2e/table-fit.spec.ts` (120 life, 2 to 6 players, every
   phone size), `e2e/zoom.spec.ts` (120 life at 150 and 200 %; the table at 200 % now fits with every number of players; the window's Close
   round and inside), `e2e/merge.spec.ts` (the kept one's page, a second tap meanwhile, two fingers on Merge for good and Keep both at once),
   `e2e/group-page.spec.ts` (sideways at 863x304).
+
+### Tester round 2 (et-38)
+
+From the night tester's round 2 (R2-1 to R2-9, no S1 or S2), built while Norman slept, each choice by the app's existing look (KISS). At
+412x915 the table is the same pixel for pixel with 2 to 4 players; with 5 and 6 only the slim bar changed (the plane's name on one line, the
+mark's round ends, a smaller "Who starts?"), and on a 360 px phone a smaller "Turn" with a plane.
+- **The big button's words fit it at any size** (R2-1, R2-3, and R2-2's words that ran together): the button is a size container. On the
+  round button "Turn", the clock and the plane's name get smaller with it below about 72 px (`min(13px, 18cqw)`, `min(11.5px, 16cqw)`; at
+  every phone size 13 and 11.5 px as before), and below 80 px (a duel at 150 %, any table at 200 %) the plane's name takes one line, shortened
+  with "…" ("Glen …"). On the slim bar the plane's name always takes one line with "…": along the bar it has the bar's length less its
+  round ends ("Stronghold Furnace" whole at normal size); upright (the player at the end of 5) the bar's width. Two lines don't fit across
+  a bar of 55 px (R2-1: 64 px of words). With a plane, on a bar narrower than 54 px (a 360 px phone, Chrome's zoom) "Turn" and the plane
+  are smaller with the bar. "Who starts?" on the slim bar is at most 23 % of the bar's width, so that "starts?" fits across it in any font
+  (in the tests' wide font it stuck out by 4 px at 100 %; on an iPhone it may have too). `fitProblems` now checks that the words stay
+  inside the button, in every table test.
+- **Turn order balance at 200 %** (R2-2, and et-32's "Not done" for 3, 5 and 6 players; `narrow-tile.css`): on a side tile narrower than 120 px
+  and an end tile narrower than 240 px, scry and mana are half their size (22 px, about their normal size on the screen at that zoom, as the
+  small field), scry its eye only. On a side tile they stand in the life total's row, beside it: beside the round button at the end away
+  from it, just inside − or +; beside the slim bar at the end without an orb on a tile at an end of the column, else just clear of the orb
+  (19 px there, as they are a little smaller there at normal size too). The name keeps its room. On an end tile they stand in its top corner,
+  below the orb beside the big button or the bar. At 150 % only the end tile of 5 changed: "Scry 2" reached under the orb at the bar's end,
+  so there scry is its eye only. The Planeswalk the tester saw on a "120" was turn order balance's mana.
+- **The slim bar's turn mark** (R2-7) has round ends (`stroke-linecap:round`): its ends lie on the ring in the open, above the middle of the
+  bar, where the round button's ends lie at an orb's bar.
+- **Commander art at 150 %** (from et-37): on a tile narrower than 160 px or an end tile lower than 190 px (Chrome's zoom; no phone at normal
+  zoom has one) the artist's line keeps between − and +, 12 px from each. `--sign` is now in px (a quarter of the face, which is what 50 % of
+  a half was), so that the line can use it.
+- **The "New version" bar at 200 %** (R2-4): the tester's screenshots (4:59) show the bar without et-35's room above the way back, that is the
+  build before et-35's deploy (04:31; the bar shows while the old build runs). With et-35 the whole of Update can be pressed at 200 % too;
+  `e2e/pwa.spec.ts` now checks it there. No change.
+- **Merging** (R2-9, R2-8): see "Merging duplicates" in [data-and-sync.md](data-and-sync.md).
+- **Test:** `e2e/zoom.spec.ts` (turn order balance at 150 and 200 % now fits wholly, names of two letters or more, with 3 to 6 players and
+  whoever goes first; the table with commander art at 150 and 200 %, 2 to 6 players, whoever goes first), `e2e/fit.ts` (the big button's
+  words), `e2e/pwa.spec.ts` (Update at 200 %), `e2e/merge.spec.ts` (Merge for good by touch only), `src/core/merging.test.ts`.
 
 ## Game table
 

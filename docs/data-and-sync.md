@@ -96,7 +96,11 @@ Designed by Norman on 2026-12-17 from `mockups/merge.html` (M1, with one notice 
   was the merged-away player is now the kept one.
 - **After "Merge for good"** the app stays where the merge started: on the page of the one that stays (a player's page in Chronicle, a deck's
   page in Atlas), or on the first screen when the notice's Check started it. The merge screen stays 0.6 s with "Merge for good" off, so
-  that a second tap or a finger that stays does nothing on the page that comes next (E2-1, et-37: it opened a deck in Atlas).
+  that a second tap or a finger that stays does nothing on the page that comes next (E2-1, et-37: it opened a deck in Atlas). A tap by touch
+  only (no mouse) merges as a click does (R2-8, et-38: the night tester's DevTools taps had not; `e2e/merge.spec.ts` taps that way and it
+  merges, so it was the test's taps).
+- **Whose phone can:** where this phone can merge neither way, the pick list names the phone that can, "Only on Tobin’s phone" (the one who
+  uses the app and can't go here: `only`, as on the page for the two), else "Can’t be merged on this phone" (R2-9, et-38).
 - **Final:** there is no unmerge, as players and games can't be deleted.
 - **The notice** (per phone, never shared): the first possible duplicate, two players with exactly the same name or two decks with the same
   owner and commander, never played together (`possibleTwins`), is mentioned once in Atlas (decks) or Chronicle (players), at most one notice

@@ -31,3 +31,32 @@
   .table .seat:is(.bottom, .top) .face { --life-bottom:29px; }
   .table.deep .seat.bottom .face { --life-bottom:40px; }
 }
+/* Turn order balance on those tiles (et-38, R2-2): scry and mana are half their size (on the screen about their normal size, as the small
+   field), scry its eye only, and stand in the life total's row, beside it, so that the name keeps its room: beside the round button at the
+   end away from it, just inside − or +; beside the slim bar at the end without an orb on a tile at an end of the column, else just clear of
+   the orb. */
+@container (max-width: 120px) {
+  .table .seat:is(.left, .right) .face .bonus { margin:0; height:22px; min-width:22px; padding:0; border-radius:7px; }
+  .table .seat:is(.left, .right) .bonus svg { width:13px; height:13px; } .table .seat:is(.left, .right) .bonus.scry span { display:none; }
+  .table:not(.slim) .seat:is(.left, .right) .bonus { top:calc(50% - 3.5px); }
+  .table:not(.slim) .seat:is(.left, .right) .bonus.scry { left:calc(9% + 13px); } .table:not(.slim) .seat:is(.left, .right) .bonus.mana { right:calc(9% + 13px); }
+  .table:not(.slim) .seat:is(.left, .right).strip-left .bonus.scry { left:auto; right:calc(9% + 13px); }
+  .table:not(.slim) .seat:is(.left, .right).strip-right .bonus.mana { right:auto; left:calc(9% + 13px); }
+  .table:not(.slim) .seat:is(.left, .right).has-bonus .face .name { --lo:32px; }
+  .table.slim .seat:is(.left, .right) .bonus { top:calc(var(--bar) / 4 + 50% - 16.5px); }
+  .table.slim .seat:is(.left, .right).column-left .bonus { left:auto; right:8px; }
+  .table.slim .seat:is(.left, .right).column-right .bonus { left:8px; right:auto; }
+  .table.slim .seat:is(.left, .right).has-bonus .face .name { max-width:calc(100% - 40px); left:50%; }
+  /* Between two orbs a little smaller still, as at normal size (38 px there), so that a few px stay free beside the life total. */
+  .table.slim .seat:is(.left, .right):not(.column-left, .column-right) .face .bonus { height:19px; min-width:19px; }
+}
+/* And on a tile at an end at 200 % (3 and 5 players): half their size in its top corner, below the orb beside the big button or the bar.
+   At 150 % the end tile of 5 is still too narrow for "Scry 2" beside the orb at the bar's end: there scry is its eye only. */
+@container (max-width: 240px) {
+  .table .seat:is(.bottom, .top) .bonus.scry span { display:none; }
+  .table .seat:is(.bottom, .top) .bonus { top:20px; margin:0; height:22px; min-width:22px; padding:0; border-radius:7px; }
+  .table .seat:is(.bottom, .top) .bonus svg { width:13px; height:13px; }
+}
+@container (max-width: 280px) {
+  .table.deep .seat.bottom .bonus.scry { padding:0; } .table.deep .seat.bottom .bonus.scry span { display:none; }
+}
