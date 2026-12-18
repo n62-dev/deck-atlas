@@ -41,7 +41,8 @@ buttons and orbs.
 | Icon button | `kit-icon` | 48 px circle, no fill, 20 px icon in `--soft`, `--raised` while pressed (C7) | "?" (`Help.svelte`), pens, Clear (undo), the commander's and the search's × |
 | List opener | `kit-square` | 48 px square, corners 14, `--tile`, blue while its list is open | the owner switch on New deck (et-40); the filter button (et-45) |
 | Chip | `kit-chip` | drawn 40 px, fully round, 15 px 600, `--soft` on `--tile` (`--raised` on a card); chosen `--strong`; a 48 px tap area through a clear border | filters, the winning move's type, Settings' choices, who won at the end of a game |
-| Circle chip | `kit-chip circle` | 40 × 40 for a value of one or two characters | brackets 1 to 5, Settings' Players 3 to 6 |
+| Circle chip | `kit-chip circle` | 40 × 40 for a value of one or two characters | brackets 1 to 5, Settings' Players 3 to 6, the filter window's brackets and table sizes |
+| Chosen filter | `kit-chip chosen` | a blue chip with its name and an 18 px × at the end; a tap lets go of it | the chosen filters on Atlas's and Chronicle's pages (et-45) |
 | Switch | `kit-switch` | track `--tile`, 3 px, corners 14; segments 44 px, corners 11, 14 px 600; chosen `--raised` (C5) | only to change what a page shows: List \| Map, Players \| Decks \| Games. Picking a value is chips |
 | Field | `kit-field` | 48 px, corners 14, no border, `--tile` (`--raised` on a card), 16 px, a 2 px blue ring while typing, a red ring when `aria-invalid` (C8) | every text field, also at the start screen and the end of a game |
 | Section head | `kit-head` | 14 px, `--soft`, 600 (C9) | Settings' sections; Atlas's and Chronicle's pages have the same in their own h3 |
@@ -79,5 +80,12 @@ itself" in docs/atlas-design.md.
 The audit's leftovers (et-44): the map and its card (S2) fit at 360 x 640, the map at least 160 px there; Chronicle's title, count and
 switch stay at the top over a long ranking (S8); a game's page (S10) fits down to 390 x 844, "Change" and "Add" at the end of the text's
 line; its note (S11), a player (S12), the group's page with the key (S13), Planechase and About (S14) keep their top bar; the group's page
-fits at 360 x 640 (sections a little closer below 700 px high); the start screen's deck sheet (S16) fits with three decks. S1 comes with the
-filters (et-45).
+fits at 360 x 640 (sections a little closer below 700 px high); the start screen's deck sheet (S16) fits with three decks. S1 came with the
+filters (et-45): the chip rows went, and Atlas's title, search and chosen filters stay at the top of a long list.
+
+## Filters
+
+One filter window for Atlas and Chronicle (et-45, `src/ui/FilterButton.svelte`, `FilterChips.svelte`, `filters.ts`): the list opener
+beside the search or the switch opens a window from the bottom (corners 18, `--tile`, chips `--raised`) with a section head and chips per
+kind, the undo arrow and × at its top and the main button "Show 3 decks" at its foot. On the page only the chosen filters, then "3 of 18"
+and the undo arrow. A new kind is one entry in the list of kinds.

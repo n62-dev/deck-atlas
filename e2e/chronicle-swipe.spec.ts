@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
+import { chosenFilters, pickFilter } from './filters.js'
 import { openTab, phone, test } from './phones.js'
 
 /*
@@ -170,28 +171,19 @@ test('with Reduce motion a swipe still switches, without the slide', async ({ br
   expect(await slider(page).evaluate(element => element.getAnimations().length)).toBe(0)
 })
 
-test('a move on chips that scroll sideways scrolls them; on chips that fit it swipes', async ({ browser }) => {
+test('a move on the chosen filters swipes, as they wrap and never scroll sideways (et-45)', async ({ browser }) => {
   const page = await phone(browser)
-  // Two chips scroll on a screen as narrow as Chrome's 200 % of a small phone.
+  // As narrow as Chrome's 200 % of a small phone.
   await page.setViewportSize({ width: 200, height: 640 })
   await inChronicle(page)
-  const chips = page.getByRole('group', { name: 'Table size' })
-  await expect(chips).toHaveAttribute('data-fade', 'end')
+  await pickFilter(page, 'Table size', 'Table of 3')
+  const chips = chosenFilters(page)
   const { touch } = await fingers(page)
   const box = (await chips.boundingBox())!
-  const finger = (dx: number) => [{ x: box.x + box.width / 2 + dx, y: box.y + box.height / 2, id: 1 }]
+  const finger = (dx: number) => [{ x: box.x + box.width / 2 + dx, y: box.y + 20, id: 1 }]
   await touch('touchStart', finger(60))
   for (let step = 1; step <= 10; step++) await touch('touchMove', finger(60 - step * 12))
   await touch('touchEnd', finger(-60))
-  await expect.poll(() => chips.evaluate(row => row.scrollLeft)).toBeGreaterThan(20)
-  await expect(pressed(page)).toHaveText('Players')
-
-  await page.setViewportSize({ width: 393, height: 640 })
-  await expect(chips).not.toHaveAttribute('data-fade')
-  const wide = (await chips.boundingBox())!
-  const fit = (dx: number) => [{ x: wide.x + wide.width / 2 + dx, y: wide.y + wide.height / 2, id: 1 }]
-  await touch('touchStart', fit(60))
-  for (let step = 1; step <= 10; step++) await touch('touchMove', fit(60 - step * 12))
-  await touch('touchEnd', fit(-60))
   await expect(pressed(page)).toHaveText('Decks')
+  await expect(chips.getByRole('button', { name: 'Remove Table of 3' })).toBeVisible()
 })

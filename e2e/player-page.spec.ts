@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { groupWith, records } from './atlas-group.js'
+import { chosenFilters, pickFilter } from './filters.js'
 import { expectNoPageOverflow } from './helpers.js'
 import { openTab, phone, test } from './phones.js'
 
@@ -43,7 +44,6 @@ const texts = (rows: Locator) =>
   rows.evaluateAll(list => list.map(row => [...row.querySelectorAll('b, small, .pct, .rec')].map(part => part.textContent!.trim()).filter(Boolean).join(' | ')))
 const vs = (page: Page) => playerPage(page).locator('.vs:not(.head)')
 const back = (page: Page) => playerPage(page).getByRole('button', { name: 'Back', exact: true })
-const tableChip = (page: Page, name: string) => page.getByRole('group', { name: 'Table size' }).getByRole('button', { name, exact: true })
 
 async function inChronicle(page: Page) {
   await groupWith(page, group)
@@ -53,8 +53,8 @@ async function inChronicle(page: Page) {
 test('a player’s page: total and place, table sizes, own and borrowed decks, and Against, always with all games', async ({ browser }) => {
   const page = await phone(browser)
   await inChronicle(page)
-  // The chips don't apply to the page.
-  await tableChip(page, 'Table of 3').click()
+  // The filters don't apply to the page.
+  await pickFilter(page, 'Table size', 'Table of 3')
   await page.locator('[data-player="players/wren"]').click()
 
   await expect(playerPage(page).getByRole('heading', { name: 'Wren' })).toBeVisible()
@@ -74,12 +74,12 @@ test('a player’s page: total and place, table sizes, own and borrowed decks, a
   await expect(playerPage(page).locator('.total')).toHaveText(/^\s*1 of 2\s*won · a place needs 5 games\s*$/)
   await expect(rowsAfter(page, 'Borrowed decks')).toHaveCount(0)
 
-  // Back goes to the page below, then to the ranking with its chips.
+  // Back goes to the page below, then to the ranking with its filters.
   await back(page).click()
   await expect(playerPage(page).getByRole('heading', { name: 'Wren' })).toBeVisible()
   await back(page).click()
   await expect(playerPage(page)).toHaveCount(0)
-  await expect(tableChip(page, 'Table of 3')).toHaveAttribute('aria-pressed', 'true')
+  await expect(chosenFilters(page).getByRole('button', { name: 'Remove Table of 3' })).toBeVisible()
 })
 
 test('Android’s back goes page by page to the ranking; a deck opens in Atlas and back returns to the player’s page', async ({ browser }) => {

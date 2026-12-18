@@ -4,6 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
+import { chosenFilters, filterButton, filterChip, filterWindow, pickFilter, showButton } from './filters.js'
 import { expectNoPageOverflow } from './helpers.js'
 import { expectAlias, join as joinGroup, openTab, phone, pickAlias, test } from './phones.js'
 
@@ -12,7 +13,6 @@ import { expectAlias, join as joinGroup, openTab, phone, pickAlias, test } from 
 const MOVING = join(import.meta.dirname, '../tools/move-old-data')
 const ranked = (page: Page) => page.locator('.ranks').first().locator('.rank')
 const fewer = (page: Page) => page.locator('.other .rank')
-const chip = (page: Page, row: 'Table size' | 'Year', name: string) => page.getByRole('group', { name: row }).getByRole('button', { name, exact: true })
 const view = (page: Page, name: 'Players' | 'Decks') => page.getByRole('group', { name: 'Show' }).getByRole('button', { name })
 /** Every row as its texts: "place | name | owner or you | percentage | record", empty parts left out. */
 const texts = (rows: ReturnType<Page['locator']>) =>
@@ -123,15 +123,19 @@ test('table size chips give the plain win rate there; the year chips come with a
     [['wren:0', 'tobin:3', 'isolde:4', 'caspian:6'], 0], [['wren:0', 'tobin:3', 'isolde:4', 'caspian:6'], 3],
   ])
   await inChronicle(page, group)
-  await expect(page.getByRole('group', { name: 'Year' })).toHaveCount(0)
-  // No "All tables" (et-44, C4): nothing chosen is all, and a tap on the chosen chip lets go.
-  await expect(page.getByRole('group', { name: 'Table size' }).getByRole('button')).toHaveText(['Table of 3', 'Table of 4'])
-  await chip(page, 'Table size', 'Table of 3').click()
+  await filterButton(page).click()
+  await expect(filterWindow(page).getByRole('group', { name: 'Year' })).toHaveCount(0)
+  // No "All tables" (et-44, C4): nothing chosen is all, and a tap on the chosen chip lets go. Circles under their heading (et-45).
+  await expect(filterWindow(page).getByRole('group', { name: 'Table size' }).getByRole('button')).toHaveText(['3', '4'])
+  await filterChip(page, 'Table size', 'Table of 3').click()
+  await showButton(page).click()
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Tobin | 60% | 3 of 5', '2 | Wren | 40% | 2 of 5', '3 | Isolde | 0% | 0 of 5'])
-  await chip(page, 'Table size', 'Table of 4').click()
+  await pickFilter(page, 'Table size', 'Table of 4')
   await expect(page.getByText('Nobody has 5 games with this choice.')).toBeVisible()
-  await chip(page, 'Table size', 'Table of 4').click()
-  await expect(chip(page, 'Table size', 'Table of 4')).toHaveAttribute('aria-pressed', 'false')
+  await filterButton(page).click()
+  await filterChip(page, 'Table size', 'Table of 4').click()
+  await expect(filterChip(page, 'Table size', 'Table of 4')).toHaveAttribute('aria-pressed', 'false')
+  await showButton(page).click()
   await expect(page.getByText('Nobody has 5 games with this choice.')).toHaveCount(0)
 
   // The last two games move to New Year's: one 20 minutes after midnight, which still belongs to the old year's evening.
@@ -140,12 +144,14 @@ test('table size chips give the plain win rate there; the year chips come with a
   games[6].playedAt = new Date(2027, 0, 1, 20, 0).getTime()
   const second = await phone(browser)
   await inChronicle(second, group)
-  await expect(second.getByRole('group', { name: 'Year' }).getByRole('button')).toHaveText(['2027', '2026'])
+  await filterButton(second).click()
+  await expect(filterWindow(second).getByRole('group', { name: 'Year' }).getByRole('button')).toHaveText(['2027', '2026'])
+  await filterWindow(second).getByRole('button', { name: 'Close' }).click()
   const record = (who: string) => second.locator(`[data-player="players/${who}"] .rec`)
-  await chip(second, 'Year', '2026').click()
+  await pickFilter(second, 'Year', '2026')
   await expect(record('wren')).toHaveText('3 of 6')
   await expect(record('caspian')).toHaveText('0 of 1')
-  await chip(second, 'Year', '2027').click()
+  await pickFilter(second, 'Year', '2027')
   await expect(record('caspian')).toHaveText('1 of 1')
   await expect(record('wren')).toHaveText('0 of 1')
 })
@@ -173,12 +179,12 @@ test('decks: only their owner’s games, owner beside the name, and a tap opens 
   await expect(page.locator('.art-credit')).toHaveCount(0)
   await view(page, 'Decks').click()
 
-  await chip(page, 'Table size', 'Table of 3').click()
+  await pickFilter(page, 'Table size', 'Table of 3')
   await page.locator('.rank', { hasText: 'Korvold' }).click()
   await expect(page.getByRole('region', { name: 'Deck' }).getByRole('heading', { name: 'Korvold' })).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(view(page, 'Decks')).toHaveAttribute('aria-pressed', 'true')
-  await expect(chip(page, 'Table size', 'Table of 3')).toHaveAttribute('aria-pressed', 'true')
+  await expect(chosenFilters(page).getByRole('button', { name: 'Remove Table of 3' })).toBeVisible()
 
   // Android's back button does the same.
   await page.locator('.rank', { hasText: 'Krenko' }).click()
@@ -201,7 +207,7 @@ test('the pictures line up: in "Other" the place column stays empty, also with a
   const art = (rows: ReturnType<Page['locator']>) =>
     rows.evaluateAll(list => list.map(row => Math.round(row.querySelector('.art')!.getBoundingClientRect().left - row.getBoundingClientRect().left)))
   const all = { ranked: await art(ranked(page)), other: await art(fewer(page)) }
-  await chip(page, 'Table size', 'Table of 3').click()
+  await pickFilter(page, 'Table size', 'Table of 3')
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Krenko | Wren | 60% | 3 of 5', '2 | Korvold | Isolde | 33% | 2 of 6', '3 | Kess | Tobin | 0% | 0 of 5'])
   const three = { ranked: await art(ranked(page)), other: await art(fewer(page)) }
   // Every picture stands after the place column, empty in "Other" (Norman, after et-42), with a choice or without.
@@ -260,7 +266,7 @@ test('an empty group has no games yet, and a button to start one', async ({ brow
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
 })
 
-test('switch, chips and deck rows pressed with several fingers at once: one choice each, at most one deck page, and the next taps work', async ({ browser, browserName }) => {
+test('switch, filter button, chips and deck rows pressed with several fingers at once: one choice each, at most one deck page, and the next taps work', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   const page = await phone(browser)
   await inChronicle(page, FRIDAY)
@@ -276,10 +282,18 @@ test('switch, chips and deck rows pressed with several fingers at once: one choi
     await page.waitForTimeout(300)
   }
 
-  await press([await finger(view(page, 'Decks'), 1), await finger(chip(page, 'Table size', 'Table of 3'), 2), await finger(chip(page, 'Table size', 'Table of 4'), 3)])
+  // The switch and the filter button: at most one acts.
+  await press([await finger(view(page, 'Decks'), 1), await finger(filterButton(page), 2)])
   await expect(page.getByRole('group', { name: 'Show' }).locator('[aria-pressed=true]')).toHaveCount(1)
+  const switched = (await view(page, 'Decks').getAttribute('aria-pressed')) === 'true'
+  expect(Number(switched) + Number(await filterWindow(page).isVisible())).toBeLessThanOrEqual(1)
+  if (!(await filterWindow(page).isVisible())) await filterButton(page).tap()
   // Nothing chosen is every table size (et-44), so at most one.
-  expect(await page.getByRole('group', { name: 'Table size' }).locator('[aria-pressed=true]').count()).toBeLessThanOrEqual(1)
+  await press([await finger(filterChip(page, 'Table size', 'Table of 3'), 1), await finger(filterChip(page, 'Table size', 'Table of 4'), 2)])
+  expect(await filterWindow(page).getByRole('group', { name: 'Table size' }).locator('[aria-pressed=true]').count()).toBeLessThanOrEqual(1)
+  const clear = filterWindow(page).getByRole('button', { name: 'Clear', exact: true })
+  if (await clear.isVisible()) await clear.tap()
+  await filterWindow(page).getByRole('button', { name: 'Close' }).tap()
 
   // "Other" and the "?" with another finger: at most one panel, and "Other" still opens and closes with a tap.
   const other = page.locator('.other')

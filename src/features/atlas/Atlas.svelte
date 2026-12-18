@@ -1,6 +1,6 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity'
-  import { findDecks, isFiltered, NO_FILTER, type DeckFilter } from '../../core/deck-list'
+  import { activeFilter, findDecks, isFiltered, NO_FILTER, type DeckFilter } from '../../core/deck-list'
   import type { Preferences } from '../../core/preferences'
   import { db, live } from '../../db/database'
   import { readDeckForm } from '../../db/deck-form'
@@ -22,9 +22,9 @@
   import MapCard from './MapCard.svelte'
 
   /**
-   * Atlas's first screen: the group's decks as a list and as the triangle map, with search and chips. See "Search and filters" and
+   * Atlas's first screen: the group's decks as a list and as the triangle map, with search and filters. See "Search and filters" and
    * "Triangle map" in docs/atlas-design.md. On a phone List and Map are two views of the same search; on a computer both are side by side.
-   * `openDeck` is the deck whose page is open over them, which keep their search, chips and scroll place underneath. `editing` opens the
+   * `openDeck` is the deck whose page is open over them, which keep their search, filters and scroll place underneath. `editing` opens the
    * form above them: for the open deck, or for a new one. `styling` opens the style above the form. `merging` the merge above the form,
    * and the notice about two decks that may be the same (et-30), which needs this phone's `prefs`. Without a group, the card that points to
    * Settings (`onOpenSettings`, et-34) instead of "No decks yet".
@@ -43,9 +43,12 @@
   const wide = new MediaQuery('(min-width: 900px)')
 
   const all = $derived($decks?.listed ?? [])
+  /** Whether the list is shown, with its search: a group with decks. */
+  const listing = $derived($group !== null && $decks !== undefined && all.length > 0)
   const deleted = $derived($decks?.deleted ?? [])
-  const found = $derived(findDecks(all, filter))
-  const foundIds = $derived(isFiltered(filter) ? new Set(found.map(({ deck }) => deck.id)) : null)
+  const active = $derived(activeFilter(all, filter))
+  const found = $derived(findDecks(all, active))
+  const foundIds = $derived(isFiltered(active) ? new Set(found.map(({ deck }) => deck.id)) : null)
   const artOf = deckArt(() => [...all, ...deleted].map(({ deck }) => deck))
 
   /** The deck of the card under the map; the decks of "Select"; the deck a mouse points at, in the list or on the map. */
@@ -69,13 +72,19 @@
 <div class="atlas">
   <div class="list" inert={openDeck !== null || editing}>
     <div class="page" class:map-view={view === 'map' && !wide.current}>
-      <div class="head">
-        <!-- The count right of the title, smaller and grey (et-40); the total, also while a filter is on. -->
-        <div class="title">
-          <h1>Atlas</h1>
-          {#if all.length}<p class="count">{all.length} {all.length === 1 ? 'deck' : 'decks'}</p>{/if}
+      <!-- On a phone the title, the search and the chosen filters stay at the top while a long list scrolls (et-45, S1). -->
+      <div class="top">
+        <div class="head">
+          <!-- The count right of the title, smaller and grey (et-40); the total, also while a filter is on. -->
+          <div class="title">
+            <h1>Atlas</h1>
+            {#if all.length}<p class="count">{all.length} {all.length === 1 ? 'deck' : 'decks'}</p>{/if}
+          </div>
+          {#if all.length}<button type="button" class="kit-button primary add" onclick={() => (editing = true)}>+ Deck</button>{/if}
         </div>
-        {#if all.length}<button type="button" class="kit-button primary add" onclick={() => (editing = true)}>+ Deck</button>{/if}
+        {#if listing && !wide.current}
+          <div class="search-place"><DeckSearch bind:filter bind:view {all} found={found.length} showViews /></div>
+        {/if}
       </div>
 
       {#if $group === null}
@@ -85,9 +94,9 @@
         <DeletedDecks decks={deleted} {artOf} onRow={id => (openDeck = id)} />
       {:else if $decks}
         <div class="views">
-          <div class="search-place">
-            <DeckSearch bind:filter bind:view {all} found={found.length} showViews={!wide.current} />
-          </div>
+          {#if wide.current}
+            <div class="search-place"><DeckSearch bind:filter bind:view {all} found={found.length} showViews={false} /></div>
+          {/if}
           {#if wide.current || view === 'map'}
             <div class="side">
               <div class="map">
@@ -118,7 +127,7 @@
                 onPoint={wide.current ? id => (pointed = id) : undefined}
               />
               <!-- Not on the map, so a tap opens the page also on a computer. -->
-              <DeletedDecks decks={findDecks(deleted, filter)} {artOf} onRow={id => (openDeck = id)} />
+              <DeletedDecks decks={findDecks(deleted, active)} {artOf} onRow={id => (openDeck = id)} />
               <ArtCredit />
             </div>
           {/if}
@@ -173,6 +182,23 @@
     margin: 0 auto;
     padding: 22px 18px max(24px, var(--way-room));
   }
+  /* Over the page's padding, so that what scrolls under it is hidden; as Chronicle's head, not on a window lower than 440 px. */
+  .top {
+    position: relative;
+    z-index: 2;
+    margin: -22px -18px 0;
+    padding: 22px 18px 0;
+    background: var(--color-bg);
+  }
+  .top .search-place {
+    padding-bottom: 12px;
+  }
+  @media (min-height: 440px) and (max-width: 899px) {
+    .top {
+      position: sticky;
+      top: -10px;
+    }
+  }
   /* "+ Deck" goes under the title where both don't fit side by side (Chrome's zoom, et-17). */
   .head {
     display: flex;
@@ -215,8 +241,8 @@
     padding-bottom: max(12px, var(--way-room));
   }
   .map-view .views {
-    flex: 1;
-    grid-template-rows: auto 1fr;
+    flex: 1 0 auto;
+    grid-template-rows: 1fr;
   }
   .map-view .side {
     display: flex;

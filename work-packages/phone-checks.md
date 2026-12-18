@@ -331,3 +331,11 @@ your group › Share › Same Wi-Fi.
   and the red "Delete for good" side by side, as before. Delete a guest's deck (someone who doesn't use the app): its page has only
   Restore, full width, and under it "Only <name> can permanently delete it." in grey (Norman's words).
   Restore still asks first and works. Someone else who uses the app: their deleted deck shows no buttons, as before.
+- **The filter window (et-45),** Fairphone (Brave) and iPhone: in Atlas the search says "Search", with a square filter button beside it
+  and List | Map still on the same line. Tap the filter button: a window comes up from the bottom with Player, Style and Bracket (round
+  1 to 5, only those your decks have). Tap Tobin: the blue button says "Show 2 decks"; tap Tobin again: he is let go. Pick a player and a
+  style, tap "Show …": the page shows them as blue chips with ×, how many of all ("2 of 18") and the undo arrow. Tap a chip's ×: only that one goes; the
+  undo arrow clears them all but not the search; the × in the search clears only the text. Back, and a tap above the window, close it
+  without leaving Atlas. With a long list, scroll: "Atlas", the search and the chips stay at the top. Chronicle: the filter button right of
+  Players | Decks | Games (not on Games); "Table size" as round 3, 4, 5 and the Year once there are two; chosen, "Table of 4" on the page.
+  At Chrome's 200 % the window scrolls inside, its title and blue button stay in sight. Is one more tap than before fine?

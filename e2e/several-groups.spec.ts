@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
+import { filterButton, filterChip, filterWindow } from './filters.js'
 import { addGroup, expectAlias, join, leaveGroup, openGroup, openGroupRow, openTab, phone, startGroup, test } from './phones.js'
 import { chooseGame, discardGame, seat } from './helpers.js'
 
@@ -140,7 +141,9 @@ test('the moved group’s database, as the app before several groups built it, o
     // Atlas: every deck and player.
     await decksInAtlas(page)
     await expect(page.getByText('3 decks', { exact: true })).toBeVisible()
-    for (const name of ['Wren', 'Tobin', 'Isolde']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
+    await filterButton(page).click()
+    for (const name of ['Wren', 'Tobin', 'Isolde']) await expect(filterChip(page, 'Player', name)).toBeVisible()
+    await filterWindow(page).getByRole('button', { name: 'Close', exact: true }).click()
     // Chronicle: both games, you among the players.
     await home(page)
     await openTab(page, 'Chronicle')

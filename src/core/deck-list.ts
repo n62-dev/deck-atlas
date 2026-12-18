@@ -5,7 +5,7 @@ import { deckRanking, resultsOf } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 import { mainStyles, type Archetype } from './styles'
 
-/** Atlas's list of decks, and what search and chips find in it. See "Search and filters" in docs/atlas-design.md. */
+/** Atlas's list of decks, and what the search and the filters find in it. See "Search and filters" in docs/atlas-design.md. */
 
 export interface ListedDeck {
   deck: DeckRecord
@@ -17,14 +17,15 @@ export interface ListedDeck {
   wins: number
 }
 
-/** The search field and the two rows of chips, at most one chip of each. */
+/** The search field and the filter window's kinds (et-45), at most one of each. */
 export interface DeckFilter {
   text: string
   player: string | null
   style: Archetype | null
+  bracket: number | null
 }
 
-export const NO_FILTER: DeckFilter = { text: '', player: null, style: null }
+export const NO_FILTER: DeckFilter = { text: '', player: null, style: null, bracket: null }
 
 /** Every deck to show, by name. */
 export function listDecks(players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): ListedDeck[] {
@@ -49,22 +50,35 @@ function rowsOf(shown: DeckRecord[], players: PlayerRecord[], decks: DeckRecord[
     .sort((a, b) => deckName(a.deck).localeCompare(deckName(b.deck)))
 }
 
-/** The players to offer as chips: those who own a deck in the list, by name. */
+/** The players to offer in the filter window: those who own a deck in the list, by name. */
 export function deckOwners(decks: ListedDeck[]): { id: string; name: string }[] {
   const owners = new Map(decks.map(({ owner, ownerName }) => [owner, ownerName]))
   return [...owners].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export const isFiltered = ({ text, player, style }: DeckFilter): boolean => text.trim() !== '' || player !== null || style !== null
+/** The brackets to offer: those of a deck in the list, lowest first. */
+export const deckBrackets = (decks: ListedDeck[]): number[] =>
+  [...new Set(decks.flatMap(({ deck }) => (deck.bracket ? [deck.bracket] : [])))].sort((a, b) => a - b)
+
+/** The filter as it applies: a player or bracket no longer in the list (its last deck deleted) counts as not chosen. */
+export const activeFilter = (decks: ListedDeck[], filter: DeckFilter): DeckFilter => ({
+  ...filter,
+  player: decks.some(({ owner }) => owner === filter.player) ? filter.player : null,
+  bracket: decks.some(({ deck }) => deck.bracket === filter.bracket) ? filter.bracket : null,
+})
+
+export const isFiltered = ({ text, player, style, bracket }: DeckFilter): boolean =>
+  text.trim() !== '' || player !== null || style !== null || bracket !== null
 
 /**
  * The decks that match. Every word of the search must be found, in any order, in the short name, either commander, the owner or the main
  * style. A style chip finds the decks whose largest share is that style, both of them on an exact tie.
  */
-export function findDecks(decks: ListedDeck[], { text, player, style }: DeckFilter): ListedDeck[] {
+export function findDecks(decks: ListedDeck[], { text, player, style, bracket }: DeckFilter): ListedDeck[] {
   const words = plain(text).split(/\s+/).filter(Boolean)
   return decks.filter(({ deck, owner, ownerName }) => {
     if (player !== null && owner !== player) return false
+    if (bracket !== null && deck.bracket !== bracket) return false
     const styles = mainStyles(deck.mix)
     if (style !== null && !styles.includes(style)) return false
     // One field per line, so a word can't start in one and end in the next.

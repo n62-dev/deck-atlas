@@ -202,6 +202,11 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
     New game window and "‹ Back" on the start screen; Chronicle's head stays at the top and "Other" keeps its place column; the scroll
     leftovers tightened or with the top bar kept. Tried in Chromium (`e2e/kit.spec.ts`, `e2e/scroll-leftovers.spec.ts`); left: Norman tries it
     on a phone.
+  - [x] **The filter window** (et-45, 2026-12-18, design A of `mockups/filters.html`): a filter button beside Atlas's search and Chronicle's
+    switch opens a window from the bottom with every kind (Player, Style, Bracket; Table size, Year), "Show 3 decks" on its main button and
+    the undo arrow at its top; on the page only the chosen filters with × and "3 of 18"; Atlas's title and search stay at the top of a long
+    list (S1). One component for both. Tried in Chromium and WebKit (`e2e/filters.spec.ts`); left: Norman tries it on a phone. Details in
+    "Filter window (et-45, built)" in [docs/atlas-design.md](docs/atlas-design.md) and docs/chronicle-design.md.
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** From [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16), split into six parts, all

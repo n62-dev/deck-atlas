@@ -3,7 +3,7 @@
   import type { RankingView } from '../../core/standings'
 
   /**
-   * Kept while the app runs, so that the view, the chips, the open night and the "Other" group are as they were when back comes from a
+   * Kept while the app runs, so that the view, the filters, the open night and the "Other" group are as they were when back comes from a
    * deck's page in Atlas. `night` is the evening of the night whose games are open in Games; `other` whether "Other" is open.
    */
   const choice = $state<{ view: RankingView | 'games'; night: number | null; other: boolean } & Filter>({ view: 'players', night: null, other: false })
@@ -21,8 +21,10 @@
   import { mergeAccess } from '../../db/merging'
   import { readGames } from '../../db/standings'
   import { deckArt } from '../../ui/deck-art.svelte'
-  import { edgeFade } from '../../ui/edge-fade'
   import EmptyCard from '../../ui/EmptyCard.svelte'
+  import FilterButton from '../../ui/FilterButton.svelte'
+  import FilterChips from '../../ui/FilterChips.svelte'
+  import { offered } from '../../ui/filters'
   import Merging from '../../ui/Merging.svelte'
   import NoGroup from '../../ui/NoGroup.svelte'
   import GameList from './GameList.svelte'
@@ -32,11 +34,11 @@
   import { swipe } from './swipe'
 
   /**
-   * Chronicle's first screen: the switch Players | Decks | Games, the chips for table size and year with the ranking, or the list of games.
-   * See "Ranking" and "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `pages` lie above it, newest last and the only
-   * one shown; the first screen keeps its place underneath. `onDeck` opens a deck's page in Atlas. Merging a player, and the notice about
-   * two players that may be the same (et-30), need this phone's `prefs`. Without games it offers `onStartGame`, without a group the card
-   * that points to Settings (`onOpenSettings`, et-34).
+   * Chronicle's first screen: the switch Players | Decks | Games and the filter button (table size and year, et-45) with the ranking, or
+   * the list of games. See "Ranking" and "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `pages` lie above it,
+   * newest last and the only one shown; the first screen keeps its place underneath. `onDeck` opens a deck's page in Atlas. Merging a
+   * player, and the notice about two players that may be the same (et-30), need this phone's `prefs`. Without games it offers
+   * `onStartGame`, without a group the card that points to Settings (`onOpenSettings`, et-34).
    */
   let { pages = $bindable([]), onDeck, prefs, onPrefs, onOpenSettings, onStartGame }: {
     pages?: ChroniclePage[]
@@ -58,6 +60,25 @@
     year: $games && $games.years.length > 1 && $games.years.includes(choice.year!) ? choice.year : undefined,
   })
   const shown = $derived($games && choice.view !== 'games' ? standings($games, choice.view, filter) : null)
+  const count = (rows: { ranked: unknown[]; few: unknown[] } | null) => (rows ? rows.ranked.length + rows.few.length : 0)
+  const total = $derived($games && choice.view !== 'games' ? count(standings($games, choice.view, {})) : 0)
+  // The filter window's kinds (et-45): the table sizes that occurred, and the years once there are two.
+  const kinds = $derived(offered([
+    {
+      label: 'Table size',
+      circle: true,
+      values: ($games?.sizes ?? []).map(sides => ({ key: String(sides), name: String(sides), chip: `Table of ${sides}` })),
+      chosen: filter.sides === undefined ? null : String(filter.sides),
+      choose: key => (choice.sides = key === null ? undefined : Number(key)),
+    },
+    {
+      label: 'Year',
+      values: $games && $games.years.length > 1 ? $games.years.map(year => ({ key: String(year), name: String(year) })) : [],
+      chosen: filter.year === undefined ? null : String(filter.year),
+      choose: key => (choice.year = key === null ? undefined : Number(key)),
+    },
+  ]))
+  const unit = $derived<[string, string]>(choice.view === 'decks' ? ['deck', 'decks'] : ['player', 'players'])
   const artOf = deckArt(() => ($games ? [...$games.decks.values()] : []))
 
   // A sideways swipe moves between the views in the switch's order (et-48); each view keeps its own scroll position.
@@ -72,10 +93,6 @@
   })
 </script>
 
-{#snippet chip(label: string, pressed: boolean, onclick: () => void)}
-  <button type="button" class="kit-chip" aria-pressed={pressed} {onclick}>{label}</button>
-{/snippet}
-
 <div class="chronicle">
   <div class="ranking" inert={top !== undefined} bind:this={scroller} onscroll={() => (scrolled[choice.view] = scroller!.scrollTop)}
     use:swipe={{ moved: () => slider, can: step => Boolean(slider) && VIEWS[at + step] !== undefined, go: step => (choice.view = VIEWS[at + step]) }}>
@@ -89,10 +106,14 @@
           {/if}
         </div>
         {#if $group && $games?.count}
-          <div class="kit-switch views" role="group" aria-label="Show">
-            <button type="button" class="tap-area" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
-            <button type="button" class="tap-area" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
-            <button type="button" class="tap-area" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
+          <!-- The filter button only where the filters apply: the list of games always shows all. -->
+          <div class="switch-row">
+            <div class="kit-switch views" role="group" aria-label="Show">
+              <button type="button" class="tap-area" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
+              <button type="button" class="tap-area" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
+              <button type="button" class="tap-area" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
+            </div>
+            {#if shown && kinds.length}<FilterButton {kinds} shown={count(shown)} {unit} />{/if}
           </div>
         {/if}
       </div>
@@ -107,18 +128,7 @@
             <!-- Not added to the pages: two fingers on two games open one page. -->
             <GameList bind:open={choice.night} onGame={game => (pages = [{ game }])} />
           {:else if shown}
-            <div class="chips" role="group" aria-label="Table size" use:edgeFade>
-              {#each $games.sizes as sides (sides)}
-                {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = filter.sides === sides ? undefined : sides))}
-              {/each}
-            </div>
-            {#if $games.years.length > 1}
-              <div class="chips" role="group" aria-label="Year" use:edgeFade>
-                {#each $games.years as year (year)}
-                  {@render chip(String(year), filter.year === year, () => (choice.year = filter.year === year ? undefined : year))}
-                {/each}
-              </div>
-            {/if}
+            <div class="chosen"><FilterChips {kinds} shown={count(shown)} {total} /></div>
 
             <!-- Players not added to the pages: two fingers on two rows open one page. -->
             <RankList view={choice.view} ranked={shown.ranked} few={shown.few} chosen={Boolean(filter.sides || filter.year)} bind:other={choice.other}
@@ -192,38 +202,16 @@
     color: var(--soft);
     font-size: 14px;
   }
-  /* The kit's switch (C5). */
-  .views {
+  /* The kit's switch (C5), and the filter button beside it. */
+  .switch-row {
+    display: flex;
+    gap: 8px;
     margin-top: 12px;
   }
-  /* The rows run off the screen edge, faded where they go on (edge-fade.ts), so it is clear that they scroll. On a computer they wrap.
-     Their padding holds the chips' tap areas, which a scrolling row would cut; the margins take the extra back (with the margins round
-     them, which collapse), but not at the top, where the head would lie over them. */
-  .chips {
-    display: flex;
-    gap: 6px;
-    margin: 0 -18px -4px;
-    padding: 4px 18px;
-    overflow-x: auto;
-    scrollbar-width: none;
+  .views {
+    flex: 1;
   }
-  .chips + .chips {
-    margin-top: 4px;
-  }
-  /* A row of chips that fits doesn't scroll, so a swipe there moves between the views. */
-  .chips:not([data-fade]) {
-    touch-action: pan-y;
-  }
-  .chips::-webkit-scrollbar {
-    display: none;
-  }
-  @media (min-width: 900px) {
-    .chips {
-      flex-wrap: wrap;
-      gap: 8px 6px;
-      margin: 0 0 -4px;
-      padding: 4px 0;
-      overflow: visible;
-    }
+  .chosen > :global(*) {
+    margin: 4px 0 8px;
   }
 </style>

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
+import { filterButton, filterChip, showButton } from './filters.js'
 import { expectNoPageOverflow, mockScryfall } from './helpers.js'
 import { openGroup, openTab, phone, startGroup, test } from './phones.js'
 
@@ -148,7 +149,8 @@ test('a deck for someone new adds them too; a name that is in the list must be c
   await expect(ownerName(page)).toHaveText('Odette')
   await addButton(page).click()
   await expect(message(page)).toHaveText('Added Yuriko')
-  await expect(page.getByRole('group', { name: 'Player' }).getByRole('button', { name: 'Odette', exact: true })).toBeVisible()
+  await filterButton(page).click()
+  await expect(filterChip(page, 'Player', 'Odette')).toBeVisible()
 })
 
 test('on a phone that hasn’t said who it is, Add without an owner says so and shows the owners', async ({ browser }) => {
@@ -380,7 +382,9 @@ test('the form pressed with several fingers at once adds one deck, and the next 
   if (await form(page).count()) await addButton(page).tap()
   await expect(message(page)).toHaveText('Added Atla')
   await expect(page.getByText('10 decks')).toBeVisible()
-  await page.getByRole('group', { name: 'Player' }).getByRole('button', { name: 'Mira', exact: true }).tap()
+  await filterButton(page).tap()
+  await filterChip(page, 'Player', 'Mira').tap()
+  await showButton(page).tap()
   await expect(page.locator('.deck:visible b')).toHaveText(['Atla'])
 })
 

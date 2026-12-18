@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deckOwners, deletedDecks, findDecks, isFiltered, listDecks, NO_FILTER, type DeckFilter, type ListedDeck } from './deck-list'
+import { activeFilter, deckBrackets, deckOwners, deletedDecks, findDecks, isFiltered, listDecks, NO_FILTER, type DeckFilter, type ListedDeck } from './deck-list'
 import type { ArchetypeMix, DeckRecord, GameRecord, PlayerRecord } from './records'
 
 const player = (id: string, name: string, rest: Partial<PlayerRecord> = {}) =>
@@ -72,6 +72,21 @@ describe('search and chips', () => {
     expect(isFiltered(NO_FILTER)).toBe(false)
     expect(isFiltered({ ...NO_FILTER, text: '  ' })).toBe(false)
     expect(isFiltered({ ...NO_FILTER, style: 'combo' })).toBe(true)
+    expect(isFiltered({ ...NO_FILTER, bracket: 3 })).toBe(true)
+  })
+
+  it('find by bracket, and offer only the brackets the decks have', () => {
+    const withBrackets = listDecks(players, decks.map(d => ({ ...d, bracket: d.id === 'tide' ? 4 : d.id === 'pair' ? 2 : null })), games)
+    expect(deckBrackets(withBrackets)).toEqual([2, 4])
+    expect(deckBrackets(list)).toEqual([])
+    expect(names(findDecks(withBrackets, { ...NO_FILTER, bracket: 4 }))).toEqual(['Tide Warden'])
+    expect(names(findDecks(withBrackets, { ...NO_FILTER, bracket: 4, player: 'ada' }))).toEqual([])
+  })
+
+  it('let go of a player or bracket no longer in the list', () => {
+    const chosen = { ...NO_FILTER, text: 'x', player: 'brik', style: 'aggro' as const, bracket: 4 }
+    expect(activeFilter(list, chosen)).toEqual({ ...chosen, bracket: null })
+    expect(activeFilter(list, { ...chosen, player: 'gone' })).toEqual({ ...chosen, player: null, bracket: null })
   })
 
   it('match the short name, both commanders, the owner and the main style', () => {

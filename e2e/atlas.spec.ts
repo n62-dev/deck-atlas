@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records, type Mix } from './atlas-group.js'
 import { ZOOM_200 } from './fit.js'
+import { chosenFilters, clearFilters, filterButton, filterChip, filterWindow, pickFilter, showButton } from './filters.js'
 import { expectNoPageOverflow } from './helpers.js'
 import { openTab, phone, startGroup, test } from './phones.js'
 
@@ -10,8 +11,7 @@ const rows = (page: Page) => page.locator('.found-decks > .decks > .deck')
 const names = (page: Page) => page.locator('.deck:visible b')
 const unstyled = (page: Page) => page.locator('details.unstyled')
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search decks, players and styles' })
-const chip = (page: Page, row: 'Player' | 'Style', name: string) => page.getByRole('group', { name: row }).getByRole('button', { name, exact: true })
-const found = (page: Page) => page.locator('.found')
+const found = (page: Page) => chosenFilters(page).locator('.count')
 
 test('every deck with owner, style, bracket and record; those without a style folded at the end in "Other"', async ({ browser }) => {
   const page = await phone(browser)
@@ -55,61 +55,66 @@ test('the count stands right of the title on its line, smaller and grey, the tot
   const [titleSize, countSize] = await Promise.all([title, count].map(element => element.evaluate(e => parseFloat(getComputedStyle(e).fontSize))))
   expect(countSize).toBeLessThan(titleSize)
   expect(await count.evaluate(e => getComputedStyle(e).color)).not.toBe(await title.evaluate(e => getComputedStyle(e).color))
-  // The total, while "3 of 18 decks" says what was found.
-  await chip(page, 'Player', 'Tobin').click()
+  // The total, while "2 of 9" says what was found.
+  await pickFilter(page, 'Player', 'Tobin')
   await expect(count).toHaveText('9 decks')
   await page.setViewportSize(ZOOM_200)
   await beside()
   await expectNoPageOverflow(page)
 })
 
-test('a deck is found by player and by style, with the search, the chips or both', async ({ browser }) => {
+test('a deck is found by player, style and bracket, with the search, the filters or both', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
 
   await search(page).fill('aggro wren')
   await expect(names(page)).toHaveText(['Krenko'])
-  await expect(found(page)).toHaveText('1 of 9 decks Clear')
+  // A search alone shows no count: the count belongs to the chosen filters (et-45).
+  await expect(chosenFilters(page)).toHaveCount(0)
 
   await search(page).fill('tymna')
   await expect(names(page)).toHaveText(['Thrasios + Tymna'])
   await search(page).fill('')
-  await expect(found(page)).toBeHidden()
 
-  await chip(page, 'Player', 'Tobin').click()
+  await pickFilter(page, 'Player', 'Tobin')
   await expect(names(page)).toHaveText(['Atraxa', 'Kess'])
-  await expect(found(page)).toHaveText('2 of 9 decks Clear')
+  await expect(found(page)).toHaveText('2 of 9')
   // At most one player: another chip takes its place, the same one again lets go.
-  await chip(page, 'Player', 'Isolde').click()
-  await expect(chip(page, 'Player', 'Tobin')).toHaveAttribute('aria-pressed', 'false')
+  await filterButton(page).click()
+  await filterChip(page, 'Player', 'Isolde').click()
+  await expect(filterChip(page, 'Player', 'Tobin')).toHaveAttribute('aria-pressed', 'false')
+  await showButton(page).click()
   await expect(names(page)).toHaveText(['Edgar', 'Korvold'])
 
   // Korvold is combo and midrange in equal parts, so both chips find it.
-  await chip(page, 'Style', 'Midrange').click()
+  await pickFilter(page, 'Style', 'Midrange')
   await expect(names(page)).toHaveText(['Korvold'])
-  await chip(page, 'Style', 'Combo').click()
+  await pickFilter(page, 'Style', 'Combo')
   await expect(names(page)).toHaveText(['Korvold'])
-  await chip(page, 'Player', 'Isolde').click()
+  await pickFilter(page, 'Player', 'Isolde')
+  await expect(names(page)).toHaveText(['Korvold', 'Thrasios + Tymna'])
+  await pickFilter(page, 'Bracket', 'Bracket 4')
   await expect(names(page)).toHaveText(['Korvold', 'Thrasios + Tymna'])
 
-  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await clearFilters(page)
   await expect(rows(page)).toHaveCount(7)
-  await expect(chip(page, 'Style', 'Combo')).toHaveAttribute('aria-pressed', 'false')
+  await filterButton(page).click()
+  await expect(filterChip(page, 'Style', 'Combo')).toHaveAttribute('aria-pressed', 'false')
   await expect(search(page)).toHaveValue('')
 })
 
 test('the folded group opens by itself when it holds all that was found; nothing found says only "No decks match"', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
-  await chip(page, 'Player', 'Fenn').click()
+  await pickFilter(page, 'Player', 'Fenn')
   await expect(rows(page)).toHaveCount(0)
   await expect(unstyled(page)).toHaveAttribute('open')
   await expect(names(page)).toHaveText(['Yuriko'])
 
-  await chip(page, 'Style', 'Aggro').click()
+  await pickFilter(page, 'Style', 'Aggro')
   await expect(page.locator('.found-decks .none')).toHaveText('No decks match')
   await expect(page.locator('.found-decks .none').getByRole('button')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await clearFilters(page)
   await expect(rows(page)).toHaveCount(7)
   await expect(unstyled(page)).not.toHaveAttribute('open')
 })
@@ -124,24 +129,25 @@ test('without a search the folded group stays folded, also when no deck has a st
   await unstyled(page).locator('summary').click()
   await expect(names(page)).toHaveText(['Krenko', 'Yuriko'])
   // A chip that finds only such decks keeps it open; clearing the chip folds it again.
-  await chip(page, 'Player', 'Fenn').click()
+  await pickFilter(page, 'Player', 'Fenn')
   await expect(names(page)).toHaveText(['Yuriko'])
-  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await clearFilters(page)
   await expect(unstyled(page)).not.toHaveAttribute('open')
 })
 
-test('chips pressed with several fingers at once: never more than one of each row, and the next tap works', async ({ browser, browserName }) => {
+test('chips in the filter window pressed with several fingers at once: never more than one of each kind, and the next tap works', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
-  const finger = async (row: 'Player' | 'Style', name: string, id: number) => {
-    const box = (await chip(page, row, name).boundingBox())!
+  await filterButton(page).click()
+  const finger = async (kind: 'Player' | 'Style', name: string, id: number) => {
+    const box = (await filterChip(page, kind, name).boundingBox())!
     return { x: box.x + box.width / 2, y: box.y + box.height / 2, id }
   }
   const client = await page.context().newCDPSession(page)
   // touchStart takes every finger that is down, touchEnd the ones being lifted.
   const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
-  const pressed = (row: 'Player' | 'Style') => page.getByRole('group', { name: row }).locator('[aria-pressed=true]')
+  const pressed = (kind: 'Player' | 'Style') => filterWindow(page).getByRole('group', { name: kind }).locator('[aria-pressed=true]')
 
   const fingers = [await finger('Player', 'Wren', 1), await finger('Style', 'Control', 2), await finger('Style', 'Combo', 3)]
   await touch('touchStart', fingers.slice(0, 1))
@@ -154,9 +160,11 @@ test('chips pressed with several fingers at once: never more than one of each ro
   expect(await pressed('Player').count()).toBeLessThanOrEqual(1)
   expect(await pressed('Style').count()).toBeLessThanOrEqual(1)
 
-  if (await page.locator('.found').isVisible()) await page.getByRole('button', { name: 'Clear', exact: true }).tap()
-  await chip(page, 'Player', 'Wren').tap()
-  await chip(page, 'Style', 'Aggro').tap()
+  const clear = filterWindow(page).getByRole('button', { name: 'Clear', exact: true })
+  if (await clear.isVisible()) await clear.tap()
+  await filterChip(page, 'Player', 'Wren').tap()
+  await filterChip(page, 'Style', 'Aggro').tap()
+  await showButton(page).tap()
   await expect(names(page)).toHaveText(['Krenko'])
 })
 
@@ -168,7 +176,7 @@ test('an empty group has no decks yet', async ({ browser }) => {
   await expect(search(page)).toBeHidden()
 })
 
-test('a group of 60 decks: every one listed, the chip rows scroll, nothing sticks out', async ({ browser }) => {
+test('a group of 60 decks: every one listed, the players wrap in the filter window, nothing sticks out', async ({ browser }) => {
   const players = ['Wren', 'Tobin', 'Isolde', 'Caspian', 'Odette', 'Fenn', 'Bartholomew-Maximilian the Very Patient']
   const styles: (Mix | null)[] = [[50, 20, 10, 20], [10, 50, 20, 20], [10, 20, 50, 20], [20, 20, 10, 50], [40, 40, 10, 10], null]
   const decks = Array.from({ length: 60 }, (_, index): [string, string, string, Mix | null, number | null] =>
@@ -179,22 +187,17 @@ test('a group of 60 decks: every one listed, the chip rows scroll, nothing stick
   await expect(page.getByText('60 decks')).toBeVisible()
   await expect(rows(page)).toHaveCount(50)
   await expect(unstyled(page).locator('summary')).toHaveText('Other 10')
-  // The players' row fades out at the edge where it goes on (P10, et-39): the end, both, the start.
-  const playerRow = page.getByRole('group', { name: 'Player' })
-  await expect(playerRow).toHaveAttribute('data-fade', 'end')
-  expect(await playerRow.evaluate(row => getComputedStyle(row).maskImage)).toMatch(/gradient/)
-  await playerRow.evaluate(row => (row.scrollLeft = 40))
-  await expect(playerRow).toHaveAttribute('data-fade', 'both')
-  await playerRow.evaluate(row => (row.scrollLeft = row.scrollWidth))
-  await expect(playerRow).toHaveAttribute('data-fade', 'start')
-  await playerRow.evaluate(row => (row.scrollLeft = 0))
-  await chip(page, 'Style', 'Aggro').click()
+  // The players wrap in the window (et-45), the long name cut with "â€¦" inside it.
+  await filterButton(page).click()
+  const playerRow = filterWindow(page).getByRole('group', { name: 'Player' })
+  await expect(playerRow.getByRole('button')).toHaveCount(7)
+  expect(await playerRow.evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true)
+  await filterChip(page, 'Style', 'Aggro').click()
   // Aggro alone, and the ties of aggro and control.
-  await expect(found(page)).toHaveText('20 of 60 decks Clear')
-  const last = chip(page, 'Player', 'Wren')
-  await last.scrollIntoViewIfNeeded()
-  await last.click()
-  await expect(found(page)).toHaveText(/ of 60 decks/)
+  await expect(showButton(page)).toHaveText('Show 20 decks')
+  await filterChip(page, 'Player', 'Wren').click()
+  await showButton(page).click()
+  await expect(found(page)).toHaveText(/ of 60$/)
   await expectNoPageOverflow(page)
 })
 
@@ -281,7 +284,7 @@ test('back returns to the list with its search, chips and scroll place; Androidâ
     [players[index % 3], `Commander ${index + 10}`, '', [50, 20, 10, 20], 3])
   const page = await phone(browser)
   await groupWith(page, records(players, decks, []))
-  await chip(page, 'Player', 'Tobin').click()
+  await pickFilter(page, 'Player', 'Tobin')
   await search(page).fill('commander')
   const list = page.locator('.list')
   const scrolled = () => list.evaluate(element => element.scrollTop)
@@ -295,7 +298,7 @@ test('back returns to the list with its search, chips and scroll place; Androidâ
   await deckPage(page).getByRole('button', { name: 'Back' }).click()
   await expect(deckPage(page)).toBeHidden()
   expect(await scrolled()).toBe(first)
-  await expect(chip(page, 'Player', 'Tobin')).toHaveAttribute('aria-pressed', 'true')
+  await expect(chosenFilters(page).getByRole('button', { name: 'Remove Tobin' })).toBeVisible()
   await expect(search(page)).toHaveValue('commander')
 
   await rows(page).nth(9).click()
@@ -305,7 +308,7 @@ test('back returns to the list with its search, chips and scroll place; Androidâ
   await page.goBack()
   await expect(deckPage(page)).toBeHidden()
   expect(await scrolled()).toBe(place)
-  await expect(found(page)).toHaveText('13 of 40 decks Clear')
+  await expect(found(page)).toHaveText('13 of 40')
   // The next press leaves Atlas for home.
   await page.goBack()
   await expect(list).toBeHidden()

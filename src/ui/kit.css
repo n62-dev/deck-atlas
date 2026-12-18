@@ -149,6 +149,25 @@
   background-color: var(--strong);
   color: var(--on-strong);
 }
+/* A chosen filter on the page (et-45): blue, its name and a × at the end; a tap lets go of it. */
+.kit-chip.chosen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+  background-color: var(--strong);
+  color: var(--on-strong);
+}
+.kit-chip.chosen span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kit-chip.chosen svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
 .kit-chip.circle {
   width: 48px;
   height: 48px;

@@ -1,11 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records, type Mix } from './atlas-group.js'
+import { clearFilters, pickFilter } from './filters.js'
 import { expectNoPageOverflow } from './helpers.js'
 import { phone, test } from './phones.js'
 
 /* The triangle map in Atlas, with a made-up group put straight into the phone's database. */
 
-const chip = (page: Page, row: 'Player' | 'Style', name: string) => page.getByRole('group', { name: row }).getByRole('button', { name, exact: true })
 const showMap = (page: Page) => page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click()
 const dots = (page: Page) => page.locator('.deck-map .dot')
 const names = (page: Page) => page.locator('.deck-map .name')
@@ -27,7 +27,7 @@ const scrolled = (page: Page) => page.evaluate(() => [scrollX, scrollY, document
 
 const withLink = FRIDAY.map(record => (record.id === 'decks/0' ? { ...record, deckUrl: 'https://moxfield.com/decks/example' } : record))
 
-test('the map shows what the search and chips found, with names only then; a greyed example card until a tap, and no line for decks without a style', async ({ browser }) => {
+test('the map shows what the search and filters found, with names only then; a greyed example card until a tap, and no line for decks without a style', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
   await showMap(page)
@@ -45,15 +45,15 @@ test('the map shows what the search and chips found, with names only then; a gre
   await expect(page.getByText('Tap a dot', { exact: true })).toHaveCount(0)
   await expectNoPageOverflow(page)
 
-  await chip(page, 'Player', 'Wren').click()
+  await pickFilter(page, 'Player', 'Wren')
   await expect(page.locator('.deck-map .dot.faded')).toHaveCount(5)
   await expect(names(page)).toHaveText(['Atraxa', 'Krenko'])
 
-  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await clearFilters(page)
   await expect(names(page)).toHaveCount(0)
   await expect(page.locator('.deck-map .dot.faded')).toHaveCount(0)
   // The list shows the same search.
-  await chip(page, 'Style', 'Control').click()
+  await pickFilter(page, 'Style', 'Control')
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'List' }).click()
   await expect(page.locator('.deck:visible b')).toHaveText(['Kess'])
 })
@@ -112,7 +112,7 @@ test('decks on exactly the same spot are one bigger dot with their number', asyn
   await showMap(page)
   await expect(dots(page)).toHaveCount(2)
   await expect(page.locator('.deck-map .count')).toHaveText('3')
-  await chip(page, 'Player', 'Tobin').click()
+  await pickFilter(page, 'Player', 'Tobin')
   await expect(names(page)).toHaveText(['3 decks'])
   // By name: Edgar, Kess, Krenko.
   await tapAt(page, await dotOf(page, 'decks/1 decks/2 decks/0'))
@@ -131,8 +131,9 @@ function many() {
 
 test('a tap never moves the page, also on a small phone where the chosen deck’s card stays above the bottom edge', async ({ browser }) => {
   const page = await phone(browser)
-  // Low enough that the map (at least 160 px there, et-44) and its card go on below the screen.
-  await page.setViewportSize({ width: 360, height: 480 })
+  // Low enough that the map (at least 160 px there, et-44) and its card go on below the screen; since the chip rows went (et-45), lower
+  // than 480.
+  await page.setViewportSize({ width: 360, height: 400 })
   await groupWith(page, many())
   await showMap(page)
   const list = page.locator('.atlas .list')
@@ -272,7 +273,7 @@ test('a name never covers another name or a dot, on a crowded map on a computer 
 
   await page.setViewportSize({ width: 393, height: 727 })
   await showMap(page)
-  await chip(page, 'Player', 'Wren').click()
+  await pickFilter(page, 'Player', 'Wren')
   // Crowded, so only some of Wren's decks find room; their names may lie over the faded dots of the others.
   await expect(names(page).first()).toBeVisible()
   const { wrong, overFaded } = await overlaps(page)

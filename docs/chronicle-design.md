@@ -75,10 +75,10 @@ Agreed
 
 Chronicle's first screen has **one switch: Players | Decks | Games** (2026-12-16). Players is open first.
 
-**Two filters,** as rows of chips, on Players and Decks only. Pages always show all games.
-- **Table size:** "Table of 3" and so on for the sizes that occurred. The chip says the size; there is no heading (et-42). Nothing chosen
-  is every size; a second tap on the chosen chip unchooses it (et-44: "All tables" and "All years" went).
-- **Year:** appears once there are games from two years.
+**Two filters,** in the filter window beside the switch (et-45, as Atlas's), on Players and Decks only. Pages always show all games.
+- **Table size:** circles "3", "4" and so on under the heading "Table size", for the sizes that occurred; chosen, the page shows "Table of 3".
+  Nothing chosen is every size; a second tap on the chosen chip unchooses it (et-44: "All tables" and "All years" went).
+- **Year:** appears once there are games from two years, newest first.
 
 **The player page** shows the total with the place, then a row per table size, their own decks, the decks they borrowed, and **Against**:
 for every opponent the games both played and how many each of them won. A teammate in Two-Headed Giant isn't an opponent.
@@ -326,6 +326,19 @@ of 5 and one of 6 players with 60 games (`e2e/chronicle.spec.ts`, `e2e/scroll-le
 - **Folds:** "Other" is `Fold.svelte` (› closed, ⌄ open, at the end of the line), as Atlas's; the nights already were.
 - **A game's and a player's page** have the shared top bar ("‹ Back", the title); on a game's page the winning move and the note are written
   in the kit's fields with "Cancel" quiet and "Save" blue, "Add" and "Change" blue links.
+
+### Filter window (et-45, built)
+
+Norman picked design A of `mockups/filters.html` on 2026-12-18; the same window as Atlas's (see "Filter window (et-45, built)" in
+[atlas-design.md](atlas-design.md)). Tried in Chromium with a made-up group, also the switch and the filter button, and two table sizes,
+pressed with several fingers at once (`e2e/filters.spec.ts`, `e2e/chronicle.spec.ts`, `e2e/chronicle-swipe.spec.ts`).
+- **The filter button** stands right of Players | Decks | Games, in the head that stays at the top. Only on Players and Decks: the list of
+  games always shows all, so on Games the button goes and the switch takes the width.
+- **The window:** Table size as circles (read out as "Table of 3"), Year once there are two; the main button counts what the view
+  ranks, **"Show 3 players"** or **"Show 5 decks"**, ranked and "Other" together.
+- **On the page,** under the switch and scrolling with the ranking: the chosen ones as blue chips with × ("Table of 3", "2026"), then
+  "3 of 5" (of everyone the view ranks without a filter) and the undo arrow. They wrap and never scroll sideways, so a swipe on them moves
+  between the views. The choice is kept while the app runs, as before.
 
 ## List of games
 

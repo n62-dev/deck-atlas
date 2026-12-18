@@ -56,9 +56,10 @@ Agreed with the mockup (2026-12-16)
 - **Entering the style:** a row for each archetype with − and + in steps of 5, "20 left", and a dot that moves on a small map (hollow until
   all 100 are given). It can be saved when nothing is left, or when all four are empty ("Leave the style empty"). **Holding − or + keeps counting:** one step
   when the finger goes down, then about six a second after half a second; it stops at 0 and 100, when the finger lifts or slides off, and only one finger counts at a time.
-- **Search and filters:** one search field matches the short name, both commanders, the owner and the main style; every word must match. Below it one
-  row of player chips and one of style chips, at most one of each, combined with the search. A style chip finds decks where that style is the **largest share**
-  (both on an exact tie), the same style the list shows. "3 of 18 decks · Clear" when something is filtered. The map shows the same result.
+- **Search and filters:** one search field matches the short name, both commanders, the owner and the main style; every word must match. Beside it
+  the filter button opens the filter window (et-45): Player, Style and Bracket, at most one of each, combined with each other and the search. A style
+  finds decks where that style is the **largest share** (both on an exact tie), the same style the list shows. On the page only the chosen filters
+  show, with "3 of 18" and the undo arrow; see "Filter window (et-45, built)". The map shows the same result.
 - **A row in the list:** commander art, short name, "Owner · main style · B4", the record ("2 of 5", wins of games) and the style as a thin bar.
 - **Deck page:** art, the full commander names, "Wren's deck · Bracket 4", "Change the deck" (only for whoever may) and "Deck list ↗"; then style (bar,
   numbers, small map), record (a percentage from 5 games on, before that "2 of 4") and who else played it, with their wins.
@@ -288,7 +289,7 @@ From the polish audit (et-23, P10, P14), Norman's picks of 2026-12-18.
 - **Chip rows that scroll** (P10): the player chips (and the style chips, where they don't fit) fade out over 28 px at the edge where the row
   goes on: at the end at first, at both edges in the middle, at the start once scrolled to the end; no fade where everything fits or on a
   computer, where the chips wrap (`src/ui/edge-fade.ts`, `edge-fade.css`; Chronicle's table sizes and years too). The cut chip reads as "more
-  this way".
+  this way". (Gone with the chip rows in et-45: the filter window's chips wrap.)
 - **Merging a deck** (P14): the heading uses the deck's short name, "Merge Yuriko", not "Merge Yuriko, the Tiger’s Shadow" for a deck without
   a short name: the name up to the comma (`firstNameOf`), as a new deck's short name starts.
 
@@ -386,6 +387,29 @@ Norman's picks of 2026-12-18 (`docs/ui-kit.md`), looks only. Tried in Chromium a
   and Delete for good dark red, filled. "Pick Isolde", "+ Second commander" and "Someone else’s?" are blue links.
 - **The style page** is a little tighter (card padding 8, rows 5 px apart, the map smaller below 760 px), so that it still fits at 360 x 640
   with its title on two lines.
+
+### Filter window (et-45, built)
+
+Norman picked design A of `mockups/filters.html` on 2026-12-18. Tried in Chromium and WebKit at 393x727 and Chrome's 200 %, with 5 and 12
+players, also the window's buttons and chips pressed with several fingers at once (`e2e/filters.spec.ts`, `e2e/atlas.spec.ts`).
+- **The filter button** is the kit's list opener (a filled square with a filter icon, blue while the window is open) between the search and
+  List | Map. The search's placeholder is "Search"; List | Map buttons are 58 px wide, so all three fit side by side down to 360 px.
+- **The window** comes from the bottom, above the way back, with "Filter", the undo arrow (Clear, only while something is chosen) and ×
+  at its top; then each kind under a grey head: **Player** (who owns a deck in the list, by name), **Style** (the four), **Bracket** (only
+  the brackets the decks have, as circles, read out as "Bracket 4"; no heading where no deck has one). Chips wrap; with many players the
+  kinds scroll between the heading and the main button. A tap applies at once; a second tap on the chosen chip lets go; another chip of the
+  kind takes its place. The main button says what is found, **"Show 3 decks"**, and closes it; with nothing found it is grey, **"No decks
+  match"**. Back, Escape and a tap beside it close it too.
+- **On the page** only the chosen filters show, under the search: a blue chip with × for each ("Tobin", "Aggro", "Bracket 4"), which lets go
+  of it, then "3 of 18" and the undo arrow, which lets go of all of them but not of the search. "3 of 18 decks · Clear" and the two chip
+  rows are gone. A search alone shows no count; with no match the list says "No decks match". The × in the search clears only the text.
+- **S1:** on a phone the title, the search and the chosen filters stay at the top while a long list scrolls (as Chronicle's head, not
+  below 440 px high); 9 decks fit at 412 x 915 now that the chip rows are gone.
+- **Decided while building:** a player or bracket no longer in the list (its last deck deleted) counts as not chosen (`activeFilter`).
+  The button carries no badge with the number chosen (the chosen chips sit right under it).
+- **How:** `src/ui/FilterButton.svelte` (button and window) and `src/ui/FilterChips.svelte` (the chosen ones on the page), shared with
+  Chronicle, with the kinds as data (`src/ui/filters.ts`); Atlas's kinds in `DeckSearch.svelte`, the bracket in `findDecks`
+  (`src/core/deck-list.ts`).
 
 ### Less text (tx-1)
 
