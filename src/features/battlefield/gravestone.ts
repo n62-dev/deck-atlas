@@ -3,8 +3,8 @@ import type { KnockOutHow } from '../../core/timeline'
 
 /**
  * What stands on the gravestone of a player who is out: the symbol of what did it, and lines of flavour text, each at most 60 characters
- * so that they fit a small tile. They are placeholders until the real ones come, from mockups/gravestone-texts.md. The line isn't saved
- * with the game.
+ * so that they fit a small tile. Norman's picks from mockups/gravestone-texts.md (2026-12-18): Magic's lore, a friend's lines for poison.
+ * The line isn't saved with the game.
  */
 export const GRAVES: Record<KnockOutHow, { icon: typeof Skull; lines: string[] }> = {
   life: {

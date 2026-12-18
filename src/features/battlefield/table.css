@@ -173,7 +173,7 @@
 .table .strip .torb .orb { transition:scale .2s; } .table .strip .torb:active .orb { scale:.9; }
 .table .strip .torb .hub svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 /* The bars, and the mark for whose turn it is: drawn in px from the button's middle (an SVG of no size isn't drawn at all, so 1px). The mark
-   is a blue line on the grey ring, snug against the button; on the round button an arc of 56° that turns to whoever's turn it is. */
+   is a blue line on the grey ring, snug against the button; on the round button an arc as wide as the turn's tile, from gap to gap, that turns to it. */
 .table .strip :is(.joins, .turnmark) { position:absolute; left:50%; top:50%; width:1px; height:1px; overflow:visible; pointer-events:none; fill:none; }
 .table .strip .joins { stroke:var(--line); stroke-width:6px; stroke-linecap:round; }
 .table .strip .turnmark { transform-origin:0 0; stroke:var(--portal); filter:drop-shadow(0 0 3px var(--portal)); transition:rotate .6s var(--settle-8), opacity .4s; }
