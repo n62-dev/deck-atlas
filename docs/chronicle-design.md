@@ -8,7 +8,7 @@ with the group's real games and simulations; the mockups on 2026-12-16). All nam
 |---|---|---|
 | Ranking of players and decks, with both filters | `mockups/3-atlas.html` → Chronicle; `chronicle.js` | approved 2026-12-16 |
 | Player page | `mockups/chronicle-pages.js`, tap a player | approved 2026-12-16 |
-| List of games, one line per night | `mockups/chronicle.js`, Games | approved 2026-12-16 |
+| List of games, one tile per night | `mockups/games-tab.js`, Games A | Norman's pick 2026-12-18, built (fb-10) |
 | A game's page | `mockups/chronicle-pages.js`, tap a game | approved 2026-12-16 |
 | How the number works (the "?") | `mockups/chronicle.js`, `explain` (a first try, not built) | three sentences, built 2026-12-18 (et-42) |
 
@@ -367,9 +367,14 @@ Norman's decisions from his phone test, 2026-12-18. Tried in Chromium at 393x727
 
 Agreed
 - In Chronicle, not in Battlefield. Grouped by night; a night runs until 6 in the morning, so a game at 00:20 belongs to the evening before.
-- **Each night is one line** with its date, the number of games and the wins per player (draws as "1 draw"). A tap opens the night's games, one line
-  each: who won, with which deck, against whom, and the table size; a draw names only who drew, as the game's page does (et-16, Norman,
-  2026-12-17). A tap on a game opens its page. (2026-12-16)
+- **Each night is a tile** (Games A of `mockups/games-tab.js`, Norman's pick, 2026-12-18; fb-10): the day, "4 games · 5 players" and the
+  chevron, then "Wins tonight" with a chip per winner ("Wren 2") and the draws ("Draw 1"). A tap opens the night's games inside its tile, one
+  night at a time, a line between the games. Years head the nights once there are two.
+- **Each game:** the winner's commander art (two halves for a team, faded for a draw), "Wren won" / "with" the deck (a draw: "Wren and Fenn
+  were left, nobody won"), "Game 2" and when it started; everyone at the table as a chip with their deck's art, the winners' chips in the one
+  blue with a trophy, who drew with "="; Two-Headed Giant as "Wren Tobin vs Isolde Caspian". Last line: the table size ("2 vs 2 ·
+  Two-Headed Giant"), and turns and minutes only where the game kept them (a game from the old page has neither). A tap opens its page.
+  "Art from Scryfall" stands under the list. Built in `EveningHead`, `EveningGames` and `GameRow`; `GameList` keeps the nights and the fold.
 - Every game was played in Battlefield, or comes from the old page. Two games recorded on two phones are two records and reach every phone.
 - In a finished game only the winning move and the description can be changed (Norman, 2026-12-15). Everything else has to be right before it is
   saved. Two phones recorded the same game, or the winner is wrong: see "Who may change what" in [data-and-sync.md](data-and-sync.md).

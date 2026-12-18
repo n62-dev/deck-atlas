@@ -104,4 +104,19 @@ describe('nights', () => {
     // The night's wins count only the games shown.
     expect(nightsOf(played, players, decks, { sides: [4] }).at(-1)!.wins).toEqual([{ name: 'Dora', wins: 1 }])
   })
+
+  it('give each game everyone at the table with their deck, the type, and turns and minutes only where the game kept them', () => {
+    const [night] = nightsOf([
+      game('2026-12-11T20:00', ['ada:regent', 'old-brik:copy', 'cleo:moth', 'dora:vale'], [1], [0, 1, 0, 1], { turns: 9, endedAt: new Date('2026-12-11T21:14').getTime() }),
+      game('2026-12-11T21:30', three, [0, 2], undefined, { turns: null, endedAt: null }),
+    ], players, decks)
+    const [teams, draw] = night.games
+    expect(teams.table.map(({ name, deck, side, won, drew }) => [name, deck?.id, side, won, drew])).toEqual([
+      ['Ada', 'regent', 0, false, false], ['Brik', 'tide', 1, true, false], ['Cleo', 'moth', 0, false, false], ['Dora', 'vale', 1, true, false],
+    ])
+    expect([teams.turns, teams.minutes]).toEqual([9, 74])
+    expect(draw.table.map(seat => seat.drew)).toEqual([true, false, true])
+    expect([draw.turns, draw.minutes]).toEqual([null, null])
+    expect(night.players).toBe(4)
+  })
 })

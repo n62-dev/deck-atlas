@@ -1,5 +1,6 @@
 import { deckName } from './deck-names'
 import { eveningOf } from './evening'
+import { MODES } from './game-types'
 import { mergeFinder } from './merged-into'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
@@ -17,6 +18,22 @@ export interface GameLine {
   seats: number
   /** Teammates shared a side, as in Two-Headed Giant. */
   teams: boolean
+  /** Everyone at the table as they sat, with the deck they played (the one it was merged into); `side` is shared by teammates. */
+  table: TableSeat[]
+  /** The game's type, "Two-Headed Giant". */
+  type: string
+  playedAt: number
+  /** Only what the game stored: turns, and minutes from start to end; null in a game that didn't keep them. */
+  turns: number | null
+  minutes: number | null
+}
+
+export interface TableSeat {
+  name: string
+  deck: DeckRecord | undefined
+  side: number
+  won: boolean
+  drew: boolean
 }
 
 export interface Night {
@@ -27,6 +44,8 @@ export interface Night {
   /** Wins that night per player, most first; each teammate on a winning side has a win. */
   wins: { name: string; wins: number }[]
   draws: number
+  /** How many people played that night. */
+  players: number
 }
 
 /**
@@ -49,6 +68,7 @@ export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: De
   const names = new Map(players.map(player => [player.id, player.name]))
   const nameOf = (id: string) => names.get(personOf(id)) ?? ''
   const deckNames = new Map(decks.map(deck => [deck.id, deckName(deck)]))
+  const deckRecords = new Map(decks.map(deck => [deck.id, deck]))
 
   const byNight = new Map<number, GameRecord[]>()
   const { player, deck, sides, year } = filter
@@ -75,7 +95,7 @@ export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: De
       }
       return {
         evening: new Date(night),
-        games: games.map(({ id, result: { seats, winners } }) => {
+        games: games.map(({ id, result: { type, seats, winners }, playedAt, endedAt, turns }) => {
           const won = winners.length === 1 ? seats.filter(seat => seat.side === winners[0]) : []
           const drew = winners.length > 1 ? seats.filter(seat => winners.includes(seat.side)) : []
           return {
@@ -85,12 +105,24 @@ export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: De
             others: seats.filter(seat => !won.includes(seat) && !drew.includes(seat)).map(seat => nameOf(seat.player)),
             seats: seats.length,
             teams: new Set(seats.map(seat => seat.side)).size < seats.length,
+            table: seats.map(seat => ({
+              name: nameOf(seat.player),
+              deck: deckRecords.get(deckOf(seat.deck)),
+              side: seat.side,
+              won: won.includes(seat),
+              drew: drew.includes(seat),
+            })),
+            type: MODES[type]?.label ?? '',
+            playedAt,
+            turns: turns ?? null,
+            minutes: endedAt && endedAt > playedAt ? Math.round((endedAt - playedAt) / 60000) : null,
           }
         }),
         wins: [...wins]
           .map(([player, count]) => ({ name: nameOf(player), wins: count }))
           .sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name)),
         draws,
+        players: new Set(games.flatMap(game => game.result.seats.map(seat => personOf(seat.player)))).size,
       }
     })
 }
