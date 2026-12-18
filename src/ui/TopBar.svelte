@@ -26,10 +26,12 @@
     const [backButton, heading, tools] = ['.back', 'h2', '.tools'].map(part => bar!.querySelector<HTMLElement>(part))
     const fit = () => {
       if (!heading || !backButton) return
-      // As wide as its words, not its box: under Back's line the box is the bar's width, and it would never come back up.
-      heading.style.cssText = 'white-space: nowrap; width: max-content'
-      const width = heading.offsetWidth
-      heading.style.cssText = ''
+      // The width of its words on one line, not of its box (under Back's line that is the bar's width, and it would never come back up).
+      heading.style.whiteSpace = 'nowrap'
+      const words = document.createRange()
+      words.selectNodeContents(heading)
+      const width = words.getBoundingClientRect().width / (bar!.getBoundingClientRect().width / bar!.offsetWidth || 1)
+      heading.style.whiteSpace = ''
       // The middle column between Back and the icons, less the title's 8 px on each side. In the bar's own pixels, not the screen's: a
       // page that slides in is scaled.
       const right = tools ? tools.offsetLeft : bar!.clientWidth - parseFloat(getComputedStyle(bar!).paddingRight)
