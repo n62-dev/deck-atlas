@@ -1342,7 +1342,7 @@ game. They must still survive a reload while it runs.
 - **The top bar** (`TopBar.svelte`) on the start screen: "‹ Back" and the title "Seats" above the type of game, in the screen's 10 px
   padding. Back does what Android's back button does there: the window for a new game opens (with the tab bar on, over the table as before).
   The table, its sheets and the end screen have none.
-- **Decided while building:** the title says "Seats" (short, so Back and it stay on one line at 200 %; the page's hidden heading still says
+- **Decided while building:** the title says "Seats" (Norman kept it, 2026-12-18; short, so Back and it stay on one line at 200 %; the page's hidden heading still says
   "Set up your game"). The bar costs about 60 px of the seats' height: on a window lower than 440 px (Chrome's 200 %) the screen scrolls, the
   board at least 120 px high, rather than squeeze the seats; at 150 % a duel's seats keep their names 12 px further from "first?".
 - **The kit at the end of a game:** who won and the winning move's type are the kit's chips, the fields the kit's, "Change result" and

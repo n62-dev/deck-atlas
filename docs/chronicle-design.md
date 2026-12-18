@@ -296,6 +296,8 @@ on a player's or a game's page.
   after a quarter of the screen's width, or a quick flick (30 px in under a quarter second), it slides out, the next view slides in and the
   switch's pressed part changes; otherwise it snaps back. The finger going left goes on to the next view (Players → Decks → Games). Past
   Players or Games it moves a quarter as far as the finger and snaps back. With Reduce motion nothing moves; the view only changes.
+  The next view isn't drawn during the drag, only once it slides in (one list at a time, light on older phones); Norman keeps it so
+  (2026-12-18), seeing it during the drag would be about 1 to 1½ hours more.
 - **Vertical scrolling wins:** the direction is decided after 10 px, sideways only when more across than down. The list has
   `touch-action: pan-y`, so the browser scrolls a vertical move itself and the swipe never starts. A row of chips that scrolls sideways
   (it fades at its edge) keeps its own sideways scroll; one that fits passes the swipe on.

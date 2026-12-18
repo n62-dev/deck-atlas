@@ -57,7 +57,7 @@
     <button type="button" class="kit-button" onclick={() => (asking = 'restore')}>Restore</button>
     {#if forGood}<button type="button" class="kit-button red" onclick={() => (asking = 'delete')}>Delete for good</button>{/if}
   </div>
-  {#if !forGood}<p class="soft">Only {ownerName || 'its owner'} can delete it for good.</p>{/if}
+  {#if !forGood}<p class="soft">Only {ownerName || 'its owner'} can permanently delete it.</p>{/if}
 {/if}
 {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 

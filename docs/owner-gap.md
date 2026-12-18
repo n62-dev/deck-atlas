@@ -139,7 +139,7 @@ Norman answered on 2026-12-18; built the same day (et-49).
 2. "Delete for good" only on your own decks, so that a phone that is behind can't wipe someone's deck? **Yes.** Guests' and others' deleted
    decks stay in "Deleted decks" until their owner uses the app; Restore stays for whoever may change the deck. `deleteDeckForGood` refuses
    someone else's deck (`NotOwner`), and the deck's page offers the button only on your own (`mayDeleteForGood` in `src/core/deck-page.ts`),
-   with "Only Isolde can delete it for good." where it would be. No change to stored data or merge. Older phones still offer it on
+   with "Only Isolde can permanently delete it." where it would be. No change to stored data or merge. Older phones still offer it on
    others' decks, and what they do wins as before, until they are updated.
 3. Changing the owner of someone else's deck only by its owner, or to yourself? **No:** owner changes stay as they are.
 4. If way 2 comes later: is one more number in every edit fine? Open, as way 2 isn't planned.

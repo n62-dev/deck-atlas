@@ -352,5 +352,5 @@ your group › Share › Same Wi-Fi.
   Chrome's 200 % the seating screen scrolls a little: still usable? The search's × clears it. Does anything look out of place, or too big?
 - **Delete for good, only your own (et-49),** Fairphone and iPhone: delete one of your own decks, open it under "Deleted decks": Restore
   and the red "Delete for good" side by side, as before. Delete a guest's deck (someone who doesn't use the app): its page has only
-  Restore, full width, and under it "Only <name> can delete it for good." in grey. Does that line read clearly, or does it puzzle?
+  Restore, full width, and under it "Only <name> can permanently delete it." in grey (Norman's words).
   Restore still asks first and works. Someone else who uses the app: their deleted deck shows no buttons, as before.

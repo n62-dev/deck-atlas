@@ -109,11 +109,11 @@ test('an owner who uses the app: others see their deleted deck without buttons; 
   await deleted(page).locator('.deck', { hasText: 'Edgar' }).click()
   await expect(button(page, 'Restore')).toBeVisible()
   await expect(button(page, 'Delete for good')).toHaveCount(0)
-  await expect(deckPage(page)).toContainText('Only Isolde can delete it for good.')
+  await expect(deckPage(page)).toContainText('Only Isolde can permanently delete it.')
   await expectNoPageOverflow(page)
   // Restore still asks first, and the line waits under the question.
   await button(page, 'Restore').click()
-  await expect(deckPage(page)).not.toContainText('Only Isolde can delete it for good.')
+  await expect(deckPage(page)).not.toContainText('Only Isolde can permanently delete it.')
   await button(page, 'Restore').click()
   await expect(message(page)).toHaveText('Restored')
 })
