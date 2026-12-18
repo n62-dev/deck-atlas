@@ -81,6 +81,8 @@
   <h2>Pick your alias</h2>
   {#if players.length === 0}
     <p>Get the group’s data first: local network, or open a file.</p>
+    <!-- Only the open group shares (et-28): the reason nothing comes, in view, not only in the "?" (E4-4). -->
+    <p>The other phone must have this group open.</p>
   {/if}
   {@render getData(players.length === 0)}
   {#if players.length > 0}

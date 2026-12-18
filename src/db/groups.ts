@@ -1,5 +1,5 @@
 import { Dexie } from 'dexie'
-import { Database, FIRST_GROUP, isGroupDatabase, OPEN_GROUP_KEY } from './database'
+import { Database, FIRST_GROUP, isGroupDatabase, OPEN_GROUP_KEY, openGroup } from './database'
 import { leaveGroup, readGroup } from './group'
 
 /**
@@ -21,8 +21,21 @@ export interface PhoneGroup {
   open: boolean
 }
 
+/**
+ * Reading the groups' databases and removing empty ones, one after the other in this window: a database read while it is removed would be
+ * made anew, empty.
+ */
+let queue: Promise<unknown> = Promise.resolve()
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = queue.then(work)
+  queue = turn.catch(() => {})
+  return turn
+}
+
 /** Every group on this phone, by name; one without a name yet (joined, its data not here yet) at the end. */
-export async function listGroups(open: Database): Promise<PhoneGroup[]> {
+export const listGroups = (open: Database): Promise<PhoneGroup[]> => inTurn(() => readGroups(open))
+
+async function readGroups(open: Database): Promise<PhoneGroup[]> {
   const groups: PhoneGroup[] = []
   for (const database of (await Dexie.getDatabaseNames()).filter(isGroupDatabase)) {
     const other = database === open.name ? open : new Database(database)
@@ -33,7 +46,33 @@ export async function listGroups(open: Database): Promise<PhoneGroup[]> {
       if (other !== open) other.close()
     }
   }
-  return groups.sort((a, b) => (a.name === null) !== (b.name === null) ? (a.name === null ? 1 : -1) : (a.name ?? '').localeCompare(b.name ?? ''))
+  groups.sort((a, b) => (a.name === null) !== (b.name === null) ? (a.name === null ? 1 : -1) : (a.name ?? '').localeCompare(b.name ?? ''))
+  keepListed(groups)
+  return groups
+}
+
+/** The list as last read in this window, kept for the app's next start (switching starts it anew), only to show until it is read again. */
+const LISTED = 'deck-atlas-listed-groups'
+
+function keepListed(groups: PhoneGroup[]): void {
+  try {
+    sessionStorage.setItem(LISTED, JSON.stringify(groups))
+  } catch {
+    // Without it the list is empty for a moment after a new start.
+  }
+}
+
+/**
+ * The groups as last listed in this window, the open one as it is now, so their rows don't vanish for a moment after a switch, a start or
+ * a join (E4-6); nothing if that list doesn't know the open group.
+ */
+export function lastListed(open: Database): PhoneGroup[] {
+  try {
+    const groups = (JSON.parse(sessionStorage.getItem(LISTED) ?? '[]') as PhoneGroup[]).map(group => ({ ...group, open: group.database === open.name }))
+    return groups.some(group => group.open) ? groups : []
+  } catch {
+    return []
+  }
 }
 
 /** Opens this group at the app's next start. */
@@ -63,6 +102,8 @@ export async function addGroup(open: Database, database: string, fill: (into: Da
   } finally {
     if (into !== open) into.close()
   }
+  // A new start with it open follows: the list as it is now, for that start (`lastListed`).
+  if (into !== open) await listGroups(open).catch(() => {})
 }
 
 /**
@@ -79,12 +120,51 @@ export async function settleOpenGroup(open: Database, storage: Pick<Storage, 'se
 }
 
 /**
+ * Another window of the app opened another group, or left this one: a join link from the phone's camera opens a new tab, and the old one
+ * would go on sharing the old group unseen (E4-3). Then this window starts anew with the group now open, as a switch does; a game can't be
+ * running, as groups switch only between games, and a running game is kept anyway.
+ */
+export function followOtherWindows(open: Database, startAnew = () => location.reload()): void {
+  addEventListener('storage', () => {
+    if (openGroup() !== open.name) startAnew()
+  })
+  // Left there: its database is being deleted.
+  open.on('versionchange', event => {
+    if (event.newVersion === null) startAnew()
+  })
+}
+
+/**
+ * At the app's start: databases of groups that hold nothing at all, not even an `own` row, go. A start that didn't finish leaves one (the app
+ * started anew while a second tap's group was being written, E4-1), and so does a window that still had a left group open. Never the first
+ * group's `deck-atlas`, never the open one, never one with anything in it; none of them is listed (`listGroups`).
+ */
+export const removeEmpty = (open: Database): Promise<void> => inTurn(() => removeEmptyNow(open))
+
+async function removeEmptyNow(open: Database): Promise<void> {
+  for (const name of (await Dexie.getDatabaseNames()).filter(isGroupDatabase)) {
+    if (name === FIRST_GROUP || name === open.name) continue
+    const other = new Database(name)
+    let empty = false
+    try {
+      empty = (await Promise.all(other.tables.map(table => table.count()))).every(count => count === 0)
+    } catch {
+      // One that can't be read stays.
+    } finally {
+      other.close()
+    }
+    if (empty) await Dexie.delete(name)
+  }
+}
+
+/**
  * Leaves the open group: its database goes, with its running game and last table. Another group opens at the app's next start, or none.
  * Settings offers it only while no game runs.
  */
-export async function leaveOpenGroup(open: Database, storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage): Promise<void> {
-  const next = (await listGroups(open)).find(group => group.database !== open.name)
+export async function leaveOpenGroup(open: Database, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): Promise<void> {
+  const others = (await listGroups(open)).filter(group => group.database !== open.name)
   await leaveGroup(open, storage)
   await open.delete()
-  chooseGroup(next?.database ?? FIRST_GROUP, storage)
+  keepListed(others)
+  chooseGroup(others[0]?.database ?? FIRST_GROUP, storage)
 }

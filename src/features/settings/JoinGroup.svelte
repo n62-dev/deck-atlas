@@ -24,8 +24,9 @@
   let scanning = $state(false)
   const saving = new Attempt()
 
-  // Without a camera there is nothing to scan with; typing the key always works.
+  // Without a camera there is nothing to scan with; typing the key always works. A link's key with a typo says so at once (E4-2).
   onMount(() => {
+    if (linkedKey) void keyFromText(linkedKey).then(key => (wrongKey = key === null))
     navigator.mediaDevices?.enumerateDevices?.().then(
       devices => (canScan = devices.some(device => device.kind === 'videoinput')),
       () => {}

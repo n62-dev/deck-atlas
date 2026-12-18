@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { create, edit } from './edit'
-import { addMe, chooseMe, forgetMe, joinGroup, leaveGroup, startGroup } from './group'
+import { addMe, chooseMe, forgetMe, joinGroup, leaveGroup, LEFT_ANSWERS, startGroup } from './group'
 import { everything, inPieces, onSaved, receive } from './receive'
 import { keyOf, LAST_TABLE_KEY, RUNNING_GAME_KEY } from './running-game'
 import { aGame, aPhone, at, exchange, expectSame, fakeStorage, group, send } from './test-phones'
@@ -151,9 +151,11 @@ it('gets everything back on a new phone, and leaving removes it from one phone o
   expect((await ben.decks.get(deck))?.bracket).toBe(4)
 
   const storage = fakeStorage({ [keyOf(RUNNING_GAME_KEY, fresh.name)]: 'the running game', [keyOf(LAST_TABLE_KEY, fresh.name)]: 'the last table', [RUNNING_GAME_KEY]: 'another group’s', other: 'kept' })
+  const answer = (await fresh.getOwn())!.answer
   await leaveGroup(fresh, storage)
   for (const table of fresh.tables) expect(await table.count()).toBe(0)
-  expect(storage.items).toEqual({ [RUNNING_GAME_KEY]: 'another group’s', other: 'kept' })
+  // Only its answer stays on the phone, to know it again after joining again (E4-5).
+  expect(storage.items).toEqual({ [RUNNING_GAME_KEY]: 'another group’s', other: 'kept', [LEFT_ANSWERS]: JSON.stringify([answer]) })
   expect((await everything(ben)).length).toBe(6)
   // A game finished after leaving would go to the next group the phone joins.
   await expect(create(fresh, 'games', game)).rejects.toThrow('no group')

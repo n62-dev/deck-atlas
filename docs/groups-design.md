@@ -431,3 +431,32 @@ rename (`e2e/several-groups.spec.ts` opens a database written as before and find
   - **One blue:** `--color-accent` is the soft blue `#86d0ee` (was the bright cyan `#22d3ee`), so Settings' switches, chosen chips, "‹
     Settings", the "New version" bar and the links are the blue of the rest of the app, with dark text on it; ConfirmDialog's main button is
     that blue too (was a teal).
+- **Hardened (et-35, 2026-12-18)**, from the night tester's findings E4-1 to E4-8 (E4-9, Back at the table, stays a question for Norman).
+  Where Norman wasn't there to ask, the simplest that can't mix groups or lose data, quiet as Settings is:
+  - **Start acts once** (E4-1): from the first tap Start is greyed until it failed or the group's page opens (`starting` in
+    `StartGroup.svelte`), as End turn and Merge for good act once; each tap made a group with a key of its own before. At the app's start,
+    databases of groups that hold nothing at all, not even an `own` row, go (`removeEmpty` in `src/db/groups.ts`): a start cut off by the
+    new start leaves one, and so does a window that still had a left group open. Never `deck-atlas`, never the open one, never one with
+    anything in it, so a joined group waiting for its data (only its `own` row) stays (`src/db/groups.test.ts`). Reading and removing
+    databases take turns in a window (`inTurn`), as a database read while it is removed is made anew, empty.
+  - **A broken key in a link** (E4-2, one letter wrong or cut short) opens **Join a group** with what the link held in the field and "Key
+    incomplete or mistyped" under it, as a typed one does; there it can be mended. On a phone in no group too. During a game a link still
+    only opens Settings' first page.
+  - **A window still in the old group follows** (E4-3): a link from the camera opens a new tab, and the old one went on sharing the old group
+    unseen. Every window listens: when another window chooses another group (`storage` event on `deck-atlas-open-group`) or deletes the open
+    group's database (left there), it starts anew, with the group now open, as a switch does (`followOtherWindows`). Chosen over a message
+    with sharing stopped: no second state to keep right, and groups switch only between games, so no game is cut off (a running game is kept
+    anyway). Only a half-typed form in the hidden window is lost.
+  - **The waiting page says why** (E4-4): under "Get the group's data first: …" the line "The other phone must have this group open."
+  - **The old alias after joining again** (E4-5): a phone's answer ("That's me") stays in the group's data when it leaves, so after joining
+    again its own old alias was "on 1 other phone" and asked "Are you Ada?". Leaving now keeps that answer's id on the phone
+    (`deck-atlas-left-answers` in `localStorage`, ids only), which then doesn't count as another phone. Picking an alias after joining again
+    takes every such answer back, for every phone, whichever player it was for (E1-1: picked Esra, left, joined again, picked Ada; Esra was
+    "on 1 other phone"); `takeBackAnswers` in `src/db/edit.ts` may do that also on a player the phone isn't any more, as it only takes back.
+    An alias change without leaving took the old answer back already. Other phones' answers still count (`src/db/group.test.ts`).
+  - **The list keeps its rows** (E4-6): the groups as last listed in this window are kept in `sessionStorage` and shown after a switch, a
+    start or a join until read again (`lastListed`), on Settings and for home's "your groups"; only if they include the open group.
+  - **The field is ready** (E4-7): the "+" menu acts as the finger lifts, and the mouse events Chrome sends after a finger's tap came after
+    the new page was there: a press on its hint took the focus away. The "+" and its items cancel those (`preventDefault` on `pointerdown`).
+  - **The "New version" bar ends above the way back** (E4-8), by `--way-room`, while the way back is shown (`src/UpdateBar.svelte`, out of
+    `App.svelte`, which had reached 300 lines).

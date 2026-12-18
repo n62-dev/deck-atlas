@@ -56,6 +56,9 @@ test.describe('service worker', () => {
 
     await discardGame(page)
     await expect(update).toBeVisible()
+    // The bar ends above the way back, so neither covers the other (E4-8).
+    const [bar, orb] = [page.getByRole('status').filter({ hasText: 'New version' }), page.getByRole('button', { name: /^Back to the atlas/ })]
+    expect((await bar.boundingBox())!.y + (await bar.boundingBox())!.height).toBeLessThanOrEqual((await orb.boundingBox())!.y)
 
     await Promise.all([page.waitForEvent('load'), update.click()])
     await expect(firstScreen(page)).toBeVisible()

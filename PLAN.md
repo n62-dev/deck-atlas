@@ -360,7 +360,10 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
   or more; Last table per group; leaving deletes the group's database; only the open group shares, and a file or link of another group on the
   phone says which. Tried in Chromium (`e2e/several-groups.spec.ts`: a database written as before opens untouched, two groups stay apart, two
   phones in different groups don't connect). Left: Norman tries it on the phones. Details in section 10 of
-  [docs/groups-design.md](docs/groups-design.md).
+  [docs/groups-design.md](docs/groups-design.md). Hardened from the night tester's findings (et-35): Start acts once and empty databases go
+  at the next start, a broken key in a link says so on Join, a window still in the old group follows the other window, the waiting page says
+  why, the old alias after joining again, the list keeps its rows, the field is ready, the update bar above the way back
+  (`e2e/groups-hardening.spec.ts`). Left: Norman tries it on a phone.
 - [x] **Less text on every screen** (tx-1, Norman 2026-12-17): Home, Battlefield, Atlas, Chronicle and Settings cut down; self-explanatory
   things lost their text, warnings that protect data are shorter but stay where the risk is, and what needs explaining is behind one shared
   "?" (`src/ui/Help.svelte`, opened as the finger lifts, closed by Back or a tap beside it): turn order balance (new game and Settings, where

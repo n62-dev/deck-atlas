@@ -1,7 +1,7 @@
 import { whenPlayed, type LastGame } from './core/last-game'
 import { db, live } from './db/database'
 import { readGroupName } from './db/group'
-import { listGroups } from './db/groups'
+import { lastListed, listGroups } from './db/groups'
 import { readLastGame } from './db/last-game'
 
 /**
@@ -11,9 +11,9 @@ import { readLastGame } from './db/last-game'
  * while home is shown (docs/scaling-review.md, finding 1), and keep their last answer meanwhile.
  */
 export class HomeLines {
-  /** Null in no group, or until a phone that joined has the group's data. */
-  groupName = $state<string | null>(null)
-  several = $state(false)
+  /** Null in no group, or until a phone that joined has the group's data. Until read, as last listed in this window (E4-6). */
+  groupName = $state<string | null>(lastListed(db).find(group => group.open)?.name ?? null)
+  several = $state(lastListed(db).length > 1)
   #latest = $state<LastGame | null>(null)
 
   /** Made while a component starts. `shown` says whether home is on the screen. */

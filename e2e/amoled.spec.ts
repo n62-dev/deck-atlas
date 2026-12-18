@@ -93,8 +93,9 @@ test.describe('the first start', () => {
 
   test('is not in the way of a QR code link, and asks at the next start', async ({ page }) => {
     await page.routeWebSocket(/^wss:/, () => {})
+    // Not a key: the link opens joining all the same, which says so (et-35).
     await page.goto('/#join=not-a-key')
-    await expect(page.getByRole('button', { name: 'Battlefield', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Join a group', exact: true })).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
     await page.goto('/')
     await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeVisible()

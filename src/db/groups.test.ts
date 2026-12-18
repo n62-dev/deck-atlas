@@ -2,8 +2,8 @@ import { Dexie } from 'dexie'
 import { afterEach, expect, it } from 'vitest'
 import { Database, FIRST_GROUP, OPEN_GROUP_KEY } from './database'
 import { create } from './edit'
-import { joinGroup, readGroup, startGroup } from './group'
-import { addGroup, chooseGroup, leaveOpenGroup, listGroups, placeFor, settleOpenGroup } from './groups'
+import { joinGroup, LEFT_ANSWERS, readGroup, startGroup } from './group'
+import { addGroup, chooseGroup, leaveOpenGroup, listGroups, placeFor, removeEmpty, settleOpenGroup } from './groups'
 import { keyOf, LAST_TABLE_KEY, RUNNING_GAME_KEY } from './running-game'
 import { fakeStorage } from './test-phones'
 
@@ -64,6 +64,32 @@ it('opens the first group that exists when the chosen one is gone', async () => 
   expect(await settleOpenGroup(new Database(FIRST_GROUP), storage)).toBe(false)
 })
 
+it('removes databases a start left empty, never `deck-atlas`, never the open one, never one with an `own` row or anything else (E4-1)', async () => {
+  const MONDAY = `${FIRST_GROUP}-00000000000000aa`
+  const ORPHAN = `${FIRST_GROUP}-00000000000000bb`
+  // `deck-atlas` empty, as on a phone in no group, and Tuesday pod open: both stay.
+  const first = new Database(FIRST_GROUP)
+  await first.own.count()
+  const tuesday = new Database(TUESDAY)
+  await tuesday.own.count()
+  // A joined group whose data hasn't come (only its `own` row), a database with records but no `own` row, and one with nothing at all.
+  await addGroup(tuesday, SUNDAY, into => joinGroup(into, 'key S'))
+  const monday = new Database(MONDAY)
+  await monday.players.add({ id: 'players/x' } as never)
+  monday.close()
+  const orphan = new Database(ORPHAN)
+  await orphan.own.count()
+  orphan.close()
+
+  await removeEmpty(tuesday)
+  expect((await Dexie.getDatabaseNames()).sort()).toEqual([FIRST_GROUP, SUNDAY, TUESDAY, MONDAY].sort())
+  // The moved group's `deck-atlas`, whole, when another group is open.
+  await startGroup(first, 'key F', 'Friday table', 'Wren')
+  await removeEmpty(tuesday)
+  expect(await readGroup(first)).toMatchObject({ own: { key: 'key F' }, name: 'Friday table', me: { name: 'Wren' } })
+  expect(await Dexie.getDatabaseNames()).toContain(FIRST_GROUP)
+})
+
 it('leaves the open group: its database, running game and last table go, the other group and its keys stay and open next', async () => {
   const first = new Database(FIRST_GROUP)
   await startGroup(first, 'key F', 'Friday table', 'Wren')
@@ -77,12 +103,14 @@ it('leaves the open group: its database, running game and last table go, the oth
 
   await leaveOpenGroup(tuesday, storage)
   expect(await Dexie.getDatabaseNames()).not.toContain(TUESDAY)
-  expect(storage.items).toEqual({ [RUNNING_GAME_KEY]: 'Friday’s game', [LAST_TABLE_KEY]: 'Friday’s table', [OPEN_GROUP_KEY]: FIRST_GROUP })
+  expect(storage.items).toEqual({
+    [RUNNING_GAME_KEY]: 'Friday’s game', [LAST_TABLE_KEY]: 'Friday’s table', [OPEN_GROUP_KEY]: FIRST_GROUP, [LEFT_ANSWERS]: expect.any(String),
+  })
   expect(await listGroups(first)).toMatchObject([{ database: FIRST_GROUP, name: 'Friday table' }])
 
   await leaveOpenGroup(first, storage)
   expect(await listGroups(new Database(FIRST_GROUP))).toEqual([])
-  expect(storage.items).toEqual({ [OPEN_GROUP_KEY]: FIRST_GROUP })
+  expect(storage.items).toEqual({ [OPEN_GROUP_KEY]: FIRST_GROUP, [LEFT_ANSWERS]: expect.any(String) })
 })
 
 it('keeps the first group’s keys as they were, and gives another group keys of its own', () => {

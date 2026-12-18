@@ -27,14 +27,20 @@
 
   /**
    * The "+" and the menu's items act as the finger lifts, for each finger apart, so a tap counts also while another finger rests on the
-   * screen, when the browser sends no click; the click that follows opens nothing under it. Keys' clicks act.
+   * screen, when the browser sends no click; the click that follows opens nothing under it. Keys' clicks act. The mouse events a finger's
+   * press brings after it are left out, so the field of the page it opens keeps its focus (E4-7): they came after the page was there, and
+   * a press on its hint took the focus away.
    */
   const presses = new PressTracker()
   onDestroy(() => presses.cancelAll())
   function tap(action: () => void) {
     const act = () => (swallowClick(), action())
     return {
-      onpointerdown: (event: PointerEvent) => event.button === 0 && presses.start(event.pointerId, act),
+      onpointerdown: (event: PointerEvent) => {
+        if (event.button !== 0) return
+        event.preventDefault()
+        presses.start(event.pointerId, act)
+      },
       onpointerup: (event: PointerEvent) => presses.end(event.pointerId),
       onpointerleave: (event: PointerEvent) => presses.cancel(event.pointerId),
       onpointercancel: (event: PointerEvent) => presses.cancel(event.pointerId),

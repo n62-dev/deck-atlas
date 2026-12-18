@@ -9,18 +9,19 @@ let linkedKey = ''
 /**
  * Where Settings opens at the app's start, if anywhere: after a new start for another group (et-28) its page or Settings' first page; after
  * a link from a group's QR code, joining with the key filled in (`join`), or for a group this phone has, its page with "You're already in …"
- * (another group of the phone opens first, which starts the app anew). While a game runs, Settings' first page, as groups switch only
- * between games. The key leaves the address at once, so it stays neither there nor in the history.
+ * (another group of the phone opens first, which starts the app anew); a key with a typo or cut short opens joining too, which says so as for
+ * a typed one (E4-2). While a game runs, Settings' first page, as groups switch only between games. The key leaves the address at once, so it
+ * stays neither there nor in the history.
  */
 export async function openedToJoin(): Promise<'join' | 'group' | 'settings' | null> {
   const page = takeStartPage()
   if (page) return page
   if (!location.hash.startsWith('#join=')) return null
-  const link = location.href
+  const [link, linked] = [location.href, location.hash.slice('#join='.length)]
   history.replaceState(history.state, '', location.pathname + location.search)
-  const key = await keyFromText(link)
-  if (key === null) return null
   if (loadRunningGame() !== null) return 'settings'
+  const key = await keyFromText(link)
+  if (key === null) return ((linkedKey = linked), 'join')
   const ours = await groupWithId(await groupId(key))
   if (ours && !ours.open) {
     switchTo(ours.database, { page: 'group', already: true })
@@ -31,7 +32,7 @@ export async function openedToJoin(): Promise<'join' | 'group' | 'settings' | nu
   return 'join'
 }
 
-/** The key from that link, once. */
+/** The key from that link, once; as the link held it if it isn't one. */
 export function takeLinkedKey(): string {
   const key = linkedKey
   linkedKey = ''

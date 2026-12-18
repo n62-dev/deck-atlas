@@ -1,4 +1,4 @@
-import { allows, fieldsOf, kindOf, type Kind, type Records } from '../core/fields'
+import { allows, fieldsOf, joinPhones, kindOf, type Kind, type Records } from '../core/fields'
 import { GROUP_ID } from '../core/records'
 import { isGone, type Edit, type Stored } from '../core/merge'
 import { isOwner, mayEdit, ownerOf } from '../core/permission'
@@ -70,6 +70,20 @@ export async function edit<K extends Kind>(db: Database, id: string, values: Edi
       edits[name] = { time: later(before?.time ?? 0), byOwner: byOwner || (before?.byOwner ?? false), ...(since !== undefined && { since }) }
     }
     await db.records(kind).put({ ...changed, edits })
+  })
+}
+
+/**
+ * Takes back this phone's own earlier answers to "Who are you?", given in the group before it left (et-35): also on a player it isn't any
+ * more, whom it may not edit otherwise. It only takes back, so it gives nobody anything; `phones` joins entry by entry on every phone.
+ */
+export async function takeBackAnswers(db: Database, player: string, answers: string[]): Promise<void> {
+  await db.transaction('rw', db.players, async () => {
+    const record = await db.players.get(player)
+    if (!record) return
+    const phones = joinPhones(record.phones ?? {}, Object.fromEntries(answers.map(answer => [answer, false])))
+    const before = record.edits.phones
+    await db.players.put({ ...record, phones, edits: { ...record.edits, phones: { time: later(before?.time ?? 0), byOwner: before?.byOwner ?? false } } })
   })
 }
 

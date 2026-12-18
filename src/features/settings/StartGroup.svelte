@@ -7,7 +7,8 @@
   /**
    * Starting a new group, from Settings' "+", in two steps: its name, then your own. `onStarted` opens its page ("… is ready") when it is
    * the open group; a phone in a group already starts anew with the new one open (et-28). Each step as joining's (et-34): the field, a
-   * hint, the main button in the app's blue across the page, and a quiet Back.
+   * hint, the main button in the app's blue across the page, and a quiet Back. Start acts once, as End turn and Merge for good do: every tap
+   * would make a group of its own, with a key of its own (E4-1).
    */
   const { onStarted }: { onStarted: () => void } = $props()
 
@@ -15,6 +16,8 @@
   let myName = $state('')
   let secondStep = $state(false)
   const saving = new Attempt()
+  /** From the first tap on Start until it failed or the group's page opens; after a new start for the new group it stays. */
+  let starting = $state(false)
 
   function next(event: SubmitEvent) {
     event.preventDefault()
@@ -23,8 +26,12 @@
 
   async function start(event: SubmitEvent) {
     event.preventDefault()
+    if (starting) return
+    starting = true
     let here = false
-    if (await saving.run(async () => void (here = await startNew(groupName.trim(), myName.trim())))) if (here) onStarted()
+    const started = await saving.run(async () => void (here = await startNew(groupName.trim(), myName.trim())))
+    starting = started && !here
+    if (started && here) onStarted()
   }
 </script>
 
@@ -36,7 +43,7 @@
       <input id="first-name" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
     </div>
     <p>You are the group’s first player.</p>
-    <button class="tap-area settings-button settings-main" disabled={!myName.trim()}>Start</button>
+    <button class="tap-area settings-button settings-main" disabled={!myName.trim() || starting}>Start</button>
     <button type="button" class="tap-area settings-button settings-quiet" onclick={() => (secondStep = false)}>Back</button>
   </form>
 {:else}

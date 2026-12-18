@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte'
-  import { appUpdate } from './app-update.svelte'
   import { ChronicleScreens } from './chronicle-screens.svelte'
   import { countFor, GAME_TYPES, lineFor, MODES, type GameType } from './core/game-types'
   import { amoledMode } from './core/preferences'
@@ -25,6 +24,7 @@
   import Home from './ui/Home.svelte'
   import { settle } from './ui/settle'
   import TabBar from './ui/TabBar.svelte'
+  import UpdateBar from './UpdateBar.svelte'
   import WayBack from './ui/WayBack.svelte'
 
   const game = new RunningGame()
@@ -165,6 +165,9 @@
     editingDeck, stylingDeck, settingsPage, pageBelow }))
   $effect(() => backButton.follow(levels))
 
+  /** The way back at the bottom, outside a game: over an area, or under the window for a new game. */
+  const wayBack = $derived(choosing !== null || (!tabs && area !== null))
+
   // Read by the stylesheets, which have no other way to know the settings. With the way back, the areas keep room for it at their end.
   $effect(() => {
     document.documentElement.toggleAttribute('data-reduce-motion', preferences.reducedMotion)
@@ -233,20 +236,9 @@
   </div>
 
   {#if !game.running}
-    {#if appUpdate.ready}
-      <div class="flex items-center justify-between gap-4 border-t border-white/10 px-4 py-2" role="status">
-        <p class="text-sm text-white">New version</p>
-        <button
-          type="button"
-          class="min-h-11 flex-shrink-0 rounded-lg bg-accent px-4 text-sm font-bold text-black"
-          onclick={appUpdate.install}
-        >
-          Update
-        </button>
-      </div>
-    {/if}
+    <UpdateBar aboveWayBack={wayBack} />
     <!-- The way back is also the window's Back. -->
-    {#if choosing || (!tabs && area !== null)}
+    {#if wayBack}
       <WayBack
         area={choosing ? null : area}
         label={choosing === 'table' || (choosing && tabs) ? 'Back to the start screen' : 'Back to the atlas'}

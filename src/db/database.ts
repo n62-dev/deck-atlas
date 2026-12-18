@@ -51,7 +51,8 @@ export const OPEN_GROUP_KEY = 'deck-atlas-open-group'
 /** Whether a database is one of this app's groups: Trystero's `trystero_identity_v1` and the tests' phones aren't. */
 export const isGroupDatabase = (name: string): boolean => /^deck-atlas(-[0-9a-f]{16})?$/.test(name)
 
-function openGroup(): string {
+/** The group chosen to open: read at the start, and again when another window may have chosen another (`followOtherWindows`). */
+export function openGroup(): string {
   try {
     const name = localStorage.getItem(OPEN_GROUP_KEY)
     return name !== null && isGroupDatabase(name) ? name : FIRST_GROUP

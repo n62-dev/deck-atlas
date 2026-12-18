@@ -67,6 +67,8 @@ test('a phone scans the key on another phone’s screen and joins its group', as
   await scanButton(anna).click()
   await expect(scanner(anna)).toBeHidden({ timeout: 10_000 })
   await expect(anna.getByText('Get the group’s data first')).toBeVisible()
+  // Why nothing may come: the reason stands on the page, not only in the "?" (E4-4).
+  await expect(anna.getByText('The other phone must have this group open.')).toBeVisible()
   expect(await cameraStopped(anna)).toBe(true)
   await anna.getByText('Show the key').click()
   await expect(anna.locator('code')).toHaveText(ben.key)

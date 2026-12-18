@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { db, live } from '../../db/database'
   import { readGroup } from '../../db/group'
-  import { listGroups, type PhoneGroup } from '../../db/groups'
+  import { lastListed, listGroups, type PhoneGroup } from '../../db/groups'
   import { switchTo } from './add-group'
   import type { Nearby } from './LocalNetwork.svelte'
   import PageRow from './PageRow.svelte'
@@ -17,10 +17,12 @@
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
-  /** All groups on this phone, read once. */
-  let all = $state<PhoneGroup[]>([])
+  /** All groups on this phone, read once; until then as last listed, so the rows stay after a new start (E4-6). */
+  let all = $state<PhoneGroup[]>(lastListed(db))
   // Without the list (an old browser) the open group still shows, alone.
   onMount(() => void listGroups(db).then(groups => (all = groups), () => {}))
+  /** The open group's row: as read, or as last listed until then. */
+  const open = $derived($group ? { name: $group.name, alias: $group.own.me ? ($group.me?.name ?? '') : null } : all.find(other => other.open))
   const phones = $derived(nearby.phones ? `Connected to ${nearby.phones} ${nearby.phones === 1 ? 'phone' : 'phones'}` : '')
   const aliasOf = (alias: string | null) => (alias === null ? 'Pick your alias' : `Alias: ${alias}`)
 </script>
@@ -28,12 +30,11 @@
 <ul aria-label="Your groups">
   {#if $group === null}
     <li class="placeholder"><span>No group yet</span><small>Tap + to join or start one</small></li>
-  {:else if $group}
+  {:else if open}
     {@const several = all.length > 1}
     {#each several ? all : [null] as other (other?.database ?? 'open')}
       {#if other === null || other.open}
-        {@const alias = aliasOf($group.own.me ? ($group.me?.name ?? '') : null)}
-        <PageRow label={$group.name ?? 'New group'} note={[alias, phones].filter(Boolean).join(' · ')} marked={several ? true : undefined} {onOpen} />
+        <PageRow label={open.name ?? 'New group'} note={[aliasOf(open.alias), phones].filter(Boolean).join(' · ')} marked={several ? true : undefined} {onOpen} />
       {:else}
         <PageRow
           label={other.name ?? 'New group'}

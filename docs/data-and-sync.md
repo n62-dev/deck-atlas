@@ -34,6 +34,9 @@ game's result.
 - A person "uses the app" while a phone's answer to "Who are you?" with them stands (Norman, 2026-12-16). Each answer is an entry in the player's
   `phones`, a random id with true, or false once that phone said "That's not me"; so every phone knows, and a phone can take back only its own
   answer. Picking the name again later is a new entry. A player merged into another counts for both: if either uses the app, so do the two.
+  A phone that leaves the group keeps its answer's id (`localStorage` `deck-atlas-left-answers`, ids only): after joining again it isn't
+  "another phone", and the next alias it picks takes those old answers back, whoever they were for (et-35, section 10 of
+  docs/groups-design.md); that is the one edit of a player a phone may make without being them, as it only takes back its own.
 - The app doesn't offer what isn't allowed, and `edit` in `src/db/` refuses it (`NotOwner`). A deck's form or a deleted deck's page that was
   open when the deck became someone else's says "Only Sorrel can change this deck now." instead of "Try again" (et-16).
 - A wrong game can't be deleted in the app either (Norman, 2026-12-15). In an emergency it is repaired in a saved file, by raising the
