@@ -1,5 +1,5 @@
 /*
- * The design kit (et-44, Norman's picks C1 to C10 of mockups/consistency-audit.html): one look for buttons, chips, switches, icon buttons,
+ * The design kit (et-44, Norman's picks C1 to C10 of the consistency audit, docs/ui-kit.md): one look for buttons, chips, switches, icon buttons,
  * fields and section heads everywhere outside the table. docs/ui-kit.md says which kind goes where. Not in a cascade layer, so it wins over
  * the browser's and Tailwind's defaults; a component's own (scoped) rules add only where a thing sits, never how it looks. The top bar is
  * TopBar.svelte, a fold Fold.svelte.

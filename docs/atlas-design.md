@@ -348,7 +348,7 @@ The Atlas page:
 - **Clearing:** the × in the search field clears the text. "3 of 18 decks · Clear" under the filters goes; the count and a clear for the
   filters belong to the new filter UI (mockup first, see the map tab above), one pattern reused wherever there are filters (Chronicle's
   chips too). With no match the list says only **"No decks match"**, no button.
-- **"+ Deck" and the other buttons:** the consistency audit (`mockups/consistency-audit.html`) came first; Norman's picks are the design
+- **"+ Deck" and the other buttons:** the consistency audit (removed, in git at a8dfea2) came first; Norman's picks are the design
   kit (et-44, below).
 
 Pages that scroll inside themselves (Norman on the FP6: "the content would fit, or barely, and then you are allowed to scroll, but

@@ -1,6 +1,6 @@
 # The design kit
 
-One look for everything outside the game table (et-44): Norman's picks C1 to C10 of `mockups/consistency-audit.html`, 2026-12-18.
+One look for everything outside the game table (et-44): Norman's picks C1 to C10 of the consistency audit, 2026-12-18 (removed; in git at a8dfea2).
 New screens use these kinds and nothing else; a screen that needs a new kind adds it here first. The look is in `src/ui/kit.css` (global
 classes), the top bar in `src/ui/TopBar.svelte` and the fold in `src/ui/Fold.svelte`. A component's own CSS only says where a kind sits
 (margins, width), never how it looks.
