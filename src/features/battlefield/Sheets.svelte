@@ -116,7 +116,7 @@
   {@const seat = open.seat}
   <Sheet title="Someone new" {seat} {count} upright onClose={close}>
     <form class="write" use:focusFirst onsubmit={event => { event.preventDefault(); if (name.trim() && !known) void addGuest(seat) }}>
-      <input bind:value={name} maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name" />
+      <input class="kit-field" bind:value={name} maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name" />
       <button disabled={!name.trim() || known}>Add</button>
     </form>
     {#if existing}

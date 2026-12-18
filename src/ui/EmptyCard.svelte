@@ -9,14 +9,14 @@
 <div class="empty">
   <h2>{title}</h2>
   {#if line}<p>{line}</p>{/if}
-  <button type="button" onclick={onAction}>{action}</button>
+  <button type="button" class="kit-button primary" onclick={onAction}>{action}</button>
 </div>
 
 <style>
   .empty {
     margin-top: 26px;
     padding: 28px 20px;
-    border-radius: 20px;
+    border-radius: 18px;
     background: var(--tile);
     color: var(--text);
     text-align: center;
@@ -33,14 +33,6 @@
     line-height: 1.4;
   }
   button {
-    min-height: 48px;
     margin-top: 16px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--strong);
-    color: var(--on-strong);
-    font-size: 15px;
-    font-weight: 700;
   }
 </style>

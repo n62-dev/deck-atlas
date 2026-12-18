@@ -26,7 +26,7 @@
 {:else}
   <p class="soft">No style yet.</p>
   {#if mayChange}
-    <button type="button" class="btn" onclick={onAdd}>Add the style</button>
+    <button type="button" class="kit-button add-style" onclick={onAdd}>Add the style</button>
   {/if}
 {/if}
 
@@ -35,19 +35,8 @@
     margin: 0;
     color: var(--soft);
   }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 48px;
+  .add-style {
     margin-top: 12px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--raised);
-    color: var(--text);
-    font-size: 15px;
-    font-weight: 600;
   }
   .bar {
     display: flex;

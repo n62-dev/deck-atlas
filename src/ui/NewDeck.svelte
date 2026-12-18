@@ -27,13 +27,13 @@
 
   {#if otherOwner}
     <label class="label" for="deck-owner">Whose deck is it?</label>
-    <select id="deck-owner" class="field" value={owner} onchange={event => (chosen = event.currentTarget.value)}>
+    <select id="deck-owner" class="kit-field" value={owner} onchange={event => (chosen = event.currentTarget.value)}>
       {#each players as player (player.id)}
         <option value={player.id}>{player.name}</option>
       {/each}
     </select>
   {:else if seatedName}
-    <p class="note">{seatedName}’s deck. <button type="button" class="tap-area link" onclick={() => (otherOwner = true)}>Someone else’s?</button></p>
+    <p class="note">{seatedName}’s deck. <button type="button" class="kit-link" onclick={() => (otherOwner = true)}>Someone else’s?</button></p>
   {/if}
 
   <button class="go" disabled={!commander.trim()}>Add deck</button>

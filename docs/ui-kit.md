@@ -1,0 +1,83 @@
+# The design kit
+
+One look for everything outside the game table (et-44): Norman's picks C1 to C10 of `mockups/consistency-audit.html`, 2026-12-18.
+New screens use these kinds and nothing else; a screen that needs a new kind adds it here first. The look is in `src/ui/kit.css` (global
+classes), the top bar in `src/ui/TopBar.svelte` and the fold in `src/ui/Fold.svelte`. A component's own CSS only says where a kind sits
+(margins, width), never how it looks.
+
+The table, its windows, the start screen's tiles and sheets and the New game window keep their larger scale (54 px buttons, 20 px tiles,
+orbs, the window's big squares) in the same colours.
+
+## Colours
+
+| Name | Value | For |
+|---|---|---|
+| `--color-bg` | #08090c (black in AMOLED mode) | the page |
+| `--tile` | #212429 | cards, rows, fields and chips on the page |
+| `--raised` | #31353b | grey buttons; fields and chips on a card or window |
+| `--line` | #3a3e45 | lines between rows |
+| `--text` | #f1f2f4 | text |
+| `--soft` | #a3a8b0 | quiet text, heads, icons |
+| `--strong` | #86d0ee | **the one blue** (C10): the main button, chosen chips, links, Back, focus rings |
+| `--on-strong` | #0b1b22 | text on blue, never black or white |
+| red | #b4231f, white text | **red is always filled** (C6, Norman's pick) |
+| `--portal` | #7fd0f0 | only home's portals and orbs |
+
+## Corners (C9)
+
+14 for buttons, fields and rows; 18 for cards, windows and every "Are you sure?"; fully round for chips and pills; a circle for icon
+buttons and orbs.
+
+## The kinds
+
+| Kind | Class | Measures | Where |
+|---|---|---|---|
+| Button | `kit-button` | filled `--raised`, 48 px high, corners 14, 15 px 600, padding 0 18 | Merge, Restore, Add the style, Settings' buttons (Invite the others, Show the key, Send a file …), Close |
+| Main button | `kit-button primary` | `--strong`, `--on-strong`, 700; one per screen | Add the deck, Save, Set, Join, Next, Start, Open Settings, the safe choice of a question, Update |
+| Quiet | `kit-button quiet` | no fill, a 1.5 px ring in `--raised`, `--soft` text (et-39's look) | Cancel beside Save, Add anyway, Back in a step-by-step form; at the end of a game "Change result" and Close as pills |
+| Red | `kit-button red` | filled #b4231f, white | Delete this deck, Delete for good, Leave the group; Delete, Discard, Leave, Merge for good in a question |
+| Add | `kit-button primary add` | a worded pill in blue at a tab's top right (C2) | "+ Deck" (Atlas), "+ Group" (Settings); empty cards keep their worded main button ("Add the first deck") |
+| Link | `kit-link` | no fill, `--strong`, 15 px 600, 48 px to tap | inline adds "+ Second commander", "+ New alias", "Someone else’s?", "Pick Isolde", Chronicle's "Add" and "Change", Clear |
+| Icon button | `kit-icon` | 48 px circle, no fill, 20 px icon in `--soft`, `--raised` while pressed (C7) | "?" (`Help.svelte`), pens, Clear (undo), the commander's and the search's × |
+| List opener | `kit-square` | 48 px square, corners 14, `--tile`, blue while its list is open | the owner switch on New deck (et-40); the filter button (et-45) |
+| Chip | `kit-chip` | drawn 40 px, fully round, 15 px 600, `--soft` on `--tile` (`--raised` on a card); chosen `--strong`; a 48 px tap area through a clear border | filters, the winning move's type, Settings' choices, who won at the end of a game |
+| Circle chip | `kit-chip circle` | 40 × 40 for a value of one or two characters | brackets 1 to 5, Settings' Players 3 to 6 |
+| Switch | `kit-switch` | track `--tile`, 3 px, corners 14; segments 44 px, corners 11, 14 px 600; chosen `--raised` (C5) | only to change what a page shows: List \| Map, Players \| Decks \| Games. Picking a value is chips |
+| Field | `kit-field` | 48 px, corners 14, no border, `--tile` (`--raised` on a card), 16 px, a 2 px blue ring while typing, a red ring when `aria-invalid` (C8) | every text field, also at the start screen and the end of a game |
+| Section head | `kit-head` | 14 px, `--soft`, 600 (C9) | Settings' sections; Atlas's and Chronicle's pages have the same in their own h3 |
+
+A card or window sets `--kit-fill: var(--raised)`, so that its fields and chips stand out from it (`confirm.css`, Chronicle's notes).
+
+## Top bar (C3)
+
+`TopBar.svelte` on every inner page outside the table: "‹ Back" in blue, then the title, 20 px 700, on the same line; icons right after
+the title's last word (`icons`: pen, "?", undo) and the owner at the end of the line (`end`). Back says **"Cancel"** only where leaving
+drops what was typed (New deck, Change the deck); everywhere else "Back", also in Settings. Where a page scrolls the bar stays at the top
+(sticky, on windows at least 440 px high). The title goes under Back where its longest word doesn't fit beside it. `--page-pad` (18 px) is
+the page's side padding it reaches over, `--top-bar-top` (12 px) the room above Back, `--top-bar-gap` (8 px) the room below.
+
+Used by: a deck's page, New deck and Change the deck, the style, merging, Chronicle's pages (a game, a player), every Settings page, and
+the start screen (Back to the New game window, et-44). The running game's table has none: its menu orb is the way out.
+
+## Folds
+
+What opens in place shows **›** while closed and **⌄** while open, at the end of its line: `Fold.svelte` for "Other" in Atlas and
+Chronicle and "Deleted decks"; Chronicle's nights and About's Licence do the same.
+
+## Questions
+
+Every "Are you sure?" (`Confirm.svelte`, `confirm.css`): a card with corners 18, the title, a line, then two buttons side by side: the safe
+choice as the main button with the focus, then the action, grey, or red where it loses something or can't be undone.
+
+## Pages that scroll
+
+A page that fits, or nearly (less than 40 px over), doesn't scroll: it is tightened. One that must scroll keeps the top bar at the top and
+its main button at the bottom; on a window lower than 440 px (Chrome's 200 %, a phone held sideways) all of it scrolls
+(`e2e/page-scroll.spec.ts` and `e2e/scroll-leftovers.spec.ts`, at 412 x 915, 412 x 840, 390 x 844 and 360 x 640 in CI’s wider font). See "Every page that scrolls inside
+itself" in docs/atlas-design.md.
+
+The audit's leftovers (et-44): the map and its card (S2) fit at 360 x 640, the map at least 160 px there; Chronicle's title, count and
+switch stay at the top over a long ranking (S8); a game's page (S10) fits down to 390 x 844, "Change" and "Add" at the end of the text's
+line; its note (S11), a player (S12), the group's page with the key (S13), Planechase and About (S14) keep their top bar; the group's page
+fits at 360 x 640 (sections a little closer below 700 px high); the start screen's deck sheet (S16) fits with three decks. S1 comes with the
+filters (et-45).

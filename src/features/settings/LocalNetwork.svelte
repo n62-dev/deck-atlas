@@ -39,7 +39,7 @@
     <!-- Short, so that it and Search again fit beside the label on a phone. -->
     <span class="value">None found</span>
     <!-- A fresh page, because joining again on an open one often fails (docs/data-and-sync.md). -->
-    <button type="button" class="tap-area settings-button" onclick={() => location.reload()}>Search again</button>
+    <button type="button" class="kit-button" onclick={() => location.reload()}>Search again</button>
   {/if}
 </div>
 {#if nearby.outdated}

@@ -73,17 +73,27 @@
 </script>
 
 {#snippet chip(label: string, pressed: boolean, onclick: () => void)}
-  <button type="button" class="tap-area chip" aria-pressed={pressed} {onclick}>{label}</button>
+  <button type="button" class="kit-chip" aria-pressed={pressed} {onclick}>{label}</button>
 {/snippet}
 
 <div class="chronicle">
   <div class="ranking" inert={top !== undefined} bind:this={scroller} onscroll={() => (scrolled[choice.view] = scroller!.scrollTop)}
     use:swipe={{ moved: () => slider, can: step => Boolean(slider) && VIEWS[at + step] !== undefined, go: step => (choice.view = VIEWS[at + step]) }}>
     <div class="page">
-      <div class="head">
-        <h1>Chronicle</h1>
-        {#if $games?.count}
-          <p class="count">{$games.count} {$games.count === 1 ? 'game' : 'games'} · {$games.nights} {$games.nights === 1 ? 'night' : 'nights'}</p>
+      <!-- The title and the switch stay at the top while a long ranking or list scrolls (et-44, S8). -->
+      <div class="top">
+        <div class="head">
+          <h1>Chronicle</h1>
+          {#if $games?.count}
+            <p class="count">{$games.count} {$games.count === 1 ? 'game' : 'games'} · {$games.nights} {$games.nights === 1 ? 'night' : 'nights'}</p>
+          {/if}
+        </div>
+        {#if $group && $games?.count}
+          <div class="kit-switch views" role="group" aria-label="Show">
+            <button type="button" class="tap-area" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
+            <button type="button" class="tap-area" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
+            <button type="button" class="tap-area" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
+          </div>
         {/if}
       </div>
 
@@ -92,27 +102,20 @@
       {:else if $games && !$games.count}
         <EmptyCard title="No games yet" line="Games show up here once they’re finished at the table." action="Start a game" onAction={onStartGame} />
       {:else if $games}
-        <div class="views" role="group" aria-label="Show">
-          <button type="button" class="tap-area" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
-          <button type="button" class="tap-area" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
-          <button type="button" class="tap-area" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
-        </div>
         <div bind:this={slider}>
           {#if choice.view === 'games'}
             <!-- Not added to the pages: two fingers on two games open one page. -->
             <GameList bind:open={choice.night} onGame={game => (pages = [{ game }])} />
           {:else if shown}
             <div class="chips" role="group" aria-label="Table size" use:edgeFade>
-              {@render chip('All tables', filter.sides === undefined, () => (choice.sides = undefined))}
               {#each $games.sizes as sides (sides)}
-                {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = sides))}
+                {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = filter.sides === sides ? undefined : sides))}
               {/each}
             </div>
             {#if $games.years.length > 1}
               <div class="chips" role="group" aria-label="Year" use:edgeFade>
-                {@render chip('All years', filter.year === undefined, () => (choice.year = undefined))}
                 {#each $games.years as year (year)}
-                  {@render chip(String(year), filter.year === year, () => (choice.year = year))}
+                  {@render chip(String(year), filter.year === year, () => (choice.year = filter.year === year ? undefined : year))}
                 {/each}
               </div>
             {/if}
@@ -158,13 +161,26 @@
     margin: 0 auto;
     padding: 22px 18px max(24px, var(--way-room));
   }
+  /* Over the page's padding, so that what scrolls under it is hidden; not on a window lower than 440 px, as the top bar. */
+  .top {
+    position: relative;
+    z-index: 2;
+    margin: -22px -18px 0;
+    padding: 22px 18px 8px;
+    background: var(--color-bg);
+  }
+  @media (min-height: 440px) {
+    .top {
+      position: sticky;
+      top: -10px;
+    }
+  }
   /* The count on the title's line, smaller and grey, as Atlas's (Norman, 2026-12-18); under it where the two don't fit (Chrome's zoom). */
   .head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 12px;
-    margin-bottom: 12px;
   }
   h1 {
     margin: 0;
@@ -176,44 +192,23 @@
     color: var(--soft);
     font-size: 14px;
   }
-  /* Three equal buttons; where their words don't fit side by side (Chrome's zoom, et-17), the last goes to a second line. */
+  /* The kit's switch (C5). */
   .views {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 12px;
-    padding: 4px;
-    border-radius: 16px;
-    background: var(--tile);
-  }
-  .views button {
-    flex: 1 1 0;
-    min-width: max-content;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 12px;
-    background: none;
-    color: var(--soft);
-    font-weight: 600;
-  }
-  .views [aria-pressed='true'] {
-    background: var(--raised);
-    color: var(--text);
+    margin-top: 12px;
   }
   /* The rows run off the screen edge, faded where they go on (edge-fade.ts), so it is clear that they scroll. On a computer they wrap.
      Their padding holds the chips' tap areas, which a scrolling row would cut; the margins take the extra back (with the margins round
-     them, which collapse). */
+     them, which collapse), but not at the top, where the head would lie over them. */
   .chips {
     display: flex;
     gap: 6px;
-    margin: -3px -18px;
-    padding: 5px 18px;
+    margin: 0 -18px -4px;
+    padding: 4px 18px;
     overflow-x: auto;
     scrollbar-width: none;
   }
   .chips + .chips {
-    margin-top: 3px;
+    margin-top: 4px;
   }
   /* A row of chips that fits doesn't scroll, so a swipe there moves between the views. */
   .chips:not([data-fade]) {
@@ -225,26 +220,10 @@
   @media (min-width: 900px) {
     .chips {
       flex-wrap: wrap;
-      gap: 10px 6px;
-      margin: -3px 0;
-      padding: 5px 0;
+      gap: 8px 6px;
+      margin: 0 0 -4px;
+      padding: 4px 0;
       overflow: visible;
     }
-  }
-  .chip {
-    flex: none;
-    min-height: 38px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 99px;
-    background: var(--tile);
-    color: var(--soft);
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .chip[aria-pressed='true'] {
-    background: var(--strong);
-    color: var(--on-strong);
   }
 </style>

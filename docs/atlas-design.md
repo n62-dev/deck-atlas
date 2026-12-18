@@ -393,6 +393,24 @@ Chromium with the made-up group, in CI's wide font.
   lines).
 - **The Atlas page:** "Other" for the folded group; with no match only "No decks match".
 
+### Design kit (et-44, built)
+
+Norman's picks of 2026-12-18 (`docs/ui-kit.md`), looks only. Tried in Chromium at 412x915, 412x840, 390x844, 360x640 and Chrome's 150 and
+200 % (`e2e/kit.spec.ts`, `e2e/page-scroll.spec.ts`, `e2e/zoom.spec.ts`).
+- **"+ Deck"** is a blue pill with its words, at the top right as before.
+- **One top bar** (`TopBar.svelte`) on a deck's page, New deck, Change the deck, the style and merging: "‹ Back" and the title, the pen
+  (deck's page), "?" and the undo arrow (style) right after the title's last word, the owner switch at the end of the line (forms). New deck
+  and Change the deck say **"Cancel"**, as leaving drops what was typed (Change the deck said "Deck" before); the style says "Back" (its
+  changes apply at Set or at once). Where an icon follows a title on a second line, that line is 48 px high, so nothing lies under the
+  icon's tap area (it had reached into the line above).
+- **The search** is the kit's field, with its own × (an icon button, "Clear the search") instead of the browser's; List | Map the kit's
+  switch; the player and style chips the kit's (40 px, round); "Clear" a blue link.
+- **Folds:** "Other" and "Deleted decks" are `Fold.svelte`, with the number and a chevron at the end of the line (› closed, ⌄ open).
+- **Buttons:** Add the deck, Save, Set, Open (duplicate) blue; Merge, Restore and "Add the style" grey; "Add anyway" quiet; Delete this deck
+  and Delete for good dark red, filled. "Pick Isolde", "+ Second commander" and "Someone else’s?" are blue links.
+- **The style page** is a little tighter (card padding 8, rows 5 px apart, the map smaller below 760 px), so that it still fits at 360 x 640
+  with its title on two lines.
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in

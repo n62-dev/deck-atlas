@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ListedDeck } from '../../core/deck-list'
   import type { CardArt } from '../../ui/card-art'
+  import Fold from '../../ui/Fold.svelte'
   import DeckRow from './DeckRow.svelte'
 
   /**
@@ -51,10 +52,9 @@
   {@render rows(styled)}
   {#if unstyled.length}
     <!-- Folded, unless a search or chip found only these. -->
-    <details class="unstyled" open={filtered && !styled.length}>
-      <summary>Other <span>{unstyled.length}</span></summary>
+    <Fold class="unstyled" label="Other" count={unstyled.length} open={filtered && !styled.length}>
       {@render rows(unstyled)}
-    </details>
+    </Fold>
   {/if}
 {/if}
 
@@ -65,28 +65,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  .unstyled {
-    margin-top: 6px;
-  }
-  summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 8px;
-    color: var(--soft);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  summary span {
-    padding: 1px 9px;
-    border-radius: 99px;
-    background: var(--tile);
-    font-size: 13px;
-  }
-  .unstyled[open] summary {
-    margin-bottom: 6px;
   }
   .none {
     padding: 18px 8px;

@@ -134,7 +134,7 @@ test('the moved group’s database, as the app before several groups built it, o
     await expectAlias(page, 'Wren')
     await page.getByText('Show the key').click()
     await expect(page.locator('code')).toHaveText('5c1e 93a7 0d42 b8f6 2e19 c7a0 64fd 8b35 e2c4')
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
     await page.getByRole('list', { name: 'Topics' }).getByRole('button', { name: 'Battlefield', exact: true }).click()
     await expect(page.getByRole('spinbutton', { name: 'Starting life' })).toHaveValue('30')
     // Atlas: every deck and player.
@@ -307,7 +307,7 @@ test('a file or a link of another group on the phone says which, and switches to
 test('the "+" menu: scan, type or start; Back closes it; no group shows only a placeholder', async ({ browser }) => {
   const page = await phone(browser)
   const placeholder = page.getByRole('list', { name: 'Your groups' }).getByRole('listitem')
-  await expect(placeholder).toHaveText(/No group yet\s*Tap \+ to join or start one/)
+  await expect(placeholder).toHaveText(/No group yet\s*Tap \+ Group to join or start one/)
   await expect(placeholder.getByRole('button')).toHaveCount(0)
   const plus = page.getByRole('button', { name: 'Add a group' })
   await plus.click()

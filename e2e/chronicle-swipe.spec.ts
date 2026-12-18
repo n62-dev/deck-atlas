@@ -17,7 +17,7 @@ async function inChronicle(page: Page) {
 }
 
 const pressed = (page: Page) => page.getByRole('group', { name: 'Show' }).locator('[aria-pressed=true]')
-const slider = (page: Page) => page.locator('.views + div')
+const slider = (page: Page) => page.locator('.chronicle .top + div')
 /** Where the view stands. Polled: Chromium hands a finger's last move on at the next frame, which a slow computer may not have drawn yet. */
 const shift = (page: Page) => slider(page).evaluate(element => element.style.transform)
 /** Until the view has slid in (or back): a swipe meanwhile is ignored. */
@@ -172,7 +172,8 @@ test('with Reduce motion a swipe still switches, without the slide', async ({ br
 
 test('a move on chips that scroll sideways scrolls them; on chips that fit it swipes', async ({ browser }) => {
   const page = await phone(browser)
-  await page.setViewportSize({ width: 300, height: 640 })
+  // Two chips scroll on a screen as narrow as Chrome's 200 % of a small phone.
+  await page.setViewportSize({ width: 200, height: 640 })
   await inChronicle(page)
   const chips = page.getByRole('group', { name: 'Table size' })
   await expect(chips).toHaveAttribute('data-fade', 'end')

@@ -1,17 +1,11 @@
 /*
- * "Are you sure?" (et-36, the audit's P5): one look for every question before something is done, ConfirmDialog's as et-34 left it. A title,
- * a line on what happens, and two buttons side by side: first the safe choice, the main button in the soft blue, which has the focus; then
- * the action, named for what it does. Its text is red where it loses something; it is red where it can't be undone anywhere (Merge for good,
- * Leave). Confirm.svelte draws it; the table's menu uses these classes on its own buttons (TapButton).
+ * "Are you sure?" (et-36, the audit's P5): one look for every question before something is done. A title, a line on what happens, and two
+ * of the kit's buttons side by side (et-44, C1): first the safe choice, the main button in blue, which has the focus; then the action,
+ * named for what it does, grey, or red where it loses something or can't be undone (Merge for good, Leave). The box is a card (C9).
+ * Confirm.svelte draws it; the table's menu uses these classes on its own buttons (TapButton).
  */
-.confirm { padding:1rem; border:1px solid rgb(255 255 255 / 0.15); border-radius:0.5rem; background:var(--color-surface); color:white; }
-.confirm .confirm-title { margin:0; font-size:1rem; font-weight:600; line-height:1.375rem; overflow-wrap:anywhere; }
-.confirm .confirm-line { margin:0.25rem 0 0; color:rgb(255 255 255 / 0.55); font-size:0.875rem; line-height:1.25rem; }
-.confirm-buttons { display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-top:1.25rem; }
-.confirm-buttons button { min-height:2.75rem; padding:0 0.5rem; border:1px solid rgb(255 255 255 / 0.15); border-radius:0.5rem; background:none;
-  color:rgb(255 255 255 / 0.75); font-size:0.875rem; font-weight:600; overflow-wrap:anywhere; transition:background-color 150ms, color 150ms; }
-.confirm-buttons button:disabled { opacity:0.4; }
-.confirm-buttons button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
-.confirm-buttons .main { border-color:transparent; background:var(--color-accent); color:var(--on-strong); }
-.confirm-buttons .loses { color:#ff7b72; }
-.confirm-buttons .final { border-color:transparent; background:#b4231f; color:#fff; }
+.confirm { --kit-fill:var(--raised); padding:16px; border-radius:18px; background:var(--tile); color:var(--text); }
+.confirm .confirm-title { margin:0; font-size:16px; font-weight:600; line-height:1.375; overflow-wrap:anywhere; }
+.confirm .confirm-line { margin:4px 0 0; color:var(--soft); font-size:14px; line-height:1.43; }
+.confirm-buttons { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:20px; }
+.confirm-buttons .kit-button { padding:0 8px; }

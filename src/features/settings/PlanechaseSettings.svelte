@@ -37,12 +37,12 @@
 
 <p>One deck for the table, shuffled at each game’s start.</p>
 
-<h2>Sets</h2>
+<h2 class="kit-head">Sets</h2>
 {#each PLANE_SETS as { set, label, note } (set)}
   <Switch {label} {note} checked={prefs.planeSets.includes(set)} onChange={on => setSet(set, on)} />
 {/each}
 
-<h2>On this phone</h2>
+<h2 class="kit-head">On this phone</h2>
 <div class="settings-row kept">
   <span class="label">
     Cards
@@ -57,11 +57,11 @@
     </small>
   </span>
   {#if planeCards.download}
-    <button type="button" class="tap-area settings-button" onclick={() => planeCards.stop()}>Stop</button>
+    <button type="button" class="kit-button" onclick={() => planeCards.stop()}>Stop</button>
   {:else if all}
-    <button type="button" class="tap-area settings-button" onclick={() => void planeCards.removeAll()}><Trash2 aria-hidden="true" />Remove pictures</button>
+    <button type="button" class="kit-button" onclick={() => void planeCards.removeAll()}><Trash2 aria-hidden="true" />Remove pictures</button>
   {:else}
-    <button type="button" class="tap-area settings-button" disabled={cards.length === 0 && planeCards.kept !== null} onclick={() => void planeCards.downloadAll(prefs.planeSets)}>
+    <button type="button" class="kit-button" disabled={cards.length === 0 && planeCards.kept !== null} onclick={() => void planeCards.downloadAll(prefs.planeSets)}>
       <Download aria-hidden="true" />Download planes
     </button>
   {/if}
@@ -81,7 +81,7 @@
 {#if planeCards.kept}
   <div class="settings-row kept">
     <span class="label">Card text<small>Fetched {days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}, again after a week</small></span>
-    <button type="button" class="tap-area settings-button" disabled={planeCards.asking} onclick={() => void planeCards.refresh(true)}><RefreshCw aria-hidden="true" />Refresh</button>
+    <button type="button" class="kit-button" disabled={planeCards.asking} onclick={() => void planeCards.refresh(true)}><RefreshCw aria-hidden="true" />Refresh</button>
   </div>
 {/if}
 <p class="credit">Card text and pictures: Scryfall. ™ &amp; © Wizards of the Coast.</p>
@@ -103,10 +103,6 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
     color: var(--settings-hint);
-  }
-
-  .settings-button:disabled {
-    opacity: 0.4;
   }
 
   .progress {

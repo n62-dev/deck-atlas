@@ -85,7 +85,7 @@
         {/each}
       </div>
     {/if}
-    <button type="button" class="merge" onclick={() => onMerge(player.id)}>Merge with another player</button>
+    <button type="button" class="kit-button merge" onclick={() => onMerge(player.id)}>Merge with another player</button>
     <p class="soft small merge-note">If {player.name} was added twice.</p>
   {/if}
 </Page>
@@ -94,14 +94,7 @@
   /* Rare and final: quiet, at the end (et-30). */
   .merge {
     width: 100%;
-    min-height: 48px;
     margin-top: 28px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--raised);
-    color: var(--text);
-    font-size: 15px;
-    font-weight: 600;
   }
   .merge-note {
     margin: 6px 2px 0;

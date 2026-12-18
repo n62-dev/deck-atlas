@@ -81,7 +81,7 @@
     refit()
   })
 
-  /** "To the table": the chosen orb goes into the device's core. Gives the core's place, for the start screen to open out of. */
+  /** "Enter": the chosen orb goes into the device's core. Gives the core's place, for the start screen to open out of. */
   let typeOrbs: TypeOrbs | undefined = $state()
   export async function sendIn(): Promise<DOMRect> {
     const core = map.querySelector('.core')!.getBoundingClientRect()

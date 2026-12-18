@@ -1,7 +1,6 @@
 <script lang="ts">
   import { sameName } from '../../core/names'
   import { tick, untrack } from 'svelte'
-  import { ChevronLeft } from '@lucide/svelte'
   import { deckLink, deckValues, sameDeck } from '../../core/deck-form'
   import { deckName, shortNameOf } from '../../core/deck-names'
   import { descriptionOf } from '../../core/deck-page'
@@ -14,6 +13,7 @@
   import Confirm from '../../ui/Confirm.svelte'
   import { closeOnBack } from '../../ui/close-on-back'
   import { focusFirst, intoView } from '../../ui/focus'
+  import TopBar from '../../ui/TopBar.svelte'
   import './deck-form.css'
   import DeckStyle from './DeckStyle.svelte'
   import OwnerSwitch from './OwnerSwitch.svelte'
@@ -139,11 +139,12 @@
 
 <section class="atlas-deck-form" aria-label={deck ? 'Change the deck' : 'New deck'} inert={styling}>
   <div class="inner">
-    <div class="top">
-      <button type="button" class="back" onclick={onClose}><ChevronLeft size={22} aria-hidden="true" />{deck ? 'Deck' : 'Cancel'}</button>
-      <h2>{deck ? 'Change the deck' : 'New deck'}</h2>
-      <OwnerSwitch {players} bind:owner bind:newPlayer bind:open={picking} name={shownOwner} missing={tried && noOwner} />
-    </div>
+    <!-- Cancel: leaving drops what was typed (C3). -->
+    <TopBar back="Cancel" title={deck ? 'Change the deck' : 'New deck'} onBack={onClose}>
+      {#snippet end()}
+        <OwnerSwitch {players} bind:owner bind:newPlayer bind:open={picking} name={shownOwner} missing={tried && noOwner} />
+      {/snippet}
+    </TopBar>
 
     <!-- novalidate: the browser would refuse a link without https://, which the form adds itself. -->
     <form bind:this={form} novalidate use:focusIfNew onsubmit={event => { event.preventDefault(); void save() }}>
@@ -151,7 +152,7 @@
       {#if newPlayer}
         <!-- svelte-ignore a11y_autofocus -->
         <input
-          class="field new-name"
+          class="kit-field new-name"
           bind:value={newName}
           maxlength="40"
           autocomplete="off"
@@ -162,7 +163,7 @@
         />
         {#if existing}
           <p class="problem" role="alert">Already in the list</p>
-          <button type="button" class="tap-area link" onclick={() => ((owner = existing.id), (newPlayer = false))}>Pick {existing.name}</button>
+          <button type="button" class="kit-link pick" onclick={() => ((owner = existing.id), (newPlayer = false))}>Pick {existing.name}</button>
         {/if}
         {#if tried && noName}<p class="problem" role="alert">Type their name</p>{/if}
       {/if}
@@ -173,15 +174,15 @@
         {@const yours = owner === me}
         <div class="dup" role="status">
           <b>{yours ? 'You already have' : `${ownerName} already has`} this deck.</b>
-          <button type="button" class="btn primary" onclick={() => onOpen(duplicate.id)}>Open {yours ? 'your' : `${ownerName}’s`} {deckName(duplicate)}</button>
-          <button type="button" class="anyway" onclick={() => (anyway = duplicate.id)}>Add anyway</button>
+          <button type="button" class="kit-button primary" onclick={() => onOpen(duplicate.id)}>Open {yours ? 'your' : `${ownerName}’s`} {deckName(duplicate)}</button>
+          <button type="button" class="kit-button quiet" onclick={() => (anyway = duplicate.id)}>Add anyway</button>
         </div>
       {/if}
 
       <label class="label" for="deck-label">Deck name</label>
       <input
         id="deck-label"
-        class="field"
+        class="kit-field"
         value={shownLabel}
         oninput={event => { label = event.currentTarget.value; labelTouched = true }}
         maxlength="40"
@@ -191,14 +192,14 @@
       <span class="label">Bracket</span>
       <div class="chips brackets" role="group" aria-label="Bracket">
         {#each [1, 2, 3, 4, 5] as n (n)}
-          <button type="button" class="chip" aria-pressed={bracket === n} onclick={() => (bracket = bracket === n ? null : n)}>{n}</button>
+          <button type="button" class="kit-chip circle" aria-pressed={bracket === n} onclick={() => (bracket = bracket === n ? null : n)}>{n}</button>
         {/each}
       </div>
 
       <label class="label" for="deck-link">Link</label>
       <input
         id="deck-link"
-        class="field"
+        class="kit-field"
         type="url"
         inputmode="url"
         autocapitalize="off"
@@ -211,7 +212,7 @@
       {#if !linkOk}<p class="problem" role="alert">Not a web address</p>{/if}
 
       <label class="label" for="deck-description">Description</label>
-      <textarea id="deck-description" class="field description" rows="2" maxlength={MAX_DESCRIPTION} use:grow bind:value={description}></textarea>
+      <textarea id="deck-description" class="kit-field description" rows="2" maxlength={MAX_DESCRIPTION} use:grow bind:value={description}></textarea>
 
       <span class="label">Style</span>
       <button type="button" class="style-row" aria-label={mix ? `Change the style: ${styleName(mix)}` : 'Add the style'} onclick={() => (styling = true)}>
@@ -234,7 +235,7 @@
       </button>
 
       {#if !duplicate}
-        <div class="foot"><button class="btn primary save" disabled={saving}>{deck ? 'Save' : 'Add the deck'}</button></div>
+        <div class="foot"><button class="kit-button primary save" disabled={saving}>{deck ? 'Save' : 'Add the deck'}</button></div>
       {/if}
       {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     </form>
@@ -245,8 +246,8 @@
           <Confirm title="Delete this deck?" lines={['Its games still count.']} keep="Keep it" act="Delete" tone="loses" onKeep={() => (deleting = false)} onAct={remove} />
         </div>
       {:else}
-        <button type="button" class="btn merge" onclick={onMerge}>Merge with another deck</button>
-        <button type="button" class="btn danger delete" onclick={() => (deleting = true)}>Delete this deck</button>
+        <button type="button" class="kit-button merge" onclick={onMerge}>Merge with another deck</button>
+        <button type="button" class="kit-button red delete" onclick={() => (deleting = true)}>Delete this deck</button>
       {/if}
     {/if}
   </div>

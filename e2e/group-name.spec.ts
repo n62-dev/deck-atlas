@@ -49,7 +49,7 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   // The second step: the group's name as the heading, and your own. Back goes to the name, as it was.
   await expect(heading(page, 'Friday table')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Your name' })).toBeFocused()
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.locator('form').getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'The group’s name' })).toHaveValue(' Friday table ')
   await next.click()
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled()
@@ -97,7 +97,7 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   await openGroup(page)
   await leaveGroup(page, 'Tobin’s pod')
   // The app starts anew on Settings' first page, in no group.
-  await expect(page.getByText('Tap + to join or start one')).toBeVisible()
+  await expect(page.getByText('Tap + Group to join or start one')).toBeVisible()
   await expect(await nameAtHome(page)).toBeHidden()
 })
 

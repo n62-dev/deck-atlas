@@ -5,8 +5,8 @@ import { openGroup, phone, test } from './phones.js'
 
 /*
  * "Are you sure?" in one look (et-36, the audit's P5): every question before something is done has its title, a line, then the safe choice
- * as the main button with the focus, and the action named for what it does: red text where it loses something, red where it can't be undone
- * on any phone (Merge for good, Leave). See confirm.css.
+ * as the main button with the focus, and the action named for what it does: grey, or red (always filled, et-44) where it loses something or
+ * can't be undone on any phone (Merge for good, Leave). See confirm.css.
  */
 
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
@@ -20,14 +20,12 @@ async function expectOneLook(scope: Locator | Page, title: string, safe: string,
   await expect(box.locator('.confirm-line').first()).toBeVisible()
   const buttons = box.locator('.confirm-buttons').getByRole('button')
   await expect(buttons).toHaveText([safe, action])
-  await expect(buttons.first()).toHaveClass(/\bmain\b/)
+  await expect(buttons.first()).toHaveClass(/\bprimary\b/)
   if (focused) await expect(buttons.first()).toBeFocused()
-  await expect(buttons.last()).not.toHaveClass(/\bmain\b/)
-  for (const other of ['plain', 'loses', 'final']) {
-    if (other === 'plain') continue
-    if (other === tone) await expect(buttons.last()).toHaveClass(new RegExp(`\\b${other}\\b`))
-    else await expect(buttons.last()).not.toHaveClass(new RegExp(`\\b${other}\\b`))
-  }
+  await expect(buttons.last()).not.toHaveClass(/\bprimary\b/)
+  // The kit's red, filled: dark red with white words (Norman, et-44).
+  const fill = await buttons.last().evaluate(button => getComputedStyle(button).backgroundColor)
+  expect(fill).toBe(tone === 'plain' ? 'rgb(49, 53, 59)' : 'rgb(180, 35, 31)')
   // The two side by side, the safe one first, equally wide: measured in the box's own frame, as the table's menu is turned.
   const [a, b] = await buttons.evaluateAll(both => both.map(button => ({ x: (button as HTMLElement).offsetLeft, y: (button as HTMLElement).offsetTop, width: (button as HTMLElement).offsetWidth })))
   expect(a.y).toBe(b.y)

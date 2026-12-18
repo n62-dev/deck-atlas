@@ -50,6 +50,7 @@
   <label for="starting-life">Starting life</label>
   <input
     id="starting-life"
+    class="kit-field"
     type="number"
     inputmode="numeric"
     min="1"
@@ -93,16 +94,10 @@
     gap: 1rem;
   }
 
+  /* The kit's field (C8), narrow. */
   input {
     width: 5rem;
-    min-height: 2.25rem;
     padding: 0 0.5rem;
-    border: 1px solid rgb(255 255 255 / 0.15);
-    border-radius: 0.5rem;
-    background: var(--color-surface);
-    color: white;
     text-align: center;
-    /* Below 16 pixels iPhones zoom in on the field. */
-    font-size: 1rem;
   }
 </style>

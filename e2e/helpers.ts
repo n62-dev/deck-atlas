@@ -61,7 +61,7 @@ export async function chooseGame(page: Page, { type, players }: { type?: string;
   const orb = page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: type, exact: true })
   if (type && (await orb.getAttribute('aria-pressed')) !== 'true') await orb.click()
   if (players) await window.getByRole('group', { name: 'Number of players' }).getByRole('button', { name: String(players), exact: true }).click()
-  await window.getByRole('button', { name: 'To the table' }).click()
+  await window.getByRole('button', { name: 'Enter', exact: true }).click()
 }
 
 /** The start screen with `count` players seated, Player 1 and Deck 1 first. */

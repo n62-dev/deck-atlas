@@ -77,7 +77,7 @@ test('Ben starts a group, Anna joins with the key and his file, and both are in 
   await expect(leave).toBeEnabled()
   await field.press('Enter')
   // The app starts anew in no group: Settings' first page, with only the placeholder for one (et-28).
-  await expect(anna.getByText('Tap + to join or start one')).toBeVisible()
+  await expect(anna.getByText('Tap + Group to join or start one')).toBeVisible()
 })
 
 test('Ben on a new phone takes his name with "That’s me"', async ({ browser }) => {

@@ -58,10 +58,10 @@
 <!-- Each page starts at its top. It ends above the way back, so nothing on it ever lies under the orb (et-26); sideways see settings.css. -->
 {#key page}
   <div class="settings-scroller overflow-y-auto">
-    <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
+    <div class="settings" class:inner-page={page !== null}>
       {#if page === null}
         <div class="head">
-          <h1 class="text-3xl font-bold text-white">Settings</h1>
+          <h1>Settings</h1>
           {#if !gameRunning}
             <AddGroup onType={() => (page = 'join')} onStart={() => (page = 'start')} onJoined={() => (page = 'group')} />
           {/if}
@@ -73,33 +73,33 @@
           {/each}
         </ul>
       {:else if page === 'join'}
-        <Page title="Join a group" below="Settings" onBack={back}>
+        <Page title="Join a group" onBack={back}>
           <JoinGroup onJoined={() => (page = 'group')} />
         </Page>
       {:else if page === 'start'}
-        <Page title="Start a new group" below="Settings" onBack={back}>
+        <Page title="Start a new group" onBack={back}>
           <StartGroup onStarted={() => (page = 'group')} />
         </Page>
       {:else if page === 'group'}
         <Group {nearby} {gameRunning} {onAddDecks} onBack={back} onLeft={back} />
       {:else if page === 'battlefield'}
-        <Page title="Battlefield" below="Settings" onBack={back}>
+        <Page title="Battlefield" onBack={back}>
           <BattlefieldSettings {prefs} {onChange} onOpenTypes={() => (page = 'game-types')} onOpenPlanechase={() => (page = 'planechase')} />
         </Page>
       {:else if page === 'game-types'}
-        <Page title="Type of game" below="Battlefield" onBack={back}>
+        <Page title="Type of game" onBack={back}>
           <GameTypes value={prefs.gameType} onPick={gameType => (onChange({ gameType }), back())} />
         </Page>
       {:else if page === 'planechase'}
-        <Page title="Planechase" below="Battlefield" onBack={back}>
+        <Page title="Planechase" onBack={back}>
           <PlanechaseSettings {prefs} {onChange} />
         </Page>
       {:else if page === 'display'}
-        <Page title="Display" below="Settings" onBack={back}>
+        <Page title="Display" onBack={back}>
           <DisplaySettings {prefs} {onChange} />
         </Page>
       {:else}
-        <Page title="About" below="Settings" onBack={back}>
+        <Page title="About" onBack={back}>
           <About />
         </Page>
       {/if}

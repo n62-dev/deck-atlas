@@ -29,7 +29,7 @@
 
 <ul aria-label="Your groups">
   {#if $group === null}
-    <li class="placeholder"><span>No group yet</span><small>Tap + to join or start one</small></li>
+    <li class="placeholder"><span>No group yet</span><small>Tap + Group to join or start one</small></li>
   {:else if open}
     {@const several = all.length > 1}
     {#each several ? all : [null] as other (other?.database ?? 'open')}
@@ -58,7 +58,7 @@
     min-height: 4rem;
     padding: 0.5rem 0.75rem;
     border: 1px dashed rgb(255 255 255 / 0.22);
-    border-radius: 0.5rem;
+    border-radius: 14px;
     color: white;
   }
 

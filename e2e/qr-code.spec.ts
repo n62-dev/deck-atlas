@@ -177,7 +177,7 @@ test('a link with the key fills in the field, leaves the address and doesn’t j
   await anna.goto(`/#join=${ben.key.replaceAll(' ', '')}`)
   expect(anna.url()).not.toContain('#')
   await expect(anna.getByRole('status')).toHaveText('You’re already in this group.')
-  await anna.getByRole('button', { name: 'Settings', exact: true }).click()
+  await anna.getByRole('button', { name: 'Back', exact: true }).click()
   await openGroupRow(anna)
   await expect(anna.getByText('You’re already in')).toBeHidden()
   await anna.getByText('Show the key').click()
@@ -188,7 +188,7 @@ test('a link with the key fills in the field, leaves the address and doesn’t j
   await anna.goto('about:blank')
   await anna.goto(`/#join=${other.key.replaceAll(' ', '')}`)
   await expect(keyField(anna)).toHaveValue(other.key)
-  await anna.getByRole('button', { name: 'Settings', exact: true }).click()
+  await anna.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(anna.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveCount(1)
 })
 

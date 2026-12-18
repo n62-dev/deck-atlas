@@ -3,9 +3,11 @@
   height:100%; max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:10px; padding:10px 10px 8px;
   color:var(--text); font:16px/1.3 system-ui, sans-serif; }
 .start svg { width:1.25em; height:1.25em; flex:none; }
-.start button { color:inherit; touch-action:manipulation; }
-.start button:focus-visible, .start input:focus-visible, .start select:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+:where(.start button) { color:inherit; touch-action:manipulation; }
+.start button:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
 
+/* The shared top bar (TopBar.svelte, et-44) with Back to the window for a new game, in the screen's padding. */
+.start { --page-pad:10px; --top-bar-top:0px; --top-bar-gap:0px; }
 /* On a narrow screen (Chrome's zoom, et-13) the three buttons at the top go on two or three lines rather than cut the type of game. */
 .start .row { display:flex; flex-wrap:wrap; gap:8px; }
 .start .box { min-height:46px; border-radius:12px; background:var(--raised); display:flex; align-items:center; gap:8px; padding:0 14px; font-weight:600; white-space:nowrap; }
@@ -46,6 +48,8 @@
    faces: names and decks stand further out. At 200 % the seats are too low for a name turned sideways: their faces stand upright, the name
    smaller and first, the deck beside or under it where there is room, and "first?" is smaller; names keep clear of it on the inner side. */
 @container (max-width:150px) and (min-height:61px) { .start .seat:is(.left, .right) .face { padding:28px 8px 4px; } }
+/* With the top bar (et-44) a duel's seats at 150 % are lower: their faces keep clear of "first?" on the inner side. */
+@container (min-height:61px) and (max-height:200px) { .start .duel .seat .face { padding-top:34px; } }
 @container (max-height:60px) {
   .start .seat .face { flex-flow:row wrap; align-content:flex-start; gap:0 6px; padding:2px 6px; overflow:hidden; }
   .start .seat:is(.left, .right) .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%); }
@@ -74,7 +78,11 @@
 .start .sheet.top { align-self:flex-start; transform:rotate(180deg); }
 .start .sheet.top .mini { transform:rotate(180deg); }
 .start .sheet.left .mini { transform:rotate(-90deg); margin:0 8px; } .start .sheet.right .mini { transform:rotate(90deg); margin:0 8px; }
-.start .sheet:is(.left, .right) .wide { grid-template-columns:1fr 1fr; }
+/* A sheet turned to a long side is wide and low: its lists in three columns where they fit, so that a player's decks and those to borrow
+   fit without scrolling (et-44, S16). */
+.start .sheet:is(.left, .right) .wide { grid-template-columns:repeat(auto-fill, minmax(min(170px, calc(50% - 3px)), 1fr)); }
+.start .sheet:is(.left, .right) h3 { margin-top:10px; }
+.start .sheet:is(.left, .right) .head { margin-bottom:6px; }
 .start .head { position:sticky; top:-14px; z-index:1; background:var(--bg); padding:6px 0; margin-top:-6px; display:flex; align-items:center; gap:12px; margin-bottom:12px; }
 .start .head h2 { margin:0; font-size:19px; font-weight:700; flex:1; min-width:0; }
 .start .close { width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; }
@@ -89,7 +97,8 @@
 .start .item.on { outline:2px solid var(--strong); }
 .start h3 { font-size:13px; color:var(--soft); font-weight:600; margin:18px 2px 8px; }
 .start .write { display:flex; gap:6px; }
-.start .write input, .start .field, .start .search input { flex:1; min-width:0; height:50px; border-radius:12px; border:1px solid var(--line); background:var(--tile); padding:0 14px; font-size:16px; color:var(--text); }
+/* The fields are the kit's (C8, src/ui/kit.css). */
+.start .write input { flex:1; width:auto; }
 .start .write button { border-radius:12px; background:var(--strong); color:var(--on-strong); padding:0 18px; font-weight:700; }
 .start .write button:disabled { background:var(--raised); color:var(--soft); }
 .start .life { display:flex; align-items:center; justify-content:center; gap:18px; margin:6px 0 16px; }
@@ -102,8 +111,9 @@
 /* "Already in the list": that one can be seated instead (et-30). */
 .start .take { margin-top:8px; }
 .start .label { display:block; font-size:13px; color:var(--soft); font-weight:600; margin:14px 2px 6px; }
-.start .field { width:100%; }
-.start .link { color:var(--strong); font-weight:600; min-height:44px; padding:0 4px; }
 .start .deck-form { display:flex; flex-direction:column; gap:2px; }
 .start .deck-form .go { flex:none; margin-top:16px; }
 [data-reduce-motion] .start * { transition:none !important; }
+
+/* On a low window (Chrome's 200 %) the screen scrolls, top bar and all, rather than squeeze the seats under the buttons. */
+@media (max-height:440px) { .start { overflow-y:auto; } .start .board { flex:1 0 120px; } }

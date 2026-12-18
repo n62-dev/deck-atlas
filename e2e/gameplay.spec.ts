@@ -130,8 +130,8 @@ test('Start over and Discard ask with Keep playing as the main, focused button',
     await expect(menu(page).getByRole('heading', { name: question })).toBeVisible()
     const keep = menu(page).getByRole('button', { name: 'Keep playing' })
     await expect(keep).toBeFocused()
-    await expect(keep).toHaveClass(/main/)
-    await expect(menu(page).getByRole('button', { name: button, exact: true })).not.toHaveClass(/main/)
+    await expect(keep).toHaveClass(/\bprimary\b/)
+    await expect(menu(page).getByRole('button', { name: button, exact: true })).not.toHaveClass(/\bprimary\b/)
     // A hurried Enter keeps the game.
     await page.keyboard.press('Enter')
     await expect(menu(page).getByRole('heading', { name: 'Changes' })).toBeVisible()

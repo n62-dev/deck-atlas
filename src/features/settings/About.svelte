@@ -14,14 +14,14 @@
   isKept().then(answer => (kept = answer))
 </script>
 
-<h2>Credits</h2>
+<h2 class="kit-head">Credits</h2>
 <ul class="credits">
   {#each CREDITS as { name, by, what, href } (name)}
     <li><a class="tap-area text-accent underline" {href} target="_blank" rel="noreferrer">{name}</a>{by}: {what}</li>
   {/each}
 </ul>
 
-<h2>Notice</h2>
+<h2 class="kit-head">Notice</h2>
 <!-- Wizards' required wording, unchanged (docs/fan-content.md). -->
 <p>
   Deck Atlas is unofficial Fan Content permitted under the

@@ -97,9 +97,9 @@
         <h2 id="menu-question" class="confirm-title">{page === 'start-over' ? 'Start over?' : 'Discard this game?'}</h2>
         <p class="confirm-line">{page === 'start-over' ? 'Everything counted is lost. Nothing is saved.' : 'Nothing is saved.'}</p>
         <div class="confirm-buttons">
-          <TapButton class="tap-area main" autofocus onTap={() => (page = 'menu')}>Keep playing</TapButton>
+          <TapButton class="kit-button primary" autofocus onTap={() => (page = 'menu')}>Keep playing</TapButton>
           <TapButton
-            class="tap-area loses"
+            class="kit-button red"
             onTap={() => {
               if (page === 'start-over') game.startOver()
               else game.discard()

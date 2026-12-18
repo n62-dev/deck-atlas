@@ -34,7 +34,7 @@ test('the switch is in Settings and in the window for a new game, off at first, 
   await expect(page.getByRole('dialog', { name: 'About turn order balance' })).toContainText('House rule')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'About turn order balance' })).toBeHidden()
-  await page.getByRole('button', { name: 'To the table' }).click()
+  await page.getByRole('button', { name: 'Enter', exact: true }).click()
 
   // Kept for the next games, and the same switch in Settings.
   await page.reload()

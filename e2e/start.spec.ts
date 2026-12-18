@@ -13,13 +13,13 @@ test('a phone that is in no group is sent to Settings, from one card in Battlefi
   for (const area of ['Battlefield', 'Atlas', 'Chronicle']) {
     await openTab(page, area)
     await expect(page.getByRole('heading', { name: 'No group yet' })).toBeVisible()
-    await expect(page.getByText('To join or start one, tap + at the top of Settings.').filter({ visible: true })).toBeVisible()
+    await expect(page.getByText('To join or start one, tap + Group at the top of Settings.').filter({ visible: true })).toBeVisible()
     // Nothing to add to without a group (et-34).
     await expect(page.getByRole('button', { name: /Add the first deck|\+ Deck|Start a game/ })).toHaveCount(0)
     await page.getByRole('button', { name: 'Open Settings' }).click()
     // Settings' first page, where the "+" joins or starts a group (et-28); the card doesn't open its menu, so people learn the "+".
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-    await expect(page.getByText('Tap + to join or start one')).toBeVisible()
+    await expect(page.getByText('Tap + Group to join or start one')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add a group' })).toBeInViewport()
     await expect(page.getByRole('menu')).toHaveCount(0)
   }

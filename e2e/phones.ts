@@ -56,7 +56,7 @@ export async function openTab(page: Page, name: string) {
   const wayBack = page.getByRole('button', { name: /^Back to the atlas/ })
   if (await wayBack.isVisible()) await wayBack.click()
   await page.getByRole('button', { name, exact: true }).click()
-  const toTable = page.getByRole('button', { name: 'To the table' })
+  const toTable = page.getByRole('button', { name: 'Enter', exact: true })
   if (name === 'Battlefield' && (await toTable.isVisible())) await toTable.click()
 }
 

@@ -63,10 +63,10 @@
 
 {#if $group}
   {@const { own, name, me, players, otherPhones } = $group}
-  <Page title={name ? (started ? `${name} is ready` : name) : 'New group'} below="Settings" {onBack}>
+  <Page title={name ? (started ? `${name} is ready` : name) : 'New group'} {onBack}>
     {#snippet action()}
       {#if name && !renaming}
-        <button type="button" class="settings-icon" aria-label="Rename the group" onclick={() => (renaming = true)}><Pencil aria-hidden="true" /></button>
+        <button type="button" class="kit-icon" aria-label="Rename the group" onclick={() => (renaming = true)}><Pencil aria-hidden="true" /></button>
       {/if}
     {/snippet}
     {#if already}
@@ -77,8 +77,8 @@
     {/if}
     {#if started}
       <div class="settings-actions next">
-        <button type="button" class="tap-area settings-button" onclick={onAddDecks}>Add your decks</button>
-        <button type="button" class="tap-area settings-button" onclick={() => void invite()}>Invite the others</button>
+        <button type="button" class="kit-button" onclick={onAddDecks}>Add your decks</button>
+        <button type="button" class="kit-button" onclick={() => void invite()}>Invite the others</button>
       </div>
     {/if}
 
@@ -90,7 +90,7 @@
 
     <div class="settings-row settings-item invite" bind:this={inviteRow}>
       <span class="label">Invite</span>
-      <button type="button" class="tap-area settings-button" aria-expanded={keyShown} onclick={() => (keyShown = !keyShown)}>
+      <button type="button" class="kit-button" aria-expanded={keyShown} onclick={() => (keyShown = !keyShown)}>
         <QrCode aria-hidden="true" />{keyShown ? 'Hide the key' : 'Show the key'}
       </button>
     </div>
@@ -98,16 +98,16 @@
       <Invite groupKey={own.key} />
     {/if}
 
-    <h2>Share</h2>
+    <h2 class="kit-head">Share</h2>
     <LocalNetwork {nearby} />
     <ShareFile groupKey={own.key} groupName={name} {gameRunning} />
     <ConnectionLog />
 
     <!-- Apart from Share, as far as a section. -->
     {#if gameRunning}
-      <p class="mt-8!">Leave after the game.</p>
+      <p class="leave">Leave after the game.</p>
     {:else}
-      <button type="button" class="tap-area settings-button danger mt-8!" onclick={() => void askToLeave()}>Leave the group</button>
+      <button type="button" class="kit-button red leave" onclick={() => void askToLeave()}>Leave the group</button>
     {/if}
     <NotSaved saving={leave} />
   </Page>

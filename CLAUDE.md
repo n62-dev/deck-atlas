@@ -13,6 +13,7 @@ Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `at
 - `docs/battlefield-design.md` and `mockups/` may be open in a separate design session. Check `git status` before editing them.
 - Several sessions work in this folder at the same time. Commit only the files you changed, by name (`git commit -- <files>`), never `git add -A` or
   `git commit -a`. Leave other changes alone: no stash, reset or checkout of them. Before pushing, run `git fetch` and look at what else would go along.
+- Follow `docs/ui-kit.md` for buttons, chips, top bars and fields.
 - Keep the folder rules in `PLAN.md`. The old page mixed everything in one file, which is what this project avoids.
 - Before committing: `npm test`, `npm run check`, `npm run build`. After pushing, check the CI run with
   `gh run list -R n62-dev/deck-atlas`. Without `-R`, `gh` uses the original forty-life repo, also for pull requests.

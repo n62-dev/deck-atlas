@@ -152,7 +152,7 @@
     stroke-linejoin: round;
   }
   .name.chosen {
-    fill: var(--portal);
+    fill: var(--strong);
     font-weight: 700;
   }
   .name.faded {

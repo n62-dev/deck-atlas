@@ -44,7 +44,7 @@
       onAct={onConfirm}
     >
       {#if typeToConfirm !== undefined}
-        <label for="type-to-confirm" class="mt-4 block text-sm leading-5 text-white/75">To confirm, type the name exactly as written</label>
+        <label for="type-to-confirm" class="mt-4 block text-sm leading-5 text-(--soft)">To confirm, type the name exactly as written</label>
         <code class="mt-1 block rounded-md bg-bg px-2 py-1 font-mono text-sm leading-6 break-words text-white select-text">{typeToConfirm}</code>
         <input
           id="type-to-confirm"
@@ -53,7 +53,7 @@
           autocapitalize="off"
           autocorrect="off"
           spellcheck="false"
-          class="mt-2 min-h-11 w-full rounded-lg border border-white/15 bg-bg px-3 text-base text-white"
+          class="kit-field mt-2"
         />
       {/if}
     </Confirm>

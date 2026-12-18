@@ -75,10 +75,10 @@
   <div class="settings-row settings-item" role="group" aria-label="Alias">
     <span class="label">Alias</span>
     <span class="name">{aliasName}</span>
-    <button type="button" class="settings-icon" aria-label="Change your alias" onclick={open}><Pencil aria-hidden="true" /></button>
+    <button type="button" class="kit-icon" aria-label="Change your alias" onclick={open}><Pencil aria-hidden="true" /></button>
   </div>
 {:else}
-  <h2>Pick your alias</h2>
+  <h2 class="kit-head">Pick your alias</h2>
   {#if players.length === 0}
     <p>Get the group’s data first: local network, or open a file.</p>
     <!-- Only the open group shares (et-28): the reason nothing comes, in view, not only in the "?" (E4-4). -->
@@ -104,27 +104,27 @@
       {/each}
     </ul>
     <div class="settings-actions">
-      <button type="button" class="tap-area settings-button" disabled={marked === null} onclick={takeMarked}>That’s me</button>
+      <button type="button" class="kit-button" disabled={marked === null} onclick={takeMarked}>That’s me</button>
       {#if alias !== null}
-        <button type="button" class="tap-area settings-button" onclick={close}>Cancel</button>
+        <button type="button" class="kit-button" onclick={close}>Cancel</button>
       {/if}
     </div>
     {#if adding}
       <form class="settings-form" onsubmit={add} use:focusFirst>
         <label for="new-alias">New alias</label>
         <div>
-          <input id="new-alias" bind:value={name} maxlength="40" autocomplete="off" placeholder="Your name" />
-          <button class="tap-area settings-button" disabled={!name.trim() || known}>Add</button>
-          <button type="button" class="tap-area settings-button" onclick={() => (adding = false)}>Cancel</button>
+          <input id="new-alias" class="kit-field" bind:value={name} maxlength="40" autocomplete="off" placeholder="Your name" />
+          <button class="kit-button" disabled={!name.trim() || known}>Add</button>
+          <button type="button" class="kit-button" onclick={() => (adding = false)}>Cancel</button>
         </div>
         {#if existing}
           <p role="alert" class="settings-problem">Already in the list</p>
-          <button type="button" class="tap-area settings-button take" onclick={() => ((marked = existing.id), (adding = false))}>Mark {existing.name}</button>
+          <button type="button" class="kit-button take" onclick={() => ((marked = existing.id), (adding = false))}>Mark {existing.name}</button>
         {/if}
       </form>
     {:else}
       <!-- Apart from the names, so it doesn't look like one more. -->
-      <button type="button" class="new-alias" onclick={() => ((name = ''), (adding = true))}>
+      <button type="button" class="kit-link new-alias" onclick={() => ((name = ''), (adding = true))}>
         + New alias <small>only for someone not in the list</small>
       </button>
     {/if}
@@ -160,7 +160,7 @@
     overflow-wrap: anywhere;
   }
 
-  .settings-icon {
+  .kit-icon {
     margin-right: -12px;
   }
 
@@ -208,33 +208,19 @@
     font-weight: 600;
   }
 
+  /* An inline add is a blue link (C2), its hint beside it. */
   .new-alias {
-    display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 0.5rem;
-    width: 100%;
-    min-height: 3rem;
-    margin-top: 1rem;
-    padding: 0.75rem;
-    border: 1px dashed rgb(255 255 255 / 0.22);
-    border-radius: 0.5rem;
-    color: white;
-    font-size: 0.9375rem;
+    margin-top: 0.5rem;
+    padding-block: 0.75rem;
     text-align: left;
   }
 
   .new-alias small {
     font-size: 0.8125rem;
-    color: var(--settings-hint);
-  }
-
-  /* As the other sections' headings (Settings.svelte). */
-  h2 {
-    margin-top: 2rem;
-    font-size: 1.125rem;
-    line-height: 1.75rem;
-    font-weight: 600;
-    color: white;
+    font-weight: 400;
+    color: var(--soft);
   }
 </style>

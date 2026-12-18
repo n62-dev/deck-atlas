@@ -56,9 +56,9 @@
 <form class="settings-form settings-step" onsubmit={join} use:focusFirst>
   <label for="group-key">The group’s key</label>
   <div>
-    <input id="group-key" bind:value={typedKey} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group key" />
+    <input id="group-key" class="kit-field" bind:value={typedKey} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group key" />
     {#if canScan}
-      <button type="button" class="tap-area settings-button" aria-label="Scan QR code" title="Scan QR code" onclick={() => (scanning = true)}>
+      <button type="button" class="kit-button" aria-label="Scan QR code" title="Scan QR code" onclick={() => (scanning = true)}>
         <ScanQrCode size={20} aria-hidden="true" />
       </button>
     {/if}
@@ -70,7 +70,7 @@
   {#if iphoneBrowser}
     <p>iPhone: add the app to the Home Screen first, and join there.</p>
   {/if}
-  <button class="tap-area settings-button settings-main" disabled={!typedKey.trim()}>Join</button>
+  <button class="kit-button primary wide" disabled={!typedKey.trim()}>Join</button>
 </form>
 
 <NotSaved {saving} />

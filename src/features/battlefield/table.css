@@ -6,7 +6,7 @@
    the row fits, down to 60px; narrower still, they stand two and two beside it (table-orbs.ts). */
 .table.duel { --size:max(60px, min(var(--core), 100vw - 214px)); }
 .table svg { width:1.25em; height:1.25em; flex:none; }
-.table button { color:inherit; }
+:where(.table button) { color:inherit; }
 .table button:focus-visible { outline:2px solid var(--text); outline-offset:-3px; }
 
 .table .seat { position:relative; container-type:size; border-radius:20px; background:var(--tile); overflow:hidden; }

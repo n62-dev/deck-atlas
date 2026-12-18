@@ -45,7 +45,7 @@ test('Settings lists the group first, one tap opens its page, and neither scroll
 
   await openGroupRow(page)
   await expect(page.getByRole('heading', { name: 'Friday table', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
   expect(await scrolls(page)).toEqual({ document: false, settings: false })
   expect(await underWayBack(page)).toEqual([])
 
@@ -58,7 +58,7 @@ test('Settings lists the group first, one tap opens its page, and neither scroll
   await resize(page, ZOOM_200)
   expect(await scrolls(page)).toEqual({ document: false, settings: true })
   expect(await underWayBack(page)).toEqual([])
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   expect((await scrolls(page)).document).toBe(false)
 })
 

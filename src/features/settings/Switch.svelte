@@ -112,6 +112,6 @@
 
   [aria-checked='true'] i::after {
     translate: 1rem 0;
-    background: black;
+    background: var(--on-strong);
   }
 </style>

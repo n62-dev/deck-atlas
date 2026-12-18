@@ -75,7 +75,7 @@
           <h1>Atlas</h1>
           {#if all.length}<p class="count">{all.length} {all.length === 1 ? 'deck' : 'decks'}</p>{/if}
         </div>
-        {#if all.length}<button type="button" class="add" onclick={() => (editing = true)}>+ Deck</button>{/if}
+        {#if all.length}<button type="button" class="kit-button primary add" onclick={() => (editing = true)}>+ Deck</button>{/if}
       </div>
 
       {#if $group === null}
@@ -183,14 +183,6 @@
   }
   .add {
     flex: none;
-    min-height: 48px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--strong);
-    color: var(--on-strong);
-    font-size: 15px;
-    font-weight: 700;
   }
   .title {
     display: flex;
@@ -230,9 +222,10 @@
     display: flex;
     flex-direction: column;
   }
+  /* At least 250 px, less on a short screen, so that the map and its card fit at 360 x 640 (et-44, S2). */
   .map {
     flex: 1 1 0;
-    min-height: 250px;
+    min-height: clamp(160px, 100dvh - 460px, 250px);
     margin-bottom: 10px;
   }
   /* The card stays just above the bottom edge when the map pushes it off the screen, so a tap never scrolls the page. The example card stays

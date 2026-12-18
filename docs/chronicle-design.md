@@ -76,7 +76,8 @@ Agreed
 Chronicle's first screen has **one switch: Players | Decks | Games** (2026-12-16). Players is open first.
 
 **Two filters,** as rows of chips, on Players and Decks only. Pages always show all games.
-- **Table size:** "All tables", or "Table of 3" and so on for the sizes that occurred. The chip says the size; there is no heading (et-42).
+- **Table size:** "Table of 3" and so on for the sizes that occurred. The chip says the size; there is no heading (et-42). Nothing chosen
+  is every size; a second tap on the chosen chip unchooses it (et-44: "All tables" and "All years" went).
 - **Year:** appears once there are games from two years.
 
 **The player page** shows the total with the place, then a row per table size, their own decks, the decks they borrowed, and **Against**:
@@ -84,7 +85,7 @@ for every opponent the games both played and how many each of them won. A teamma
 
 ```
  [ Players ][ Decks ][ Games ]          Ada
- (All tables) (Table of 3) (Table of 4)  40%                         1st
+ (Table of 3) (Table of 4)               40%                         1st
  Win rate at a table of 4        (?)    at a table of 4 · 7 of 16    place
  1  Ada     you     40%     7 of 16     Table size
  2  Brik            27%     3 of 11       Table of 3      50%     3 of 6
@@ -308,6 +309,21 @@ on a player's or a game's page.
 - **How:** `src/features/chronicle/swipe.ts` (the `swipe` action, with `directionOf` and `stepOf` tested in `swipe.test.ts`); in
   `Chronicle.svelte` the list's wrapper is what moves. Tested in `e2e/chronicle-swipe.spec.ts` (Chromium only: WebKit can't move a finger in
   Playwright).
+
+### Design kit (et-44, built)
+
+Norman's picks of 2026-12-18 (`docs/ui-kit.md`). Tried in Chromium at 412x915, 412x840, 390x844, 360x640 and Chrome's 200 %, with a group
+of 5 and one of 6 players with 60 games (`e2e/chronicle.spec.ts`, `e2e/scroll-leftovers.spec.ts`, `e2e/kit.spec.ts`).
+- **The head stays:** the title with its count and the switch Players | Decks | Games stay at the top while the ranking or the nights
+  scroll under them (S8, a big group); not on a window lower than 440 px, as the top bar. The chips scroll with the list (et-45's filter
+  button will join the head).
+- **Chips** are the kit's: 40 px, round, grey, blue when chosen. "All tables" and "All years" are gone: nothing chosen is all, and a second
+  tap on the chosen chip unchooses it. They still say "Table of 3", not "3": et-45's filter window gives them a label.
+- **"Other" rows keep an empty place column** (Norman, after et-42), so every picture, ranked or not, starts at the same place: this takes
+  back et-42's "rows without a place have no place column", which had put the pictures at the row's left in "Other".
+- **Folds:** "Other" is `Fold.svelte` (› closed, ⌄ open, at the end of the line), as Atlas's; the nights already were.
+- **A game's and a player's page** have the shared top bar ("‹ Back", the title); on a game's page the winning move and the note are written
+  in the kit's fields with "Cancel" quiet and "Save" blue, "Add" and "Change" blue links.
 
 ## List of games
 

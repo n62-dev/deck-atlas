@@ -111,7 +111,7 @@ test('the deck page shows the small map; "Add the style" opens it first, and bac
   await expect(style(page)).toBeVisible()
   await expect(use(page)).toHaveText('100 left')
   await expect(clear(page)).toBeDisabled()
-  await style(page).getByRole('button', { name: 'Deck', exact: true }).click()
+  await style(page).getByRole('button', { name: 'Back', exact: true }).click()
   await expect(style(page)).toBeHidden()
   await expect(form(page).getByRole('button', { name: 'Add the style' })).toContainText('Not set')
   await form(page).getByRole('button', { name: 'Save' }).click()

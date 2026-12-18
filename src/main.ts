@@ -2,6 +2,7 @@
 import './polyfills'
 import { mount } from 'svelte'
 import './app.css'
+import './ui/kit.css'
 import App from './App.svelte'
 import { db } from './db/database'
 import { followOtherWindows, removeEmpty, settleOpenGroup } from './db/groups'

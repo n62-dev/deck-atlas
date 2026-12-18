@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { resize, wideFont } from './fit.js'
 import { openGroup, openTab, phone, test } from './phones.js'
+import { scrollProblems, SIZES, type Inner } from './scroll.js'
 
 /*
  * Pages that scroll inside themselves (et-40, Norman on the FP6: "the content would fit, or barely, and then you are allowed to scroll, but
@@ -10,24 +11,11 @@ import { openGroup, openTab, phone, test } from './phones.js'
  * Playwright has no mouse wheel. In CI's wide font, so that what fits there fits on the phones too.
  */
 
-const SIZES = [{ width: 412, height: 915 }, { width: 390, height: 844 }, { width: 360, height: 640 }]
-/** Less than this is "nearly fits": such a page must not scroll. */
-const NEARLY = 40
-
-interface Inner {
-  name: string
-  open: (page: Page) => Promise<void>
-  close: (page: Page) => Promise<void>
-  /** The box that scrolls, Back, the title, and the main button if the page has one. */
-  scroller: (page: Page) => Locator
-  keep: (page: Page) => Locator[]
-}
-
 const form = (page: Page) => page.getByRole('region', { name: /^(New deck|Change the deck)$/ })
 const style = (page: Page) => page.getByRole('region', { name: 'Style' })
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const merge = (page: Page) => page.locator('.merge-flow')
-const top = (scope: Locator) => [scope.locator('.top .back'), scope.locator('.top h2')]
+const top = (scope: Locator) => [scope.locator('.top-bar .back'), scope.locator('.top-bar .title')]
 const openKrenko = (page: Page) => page.locator('.deck', { hasText: 'Krenko' }).first().click()
 
 const ATLAS: Inner[] = [
@@ -52,7 +40,7 @@ const ATLAS: Inner[] = [
       await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
     },
     close: async page => {
-      await form(page).getByRole('button', { name: 'Deck', exact: true }).click()
+      await form(page).getByRole('button', { name: 'Cancel', exact: true }).click()
       await deckPage(page).getByRole('button', { name: 'Back' }).click()
     },
     scroller: form,
@@ -66,8 +54,8 @@ const ATLAS: Inner[] = [
       await form(page).getByRole('button', { name: /^Change the style/ }).click()
     },
     close: async page => {
-      await style(page).getByRole('button', { name: 'Deck', exact: true }).click()
-      await form(page).getByRole('button', { name: 'Deck', exact: true }).click()
+      await style(page).getByRole('button', { name: 'Back', exact: true }).click()
+      await form(page).getByRole('button', { name: 'Cancel', exact: true }).click()
       await deckPage(page).getByRole('button', { name: 'Back' }).click()
     },
     scroller: style,
@@ -82,7 +70,7 @@ const ATLAS: Inner[] = [
     },
     close: async page => {
       await merge(page).getByRole('button', { name: 'Back' }).click()
-      await form(page).getByRole('button', { name: 'Deck', exact: true }).click()
+      await form(page).getByRole('button', { name: 'Cancel', exact: true }).click()
       await deckPage(page).getByRole('button', { name: 'Back' }).click()
     },
     scroller: merge,
@@ -90,36 +78,6 @@ const ATLAS: Inner[] = [
   },
 ]
 
-/**
- * What scrolling finds wrong: the app itself scrolling (as home since et-27), a page that scrolls only a little, or Back, the title or the
- * main button out of view or covered once scrolled.
- */
-async function scrollProblems(page: Page, inner: Inner, size: string): Promise<string[]> {
-  const scroller = inner.scroller(page)
-  await expect(scroller).toBeVisible()
-  const problems: string[] = []
-  await page.evaluate(() => scrollTo(0, 400))
-  const app = await page.evaluate(() => ({ y: scrollY, over: document.scrollingElement!.scrollHeight - innerHeight }))
-  if (app.y !== 0 || app.over > 0) problems.push(`the app itself scrolls on ${inner.name} at ${size}`)
-  const over = await scroller.evaluate(box => box.scrollHeight - box.clientHeight)
-  if (over <= 0) return problems
-  if (over < NEARLY) return [...problems, `${inner.name} at ${size} scrolls by only ${over} px`]
-  for (const at of [0.5, 1]) {
-    await scroller.evaluate((box, at) => (box.scrollTop = (box.scrollHeight - box.clientHeight) * at), at)
-    await page.waitForTimeout(50)
-    for (const kept of inner.keep(page)) {
-      const shown = await kept.evaluate((element, box) => {
-        const r = element.getBoundingClientRect(), area = box!.getBoundingClientRect()
-        const inside = r.top >= area.top - 1 && r.bottom <= area.top + box!.clientTop + box!.clientHeight + 1
-        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
-        return inside && !!hit && element.contains(hit)
-      }, await scroller.elementHandle())
-      if (!shown) problems.push(`${inner.name} at ${size}, scrolled to ${at * 100} %: "${(await kept.textContent())?.trim()}" is out of view`)
-    }
-  }
-  await scroller.evaluate(box => (box.scrollTop = 0))
-  return problems
-}
 
 test('Atlas’s pages don’t scroll when they nearly fit; where they must, Back, the title and the main button stay in view', async ({ browser }) => {
   test.setTimeout(120_000)
@@ -151,7 +109,7 @@ test('Chronicle’s and Settings’ pages keep Back and the title at the top whe
   ], Array.from({ length: 6 }, (_, i): [string[], number] => [['wren:0', 'tobin:1', 'isolde:2'], i % 3])))
   const player = page.getByRole('region', { name: 'Player' })
   const settings = page.locator('.settings-scroller')
-  const settingsTop = [settings.locator('.page-top .back'), settings.locator('.page-top h1')]
+  const settingsTop = [settings.locator('.top-bar .back'), settings.locator('.top-bar h2')]
   const pages: Inner[] = [
     {
       name: 'a player’s page',
@@ -161,7 +119,7 @@ test('Chronicle’s and Settings’ pages keep Back and the title at the top whe
       },
       close: () => player.getByRole('button', { name: 'Back', exact: true }).click(),
       scroller: () => player,
-      keep: () => [player.locator('.top .back'), player.locator('.top h2')],
+      keep: () => [player.locator('.top-bar .back'), player.locator('.top-bar h2')],
     },
     ...['Battlefield', 'Display', 'About'].map((topic): Inner => ({
       name: `Settings › ${topic}`,
@@ -169,14 +127,14 @@ test('Chronicle’s and Settings’ pages keep Back and the title at the top whe
         await openTab(page, 'Settings')
         await page.getByRole('list', { name: 'Topics' }).getByRole('button', { name: topic }).click()
       },
-      close: () => settings.locator('.page-top .back').click(),
+      close: () => settings.locator('.top-bar .back').click(),
       scroller: () => settings,
       keep: () => settingsTop,
     })),
     {
       name: 'the group’s page',
       open: openGroup,
-      close: () => settings.locator('.page-top .back').click(),
+      close: () => settings.locator('.top-bar .back').click(),
       scroller: () => settings,
       keep: () => settingsTop,
     },
@@ -186,9 +144,7 @@ test('Chronicle’s and Settings’ pages keep Back and the title at the top whe
     await resize(page, size)
     for (const inner of pages) {
       await inner.open(page)
-      // Settings' pages and Chronicle's lists may scroll by a little (not in this package); only Back and the title are checked there.
-      const found = await scrollProblems(page, inner, `${size.width} x ${size.height}`)
-      problems.push(...found.filter(problem => !problem.includes('scrolls by only')))
+      problems.push(...(await scrollProblems(page, inner, `${size.width} x ${size.height}`)))
       await inner.close(page)
     }
   }

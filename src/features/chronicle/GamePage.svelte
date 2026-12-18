@@ -109,7 +109,7 @@
     text-align: center;
   }
   .winner i {
-    color: var(--portal);
+    color: var(--strong);
   }
   /* Player and deck are two to a row, so each tap area is half of it (32 px, an exception in e2e/tap-targets.spec.ts): the row's padding is
      theirs, and they reach across. */
@@ -148,7 +148,7 @@
     text-align: right;
   }
   .winner em {
-    color: var(--portal);
+    color: var(--strong);
     font-size: 15px;
     font-weight: 700;
   }

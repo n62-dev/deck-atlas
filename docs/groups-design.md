@@ -372,6 +372,20 @@ taps away. From the mockup `mockups/group-page.html` he picked T2 and G1, with c
 - **Nothing under the way back** (D-2): Settings' pages end above it (`--way-room`), with a short fade where a page goes on; only a page taller
   than that scrolls.
 
+### The design kit in Settings (et-44, 2026-12-18)
+
+Norman's picks C1 to C10 (`docs/ui-kit.md`), looks only; what a page does is unchanged.
+- **"+ Group"**, a blue pill with its words, at the top right of Settings' first page instead of the round "+" (spoken "Add a group"
+  still); the hints say "Tap + Group".
+- **Every Settings page has the shared top bar** (`TopBar.svelte`): "‹ Back" (not "‹ Settings" or "‹ Battlefield") and the title, the
+  pencil right after the group's name. Pages are as wide and as padded as Atlas's (620 px, 18 px).
+- **Buttons are the kit's:** 48 px, corners 14, grey, the main one blue (Join, Start, Next, Invite …); Back in a step-by-step form quiet;
+  Leave the group dark red, filled. Headings ("Credits", "Share", "Sets") 14 px grey. Fields are the kit's (48 px, no border, a blue ring
+  while typing). "+ New alias" is a blue link.
+- **Choices are chips** (`Choice.svelte`): Players 3 to 6 and other numbers are 40 px circles, words round pills, blue when chosen. The
+  switches keep their look, their knob dark on blue.
+- **Every "Are you sure?"** is a card with corners 18; the action red and filled where it loses something (Leave, Discard), grey otherwise.
+
 ## 10. Built: several groups (et-28, 2026-12-17)
 
 Norman, 2026-12-17 (late): build it now, so it works from the start; this changes decision 12. Built as section 3 says; Norman picked how a

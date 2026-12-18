@@ -27,9 +27,9 @@
 <form class="settings-form" onsubmit={rename} use:focusFirst>
   <label for="new-group-name">The group’s name</label>
   <div>
-    <input id="new-group-name" bind:value={newName} maxlength="40" autocomplete="off" />
-    <button class="tap-area settings-button" disabled={!newName.trim()}>Save</button>
-    <button type="button" class="tap-area settings-button" onclick={onClose}>Cancel</button>
+    <input id="new-group-name" class="kit-field" bind:value={newName} maxlength="40" autocomplete="off" />
+    <button class="kit-button" disabled={!newName.trim()}>Save</button>
+    <button type="button" class="kit-button" onclick={onClose}>Cancel</button>
   </div>
   <p>Others see it once they share with this phone.</p>
 </form>

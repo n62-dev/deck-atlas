@@ -62,7 +62,7 @@
     background: var(--raised);
   }
   button.chosen {
-    outline: 2px solid var(--portal);
+    outline: 2px solid var(--strong);
     outline-offset: -2px;
   }
   .art {

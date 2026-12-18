@@ -15,8 +15,6 @@
     role="status"
   >
     <p class="text-sm text-white">New version</p>
-    <button type="button" class="min-h-11 flex-shrink-0 rounded-lg bg-accent px-4 text-sm font-bold text-black" onclick={appUpdate.install}>
-      Update
-    </button>
+    <button type="button" class="kit-button primary flex-shrink-0" onclick={appUpdate.install}>Update</button>
   </div>
 {/if}

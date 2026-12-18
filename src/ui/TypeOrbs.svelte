@@ -45,7 +45,7 @@
   const turns = $derived(anticlockwiseRound(angles))
   $effect(() => onPlaced(angles))
 
-  /** "To the table": the chosen orb goes into the device's core, at `core` on the screen. */
+  /** "Enter": the chosen orb goes into the device's core, at `core` on the screen. */
   export async function sendIn(core: DOMRect, still: boolean): Promise<void> {
     const orb = group.querySelector<HTMLElement>('.chosen .orb')
     if (!orb || still) return

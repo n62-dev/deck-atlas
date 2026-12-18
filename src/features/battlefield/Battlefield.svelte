@@ -18,9 +18,11 @@
     /** The start screen's table, shared with the window for a new game. */
     table: StartSetup
     onChooseGame: () => void
+    /** The start screen's Back, to the window for a new game. */
+    onBack: () => void
   }
 
-  const { game, prefs, onOpenSettings, table, onChooseGame }: Props = $props()
+  const { game, prefs, onOpenSettings, table, onChooseGame, onBack }: Props = $props()
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
@@ -51,5 +53,5 @@
     <NoGroup {onOpenSettings} />
   </div>
 {:else if $group && $decks}
-  <Start {game} players={$group.players} decks={$decks} {prefs} {table} {onChooseGame} />
+  <Start {game} players={$group.players} decks={$decks} {prefs} {table} {onChooseGame} {onBack} />
 {/if}

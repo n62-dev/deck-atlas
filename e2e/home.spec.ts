@@ -50,7 +50,7 @@ test('the app opens on the atlas device; each area opens from it, and a tap on t
   // Battlefield, the core: the window for a new game first, then the table.
   await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
   await expect(newGame(page)).toBeVisible()
-  await newGame(page).getByRole('button', { name: 'To the table' }).click()
+  await newGame(page).getByRole('button', { name: 'Enter', exact: true }).click()
   await expect(startButton(page)).toBeVisible()
   await expect(newGame(page)).toBeHidden()
   await expectNoPageOverflow(page)
@@ -216,7 +216,7 @@ test('the window for a new game: type orbs round the device, players, turn order
   await expect(count(4)).toHaveAttribute('aria-pressed', 'true')
   await expect(balance).toHaveAttribute('aria-checked', 'true')
 
-  await window.getByRole('button', { name: 'To the table' }).click()
+  await window.getByRole('button', { name: 'Enter', exact: true }).click()
   await expect(typeButton(page)).toContainText('Free-for-all')
   await expect(typeButton(page)).toContainText('4 players')
   await expect(page.locator('.start .seat')).toHaveCount(4)
@@ -228,7 +228,7 @@ test('the window for a new game: type orbs round the device, players, turn order
   await expect(page.locator('.start .seat')).toHaveCount(3)
   await expect(typeButton(page)).toContainText('3 players')
 
-  // A second tap on the chosen orb goes to the table, like "To the table".
+  // A second tap on the chosen orb goes to the table, like "Enter".
   await typeButton(page).click()
   await type('Duel').click()
   await expect(type('Duel')).toHaveAttribute('aria-pressed', 'true')

@@ -44,7 +44,7 @@
 
 <Overlay {onClose}>
   <div
-    class="w-full max-w-sm rounded-lg border border-white/15 bg-surface p-4 text-white shadow-2xl"
+    class="w-full max-w-sm rounded-[18px] bg-(--tile) p-4 text-(--text) shadow-2xl"
     role="dialog"
     aria-modal="true"
     aria-labelledby="scanner-title"
@@ -55,16 +55,10 @@
     {:else}
       <!-- playsinline and muted, or an iPhone won't show the camera in the page. -->
       <video {@attach camera} class="mt-3 aspect-square w-full rounded-md bg-black object-cover" playsinline muted autoplay></video>
-      <p role="status" class="mt-2 text-sm leading-5 {otherCode ? 'text-accent-2' : 'text-white/55'}">
+      <p role="status" class="mt-2 text-sm leading-5 {otherCode ? 'text-accent-2' : 'text-(--soft)'}">
         {otherCode ? 'That isn’t a Deck Atlas key.' : 'Point it at “Show the key” on a phone in the group.'}
       </p>
     {/if}
-    <button
-      type="button"
-      class="tap-area mt-4 min-h-11 w-full rounded-lg border border-white/15 text-sm font-semibold text-white/75"
-      onclick={onClose}
-    >
-      Close
-    </button>
+    <button type="button" class="kit-button mt-4 w-full" onclick={onClose}>Close</button>
   </div>
 </Overlay>

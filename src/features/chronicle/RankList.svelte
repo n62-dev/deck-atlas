@@ -2,6 +2,7 @@
   import type { RankingView, Standing } from '../../core/standings'
   import ArtCredit from '../../ui/ArtCredit.svelte'
   import type { CardArt } from '../../ui/card-art'
+  import Fold from '../../ui/Fold.svelte'
   import Help from '../../ui/Help.svelte'
   import RankRow from './RankRow.svelte'
 
@@ -52,11 +53,10 @@
   <p class="none">Nobody has 5 games {chosen ? 'with this choice' : 'yet'}.</p>
 {/if}
 {#if few.length}
-  <details class="other" open={other || !ranked.length} ontoggle={event => ranked.length && (other = event.currentTarget.open)}>
-    <summary>Other <span>{few.length}</span></summary>
+  <Fold class="other" label="Other" count={few.length} open={other || !ranked.length} onToggle={open => ranked.length && (other = open)}>
     <p class="few-line">Fewer than 5 games, no place yet</p>
     {@render rows(few)}
-  </details>
+  </Fold>
 {/if}
 {#if view === 'decks'}<ArtCredit />{/if}
 
@@ -65,7 +65,7 @@
   .rank-help {
     display: flex;
     justify-content: flex-end;
-    margin: 0 2px -4px;
+    margin: 4px 2px -4px;
   }
   .ranks {
     display: grid;
@@ -73,26 +73,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  /* As Atlas's "Other" (DeckList.svelte). */
-  .other {
-    margin-top: 6px;
-  }
-  summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 0 8px;
-    color: var(--soft);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  summary span {
-    padding: 1px 9px;
-    border-radius: 99px;
-    background: var(--tile);
-    font-size: 13px;
   }
   .few-line {
     margin: 0 8px 8px;

@@ -58,8 +58,8 @@
 {#snippet actions(part: 'move' | 'note', onCancel: () => void)}
   {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
   <div class="actions">
-    <button type="button" class="btn quiet" onclick={onCancel}>Cancel</button>
-    <button type="button" class="btn primary" disabled={saving} onclick={() => save(part)}>Save</button>
+    <button type="button" class="kit-button quiet" onclick={onCancel}>Cancel</button>
+    <button type="button" class="kit-button primary" disabled={saving} onclick={() => save(part)}>Save</button>
   </div>
 {/snippet}
 
@@ -68,7 +68,7 @@
   {#if move}
     <div use:focusFirst use:intoView>
       <input
-        class="field"
+        class="kit-field"
         maxlength={MOVE_LENGTH}
         placeholder="10 copies of Lightning Strike"
         aria-label={draw ? 'How did it end?' : 'Winning move'}
@@ -76,21 +76,25 @@
       />
       <div class="chips" role="group" aria-label="Type of the final move, optional">
         {#each MOVE_TYPES as [type, label] (type)}
-          <button type="button" class="tap-area chip" aria-pressed={move.type === type} onclick={() => (move!.type = move!.type === type ? null : type)}>{label}</button>
+          <button type="button" class="kit-chip" aria-pressed={move.type === type} onclick={() => (move!.type = move!.type === type ? null : type)}>{label}</button>
         {/each}
       </div>
       {@render actions('move', cancelMove)}
     </div>
   {:else}
-    {#if game.winningMove || game.winningMoveType}
-      {#if game.winningMove}<p class="text">{game.winningMove}</p>{/if}
-      {#if game.winningMoveType}<span class="tag">{moveTypes.get(game.winningMoveType)}</span>{/if}
-    {:else}
-      <p class="soft">None</p>
-    {/if}
-    <button type="button" class="tap-area change" onclick={() => (move = { text: game.winningMove, type: game.winningMoveType })}>
-      {game.winningMove || game.winningMoveType ? 'Change' : 'Add'}
-    </button>
+    <div class="said">
+      <div>
+        {#if game.winningMove || game.winningMoveType}
+          {#if game.winningMove}<p class="text">{game.winningMove}</p>{/if}
+          {#if game.winningMoveType}<span class="tag">{moveTypes.get(game.winningMoveType)}</span>{/if}
+        {:else}
+          <p class="soft">None</p>
+        {/if}
+      </div>
+      <button type="button" class="kit-link change" onclick={() => (move = { text: game.winningMove, type: game.winningMoveType })}>
+        {game.winningMove || game.winningMoveType ? 'Change' : 'Add'}
+      </button>
+    </div>
   {/if}
 </div>
 
@@ -98,12 +102,14 @@
 <div class="card" data-part="note">
   {#if note !== null}
     <div use:focusFirst use:intoView>
-      <textarea class="field" rows="3" maxlength={NOTE_LENGTH} aria-label="Note" bind:value={note}></textarea>
+      <textarea class="kit-field" rows="3" maxlength={NOTE_LENGTH} aria-label="Note" bind:value={note}></textarea>
       {@render actions('note', cancelNote)}
     </div>
   {:else}
-    {#if game.note}<p class="text">{game.note}</p>{:else}<p class="soft">No note.</p>{/if}
-    <button type="button" class="tap-area change" onclick={() => (note = game.note)}>{game.note ? 'Change' : 'Add'}</button>
+    <div class="said">
+      {#if game.note}<p class="text">{game.note}</p>{:else}<p class="soft">No note.</p>{/if}
+      <button type="button" class="kit-link change" onclick={() => (note = game.note)}>{game.note ? 'Change' : 'Add'}</button>
+    </div>
   {/if}
 </div>
 <Message fixed bind:this={message} />
@@ -122,59 +128,27 @@
     font-size: 13px;
     font-weight: 600;
   }
+  /* Fields and chips on a card are --raised (src/ui/kit.css). */
+  .card {
+    --kit-fill: var(--raised);
+  }
+  /* What was written, and "Change" or "Add" at the end of its first line (et-44, S10: a game's page fits at 412 x 840): the link's tap area
+     reaches into the card's padding. */
+  .said {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0 8px;
+  }
   .change {
-    display: block;
-    min-height: 44px;
-    margin: 0 -4px -10px auto;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: var(--portal);
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .field {
-    display: block;
-    width: 100%;
-    min-height: 48px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--raised);
-    color: var(--text);
-    font-size: 16px;
-  }
-  textarea.field {
-    padding: 12px 14px;
-    resize: vertical;
-  }
-  .field::placeholder {
-    color: var(--soft);
-  }
-  .field:focus-visible {
-    outline: 2px solid var(--portal);
+    margin: -14px -10px -14px 0;
   }
   /* Wrapped rows of chips stand apart by the room their tap areas need (et-12). */
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 6px;
+    gap: 8px 6px;
     margin-top: 10px;
-  }
-  .chip {
-    max-width: 100%;
-    min-height: 38px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 99px;
-    background: var(--raised);
-    color: var(--soft);
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .chip[aria-pressed='true'] {
-    background: var(--strong);
-    color: var(--on-strong);
   }
   .actions {
     display: flex;
@@ -182,26 +156,8 @@
     gap: 8px;
     margin-top: 12px;
   }
-  .btn {
+  .actions .kit-button {
     flex: 1 1 140px;
-    min-height: 48px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 14px;
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .btn:disabled {
-    opacity: 0.38;
-  }
-  .primary {
-    background: var(--strong);
-    color: var(--on-strong);
-    font-weight: 700;
-  }
-  .quiet {
-    background: none;
-    color: var(--soft);
   }
   .problem {
     margin-top: 8px;

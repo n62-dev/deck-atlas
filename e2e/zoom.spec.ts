@@ -320,7 +320,7 @@ test('Atlas at 150 % and 200 %: the list, the map, a deck’s page, its form and
   await usable(page, '.deck-page', 'a deck’s page', 'h2')
   await page.locator('.deck-page').getByRole('button', { name: 'Change the deck' }).click()
   await usable(page, 'section[aria-label="Change the deck"]', 'its form', 'h2')
-  await page.getByRole('region', { name: 'Change the deck' }).getByRole('button', { name: 'Deck', exact: true }).click()
+  await page.getByRole('region', { name: 'Change the deck' }).getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.locator('.deck-page').getByRole('button', { name: 'Back', exact: true }).click()
 
   await page.getByRole('button', { name: '+ Deck' }).click()
@@ -359,7 +359,7 @@ test('Settings at 150 % and 200 %, each page, also with a "?" open', async ({ br
     if (topic === 'Battlefield') {
       await page.getByRole('button', { name: /^Type of game/ }).click()
       await usable(page, '.settings', 'Settings, the types of game')
-      await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
+      await page.getByRole('button', { name: 'Back', exact: true }).click()
       await page.getByRole('button', { name: /^Planechase/ }).click()
       await usable(page, '.settings', 'Settings, Planechase')
     }

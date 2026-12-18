@@ -68,20 +68,21 @@
           <div class="chips">
             {#each table.seats as _, seat (seat)}
               {#if firstOfUnit(seat)}
-                <button type="button" class="tap-area" aria-pressed={ending.winners.includes(seat)} onclick={() => game.toggleWinner(seat)}>{unitName(seat)}</button>
+                <button type="button" class="kit-chip" aria-pressed={ending.winners.includes(seat)} onclick={() => game.toggleWinner(seat)}>{unitName(seat)}</button>
               {/if}
             {/each}
           </div>
-          <button type="button" class="link" onclick={() => (changing = false)}>Close</button>
+          <button type="button" class="kit-button quiet pill" onclick={() => (changing = false)}>Close</button>
         </div>
       {:else}
-        <button type="button" class="tap-area link" onclick={() => (changing = true)}>Change result</button>
+        <button type="button" class="kit-button quiet pill" onclick={() => (changing = true)}>Change result</button>
       {/if}
     </header>
 
     <label class="label" for="end-move">{draw ? 'How did it end?' : 'Winning move'}</label>
     <input
       id="end-move"
+      class="kit-field"
       maxlength={MOVE_LENGTH}
       autocomplete="off"
       enterkeyhint="done"
@@ -91,7 +92,7 @@
     />
     <div class="chips" role="group" aria-label="Type of the final move, optional">
       {#each MOVE_TYPES as [type, label] (type)}
-        <button type="button" class="tap-area" aria-pressed={type === ending.moveType} onclick={() => game.describeEnding({ moveType: type === ending.moveType ? null : type })}>{label}</button>
+        <button type="button" class="kit-chip" aria-pressed={type === ending.moveType} onclick={() => game.describeEnding({ moveType: type === ending.moveType ? null : type })}>{label}</button>
       {/each}
     </div>
 
@@ -134,6 +135,7 @@
     <label class="label" for="end-note">Description</label>
     <textarea
       id="end-note"
+      class="kit-field"
       rows="3"
       maxlength={NOTE_LENGTH}
       placeholder="What made this game worth remembering?"

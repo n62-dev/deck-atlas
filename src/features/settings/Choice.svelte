@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends string | number">
-  /** A setting with a few answers side by side, one of them chosen. */
+  /** A setting with a few answers side by side, one of them chosen: the kit's chips (C4, C5), a short value (3 to 6) a circle. */
   interface Props {
     label: string
     options: { value: T; label: string }[]
@@ -14,7 +14,7 @@
   <span>{label}</span>
   <div>
     {#each options as option (option.value)}
-      <button type="button" class="tap-area" class:word={typeof option.value === 'string'} aria-pressed={value === option.value} onclick={() => onChange(option.value)}>
+      <button type="button" class="kit-chip" class:circle={option.label.length <= 2} aria-pressed={value === option.value} onclick={() => onChange(option.value)}>
         {option.label}
       </button>
     {/each}
@@ -40,36 +40,15 @@
     min-height: 3rem;
   }
 
-  /* The chips' tap areas are 48 px high (et-12): wrapped rows stand 12px apart, and the padding keeps them inside the row. */
+  /* The chips' tap areas are 48 px high (et-12): wrapped rows stand 8px apart, where the tap areas meet, and the padding keeps them inside
+     the row. Circles stand 10 px apart, so that their tap areas stay apart. */
   div div {
     display: flex;
     flex: 1 1 0;
     flex-wrap: wrap;
     justify-content: flex-end;
     min-width: min-content;
-    gap: 0.75rem 0.5rem;
-    padding-block: 6px;
-  }
-
-  button {
-    min-width: 2.75rem;
-    min-height: 2.25rem;
-    border: 1px solid rgb(255 255 255 / 0.15);
-    border-radius: 0.5rem;
-    background: none;
-    color: white;
-    font-size: 0.875rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .word {
-    padding: 0 0.75rem;
-  }
-
-  button[aria-pressed='true'] {
-    border-color: var(--color-accent);
-    background: var(--color-accent);
-    color: black;
+    gap: 8px 10px;
+    padding-block: 8px;
   }
 </style>

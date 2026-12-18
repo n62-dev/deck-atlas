@@ -117,7 +117,7 @@ test('a deck\'s page and its form: one step each, by back and by their own butto
   await page.locator('.deck', { hasText: 'Krenko' }).first().click()
   await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
   await levelIs(page, atlas, 2)
-  await form(page).getByRole('button', { name: 'Deck', exact: true }).click()
+  await form(page).getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(deckPage(page)).toBeVisible()
   await levelIs(page, atlas, 1)
   await deckPage(page).getByRole('button', { name: 'Back', exact: true }).click()
@@ -149,7 +149,7 @@ test('Settings › the group in one tap (et-26), and its "‹ Settings" and the 
   await openGroupRow(page)
   await expect(heading(page, 'Friday table is ready')).toBeVisible()
   await levelIs(page, group, 0)
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Topics' })).toBeVisible()
   await levelIs(page, group, -1)
 

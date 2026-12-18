@@ -99,19 +99,12 @@
       maxlength="120"
       autocomplete="off"
       {placeholder}
-      class="min-h-11 min-w-0 flex-1 rounded-lg border border-white/10 bg-black/10 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-accent focus:outline-none"
+      class="kit-field flex-1"
     />
     {#if status === 'loading'}
       <LoaderCircle size={16} class="flex-shrink-0 animate-spin text-gray-500" aria-label="Searching" />
     {:else if query}
-      <button
-        type="button"
-        aria-label={clearLabel}
-        class="tap-area flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
-        onclick={clear}
-      >
-        <X size={16} strokeWidth={2.25} />
-      </button>
+      <button type="button" aria-label={clearLabel} class="kit-icon" onclick={clear}><X aria-hidden="true" /></button>
     {/if}
   </div>
 

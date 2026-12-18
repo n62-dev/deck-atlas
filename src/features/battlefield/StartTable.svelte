@@ -111,7 +111,7 @@
 <svelte:window onpointermove={move} onpointerup={up} onpointercancel={up} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="board" class:dense={count >= 5} bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
+<div class="board" class:dense={count >= 5} class:duel={count === 2} bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
   {#each setup.seats as seat, i (i)}
     {@const at = setup.first === null ? null : teams ? (mates(i, setup.first) ? 0 : null) : turnPosition(i, setup.first, setup.direction, count)}
     <button

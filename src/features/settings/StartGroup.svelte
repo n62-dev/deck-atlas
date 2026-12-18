@@ -36,24 +36,24 @@
 </script>
 
 {#if secondStep}
-  <h2>{groupName.trim()}</h2>
+  <h2 class="kit-head">{groupName.trim()}</h2>
   <form class="settings-form settings-step" onsubmit={start} use:focusFirst>
     <label for="first-name">Your name</label>
     <div>
-      <input id="first-name" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
+      <input id="first-name" class="kit-field" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
     </div>
     <p>You are the group’s first player.</p>
-    <button class="tap-area settings-button settings-main" disabled={!myName.trim() || starting}>Start</button>
-    <button type="button" class="tap-area settings-button settings-quiet" onclick={() => (secondStep = false)}>Back</button>
+    <button class="kit-button primary wide" disabled={!myName.trim() || starting}>Start</button>
+    <button type="button" class="kit-button quiet wide" onclick={() => (secondStep = false)}>Back</button>
   </form>
 {:else}
   <form class="settings-form settings-step" onsubmit={next} use:focusFirst>
     <label for="group-name">The group’s name</label>
     <div>
-      <input id="group-name" bind:value={groupName} maxlength="40" autocomplete="off" placeholder="Friday table" />
+      <input id="group-name" class="kit-field" bind:value={groupName} maxlength="40" autocomplete="off" placeholder="Friday table" />
     </div>
     <p>Everyone in the group sees it. It can be renamed later.</p>
-    <button class="tap-area settings-button settings-main" disabled={!groupName.trim()}>Next</button>
+    <button class="kit-button primary wide" disabled={!groupName.trim()}>Next</button>
   </form>
 {/if}
 

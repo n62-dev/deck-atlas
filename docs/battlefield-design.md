@@ -221,9 +221,9 @@ entry there. Decided while building, all easy to change:
    words are lit. What wanders keeps clear of the orbs.
 - **The way back** has no icon in its hub on Battlefield (as the portal of Battlefield is the device itself), and the area's icon elsewhere.
    While the window for a new game is open it is the window's Back ("Back to the start screen" when opened from the start screen, "Back to
-   the atlas" from home) and has no halo, so it doesn't darken "To the table".
-- **The window for a new game** has no heading, no type buttons and no Back of its own: only players, turn order balance and "To the
-   table", without a box, above the way back. The type orbs come out at once and go at once (no way back in); the chosen one goes into the
+   the atlas" from home) and has no halo, so it doesn't darken "Enter" ("To the table" until et-44).
+- **The window for a new game** has no heading, no type buttons and no Back of its own: only players, turn order balance and "Enter"
+   (et-44; "To the table" before), without a box, above the way back. The type orbs come out at once and go at once (no way back in); the chosen one goes into the
    core, and the start screen opens out of the core as a growing circle (none with Reduce motion).
 - **The start screen's type box** lost its arrow with "Tap to change"; "Start game" and "Again" stand either side of the way back.
 - **Lists** keep room at their end and stop what scrolls into view (a focused field) above the orb (`--way-room` in `app.css`).
@@ -357,7 +357,7 @@ Decided while building the atlas device as home, 2026-12-16. The rest is as in "
   each seat where it is at the table (`seatLights` in `table-layout.ts`; with Two-Headed Giant the left team was grey, all blue since et-22). It holds the type of game, the
   number of players (2 to 6, greyed out as before where the type doesn't allow them) and turn order balance, a switch that is kept for the next games
   and works only for a Free-for-all. Every choice changes the start table at once (`StartSetup` shares it between the window and the start screen).
-  "To the table" goes there; "Back" goes home, or back to the table if the window was opened from there. Without a group, or before the start screen
+  "Enter" (et-44; "To the table" before) goes there; "Back" goes home, or back to the table if the window was opened from there. Without a group, or before the start screen
   has loaded, the core goes straight to Battlefield.
 - **The start screen** no longer has the type list and the row of numbers. Its first button shows the type and the number of players
   ("Free-for-all, 4 players") and opens the window; Planechase and the starting life stand beside it in the same row.
@@ -672,7 +672,7 @@ travels compared with its own size and the lighter it is.
 | Type orbs coming out of the device | `TypeOrbs.svelte` come-out | 6, every other 4 |
 | The fan's areas flying out of the way back | `WayBack.svelte` `.fan div` | 6, every other 4 |
 | Seat lights going out to the rim (fading in) and moving between seats | `SeatLights.svelte` | 6 |
-| The chosen type orb into the core ("To the table"; it shrinks into it) | `TypeOrbs.svelte` `sendIn` | 6 |
+| The chosen type orb into the core ("Enter"; it shrinks into it) | `TypeOrbs.svelte` `sendIn` | 6 |
 | The chosen type orb growing to 1.32, its hub growing | `ring-orb.css` scale, `Orb.svelte` hub | 4 |
 | An orb pressed (0.92) | `ring-orb.css` `.orb` | 4 |
 | The way back pressed (6 px) and peeking up (60 px, less than its 96 px) | `WayBack.svelte` | 4 |
@@ -681,7 +681,7 @@ travels compared with its own size and the lighter it is.
 | A small orb's rings spinning in flight and into the core | `flight.ts`, `sendIn` | 4 |
 | End turn's words turning to face a player | `table.css` `.label` | 4 |
 | The device moving up and shrinking while choosing | `Home.svelte` `.map` | 2 |
-| The device's rings spinning on (choosing, "To the table") | `Home.svelte` `spin` | 2 |
+| The device's rings spinning on (choosing, "Enter") | `Home.svelte` `spin` | 2 |
 | The core pressed (0.96) | `HomeCore.svelte` | 2 |
 | The window for a new game rising | `NewGame.svelte` rise | 2 |
 | The start screen opening out of the core (past its end nothing shows) | `App.svelte` | 2 |
@@ -1330,8 +1330,20 @@ entries can be added later.
 Not recorded: monarch, initiative, ascend, day/night, energy, experience, treasure, rad. They are only an aid during the
 game. They must still survive a reload while it runs.
 
-### Norman's test, 2026-12-18 (et-44, to build)
+### Norman's test, 2026-12-18 (et-44, built)
 
 - The New game window's "To the table" is **"Enter"**.
 - The seating screen gets the shared top bar (et-44, C3) with **"‹ Back"** to the New game window; the orb at the bottom still goes home.
   The running game's table gets no Back: its menu orb is the way out, and a button at the edge would be hit mid-game.
+
+**Built** on 2026-12-18 with the design kit (`docs/ui-kit.md`). Tried in Chromium at 412x915, 390x844, 360x640 and Chrome's 150 and
+200 %, Back also with a second finger on a seat (`e2e/kit.spec.ts`).
+- **"Enter"** is the window's button; its look is unchanged.
+- **The top bar** (`TopBar.svelte`) on the start screen: "‹ Back" and the title "Seats" above the type of game, in the screen's 10 px
+  padding. Back does what Android's back button does there: the window for a new game opens (with the tab bar on, over the table as before).
+  The table, its sheets and the end screen have none.
+- **Decided while building:** the title says "Seats" (short, so Back and it stay on one line at 200 %; the page's hidden heading still says
+  "Set up your game"). The bar costs about 60 px of the seats' height: on a window lower than 440 px (Chrome's 200 %) the screen scrolls, the
+  board at least 120 px high, rather than squeeze the seats; at 150 % a duel's seats keep their names 12 px further from "first?".
+- **The kit at the end of a game:** who won and the winning move's type are the kit's chips, the fields the kit's, "Change result" and
+  Close quiet pills. The table's own buttons (54 px), tiles and windows keep their scale.

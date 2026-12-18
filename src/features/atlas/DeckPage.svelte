@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { ChevronLeft, Pencil } from '@lucide/svelte'
+  import { Pencil } from '@lucide/svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
   import { percent } from '../../core/ranking'
   import { db, live } from '../../db/database'
   import { readDeckPage } from '../../db/deck-list'
   import CommanderArt from '../../ui/CommanderArt.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import TopBar from '../../ui/TopBar.svelte'
   import DeletedDeckActions from './DeletedDeckActions.svelte'
   import DeckPageStyle from './DeckPageStyle.svelte'
 
@@ -31,17 +32,12 @@
 
 <section class="deck-page" aria-label="Deck">
   <div class="inner">
-    <div class="top">
-      <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />Back</button>
-      {#if $page}
-        <!-- The pen right after the name's last word, as the group's name in Settings (et-40). -->
-        <div class="title">
-          <h2>{deckName($page.deck)}</h2>{#if $page.mayChange}<button type="button" class="tap-area pen" aria-label="Change the deck" onclick={() => onChange(false)}
-              ><Pencil size={18} aria-hidden="true" /></button
-            >{/if}
-        </div>
-      {/if}
-    </div>
+    <!-- The pen right after the name's last word, as the group's name in Settings (et-40). -->
+    <TopBar title={$page ? deckName($page.deck) : ''} {onBack}>
+      {#snippet icons()}
+        {#if $page?.mayChange}<button type="button" class="kit-icon" aria-label="Change the deck" onclick={() => onChange(false)}><Pencil aria-hidden="true" /></button>{/if}
+      {/snippet}
+    </TopBar>
 
     {#if $page === null}
       <p class="soft">This deck isn’t on this phone.</p>
@@ -122,49 +118,6 @@
     margin: 0 auto;
     padding: 0 18px max(24px, var(--way-room));
   }
-  /* The title goes under Back where its longest word doesn't fit beside it (Chrome's zoom, et-17). Back and the title stay at the top
-     while the page scrolls (et-40), on a window of at least 440 px as the deck's form. */
-  .top {
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 8px;
-    margin: 0 -18px 8px;
-    padding: 12px 18px 4px;
-    background: var(--color-bg);
-  }
-  @media (min-height: 440px) {
-    .top {
-      position: sticky;
-      top: 0;
-    }
-  }
-  .back {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-    min-height: 48px;
-    margin-left: -10px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 14px;
-    background: none;
-    color: var(--portal);
-    font-weight: 600;
-  }
-  .title {
-    flex: 1 1 0;
-    max-width: 100%;
-    overflow-wrap: break-word;
-  }
-  h2 {
-    display: inline;
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-  }
   .art {
     height: 128px;
     border-radius: 18px;
@@ -196,7 +149,7 @@
     font-weight: 700;
   }
   .list {
-    color: var(--portal);
+    color: var(--strong);
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
@@ -208,24 +161,6 @@
   }
   .deleted {
     margin: 6px 2px 0;
-  }
-  /* As the group's Rename in Settings, after the name's last word: drawn no higher than the name's line, so that a name on two lines
-     keeps clear of it (Chrome's zoom); its tap area is 48 px all the same. */
-  .pen {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 24px;
-    margin-left: 4px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: var(--soft);
-    vertical-align: -3px;
-  }
-  .pen:active {
-    background: var(--raised);
   }
   h3 {
     margin: 22px 2px 8px;

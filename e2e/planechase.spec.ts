@@ -213,7 +213,7 @@ test('Settings › Battlefield › Planechase: the sets, Download planes, Remove
   await openStart(page, 2)
   await openSettingsTopic(page, 'Battlefield')
   await page.getByRole('button', { name: 'Planechase Anthology' }).click()
-  await expect(page.getByRole('heading', { name: 'Planechase', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Planechase', level: 2 })).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Planechase Anthology' })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByText('3 cards · 0 pictures kept')).toBeVisible()
   await expect(page.getByText(/^Fetched today/)).toBeVisible()
@@ -227,7 +227,7 @@ test('Settings › Battlefield › Planechase: the sets, Download planes, Remove
   await expect(page.getByText('4 cards · 0 pictures kept')).toBeVisible()
   await page.getByRole('button', { name: 'Refresh' }).click()
   await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled()
-  await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('button', { name: /^Planechase/ })).toContainText('2 sets')
 })
 

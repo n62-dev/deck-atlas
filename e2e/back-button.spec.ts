@@ -300,7 +300,7 @@ phoneTest('Settings: each topic opens its page, back goes one level at a time, a
   await openGroupRow(page)
   await expect(page.getByRole('heading', { name: /^Friday table/ })).toBeVisible()
   await expectAlias(page, 'Wren')
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(topics).toBeVisible()
 
   for (const [topic, row] of [['Battlefield', 'Starting life'], ['Display', 'Reduce motion'], ['About', 'Licence']]) {

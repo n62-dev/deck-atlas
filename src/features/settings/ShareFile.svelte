@@ -62,7 +62,7 @@
 </script>
 
 {#snippet openButton()}
-  <button type="button" class="tap-area settings-button" onclick={() => picker.click()}><FileText aria-hidden="true" />Open a file</button>
+  <button type="button" class="kit-button" onclick={() => picker.click()}><FileText aria-hidden="true" />Open a file</button>
   <!-- The app saves .txt as text/plain (send-file.ts). Without accept, Chrome on Android first asks for the camera. -->
   <input bind:this={picker} type="file" accept=".txt,text/plain" hidden aria-label="File to open" onchange={open} />
 {/snippet}
@@ -81,7 +81,7 @@
         <p>It is also your backup.</p>
       </Help>
     </span>
-    <button type="button" class="tap-area settings-button" onclick={send}><Send aria-hidden="true" />Send a file</button>
+    <button type="button" class="kit-button" onclick={send}><Send aria-hidden="true" />Send a file</button>
     {@render openButton()}
   </div>
 {/if}
@@ -93,7 +93,7 @@
   {#if switchable && !gameRunning}
     {@const database = switchable}
     <div class="settings-actions">
-      <button type="button" class="tap-area settings-button" onclick={() => switchTo(database, { page: 'group' })}>Switch</button>
+      <button type="button" class="kit-button" onclick={() => switchTo(database, { page: 'group' })}>Switch</button>
     </div>
   {/if}
 {/if}

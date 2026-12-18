@@ -19,8 +19,8 @@
       On OLED screens, which most newer phones have, what stays lit for long can leave a lasting shadow. Protected, the game table turns
       black and its numbers move slightly.
     </p>
-    <button type="button" class="main" bind:this={yes} onclick={() => onAnswer(true)}>Yes, or not sure</button>
-    <button type="button" onclick={() => onAnswer(false)}>No</button>
+    <button type="button" class="kit-button primary" bind:this={yes} onclick={() => onAnswer(true)}>Yes, or not sure</button>
+    <button type="button" class="kit-button" onclick={() => onAnswer(false)}>No</button>
   </div>
 </Overlay>
 
@@ -31,7 +31,7 @@
     gap: 0.5rem;
     width: min(100vw - 20px, 460px);
     padding: 1.25rem;
-    border-radius: 1.5rem;
+    border-radius: 18px;
     background: var(--tile);
     color: var(--text);
   }
@@ -45,17 +45,5 @@
     color: var(--soft);
     font-size: 0.9375rem;
     line-height: 1.4;
-  }
-  button {
-    min-height: 3rem;
-    border: 0;
-    border-radius: 0.875rem;
-    background: var(--raised);
-    color: inherit;
-    font-weight: 700;
-  }
-  .main {
-    background: var(--strong);
-    color: var(--on-strong);
   }
 </style>

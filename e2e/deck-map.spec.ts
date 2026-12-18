@@ -131,7 +131,8 @@ function many() {
 
 test('a tap never moves the page, also on a small phone where the chosen deck’s card stays above the bottom edge', async ({ browser }) => {
   const page = await phone(browser)
-  await page.setViewportSize({ width: 360, height: 560 })
+  // Low enough that the map (at least 160 px there, et-44) and its card go on below the screen.
+  await page.setViewportSize({ width: 360, height: 480 })
   await groupWith(page, many())
   await showMap(page)
   const list = page.locator('.atlas .list')

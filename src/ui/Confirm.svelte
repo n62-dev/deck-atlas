@@ -4,8 +4,8 @@
 
   /**
    * A question before something is done, in the one look of confirm.css (et-36): the title, what happens, then `keep` (the safe choice, the
-   * main button, focused) and `act`. `tone` says how the action looks: plain; `loses` in red text, as it loses something; `final` red, as it
-   * can't be undone on any phone. `children` lies between the lines and the buttons (the typed name of ConfirmDialog), and a field there takes
+   * main button, focused) and `act`. `tone` says what the action does: plain (grey); `loses` something, or is `final`, as it can't be undone
+   * on any phone: both red, as red is always filled (Norman, et-44). `children` lies between the lines and the buttons (the typed name of ConfirmDialog), and a field there takes
    * the focus instead. `dialog` makes it the window of an overlay.
    */
   interface Props {
@@ -44,7 +44,7 @@
   </div>
   {@render children?.()}
   <div class="confirm-buttons">
-    <button type="button" bind:this={keepButton} class="tap-area main" onclick={onKeep}>{keep}</button>
-    <button type="button" class="tap-area {tone}" disabled={actDisabled} onclick={onAct}>{act}</button>
+    <button type="button" bind:this={keepButton} class="kit-button primary" onclick={onKeep}>{keep}</button>
+    <button type="button" class="kit-button" class:red={tone !== 'plain'} disabled={actDisabled} onclick={onAct}>{act}</button>
   </div>
 </div>

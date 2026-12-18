@@ -87,10 +87,10 @@
     flex: 1;
     min-width: 0;
     min-height: 3rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid rgb(255 255 255 / 0.15);
-    border-radius: 0.5rem;
-    background: var(--color-surface);
+    padding: 0.5rem 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--tile);
     color: white;
     text-align: left;
     touch-action: manipulation;

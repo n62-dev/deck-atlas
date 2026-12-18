@@ -32,7 +32,7 @@
 <div class="settings-row settings-item">
   <span class="label">Connection log</span>
   <span class="value">{lines} lines</span>
-  <button type="button" class="tap-area settings-button" aria-label="Send the connection log" onclick={send}><Send aria-hidden="true" />Send</button>
+  <button type="button" class="kit-button" aria-label="Send the connection log" onclick={send}><Send aria-hidden="true" />Send</button>
 </div>
 {#if message}
   <p role="status" class="settings-message">{message}</p>

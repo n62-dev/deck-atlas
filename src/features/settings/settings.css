@@ -1,13 +1,22 @@
 /* Settings' look, for all of its pages (Settings.svelte). Global, since its pages are other components. */
 
 /*
- * One look for all of Settings' pages (et-20). The title, then 0.75rem to what follows. A section (h2) has 2rem above it, a part of one
- * (h3) 1.5rem; a hint line sits right under what it explains, in one size and colour; buttons are one style and height, side by side in
- * `.settings-actions` 0.75rem below; rows ("›", switches, chips) are one height with a line under each. Dialogs bring their own look.
+ * One look for all of Settings' pages (et-20), with the kit's top bar, buttons, chips, fields and heads (et-44, src/ui/kit.css): a
+ * section's head (h2) has 2rem above it; a hint line sits right under what it explains, in one size and colour; buttons stand side by side
+ * in `.settings-actions` 0.75rem below; rows ("›", switches, chips) are one height with a line under each. Dialogs bring their own look.
+ * As wide as Atlas's and Chronicle's pages, with their padding.
  */
 .settings {
   --settings-hint: rgb(255 255 255 / 0.7);
   --settings-line: rgb(255 255 255 / 0.08);
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 22px 18px 24px;
+}
+
+/* An inner page starts with the top bar (TopBar.svelte), which brings its own room above. */
+.settings.inner-page {
+  padding-top: 0;
 }
 
 /* Above the way back, which lies over the area's last --way-room; where the page goes on, its edge fades. Only a page taller than this
@@ -30,45 +39,36 @@
   }
 }
 
+/* Settings' first page: its title, and "+ Group" at its right (et-28, C2); under the title where both don't fit (Chrome's zoom). */
+.settings .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.settings .head h1 {
+  margin: 0;
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
 /* The group first, then the topics. */
 .settings .topics {
   margin-top: 1.5rem;
 }
 
-.settings > h2 {
+/* A section's head is the kit's (C9), with more room above; the first right under the top bar. */
+.settings > h2.kit-head {
   margin-top: 2rem;
-  font-size: 1.125rem;
-  line-height: 1.75rem;
-  font-weight: 600;
-  color: white;
-  overflow-wrap: anywhere;
 }
 
-.settings > h3 {
-  margin-top: 1.5rem;
-}
-
-/* The first part right under its section's heading. */
-.settings > h2 + h3 {
+.settings > h2.kit-head:first-child,
+.settings > .top-bar + h2.kit-head {
   margin-top: 0.5rem;
-}
-
-/* The "?" is 48 px high, half of it above the heading's line, so the heading's words stand where an h3's do. */
-.settings > .settings-head {
-  margin-top: 0.75rem;
-}
-
-.settings h3 {
-  font-size: 1rem;
-  line-height: 1.5rem;
-  font-weight: 600;
-  color: white;
-}
-
-/* A heading with the "?" beside it. */
-.settings .settings-head {
-  display: flex;
-  align-items: center;
 }
 
 .settings .settings-row {
@@ -94,10 +94,6 @@
   margin-top: 0.75rem;
 }
 
-.settings > .settings-button {
-  margin-top: 0.75rem;
-}
-
 .settings .settings-form {
   margin-top: 0.75rem;
 }
@@ -114,61 +110,20 @@
   margin-top: 0.5rem;
 }
 
-.settings .settings-form input {
-  min-width: 0;
+.settings .settings-form .kit-field {
   flex: 1;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 1px solid rgb(255 255 255 / 0.15);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
-  color: white;
-  /* Below 16 pixels iPhones zoom in on the field. */
-  font-size: 1rem;
 }
 
-.settings .settings-button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid rgb(255 255 255 / 0.15);
-  border-radius: 0.5rem;
-  background: none;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: white;
+/* Joining and starting a group (et-34): the field across the page, a hint under it, then the main button across the page, and a quiet
+   Back under that. */
+.settings .settings-step .wide {
+  display: flex;
+  width: 100%;
+  margin-top: 1rem;
 }
 
-/* An icon with the word beside it, one size everywhere (et-26); a button that is only an icon has a spoken name instead. */
-.settings .settings-button svg,
-.settings .settings-icon svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-}
-
-.settings .settings-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: var(--settings-hint);
-}
-
-.settings .settings-icon:active {
-  background: var(--raised);
-}
-
-/* What can't be undone, as in Atlas's "Delete this deck"; it asks first. */
-.settings .settings-button.danger {
-  border-color: rgb(255 123 114 / 0.45);
-  color: #ff7b72;
+.settings .settings-step .wide + .wide {
+  margin-top: 0.5rem;
 }
 
 /*
@@ -198,7 +153,7 @@
 }
 
 /* Buttons at a row's end keep 2px from its line. */
-.settings .settings-item .settings-button {
+.settings .settings-item .kit-button {
   margin-block: 2px;
 }
 
@@ -209,9 +164,9 @@
   gap: 0.5rem;
   margin-top: 0.75rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--strong) 45%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--strong) 10%, transparent);
   font-size: 0.875rem;
   line-height: 1.375rem;
   color: white;
@@ -222,7 +177,7 @@
   width: 18px;
   height: 18px;
   margin-top: 2px;
-  color: var(--color-accent);
+  color: var(--strong);
 }
 
 .settings .settings-result.problem {
@@ -234,15 +189,11 @@
   color: var(--color-accent-2);
 }
 
-.settings .settings-button:disabled {
-  opacity: 0.4;
-}
-
 .settings > .settings-message,
 .settings > .settings-problem,
 .settings .settings-form .settings-problem {
   margin-top: 0.5rem;
-  color: var(--color-accent);
+  color: var(--strong);
 }
 
 .settings > .settings-problem,
@@ -250,35 +201,23 @@
   color: var(--color-accent-2);
 }
 
-/* Settings' first page: its title, and the "+" to add a group at its right (et-28). */
-.settings .head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+/* Leaving, apart from Share as far as a section. */
+.settings .leave {
+  margin-top: 2rem;
 }
 
-/* Joining and starting a group (et-34): the field across the page, a hint under it, then the main button in the app's blue across the
-   page, and a quiet Back under that. The field shows focus in the same blue, as the commander search does (CardSearch.svelte). */
-.settings .settings-step input:focus {
-  border-color: var(--color-accent);
-  outline: none;
-}
+/* A short screen (360 x 640, et-44 S13): sections a little closer, row buttons on the row's line, so that the group's page fits. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .settings > h2.kit-head,
+  .settings .leave {
+    margin-top: 1.25rem;
+  }
 
-.settings .settings-step .settings-button.settings-main {
-  display: flex;
-  width: 100%;
-  margin-top: 1rem;
-  border-color: transparent;
-  background: var(--color-accent);
-  color: var(--on-strong);
-}
+  .settings .settings-item .kit-button {
+    margin-block: 0;
+  }
 
-.settings .settings-step .settings-quiet {
-  display: flex;
-  width: 100%;
-  margin-top: 0.5rem;
-  border-color: transparent;
-  color: var(--settings-hint);
+  .settings {
+    padding-bottom: 12px;
+  }
 }

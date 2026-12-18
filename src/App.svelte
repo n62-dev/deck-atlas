@@ -97,7 +97,7 @@
     if (startSetup.current) startSetup.current = retype(startSetup.current, type as GameType, preferences.values)
   }
   /**
-   * To the table: the chosen orb goes into the device's core, and the start screen opens out of the core (`opening`). Nothing takes taps
+   * Enter, to the table: the chosen orb goes into the device's core, and the start screen opens out of the core (`opening`). Nothing takes taps
    * until it is open (`committing`), so no tap meanwhile is undone by its end.
    */
   let battlefield: HTMLElement
@@ -213,6 +213,7 @@
         table={startSetup}
         onOpenSettings={() => openGroups()}
         onChooseGame={() => chooseGame('table')}
+        onBack={() => chooseGame(tabs ? 'table' : 'home')}
       />
     </div>
     {#if area === 'atlas'}

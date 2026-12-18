@@ -60,7 +60,7 @@ test('games and wins of the backup the script moved over are those of the old pa
   // Your own row is framed in blue, without a "you" under the name (Norman, 2026-12-18).
   await expect(page.locator('.rank.me.player b')).toHaveText('Ada')
   await expect(page.locator('.rank.me.player small')).toHaveCount(0)
-  expect(await page.locator('.rank.me.player').evaluate(row => getComputedStyle(row).outlineColor)).toBe('rgb(127, 208, 240)')
+  expect(await page.locator('.rank.me.player').evaluate(row => getComputedStyle(row).outlineColor)).toBe('rgb(134, 208, 238)')
 
   await view(page, 'Decks').click()
   await expect(page.getByText('Nobody has 5 games yet.')).toBeVisible()
@@ -102,7 +102,7 @@ test('players: places, the count beside the title, the "?" by the ranking, and t
   await expect(help).toBeHidden()
   // Wren won 3 of 4 at tables of 3 and 1 of 1 at a table of 4. The same percentage and games share a place.
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Wren | 52% | 3 of 5', '2 | Tobin | 15% | 1 of 5', '2 | Isolde | 15% | 1 of 5'])
-  // Below 5 games, folded as Atlas's "Other"; opened, a grey line and the rows, without a place column.
+  // Below 5 games, folded as Atlas's "Other"; opened, a grey line and the rows, with an empty place column (et-44).
   const other = page.locator('.other')
   await expect(other.locator('summary')).toHaveText('Other 1')
   await expect(other).not.toHaveAttribute('open')
@@ -110,7 +110,7 @@ test('players: places, the count beside the title, the "?" by the ranking, and t
   await other.locator('summary').click()
   await expect(other.locator('.few-line')).toHaveText('Fewer than 5 games, no place yet')
   await expect.poll(() => texts(fewer(page))).toEqual(['Fenn | 0 of 1'])
-  await expect(other.locator('.rank i')).toHaveCount(0)
+  await expect(other.locator('.rank i')).toHaveText([''])
   // The phone is Mira's, who hasn't played: no row is hers.
   await expect(page.locator('.rank.me')).toHaveCount(0)
   await expectNoPageOverflow(page)
@@ -124,12 +124,15 @@ test('table size chips give the plain win rate there; the year chips come with a
   ])
   await inChronicle(page, group)
   await expect(page.getByRole('group', { name: 'Year' })).toHaveCount(0)
-  await expect(page.getByRole('group', { name: 'Table size' }).getByRole('button')).toHaveText(['All tables', 'Table of 3', 'Table of 4'])
+  // No "All tables" (et-44, C4): nothing chosen is all, and a tap on the chosen chip lets go.
+  await expect(page.getByRole('group', { name: 'Table size' }).getByRole('button')).toHaveText(['Table of 3', 'Table of 4'])
   await chip(page, 'Table size', 'Table of 3').click()
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Tobin | 60% | 3 of 5', '2 | Wren | 40% | 2 of 5', '3 | Isolde | 0% | 0 of 5'])
   await chip(page, 'Table size', 'Table of 4').click()
   await expect(page.getByText('Nobody has 5 games with this choice.')).toBeVisible()
-  await chip(page, 'Table size', 'All tables').click()
+  await chip(page, 'Table size', 'Table of 4').click()
+  await expect(chip(page, 'Table size', 'Table of 4')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByText('Nobody has 5 games with this choice.')).toHaveCount(0)
 
   // The last two games move to New Year's: one 20 minutes after midnight, which still belongs to the old year's evening.
   const games = group.filter(record => record.id.startsWith('games/')) as { playedAt: number }[]
@@ -137,7 +140,7 @@ test('table size chips give the plain win rate there; the year chips come with a
   games[6].playedAt = new Date(2027, 0, 1, 20, 0).getTime()
   const second = await phone(browser)
   await inChronicle(second, group)
-  await expect(second.getByRole('group', { name: 'Year' }).getByRole('button')).toHaveText(['All years', '2027', '2026'])
+  await expect(second.getByRole('group', { name: 'Year' }).getByRole('button')).toHaveText(['2027', '2026'])
   const record = (who: string) => second.locator(`[data-player="players/${who}"] .rec`)
   await chip(second, 'Year', '2026').click()
   await expect(record('wren')).toHaveText('3 of 6')
@@ -185,7 +188,7 @@ test('decks: only their owner’s games, owner beside the name, and a tap opens 
   await expect(view(page, 'Decks')).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('with a table size chosen the pictures line up: in "Other" they start at the row’s left, no empty place column; Other stays open', async ({ browser }) => {
+test('the pictures line up: in "Other" the place column stays empty, also with a table size chosen; Other stays open', async ({ browser }) => {
   const page = await phone(browser)
   const group = records(FRIDAY_PLAYERS, FRIDAY_DECKS, [
     ...Array.from({ length: 5 }, (_, i): [string[], number] => [['wren:0', 'tobin:3', 'isolde:4'], i < 3 ? 0 : 2]),
@@ -201,12 +204,10 @@ test('with a table size chosen the pictures line up: in "Other" they start at th
   await chip(page, 'Table size', 'Table of 3').click()
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Krenko | Wren | 60% | 3 of 5', '2 | Korvold | Isolde | 33% | 2 of 6', '3 | Kess | Tobin | 0% | 0 of 5'])
   const three = { ranked: await art(ranked(page)), other: await art(fewer(page)) }
-  // The ranked rows' pictures all stand after the place, as without a choice; those in "Other" at the left padding, as in Atlas's list.
-  expect(new Set([...all.ranked, ...three.ranked]).size).toBe(1)
-  expect(three.other).toEqual([10])
-  expect(new Set(all.other)).toEqual(new Set([10]))
-  await page.setViewportSize({ width: 360, height: 640 })
-  expect(new Set(await art(fewer(page)))).toEqual(new Set([10]))
+  // Every picture stands after the place column, empty in "Other" (Norman, after et-42), with a choice or without.
+  expect(new Set([...all.ranked, ...three.ranked, ...all.other, ...three.other]).size).toBe(1)
+  const ranked360 = await page.setViewportSize({ width: 360, height: 640 }).then(() => art(ranked(page)))
+  expect(new Set([...ranked360, ...(await art(fewer(page)))]).size).toBe(1)
   await expectNoPageOverflow(page)
 
   // Back from a deck's page "Other" is still open, as the chips are.
@@ -277,7 +278,8 @@ test('switch, chips and deck rows pressed with several fingers at once: one choi
 
   await press([await finger(view(page, 'Decks'), 1), await finger(chip(page, 'Table size', 'Table of 3'), 2), await finger(chip(page, 'Table size', 'Table of 4'), 3)])
   await expect(page.getByRole('group', { name: 'Show' }).locator('[aria-pressed=true]')).toHaveCount(1)
-  await expect(page.getByRole('group', { name: 'Table size' }).locator('[aria-pressed=true]')).toHaveCount(1)
+  // Nothing chosen is every table size (et-44), so at most one.
+  expect(await page.getByRole('group', { name: 'Table size' }).locator('[aria-pressed=true]').count()).toBeLessThanOrEqual(1)
 
   // "Other" and the "?" with another finger: at most one panel, and "Other" still opens and closes with a tap.
   const other = page.locator('.other')

@@ -2,11 +2,8 @@
 .merge-flow { position:absolute; inset:0; z-index:3; overflow-y:auto; overscroll-behavior:contain; border-bottom:var(--way-room) solid var(--color-bg); background:var(--color-bg); color:var(--text); animation:merge-in 0.22s ease-out; }
 @keyframes merge-in { from { opacity:0; translate:0 18px; } }
 .merge-flow .inner { max-width:620px; margin:0 auto; padding:0 18px 32px; }
-/* Back and the title stay at the top while the page scrolls (et-40), on a window of at least 440 px as the deck's form. */
-.merge-flow .top { z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:0 -18px 10px; padding:12px 18px 4px; background:var(--color-bg); }
-@media (min-height: 440px) { .merge-flow .top { position:sticky; top:0; } }
-.merge-flow .back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; margin-left:-10px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal); font-weight:600; }
-.merge-flow h2 { flex:1 1 0; max-width:100%; margin:0; font-size:20px; font-weight:700; overflow-wrap:break-word; }
+/* The top bar is TopBar.svelte. */
+.merge-flow { --top-bar-gap:10px; }
 .merge-flow h3 { margin:22px 2px 8px; color:var(--soft); font-size:14px; font-weight:600; }
 .merge-flow p { margin:0; }
 .merge-flow .soft { color:var(--soft); }
@@ -21,12 +18,12 @@
 .merge-flow .pick, .merge-flow .choose { display:grid; align-items:center; gap:10px; width:100%; min-height:56px; padding:8px 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); text-align:left; }
 .merge-flow .pick { grid-template-columns:minmax(0, 1fr) auto; }
 .merge-flow .pick svg { color:var(--soft); }
-.merge-flow .pick.likely { outline:1px solid color-mix(in srgb, var(--portal) 55%, transparent); outline-offset:-1px; }
+.merge-flow .pick.likely { outline:1px solid color-mix(in srgb, var(--strong) 55%, transparent); outline-offset:-1px; }
 .merge-flow .pick:disabled, .merge-flow .choose:disabled { opacity:0.5; }
 .merge-flow .choose { grid-template-columns:auto minmax(0, 1fr); gap:12px; }
-.merge-flow .choose[aria-pressed='true'] { outline:2px solid var(--portal); outline-offset:-2px; }
+.merge-flow .choose[aria-pressed='true'] { outline:2px solid var(--strong); outline-offset:-2px; }
 .merge-flow .dot { width:22px; height:22px; border:2px solid var(--soft); border-radius:50%; }
-.merge-flow .choose[aria-pressed='true'] .dot { border-color:var(--portal); background:radial-gradient(circle, var(--portal) 0 5px, transparent 6px); }
+.merge-flow .choose[aria-pressed='true'] .dot { border-color:var(--strong); background:radial-gradient(circle, var(--strong) 0 5px, transparent 6px); }
 .merge-flow .who { display:grid; min-width:0; }
 .merge-flow .who b { font-weight:600; overflow-wrap:anywhere; }
 /* The question "Merge these two …?" is every question's (Confirm.svelte). */

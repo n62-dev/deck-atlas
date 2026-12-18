@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { ChevronLeft, ChevronRight } from '@lucide/svelte'
+  import { ChevronRight } from '@lucide/svelte'
   import { firstNameOf } from '../core/deck-names'
   import type { Candidate, MergeAccess, MergePair, Side } from '../core/merging'
   import { closeOnBack } from './close-on-back'
   import Confirm from './Confirm.svelte'
   import './merge-flow.css'
+  import TopBar from './TopBar.svelte'
 
   /**
    * Merging a player or deck added twice (et-30), a page over the area: pick the other one (`pick`, the id whose page it was opened on),
@@ -73,10 +74,7 @@
 
 <section class="merge-flow" aria-label={pair ? `Same ${noun}?` : 'Merge'}>
   <div class="inner">
-    <div class="top">
-      <button type="button" class="back" onclick={back}><ChevronLeft size={22} aria-hidden="true" />Back</button>
-      {#if pair}<h2>Same {noun}?</h2>{:else if choices}<h2>Merge {noun === 'deck' ? firstNameOf(choices.self.name) : choices.self.name}</h2>{/if}
-    </div>
+    <TopBar title={pair ? `Same ${noun}?` : choices ? `Merge ${noun === 'deck' ? firstNameOf(choices.self.name) : choices.self.name}` : ''} onBack={back} />
 
     {#if pair}
       <div class="two">

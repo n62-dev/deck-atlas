@@ -65,7 +65,7 @@ test('sideways, the window for a new game stands beside the device, and each typ
       expectApart(boxes, { ...size, height: size.height + 48 }, `${label}, ${chosen} chosen`)
       for (const { what, ...box } of boxes.filter(b => b.what !== 'the way back')) expect(inside(box, size), `${label}: ${what}`).toBe(true)
     }
-    await expect(window.getByRole('button', { name: 'To the table' })).toBeInViewport({ ratio: 1 })
+    await expect(window.getByRole('button', { name: 'Enter', exact: true })).toBeInViewport({ ratio: 1 })
     await wayBack.click()
     await expect(window).toBeHidden()
   }
@@ -79,6 +79,6 @@ test('sideways, the window for a new game stands beside the device, and each typ
     expect(orb.y + orb.height, name).toBeLessThan(room.y)
   }
   await type('Duel').click()
-  await window.getByRole('button', { name: 'To the table' }).click()
+  await window.getByRole('button', { name: 'Enter', exact: true }).click()
   await expect(page.getByRole('button', { name: /^Type of game/ })).toContainText('Duel')
 })

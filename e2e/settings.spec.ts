@@ -149,8 +149,8 @@ test('one blue: switches, chosen chips and the way back in the soft blue of the 
   expect(await style(toggle(page, 'Warning colours').locator('i'))).toBe(BLUE)
   const chosen = page.getByRole('group', { name: 'Players' }).locator('[aria-pressed="true"]')
   expect(await style(chosen)).toBe(BLUE)
-  expect(await chosen.evaluate(button => getComputedStyle(button).color)).toBe('rgb(0, 0, 0)')
-  expect(await page.getByRole('button', { name: 'Settings', exact: true }).evaluate(back => getComputedStyle(back).color)).toBe(BLUE)
+  expect(await chosen.evaluate(button => getComputedStyle(button).color)).toBe('rgb(11, 27, 34)')
+  expect(await page.getByRole('button', { name: 'Back', exact: true }).evaluate(back => getComputedStyle(back).color)).toBe(BLUE)
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--strong').trim())).toBe('#86d0ee')
 })
 

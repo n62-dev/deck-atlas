@@ -28,7 +28,7 @@
 
 <button
   type="button"
-  class="help"
+  class="kit-icon help"
   aria-label={label}
   aria-haspopup="dialog"
   onpointerdown={down}
@@ -46,31 +46,11 @@
 {/if}
 
 <style>
-  /* Positioned, so that it lies above a line that reaches into it (the heads in Settings) and keeps its whole tap area. */
+  /* The kit's icon button (C7). Positioned, so that it lies above a line that reaches into it (the heads in Settings) and keeps its whole
+     tap area. */
   .help {
     position: relative;
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--soft);
     touch-action: manipulation;
-  }
-  .help :global(svg) {
-    width: 20px;
-    height: 20px;
-  }
-  .help:active {
-    background: var(--raised);
-  }
-  .help:focus-visible {
-    outline: 2px solid var(--portal);
-    outline-offset: -2px;
   }
   .help-panel {
     width: min(100vw - 20px, 420px);

@@ -25,7 +25,7 @@ test('the start screen: four players in two teams, 60 life, and a whole team goe
   await page.getByRole('button', { name: /^Type of game/ }).click()
   for (const n of [2, 3, 5, 6]) await expect(count(page, n)).toBeDisabled()
   await expect(count(page, 4)).toBeEnabled()
-  await page.getByRole('button', { name: 'To the table' }).click()
+  await page.getByRole('button', { name: 'Enter', exact: true }).click()
   await expect(seatTile(page, 0)).toContainText('Team A')
   await expect(seatTile(page, 3)).toContainText('Team A')
   await expect(seatTile(page, 1)).toContainText('Team B')
@@ -42,7 +42,7 @@ test('the start screen: four players in two teams, 60 life, and a whole team goe
   await page.getByRole('button', { name: /^Type of game/ }).click()
   await page.getByRole('group', { name: 'Type of game' }).getByRole('button', { name: 'Free-for-all', exact: true }).click()
   await expect(count(page, 5)).toBeEnabled()
-  await page.getByRole('button', { name: 'To the table' }).click()
+  await page.getByRole('button', { name: 'Enter', exact: true }).click()
   await expect(page.getByRole('button', { name: /^Starting life 40/ })).toBeVisible()
 })
 

@@ -51,7 +51,7 @@
       <p>All places are in Settings.</p>
     </Help>
   </div>
-  <button type="button" class="go" onclick={onTable}>To the table</button>
+  <button type="button" class="go" onclick={onTable}>Enter</button>
 </div>
 
 <style>
@@ -86,7 +86,7 @@
     touch-action: manipulation;
   }
   button:focus-visible {
-    outline: 2px solid var(--portal);
+    outline: 2px solid var(--strong);
     outline-offset: 2px;
   }
   .counts {

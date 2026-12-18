@@ -47,37 +47,22 @@
   </div>
 {:else}
   <div class="actions">
-    <button type="button" class="btn" onclick={() => (asking = 'restore')}>Restore</button>
-    <button type="button" class="btn danger" onclick={() => (asking = 'delete')}>Delete for good</button>
+    <button type="button" class="kit-button" onclick={() => (asking = 'restore')}>Restore</button>
+    <button type="button" class="kit-button red" onclick={() => (asking = 'delete')}>Delete for good</button>
   </div>
 {/if}
 {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
 <style>
-  /* The buttons as on the deck's page; red as the form's "Delete this deck". Both questions as every question (Confirm.svelte). */
+  /* The kit's buttons (C1); red as the form's "Delete this deck". Both questions as every question (Confirm.svelte). */
   .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 12px;
   }
-  .btn {
-    display: inline-flex;
+  .actions .kit-button {
     flex: 1 1 140px;
-    align-items: center;
-    justify-content: center;
-    min-height: 48px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--raised);
-    color: var(--text);
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .danger {
-    background: none;
-    color: #ff7b72;
   }
   .asking {
     margin-top: 12px;

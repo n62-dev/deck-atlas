@@ -9,7 +9,7 @@
   import Scanner from './Scanner.svelte'
 
   /**
-   * The "+" at the right of Settings' title, the one way to add a group (Norman's pick A2, et-28): a short menu, Scan a QR code / Type a key /
+   * "+ Group" at the right of Settings' title (C2, et-44), the one way to add a group (Norman's pick A2, et-28): a short menu, Scan a QR code / Type a key /
    * Start a new group. A scan tells what the code is: a group this phone has opens, a new one is joined at once (`useKey`), any other code
    * the scanner says isn't a key. `onJoined` opens the group's page when the open group is the one.
    */
@@ -60,8 +60,8 @@
   }
 </script>
 
-<button type="button" class="settings-icon add" aria-label="Add a group" aria-haspopup="menu" aria-expanded={menu} {...tap(() => (menu = true))}>
-  <Plus aria-hidden="true" />
+<button type="button" class="kit-button primary add" aria-label="Add a group" aria-haspopup="menu" aria-expanded={menu} {...tap(() => (menu = true))}>
+  + Group
 </button>
 <NotSaved {saving} />
 
@@ -81,22 +81,16 @@
 {/if}
 
 <style>
-  /* As large as the title's letters, in their colour, and its glyph at the page's edge, where the rows' "›" ends. */
+  /* A worded pill in the app's blue, as Atlas's "+ Deck" (C2). */
   .add {
-    margin: -6px -12px -6px 0;
-    color: white;
+    flex: none;
   }
 
-  :global(.settings) .add :global(svg) {
-    width: 26px;
-    height: 26px;
-  }
-
-  /* Under the "+", at the top right; the page dims behind it. */
+  /* Under "+ Group", at the top right; the page dims behind it. */
   .menu {
     align-self: flex-start;
     min-width: 15.5rem;
-    margin: calc(env(safe-area-inset-top) + 3.5rem) 0 0 auto;
+    margin: calc(env(safe-area-inset-top) + 4.625rem) 0 0 auto;
     padding: 0.375rem 0;
     border: 1px solid rgb(255 255 255 / 0.12);
     border-radius: 0.75rem;

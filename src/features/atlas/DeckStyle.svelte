@@ -1,11 +1,12 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { ChevronLeft, Undo2 } from '@lucide/svelte'
+  import { Undo2 } from '@lucide/svelte'
   import type { ArchetypeMix } from '../../core/records'
   import { ARCHETYPES, archetypeName, leftToGive, NO_SHARES, stepShare, styleToSave, type Archetype } from '../../core/styles'
   import Help from '../../ui/Help.svelte'
   import HoldButton from '../../ui/HoldButton.svelte'
   import { PressTracker } from '../../ui/press'
+  import TopBar from '../../ui/TopBar.svelte'
   import StyleMap from './StyleMap.svelte'
 
   /**
@@ -43,17 +44,15 @@
 
 <section class="atlas-deck-form deck-style" aria-label="Style">
   <div class="inner">
-    <div class="top">
-      <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />Deck</button>
-      <h2 class="title">Style of {name}</h2>
-      <span class="tools">
+    <!-- "?" and Clear right after the title (et-40). -->
+    <TopBar title="Style of {name}" {onBack}>
+      {#snippet icons()}
         <Help label="About the style">
           <p>Share out 100 points, in steps of 5, by how the deck wins.</p>
           <p>Aggro wins by attacking. Control answers threats and wins late. Combo has cards that win on the spot. Midrange is a bit of everything.</p>
-        </Help>
-        <button type="button" class="clear" aria-label="Clear" disabled={left === 100} onclick={clear}><Undo2 size={20} aria-hidden="true" /></button>
-      </span>
-    </div>
+        </Help><button type="button" class="kit-icon" aria-label="Clear" disabled={left === 100} onclick={clear}><Undo2 aria-hidden="true" /></button>
+      {/snippet}
+    </TopBar>
 
     <div class="card">
       <StyleMap mix={shares} hollow={left > 0} />
@@ -80,7 +79,7 @@
 
     <!-- Grey with what is left until all 100 are given, then the usual blue "Set". -->
     <div class="foot">
-      <button type="button" class="btn primary use" disabled={!saved} aria-live="polite" onclick={() => saved && onUse(saved)}>
+      <button type="button" class="kit-button primary use" disabled={!saved} aria-live="polite" onclick={() => saved && onUse(saved)}>
         {saved ? 'Set' : `${left} left`}
       </button>
     </div>
@@ -91,38 +90,14 @@
   .deck-style {
     z-index: 3;
   }
-  /* "?" and Clear at the end of the title's line. */
-  .tools {
-    display: flex;
-    flex: none;
-    margin-left: auto;
-  }
-  .clear {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--soft);
-  }
-  .clear:active {
-    background: var(--raised);
-  }
-  .clear:disabled {
-    opacity: 0.3;
-  }
   .card {
-    margin-top: 4px;
-    padding: 10px 14px;
+    padding: 8px 14px;
     border-radius: 18px;
     background: var(--tile);
   }
-  /* Smaller on a short screen, so that the page fits without scrolling (et-40). */
+  /* Smaller on a short screen, so that the page fits without scrolling (et-40), also with a title on two lines (et-44). */
   .card :global(.style-map) {
-    max-width: clamp(130px, calc(100dvh - 500px), 240px);
+    max-width: clamp(130px, calc(100dvh - 520px), 240px);
   }
   /* − and + go under the name where both don't fit side by side (Chrome's zoom, et-17). */
   .share {
@@ -130,7 +105,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 6px 0;
+    padding: 5px 0;
   }
   .share + .share {
     border-top: 1px solid var(--line);
@@ -161,7 +136,7 @@
     width: 46px;
     height: 46px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--raised);
     color: var(--text);
     font-size: 24px;

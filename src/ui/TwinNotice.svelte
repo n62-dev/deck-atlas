@@ -25,8 +25,8 @@
     <h2 id="twin-title">{title}</h2>
     <p>If they are the same, they can be merged. Every player and deck has merge options on its page.</p>
     <div class="buttons">
-      <button type="button" class="tap-area close" onclick={onClose}>Close</button>
-      <button type="button" class="tap-area check" onclick={onCheck}>Check</button>
+      <button type="button" class="kit-button" onclick={onClose}>Close</button>
+      <button type="button" class="kit-button primary" onclick={onCheck}>Check</button>
     </div>
     <button type="button" role="switch" aria-checked={mention} class="mention" onclick={() => onMention(!mention)}>
       <span>Mention possible duplicates</span><i aria-hidden="true"></i>
@@ -35,15 +35,14 @@
 </Overlay>
 
 <style>
-  /* As ConfirmDialog. */
+  /* As every question (confirm.css): a card with the kit's buttons. */
   .notice {
     width: 100%;
     max-width: 24rem;
-    padding: 1rem;
-    border: 1px solid rgb(255 255 255 / 0.15);
-    border-radius: 0.5rem;
-    background: var(--color-surface);
-    color: white;
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--tile);
+    color: var(--text);
     box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
   }
   h2 {
@@ -54,7 +53,7 @@
   }
   p {
     margin: 0.25rem 0 0;
-    color: rgb(255 255 255 / 0.55);
+    color: var(--soft);
     font-size: 0.875rem;
     line-height: 1.25rem;
   }
@@ -63,21 +62,6 @@
     grid-template-columns: 1fr 1fr;
     gap: 0.5rem;
     margin-top: 1.25rem;
-  }
-  button {
-    min-height: 2.75rem;
-    padding: 0 0.5rem;
-    border: 1px solid rgb(255 255 255 / 0.15);
-    border-radius: 0.5rem;
-    background: none;
-    color: rgb(255 255 255 / 0.75);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-  .check {
-    border-color: transparent;
-    background: var(--color-accent);
-    color: var(--on-strong);
   }
   /* Settings' switch row (Switch.svelte): the label, and the switch at the end; the whole row toggles. */
   .mention {
@@ -90,7 +74,8 @@
     border: 0;
     border-top: 1px solid rgb(255 255 255 / 0.1);
     border-radius: 0;
-    color: white;
+    background: none;
+    color: var(--text);
     font-size: 1rem;
     font-weight: 400;
     text-align: left;

@@ -1,0 +1,227 @@
+/*
+ * The design kit (et-44, Norman's picks C1 to C10 of mockups/consistency-audit.html): one look for buttons, chips, switches, icon buttons,
+ * fields and section heads everywhere outside the table. docs/ui-kit.md says which kind goes where. Not in a cascade layer, so it wins over
+ * the browser's and Tailwind's defaults; a component's own (scoped) rules add only where a thing sits, never how it looks. The top bar is
+ * TopBar.svelte, a fold Fold.svelte.
+ *
+ * Fields and chips are --tile on the page and --raised on a card or window, which sets --kit-fill.
+ */
+
+/* Buttons (C1, C6): filled, 48 px, corners 14. Grey by default; the one main button of a screen blue; quiet a thin grey ring; red filled. */
+.kit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.kit-button svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.kit-button.primary {
+  background: var(--strong);
+  color: var(--on-strong);
+  font-weight: 700;
+}
+.kit-button.quiet {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--raised);
+  color: var(--soft);
+}
+.kit-button.red {
+  background: #b4231f;
+  color: #fff;
+}
+/* A tab's main add at the top right (C2): a worded pill in the app's blue, "+ Deck", "+ Group". */
+.kit-button.add {
+  border-radius: 99px;
+}
+.kit-button:disabled {
+  opacity: 0.38;
+}
+.kit-button:focus-visible,
+.kit-link:focus-visible,
+.kit-icon:focus-visible,
+.kit-square:focus-visible,
+.kit-chip:focus-visible,
+.kit-switch button:focus-visible {
+  outline: 2px solid var(--strong);
+  outline-offset: 2px;
+}
+
+/* A link (C2, C10): blue words, no fill, as high as a button to tap. Inline adds are links: "+ Second commander". */
+.kit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--strong);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* An icon button (C7): a 48 px circle, no fill, a 20 px soft icon ("?", pen, undo, ×); grey while pressed. */
+.kit-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--soft);
+}
+.kit-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.kit-icon:active {
+  background: var(--raised);
+}
+.kit-icon:disabled {
+  opacity: 0.3;
+}
+
+/* A button that opens a list (C7): a filled square, blue while its list is open. */
+.kit-square {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--text);
+}
+.kit-square svg {
+  width: 20px;
+  height: 20px;
+}
+.kit-square[aria-expanded='true'] {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+/*
+ * A chip (C4): drawn 40 px high and fully round, chosen in blue. A clear border makes its tap area 48 px (et-12) and the margin takes it
+ * back, so it lays out as 40; rows of chips wrap 8 px apart, where the tap areas meet. A value of one or two characters is a 40 px circle.
+ */
+.kit-chip {
+  flex: none;
+  max-width: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  margin-block: -4px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: solid transparent;
+  border-width: 4px 0;
+  border-radius: 99px;
+  background: var(--kit-fill, var(--tile)) padding-box;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-chip[aria-pressed='true'] {
+  background-color: var(--strong);
+  color: var(--on-strong);
+}
+.kit-chip.circle {
+  width: 48px;
+  height: 48px;
+  margin: -4px;
+  padding: 0;
+  border-width: 4px;
+  border-radius: 50%;
+}
+
+/* A segmented switch (C5), only to change what a page shows (List | Map, Players | Decks | Games). Where its words don't fit side by side
+   (Chrome's zoom), the last goes to a second line. */
+.kit-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--tile);
+}
+.kit-switch button {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.kit-switch [aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+
+/* A text field (C8): 48 px, corners 14, no border, a blue ring while typing. Below 16 px iPhones zoom in on it. */
+.kit-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--kit-fill, var(--tile));
+  color: var(--text);
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+textarea.kit-field {
+  padding: 12px 14px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.kit-field::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.kit-field:focus-visible {
+  outline: 2px solid var(--strong);
+  outline-offset: 0;
+}
+.kit-field[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px #ff7b72;
+}
+
+/* A section head (C9): 14 px, grey. */
+.kit-head {
+  margin: 22px 2px 8px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
