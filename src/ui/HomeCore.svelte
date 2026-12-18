@@ -2,7 +2,8 @@
   import { AREAS } from './areas'
 
   /**
-   * The device's core on home: Battlefield, or "New game" while a new game is chosen. It glows inside while it is pressed.
+   * The device's core on home: Battlefield, or "New game" while a new game is chosen. It glows inside while it is pressed, and a little
+   * more while choosing, with the inner section round it (Device.svelte, et-50).
    */
   const { choosing, onclick }: { choosing: boolean; onclick: () => void } = $props()
 
@@ -14,6 +15,7 @@
   type="button"
   class="core"
   class:lit={pressed}
+  class:choosing
   aria-label={battlefield.label}
   disabled={choosing}
   {onclick}
@@ -69,6 +71,20 @@
     background: radial-gradient(circle, rgb(134 208 238 / 0.5), rgb(134 208 238 / 0.2) 42%, rgb(134 208 238 / 0) 70%);
   }
   .core.lit::before {
+    opacity: 1;
+  }
+  /* While choosing: the inner section's glow (--inner-glow, Home.svelte), over the grey and under the name, so it runs on from the ring. */
+  .core::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.7s cubic-bezier(0.37, 0, 0.63, 1);
+    background: var(--inner-glow);
+  }
+  .core.choosing::after {
     opacity: 1;
   }
   @media (hover: hover) {

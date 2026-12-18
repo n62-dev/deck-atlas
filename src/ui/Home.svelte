@@ -11,8 +11,6 @@
   import Orb from './Orb.svelte'
   import { anticlockwiseRound, LOWEST } from './orbs'
   import './ring-orb.css'
-  import SeatLights from './SeatLights.svelte'
-  import { settle } from './settle'
   import Sockets from './Sockets.svelte'
   import TypeOrbs, { type TypeOrb } from './TypeOrbs.svelte'
 
@@ -20,12 +18,12 @@
    * The home screen, from mockups/device-family.html: the atlas device with Battlefield at its core and the other areas as portals around
    * it, small orbs 22 px clear of it. While a new game is chosen the portals draw back into the device and the types of game come out where
    * they were; the device moves up and shrinks as far as needed to stay clear of the window below (sideways: to the left of it, fit-map.ts),
-   * and shows a light for every seat.
+   * and shows a light for every seat (Device.svelte).
    */
   interface Props {
     choosing: boolean
-    /** Where each seat of the new game is at the table, in degrees, while choosing. */
-    lights: number[]
+    /** How many seats the new game has while choosing, a light for each; 0 otherwise. */
+    seats: number
     groupName: string | null
     /** With several groups on the phone, a tap on the group's name opens their list (et-28); null otherwise. */
     onGroups: (() => void) | null
@@ -44,7 +42,7 @@
     windowRoom: number
   }
 
-  const { choosing, lights, groupName, onGroups, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
+  const { choosing, seats, groupName, onGroups, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
 
   const [atlas, , chronicle, settings] = AREAS
   /**
@@ -62,13 +60,12 @@
   // The rings turn on a little when the window opens or something is chosen in it.
   let home: HTMLElement
   let map: HTMLElement
+  let device: Device | undefined = $state()
   let shown = ''
   const still = () => document.documentElement.hasAttribute('data-reduce-motion')
-  function spin(power: number) {
-    if (!still()) map.querySelector('.device .gear')?.animate([{ rotate: '0deg' }, { rotate: `${-120 * power}deg` }], { duration: 1300, easing: settle(2) })
-  }
+  const spin = (power: number) => device?.spin(power)
   $effect(() => {
-    const now = choosing ? `${chosen} ${lights.join()}` : ''
+    const now = choosing ? `${chosen} ${seats}` : ''
     if (now && now !== shown) spin(shown ? 0.25 : 0.8)
     shown = now
   })
@@ -86,7 +83,7 @@
   export async function sendIn(): Promise<DOMRect> {
     const core = map.querySelector('.core')!.getBoundingClientRect()
     await typeOrbs?.sendIn(core, still())
-    if (!still()) spin(1.6)
+    spin(1.6)
     return core
   }
 
@@ -110,9 +107,8 @@
   <div class="middle">
     <div class="map" bind:this={map}>
       <HomeOrbits />
-      <Device />
       <Sockets angles={places} />
-      <SeatLights angles={lights} />
+      <Device bind:this={device} {choosing} {seats} />
       <HomeCore {choosing} onclick={onCore} />
       {#each PORTALS as { area, side }, i (area.id)}
         <button
@@ -216,6 +212,8 @@
     --d: clamp(150px, 2 * min((100cqw - 64px) / 2 / sin(var(--a1)), (100cqh - var(--o) - 66px) / (1 - cos(var(--a1)))) - var(--o) - 44px, 280px);
     --core: calc(var(--d) * 0.56);
     --r: calc(var(--d) / 2 + var(--o) / 2 + 22px);
+    /* The inner section's glow while choosing (Device.svelte, HomeCore.svelte; et-50): the core's pressed glow, a little stronger. */
+    --inner-glow: radial-gradient(circle calc(var(--d) * 0.548), rgb(134 208 238 / 0.65), rgb(134 208 238 / 0.28) 42%, rgb(134 208 238 / 0) 70%);
     position: relative;
     width: var(--d);
     height: var(--d);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PLAYER_COUNTS } from '../../core/game-types'
-import { AROUND, columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, seatLights, slimDevice, teamSides, underStrip } from './table-layout'
+import { columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, slimDevice, teamSides, underStrip } from './table-layout'
 
 const text = (count: number) => placesFor(count).map(({ side, row }) => `${side}${row}`)
 
@@ -13,11 +13,10 @@ describe('table layout', () => {
     expect(text(6)).toEqual(['left1', 'right1', 'right2', 'right3', 'left3', 'left2'])
   })
 
-  it('has a layout and lights round the device for every number of players the modes take', () => {
+  it('has a layout for every number of players the modes take', () => {
     for (const count of PLAYER_COUNTS) {
       expect(placesFor(count), `${count} players`).toHaveLength(count)
       expect(rowsFor(count)).not.toBe('')
-      expect(AROUND[count], `${count} players`).toHaveLength(count)
     }
   })
 
@@ -102,14 +101,5 @@ describe('the slim device', () => {
     expect(each(5, columnEnd)).toEqual(['right', 'left', null, null, null])
     expect(each(6, columnEnd)).toEqual(['right', 'left', null, 'right', 'left', null])
     expect(each(4, columnEnd)).toEqual([null, null, null, null])
-  })
-
-  it('puts the light of every seat round the device on its side of the table, top and bottom included', () => {
-    const sideOf = (angle: number) => (angle === 0 ? 'top' : angle === 180 ? 'bottom' : angle < 180 ? 'right' : 'left')
-    for (const count of PLAYER_COUNTS) {
-      const lights = seatLights(count)
-      expect(lights.map(sideOf)).toEqual(placesFor(count).map(place => place.side))
-      expect(new Set(lights).size).toBe(count)
-    }
   })
 })

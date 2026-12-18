@@ -606,7 +606,7 @@ lights all blue, L2, and E3's shape everywhere with a settle per motion. Built a
   four places and no middle, so Settings (home's top) and Battlefield (home's core) share the two middle ones; decided while building:
   Settings left of Battlefield, so the two places a thumb goes most, Battlefield and Atlas, lie side by side on the right. Easy to swap.
 - **Sockets (S2)** (`Sockets.svelte`): a beam from the device's rim to the middle of each place, ending in a filled 20 px socket in the
-  beam's grey (#5b6069). Under the orbs and the seat lights (markup order: orbits, device, sockets, lights, core, orbs), so an orb at rest
+  beam's grey (#5b6069). Under the orbs and the seat lights (markup order: orbits, sockets, device with its seat sockets and lights, core, orbs; et-50), so an orb at rest
   hides its socket and a light's dark rim cuts a beam cleanly; `pointer-events: none`. They no longer fade while choosing: the places are a
   list of angles, the portals' or, while choosing, the type orbs' (`onPlaced` of `TypeOrbs.svelte`), keyed by angle, so a place both have
   keeps its beam (standing with three types: all three) and one only one of them has fades in or out in 0.3 s, never turns (sideways the
@@ -629,13 +629,12 @@ lights all blue, L2, and E3's shape everywhere with a settle per motion. Built a
   credited in Settings › About (`src/ui/credits.ts`) and the README; no outside request. `font-display: swap`; until it has loaded a
   local serif scaled to the same width (Times New Roman or Liberation Serif at 105 %, Noto Serif at 93 %) on a fixed 34 px line, so
   nothing moves when it swaps.
-- **Ring detail (R4 + R1)** (`Device.svelte`, in the turning SVG, so the spin turns it too): a whitish groove (34 % white, 1.1 wide) at
-  77.5 % of the radius, just inside the dark groove. Moved in from the mockup's 84.5 %: a seat light reaches in to 100 − 3000/d % of the
-  radius, 83 % at 360 px wide (d = 180) and 80 % on the smallest device (150 px, Chrome's zoom 150 and 200 %), so 77.5 % stays clear
-  everywhere. On the band outside the dark groove a star of 8 points with hollow curved sides (Norman's sketch, et-47, picked from
-  the device band mockup, V1; it replaced eight thick ticks): one thin line, tips at 96.5 %, dips at 81.5 %, the sides bowed in by a cube.
-  Seat lights sit over it while a new game is chosen; a light's dark rim cuts it cleanly.
-- **Two-Headed Giant's seat lights** all blue (`SeatLights.svelte`); `seatLights` gives only the angles now.
+- **Ring detail (R4 + R1)** (`Device.svelte`, in the turning ring, so the spin turns it too): a whitish groove (34 % white, 1.1 wide) at
+  77.5 % of the radius, just inside the dark groove. Moved in from the mockup's 84.5 %, to stay clear of the seat lights. On the band
+  outside the dark groove a star with hollow curved sides (Norman's sketch, et-47, picked from the device band mockup, V1; it replaced
+  eight thick ticks): one thin line, tips at 96.5 %, dips at 81.5 %, the sides bowed in by a cube. 8 points until et-50, 6 since, with
+  the seat sockets on its tips (below).
+- **Two-Headed Giant's seat lights** all blue (`SeatLights.svelte`).
 - **Credits** (`CreditsRoll.svelte`): ten taps on "Deck Atlas", each within 2 s of the one before, open a window where the credits roll up
   from below the screen to above it in 26 s at an even pace, like a film's end: the title, then each credit as what, name, by whom
   (forty-life, Scryfall, qr, STIX Two Math), not the notice or the licence. A tap, Back or the end closes it; taps in its first second don't
@@ -672,7 +671,6 @@ travels compared with its own size and the lighter it is.
 | Portals drawing into the device and coming out again (they fade) | `ring-orb.css` translate | 6 |
 | Type orbs coming out of the device | `TypeOrbs.svelte` come-out | 6, every other 4 |
 | The fan's areas flying out of the way back | `WayBack.svelte` `.fan div` | 6, every other 4 |
-| Seat lights going out to the rim (fading in) and moving between seats | `SeatLights.svelte` | 6 |
 | The chosen type orb into the core ("Enter"; it shrinks into it) | `TypeOrbs.svelte` `sendIn` | 6 |
 | The chosen type orb growing to 1.32, its hub growing | `ring-orb.css` scale, `Orb.svelte` hub | 4 |
 | An orb pressed (0.92) | `ring-orb.css` `.orb` | 4 |
@@ -682,7 +680,7 @@ travels compared with its own size and the lighter it is.
 | A small orb's rings spinning in flight and into the core | `flight.ts`, `sendIn` | 4 |
 | End turn's words turning to face a player | `table.css` `.label` | 4 |
 | The device moving up and shrinking while choosing | `Home.svelte` `.map` | 2 |
-| The device's rings spinning on (choosing, "Enter") | `Home.svelte` `spin` | 2 |
+| The device's rings spinning on (choosing, "Enter") | `Device.svelte` `spin` | 2 |
 | The core pressed (0.96) | `HomeCore.svelte` | 2 |
 | The window for a new game rising | `NewGame.svelte` rise | 2 |
 | The start screen opening out of the core (past its end nothing shows) | `App.svelte` | 2 |
@@ -691,6 +689,38 @@ travels compared with its own size and the lighter it is.
 Not motion, so not on the rule: fades of opacity alone and colour changes keep their plain curves; the credits roll at an even pace, as a
 film's do. Changed with the curve: the device's spin and a small orb's spin no longer start at full speed and run out slowly, but start and
 end at rest; the table's two springs (the turn mark, End turn's words) were their own `cubic-bezier(.3, 1.2, .5, 1)`, now on the rule.
+
+### Seat lights J (et-50)
+
+Norman, 2026-12-18, option J of `mockups/seat-lights.html` (A to I there are what it was chosen from; `seat-lights.js` has J's numbers).
+Built as drawn; it replaces the lights at the seats' table angles (`AROUND` and `seatLights` in `table-layout.ts`, deleted).
+- **Sockets** (`SeatLights.svelte`, in `Device.svelte`'s turning ring): six, one on each tip of the 6-point star, always there, also at
+  rest: 30 px, a 6 px rim of home's grey, a dark cut-out (#07080a) with a faint edge (#343840). A light (blue, `--portal`) fills one.
+- **Which light up**, from the top clockwise in the ring's own frame: 2 opposite, 3 a triangle, 4 a wide rectangle (top and bottom open),
+  5 all but the bottom, 6 all. Balanced patterns: the lights no longer say where a seat is at the table. A light never moves; a new count
+  only fades lights in or out in their sockets (0.25 s). Home gets the number of seats (`seats`), 0 when not choosing.
+- **The rings.** At rest inner (arcs and studs) and outer ring (grooves, star, sockets) turn as one, once in 80 s by the clock. While
+  choosing the inner ring turns the other way, 3 times as fast, eased over in 0.7 s (a raised cosine) as the window opens and back as it
+  closes. It sits inside the outer ring and turns against it at 4 times the pace, once in 20 s: an endless CSS turn, paused at rest, and a
+  0.7 s bend of 6.3° that takes back what full speed runs ahead of the eased start (and gives it again on the stop; the curve
+  x + sin(πx)/π as `cubic-bezier(0.42, 0.84, 0.57, 1)`, within 0.03°). Only `transform`, so the compositor does it: main thread while
+  choosing about 11 ms/s (Chromium, CPU slowed 4 times; 14 before et-50); a frame loop tried first cost 400. With Reduce motion nothing
+  turns.
+- **The glow.** While choosing, everything inside the whitish groove, core included, glows as the core does when pressed, a little more:
+  0.65 and 0.28 at the same stops, one gradient (`--inner-glow` on home's `.map`, a circle of 0.548 d) under the ring's lines
+  (`Device.svelte` `.glow`) and again in the core over its grey, under its name (`HomeCore.svelte` `::after`). It fades in 0.7 s. No ring
+  line changes colour.
+- **Clear of the chosen orb** (decided while building): in the mockup a light passing under the chosen type orb (1.32 times, its edge
+  10.5 px off the device's) was overlapped by about 4 px. The sockets sit 5 px inside the device's edge instead of on it, so their outer
+  edge stays 0.5 px clear at any device size, still on the star's tips (96.5 % is 2.6 to 4.9 px inside). They reach in to 100 − 4000/d %
+  of the radius: 77.7 % at 360×640 (d = 180), so the whitish groove at 77.5 % stays whole there; only on the smallest device (150 px,
+  Chrome's zoom) a rim crosses it.
+- **Spins stay** (found while building): home's spins (`spin()`, now in `Device.svelte`) turned the ring by `rotate` and dropped back at
+  the end, a jump of 96° after the window opened. They now start where the ring is and keep the angle. Home drawn anew starts again where
+  the clock says.
+- Tests: `e2e/home-look.spec.ts` (six sockets 60° apart in the turning ring, lights that only fade, which light per count, the glow, the
+  inner ring 15 to 21° a second against the outer while choosing and still after, the spin kept, the chosen orb clear of the lights, Reduce
+  motion); `e2e/home.spec.ts` counts the lights per type and their colour.
 
 ### Built: the table's look from Norman's phone checks (fb-6, 2026-12-17)
 

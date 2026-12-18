@@ -77,20 +77,5 @@ export function miniArea(places: Place[], seat: number, other: number): string {
   return side === 'bottom' ? `1 / ${column} / span 2 / auto` : `${side === view ? 2 : 1} / ${column}`
 }
 
-/**
- * Where each seat lies round the atlas device in the window for a new game, in degrees clockwise from the top: as on the table, but spread
- * evenly (mockups/choose-game.js). Seats run clockwise from the top left.
- */
-export const AROUND: Record<number, number[]> = {
-  2: [0, 180],
-  3: [300, 60, 180],
-  4: [315, 45, 135, 225],
-  5: [315, 45, 110, 180, 250],
-  6: [320, 40, 90, 140, 220, 270],
-}
-
-/** Where the light of every seat stands round the device, in degrees clockwise from the top. All blue, teams too (Norman, et-22). */
-export const seatLights = (count: number): number[] => AROUND[count]
-
 /** Two-Headed Giant: teammates sit on the same long side, so the left column is one team (side 0) and the right column the other (side 1). */
 export const teamSides = (count: number): number[] => placesFor(count).map(place => (place.side === 'left' ? 0 : 1))

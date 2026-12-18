@@ -9,7 +9,6 @@
   import { RunningGame } from './features/battlefield/running-game.svelte'
   import { retype } from './features/battlefield/start'
   import { StartSetup } from './features/battlefield/start-setup.svelte'
-  import { seatLights } from './features/battlefield/table-layout'
   import Chronicle from './features/chronicle/Chronicle.svelte'
   import { openedToJoin } from './features/settings/join-link'
   import OledQuestion from './features/settings/OledQuestion.svelte'
@@ -191,7 +190,7 @@
       <Home
         bind:this={home}
         choosing={choosing !== null}
-        lights={choosing && startSetup.current ? seatLights(startSetup.current.seats.length) : []}
+        seats={choosing && startSetup.current ? startSetup.current.seats.length : 0}
         groupName={homeLines.groupName}
         onGroups={homeLines.several && !game.running ? () => go('settings') : null}
         lastGame={homeLines.lastGame}

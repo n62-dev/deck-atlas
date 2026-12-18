@@ -339,3 +339,10 @@ your group › Share › Same Wi-Fi.
   without leaving Atlas. With a long list, scroll: "Atlas", the search and the chips stay at the top. Chronicle: the filter button right of
   Players | Decks | Games (not on Games); "Table size" as round 3, 4, 5 and the Year once there are two; chosen, "Table of 4" on the page.
   At Chrome's 200 % the window scrolls inside, its title and blue button stay in sight. Is one more tap than before fine?
+- **Seat lights J (et-50),** Fairphone and iPhone: home at rest: the ring's band has a 6-point star with six dark sockets on its tips,
+  turning with the rings. Tap Battlefield: the inner section (core included) glows softly blue, the inner ring with its three studs slows
+  and turns the other way, faster, while the outer ring turns on; 4 players light four sockets (top and bottom stay dark), 2 two
+  opposite, 3 a triangle, 5 all but one, 6 all. Change the count: lights only fade in or out, nothing slides. Watch a light pass under
+  the big chosen orb at the top: no overlap. Back: the glow fades and both rings turn as one again, no jump. The rings' spin when the
+  window opens or a type is chosen ends where it got to, no jump back. Also sideways, at 360 px wide, in AMOLED (black rims), and with
+  Reduce motion (nothing turns, lights and glow just there). Smooth on the Fairphone while choosing?
