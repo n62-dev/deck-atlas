@@ -207,7 +207,7 @@ Planechase:
 ## Built (et-29, 2026-12-18)
 
 As planned above, with Norman's pick of the window (P2 with the full text, O3; the window itself in
-[battlefield-design.md](battlefield-design.md), "Planechase (et-29)").
+[battlefield-design.md](battlefield-design.md#planechase), "Planechase").
 - **The list** (`src/ui/plane-cards.ts`): one search, `layout:planar (set:opca or set:who or set:moc)` with `unique=prints`, read page
   after page (176 prints fill two pages; 0.6 s between them, Scryfall's 2 searches a second), trimmed to id, name, type line, oracle text,
   artist, set and the `normal` picture's address, and kept in `localStorage` (`deck-atlas-planes`) with the time it was fetched. All three

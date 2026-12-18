@@ -1,6 +1,6 @@
 // Device family mockup: the atlas device as one object in all its sizes. Home (its core and portals), the way back, the window for a new game
 // and the game table (family-table.js). The purple "mockup" tab switches between the options for each of Norman's points and goes to every
-// screen. Approved by Norman 2026-12-16 with the options it starts on; see "Device family mockup" in docs/battlefield-design.md.
+// screen. Approved by Norman 2026-12-16 with the options it starts on; see "Mockups" in docs/battlefield-design.md.
 const $ = (selector, el = document) => el.querySelector(selector)
 const $$ = (selector, el = document) => [...el.querySelectorAll(selector)]
 

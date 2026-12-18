@@ -40,8 +40,8 @@ Agreed
 
 - The picture and its artist come from Scryfall by themselves, later if the phone was offline. Every phone looks them up for itself; they
   aren't stored with the deck or shared. No uploads, and no colours (dropped with Norman on 2026-12-16, see "Built in step 6f").
-  They are looked up by `src/ui/card-art.ts`, built for the tiles in step 5g (see "Built in step 5g, part 3" in
-  [battlefield-design.md](battlefield-design.md#built-in-step-5g-part-3)).
+  They are looked up by `src/ui/card-art.ts`, built for the tiles in step 5g (see "Commander art" in
+  [battlefield-design.md](battlefield-design.md#commander-art)).
 - **Only the owner can change a deck.** If they don't use the app, everyone can. On other decks there is no edit button, only whose deck it is.
 - A deck that gets a **new commander stays the same deck** and keeps its games.
 - Not tracked: land count, average mana value, card counts, theme, key cards, game plan, mana cost, type line. No AI prompt, no
@@ -280,8 +280,8 @@ From the polish audit (et-23, P4 and P8), with Norman's "use good default decisi
 ### Polish, second round (et-36)
 
 "Delete this deck?", "Restore this deck?", "Delete this deck for good?" and "Merge these two decks?" ask in the app's one look for questions
-(`src/ui/Confirm.svelte`): the safe choice first as the focused main button, the action beside it; see "Polish, second round (et-36)" in
-[battlefield-design.md](battlefield-design.md). Restore's question has a line now: "It goes back into the lists."
+(`src/ui/Confirm.svelte`): the safe choice first as the focused main button, the action beside it; see "Questions" in
+[ui-kit.md](ui-kit.md#questions). Restore's question has a line now: "It goes back into the lists."
 
 ### Polish extras (et-39)
 
@@ -413,7 +413,7 @@ players, also the window's buttons and chips pressed with several fingers at onc
 
 ### Less text (tx-1)
 
-Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
+Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text" in
 battlefield-design.md).
 - **Help panel:** "About the style", beside "Style of …" when entering a style: 100 points in steps of 5, and what Aggro, Control, Combo and
   Midrange mean. It replaced the line "Share out 100 points, in steps of 5." and the small line under each archetype.

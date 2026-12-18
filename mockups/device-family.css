@@ -1,4 +1,4 @@
-/* Device family mockup (device-family.js): one object, the atlas orb, in all its sizes. Approved 2026-12-16 with the options it starts on; see "Device family mockup" in
+/* Device family mockup (device-family.js): one object, the atlas orb, in all its sizes. Approved 2026-12-16 with the options it starts on; see "Mockups" in
    docs/battlefield-design.md. The class on <html> picks each option, so that two choices can be compared by switching. */
 :root { --bg:#16181b; --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22; --portal:#7fd0f0;
   --spring:cubic-bezier(.3, 1.5, .5, 1); color-scheme:dark; }

@@ -1,7 +1,7 @@
 /**
  * The app's one curve for motion (E3, Norman 2026-12-17): a raised cosine that runs a little past the end, at
  * 80 % of the time, and settles back on half a cosine. How far past is the overshoot, one of four steps; which motion takes which is the
- * rule in docs/battlefield-design.md ("Easing: E3 with a settle per motion (et-22)"). Styles use `var(--settle-2)` to `var(--settle-8)`,
+ * rule in docs/battlefield-design.md ("Easing"). Styles use `var(--settle-2)` to `var(--settle-8)`,
  * set on <html> at the start; script animations call `settle`. Browsers without `linear()` (before Chrome 113, Safari 17.2) get the
  * plain raised cosine instead, as an invalid curve in a custom property would leave no transition at all.
  */

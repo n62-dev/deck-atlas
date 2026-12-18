@@ -123,7 +123,7 @@ fingers at once. Left: Norman tries it on the phones. Decided while building, al
 
 ## 8. Less text (tx-1, 2026-12-17)
 
-Norman: less text in Settings too. What needs explaining is behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
+Norman: less text in Settings too. What needs explaining is behind the one "?" (`src/ui/Help.svelte`, see "Less text" in
 battlefield-design.md); warnings that protect data stay, shorter.
 - **Help panel:** "About sharing by file", beside "Share by file": the file holds everything this phone knows and only the group can open it;
   opening one adds what is missing and loses nothing newer. Visible stays "It is also your backup."
@@ -151,7 +151,7 @@ first, as every other layer does; then home. The open page is `settingsPage` in 
 - **Battlefield** and **Display:** today's rows on their own pages. Since et-20: Battlefield's "Type of game: Free-for-all ›" opens a page of its
   own, the list of every mode that can be played (`GameTypes.svelte`, from `MODES`, each with its line `about`), so it holds any number of
   them; a tap picks one and goes back. Display has "Home navigation" (Atlas · Bar with 4 tabs), "Burn-in protection" with its "?", and
-  "Commander art" with its "?", greyed out while protection is on (docs/battlefield-design.md, "Built in step 5g, part 2").
+  "Commander art" with its "?", greyed out while protection is on (docs/battlefield-design.md, "AMOLED mode and burn-in").
 - **About:** "Build" with the commit the app was built from (`__BUILD__`, as in the connection log; "local" on a computer), the credits,
   Wizards' notice unchanged (`docs/fan-content.md`), the licence. Since et-20: Credits as a short list (each link and what it gave), Notice,
   Licence as a row that opens, and the build as a small line at the end.
@@ -202,7 +202,7 @@ taps away. From the mockup `mockups/group-page.html` he picked T2 and G1, with c
   is greyed out until it matches, then Enter leaves too. Letter for letter, capitals and accents included (Norman: "the letters must match
   1:1, otherwise it's pointless"); only spaces at the ends and the kind of apostrophe (', ’ and ‘, which an iPhone swaps by itself; Norman, 2026-12-18) don't count.
   The field asks the keyboard not to capitalise or correct. During a game, "Leave after the game." as before.
-  Since et-36 it looks like every question ("Polish, second round (et-36)" in battlefield-design.md): Cancel first as the main button, Leave
+  Since et-36 it looks like every question ("Questions" in ui-kit.md): Cancel first as the main button, Leave
   beside it in red; "Are you …?" for an alias on another phone the same, with "Yes, that’s me" plain.
 - **A join link on a phone in a group** opens the group's page with "This phone is already in Friday table. To join another group, leave this
   one first." (D-3), once. Replaced in et-28 (section 10): a link of a group the phone has opens it, another fills in joining it.

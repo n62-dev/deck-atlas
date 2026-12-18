@@ -160,36 +160,36 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
 - [ ] **5. Battlefield.** Built from [docs/battlefield-design.md](docs/battlefield-design.md): the table as start screen, a timeline with
   full undo that survives a reload, player window, turns, knock-outs, end of game, burn-in protection; for 2 to 6 players and Two-Headed
   Giant. It replaced forty-life's life counter (only its commander search is left; its notice in `LICENSE` stays). Each part below was
-  tried in Chromium, touch with several fingers at once; "left: phone" means Norman tries it on a phone. Details in the doc's section
-  of the same name.
+  tried in Chromium, touch with several fingers at once; "left: phone" means Norman tries it on a phone. Details in the doc's sections
+  by topic.
   - [x] **5a. Rules** without screens: timeline entries, life, damage, turns and knock-outs (`src/core/timeline.ts`, `table.ts`).
   - [x] **5b. Table** for 3 and 4 players. Left: phone.
-  - [x] **5c. Start:** seats, players and decks, who goes first, "Last table" ([built in step 5c](docs/battlefield-design.md#built-in-step-5c)). Left: phone.
-  - [x] **5d. Player window:** commander damage, counters (not saved), knock-outs ([5d](docs/battlefield-design.md#built-in-step-5d)). Left: phone.
+  - [x] **5c. Start:** seats, players and decks, who goes first, "Last table" ([built in step 5c](docs/battlefield-design.md#start-screen)). Left: phone.
+  - [x] **5d. Player window:** commander damage, counters (not saved), knock-outs ([5d](docs/battlefield-design.md#player-window)). Left: phone.
   - [x] **5e. End of game:** winner or draw, winning move, places, gravestones (placeholder lines until Norman has the real ones)
-    ([5e](docs/battlefield-design.md#built-in-step-5e)). Left: phone, then the first game night.
-  - [x] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance ([5f](docs/battlefield-design.md#built-in-step-5f)). Left: phone.
+    ([5e](docs/battlefield-design.md#end-of-game)). Left: phone, then the first game night.
+  - [x] **5f. Other games:** 2, 5 and 6 players, Duel, Two-Headed Giant, turn order balance ([5f](docs/battlefield-design.md#game-table)). Left: phone.
   - [x] **Back button:** never leaves the app by accident; Chrome through one CloseWatcher, Safari and Firefox one history entry per level
     (et-5, et-24; `src/ui/back-button.ts`). Left: Norman tries it on an Android phone.
-  - [x] **5g. Look:** the atlas device as home ([part 1](docs/battlefield-design.md#built-in-step-5g-part-1)), the OLED question and AMOLED
-    mode ([part 2](docs/battlefield-design.md#built-in-step-5g-part-2)), commander art on the tiles
-    ([part 3](docs/battlefield-design.md#built-in-step-5g-part-3)). Left: phone.
-  - [x] **Table fixes from Norman's feedback** (fb-1, [details](docs/battlefield-design.md#table-fixes-from-normans-feedback-2026-12-16)).
+  - [x] **5g. Look:** the atlas device as home ([part 1](docs/battlefield-design.md#home-and-the-new-game-window)), the OLED question and AMOLED
+    mode ([part 2](docs/battlefield-design.md#amoled-mode-and-burn-in)), commander art on the tiles
+    ([part 3](docs/battlefield-design.md#commander-art)). Left: phone.
+  - [x] **Table fixes from Norman's feedback** (fb-1, [details](docs/battlefield-design.md#game-table)).
     Left: phone, and the pace of holding.
   - [x] **Turn order balance from one table, game modes as data** (fb-2,
-    [details](docs/battlefield-design.md#built-turn-order-balance-from-one-table-game-modes-as-data-2026-12-16)). Left: phone.
+    [details](docs/battlefield-design.md#turn-order-balance)). Left: phone.
   - [x] **Table rules from the architecture pass** (a-2,
-    [details](docs/battlefield-design.md#built-table-rules-from-the-architecture-pass-2026-12-16)). Left: phone.
+    [details](docs/battlefield-design.md#end-of-game)). Left: phone.
   - [x] **Tests and small fixes** (a-3) and **cleanup** (a-4) from the architecture pass; what waits is in BACKLOG.md. Left: phone.
   - [x] **The table's look from Norman's phone checks** (fb-6,
-    [details](docs/battlefield-design.md#built-the-tables-look-from-normans-phone-checks-fb-6-2026-12-17)). Left: phone.
-  - [x] **Home's look from Norman's picks** (et-22, [details](docs/battlefield-design.md#homes-look-from-normans-picks-et-22)): the
+    [details](docs/battlefield-design.md#amoled-mode-and-burn-in)). Left: phone.
+  - [x] **Home's look from Norman's picks** (et-22, [details](docs/battlefield-design.md#home-and-the-new-game-window)): the
     title is in STIX Two Math and the ring's band a star since 2026-12-18 (et-47; 6 points since et-50). Left: phone.
   - [x] **No stray scroll** (et-27): the app is fixed to the window. Left: phone.
   - [x] **Chrome's zoom** (et-13, et-17, et-32, "Large text" in the doc). Left: Norman tries it on the Fairphone at 200 %.
-  - [x] **Norman's phone test of 00:40** (et-33), **the night's small leftovers** (et-37), **tester round 2** (et-38), each a section of
-    the doc. Left: phone.
-  - [x] **Polish extras** (et-39, P10 to P14 of the polish audit; "Polish extras (et-39)" in the battlefield, Atlas and Chronicle docs). Left: phone.
+  - [x] **Norman's phone test of 00:40** (et-33), **the night's small leftovers** (et-37), **tester round 2** (et-38), now in the doc's
+    sections by topic. Left: phone.
+  - [x] **Polish extras** (et-39, P10 to P14 of the polish audit; "Polish extras (et-39)" in the Atlas and Chronicle docs). Left: phone.
   - [x] **Norman's test of Atlas** (et-40, 2026-12-18, blocks 1 to 5, all but the filters, which are et-45): whose deck as a name and
     a switch beside the title of New deck and Change the deck, "Deck name", "Link", round brackets; the style page's one button ("35 left",
     then "Set") and Clear beside "?"; Back and the title at the top and the main button at the bottom of a page that scrolls, tighter so that
@@ -208,7 +208,7 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
     list (S1). One component for both. Tried in Chromium and WebKit (`e2e/filters.spec.ts`); left: Norman tries it on a phone. Details in
     "Filter window (et-45, built)" in [docs/atlas-design.md](docs/atlas-design.md) and docs/chronicle-design.md.
   - [x] **Seat lights J** (et-50, 2026-12-18, Norman's pick of `mockups/seat-lights.html`,
-    [details](docs/battlefield-design.md#seat-lights-j-et-50)): a 6-point star with six sockets on its tips, always there; while choosing
+    [details](docs/battlefield-design.md#seat-lights)): a 6-point star with six sockets on its tips, always there; while choosing
     the lights ride in them in balanced patterns and only fade, the inner section glows and the inner ring turns the other way 3× as fast;
     home's spins no longer jump back. Tried in Chromium (`e2e/home-look.spec.ts`); left: Norman tries it on a phone.
 

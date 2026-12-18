@@ -370,7 +370,7 @@ and the winner can't be changed once a game is saved."). For a draw the winning 
 
 ## Less text (tx-1)
 
-Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
+Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text" in
 battlefield-design.md).
 - **No help panel yet:** the "?" beside "Win rate at a table of 4" waits for its backlog task ("Explaining the number in Chronicle"), so the
   line under the list stays, shorter: "Few games: one evening can swap places." (Since et-42 the heading and the line are gone and the "?" is
