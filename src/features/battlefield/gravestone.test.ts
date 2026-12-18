@@ -13,7 +13,7 @@ describe('gravestones', () => {
 
   it('show the same line for the same seed, and use every line', () => {
     expect(lineFor('life', 7)).toBe(lineFor('life', 7))
-    expect(new Set([0, 1, 2, 3].map(seed => lineFor('life', seed)))).toEqual(new Set(GRAVES.life.lines))
-    expect(lineFor('other', 12345)).toBe(GRAVES.other.lines[0])
+    expect(new Set(GRAVES.life.lines.map((_, seed) => lineFor('life', seed)))).toEqual(new Set(GRAVES.life.lines))
+    expect(lineFor('other', 12345)).toBe(GRAVES.other.lines[12345 % GRAVES.other.lines.length])
   })
 })

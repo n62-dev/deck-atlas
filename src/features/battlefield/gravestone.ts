@@ -7,9 +7,31 @@ import type { KnockOutHow } from '../../core/timeline'
  * with the game.
  */
 export const GRAVES: Record<KnockOutHow, { icon: typeof Skull; lines: string[] }> = {
-  life: { icon: HeartCrack, lines: ['Life was a resource. It ran out.', 'Every planeswalker walks home eventually.'] },
-  'commander-damage': { icon: Swords, lines: ['Slain by a legend, which is at least a story.', 'Blocked everyone except the one who mattered.'] },
-  // A friend's lines (2026-12-18), the only ones for poison.
+  life: {
+    icon: HeartCrack,
+    lines: [
+      'Spark extinguished',
+      'Returned to the Blind Eternities',
+      'Faded from the Multiverse',
+      'Sent to the Underworld',
+      'Claimed by Erebos',
+      'Became a geist of Innistrad',
+      'Laid to rest in Thraben',
+      'Embalmed in Naktamun',
+    ],
+  },
+  'commander-damage': {
+    icon: Swords,
+    lines: [
+      'Felled in single combat',
+      'Fell before the Dragonlord',
+      'Conquered by a khan of Tarkir',
+      'Judged by the Legion',
+      'Fell before the Guildmaster',
+      "Slain in the Brothers' War",
+    ],
+  },
+  // Poison: a friend's lines; the others Magic's lore (Norman's pick, 2026-12-18; mockups/gravestone-texts.md).
   poison: {
     icon: Droplet,
     lines: [
@@ -28,10 +50,46 @@ export const GRAVES: Record<KnockOutHow, { icon: typeof Skull; lines: string[] }
       'Corrupted',
     ],
   },
-  'empty-library': { icon: BookOpen, lines: ['Read every book. There was no sequel.', 'The archive has closed for good.'] },
-  'gave-up': { icon: Flag, lines: ['Left for a quieter plane.', 'Chose the next game.'] },
-  'card-effect': { icon: Sparkles, lines: ['Read the card. It explained everything.', 'It resolved, to some regret.'] },
-  other: { icon: Skull, lines: ['Nobody is quite sure what happened.'] },
+  'empty-library': {
+    icon: BookOpen,
+    lines: [
+      'Memories stolen by House Dimir',
+      'Thoughts scattered to the Aether',
+      'Lost in the halls of Tolaria',
+      'Every secret spent',
+      'Erased from memory',
+    ],
+  },
+  'gave-up': {
+    icon: Flag,
+    lines: [
+      'Planeswalked away',
+      'Left for another plane',
+      'Fled into the Blind Eternities',
+      'Took an Omenpath home',
+      'Yielded with honour',
+    ],
+  },
+  'card-effect': {
+    icon: Sparkles,
+    lines: [
+      'Claimed by a demonic pact',
+      'Bound by an Orzhov contract',
+      "Petrified by a gorgon's gaze",
+      'Doomed by the gods of Theros',
+      'Unmade by a single spell',
+      'Fate rewritten',
+    ],
+  },
+  other: {
+    icon: Skull,
+    lines: [
+      'Consumed by the Eldrazi',
+      'Swallowed by the Roil',
+      'Lost to the time rifts of Dominaria',
+      'Fate unknown',
+    ],
+  },
 }
 
 /** The same line every time for the same grave, so it doesn't change while the game goes on. Another game or seat may get the other line. */
