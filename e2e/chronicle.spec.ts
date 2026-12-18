@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { chosenFilters, filterButton, filterChip, filterWindow, pickFilter, showButton } from './filters.js'
 import { expectNoPageOverflow } from './helpers.js'
@@ -50,27 +50,39 @@ test('players: places, the count beside the title, the "?" by the ranking, and t
   expect(beside!.y + beside!.height).toBeGreaterThan(title!.y + title!.height / 2)
   expect(beside!.y + beside!.height).toBeLessThanOrEqual(title!.y + title!.height + 1)
   await expect(view(page, 'Players')).toHaveAttribute('aria-pressed', 'true')
-  // No heading and no line about luck: a "?" by the ranking says what the number is.
+  // No heading and no line about luck. A narrow line "Win rate" over the percentages and "Won" over the records, with the "?" that says
+  // what the number is at its end, in the line's middle (fb-7).
   await expect(page.getByRole('heading', { name: /Win rate/ })).toHaveCount(0)
+  const right = (where: Locator) => where.evaluate(el => Math.round(el.getBoundingClientRect().right))
+  const head = page.locator('.rank-head > span')
+  await expect(head).toHaveText(['Win rate', 'Won', ''])
+  expect([await right(head.nth(0)), await right(head.nth(1))]).toEqual([await right(ranked(page).first().locator('.pct')), await right(ranked(page).first().locator('.rec'))])
+  const [line, mark] = [(await page.locator('.rank-head').boundingBox())!, (await page.getByRole('button', { name: 'About the win rate' }).boundingBox())!]
+  expect([Math.round(mark.y + mark.height / 2 - line.y - line.height / 2), mark.width, mark.x > line.x + line.width - 36]).toEqual([0, 48, true])
   await expect(page.getByText(/one evening can swap places/)).toHaveCount(0)
   await page.getByRole('button', { name: 'About the win rate' }).click()
   const help = page.getByRole('dialog', { name: 'About the win rate' })
   await expect(help).toContainText('how often a player wins, worked out for a table of 4')
   await expect(help).toContainText('With a table size chosen, it is the plain win rate there.')
-  await expect(help).toContainText('Below 5 games there is no place yet.')
+  await expect(help).toContainText('A dot instead of a place means fewer than 5 games, no place yet.')
   await page.mouse.click(2, 2)
   await expect(help).toBeHidden()
   // Wren won 3 of 4 at tables of 3 and 1 of 1 at a table of 4. The same percentage and games share a place.
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Wren | 52% | 3 of 5', '2 | Tobin | 15% | 1 of 5', '2 | Isolde | 15% | 1 of 5'])
-  // Below 5 games, folded as Atlas's "Other"; opened, a grey line and the rows, with an empty place column (et-44).
+  // Below 5 games, folded as Atlas's "Other"; opened, the rows, a soft dot centred in the place column (et-44, fb-7), and no line above them.
   const other = page.locator('.other')
   await expect(other.locator('summary')).toHaveText('Other 1')
   await expect(other).not.toHaveAttribute('open')
   await expect(other.locator('.rank')).toBeHidden()
   await other.locator('summary').click()
-  await expect(other.locator('.few-line')).toHaveText('Fewer than 5 games, no place yet')
+  await expect(other.getByText(/Fewer than 5 games/)).toHaveCount(0)
   await expect.poll(() => texts(fewer(page))).toEqual(['Fenn | 0 of 1'])
   await expect(other.locator('.rank i')).toHaveText([''])
+  const dot = await other.locator('.rank i .dot').boundingBox()
+  const place = await ranked(page).first().locator('i').boundingBox()
+  expect(dot!.width).toBeGreaterThan(3)
+  expect(dot!.width).toBeLessThan(10)
+  expect(Math.abs(dot!.x + dot!.width / 2 - (place!.x + place!.width / 2))).toBeLessThan(1.5)
   // The phone is Mira's, who hasn't played: no row is hers.
   await expect(page.locator('.rank.me')).toHaveCount(0)
   await expectNoPageOverflow(page)
@@ -190,7 +202,7 @@ test('when nobody has a place yet, "Other" opens by itself', async ({ browser })
   await inChronicle(page, FRIDAY)
   await expect(page.getByText('Nobody has 5 games yet.')).toBeVisible()
   await expect(page.locator('.other')).toHaveAttribute('open')
-  await expect(page.locator('.other .few-line')).toBeVisible()
+  await expect(page.locator('.other .rank .dot').first()).toBeVisible()
   await view(page, 'Decks').click()
   await expect(page.locator('.other')).toHaveAttribute('open')
   await expect(fewer(page).first()).toBeVisible()

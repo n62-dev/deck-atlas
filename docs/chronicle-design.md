@@ -270,13 +270,16 @@ From the polish audit (et-23, P10, P11), Norman's picks of 2026-12-18.
 "?" and the chips pressed with several fingers at once (`e2e/chronicle.spec.ts`, `e2e/games.spec.ts`, `e2e/zoom.spec.ts`).
 - **The count** "42 games · 9 nights" is on the title's line (`.head` in `Chronicle.svelte`, baseline-aligned, 14 px grey); where the two
   don't fit (Chrome's zoom) the count goes under the title.
-- **The "?"** (`Help`, "About the win rate") stands at the right above the ranking, over the percentages, where the heading was. Its three
+- **The "?"** (`Help`, "About the win rate") stands at the right above the ranking, over the percentages, where the heading was. Since
+  fb-7 (Norman) it ends a narrow soft line (12 px) over Players and Decks: "Win rate" over the percentages, "Won" over the records ("7 of
+  16"), the "?" just past the rows' edge with its 48 px tap area; no row holds the "?" alone. Games has no such line. Its three
   sentences: "The win rate is how often a player (deck) wins, worked out for a table of 4 so that games at other table sizes count fairly.",
   "With a table size chosen, it is the plain win rate there.", "Below 5 games there is no place yet."
 - **The ranking under the chips** moved to `src/features/chronicle/RankList.svelte` (the "?", the rows, "Other", the art line), which keeps
   `Chronicle.svelte` under 300 lines.
 - **"Other"** is a `<details>` with Atlas's look ("Other" and the number in a grey pill, no marker, as Atlas's), folded; opened, "Fewer than
-  5 games, no place yet" and the rows. Decided while building: it opens by itself when nobody has a place (the screen would show nothing
+  5 games, no place yet" and the rows. Since fb-7 (Norman) the line is gone: each row has a small soft dot centred where the place stands,
+  and the "?" says "A dot instead of a place means fewer than 5 games, no place yet."  Decided while building: it opens by itself when nobody has a place (the screen would show nothing
   else), and an "Other" opened by hand stays open while the app runs, like the chips, so back from a deck's page finds it open.
 - **"you"** is gone; your own row keeps its blue frame, your decks their owner in blue.
 - **Why the pictures were indented:** a row without a place kept an empty place column (24 px and a gap), so its picture started 34 px in

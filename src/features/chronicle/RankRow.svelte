@@ -5,8 +5,8 @@
   import CommanderArt from '../../ui/CommanderArt.svelte'
 
   /**
-   * One row of the ranking: place, name, percentage and the record, "7 of 16". In "Other" (no place yet) only the record, and the place
-   * column stays empty, so that the pictures line up with the ranked rows' (Norman, after et-42; et-44). A deck has
+   * One row of the ranking: place, name, percentage and the record, "7 of 16". In "Other" (no place yet) only the record, and a small soft dot
+   * in the place column, so that the pictures line up with the ranked rows' (Norman, after et-42; et-44; the dot fb-7). A deck has
    * its art and its owner, in blue if it is yours; your own player row has a blue frame. `onOpen` makes it a button that opens the page of
    * the deck or the player. On a player's page the rows have no place column (`ranked` false), and a deck without games says so.
    */
@@ -21,7 +21,7 @@
 </script>
 
 {#snippet inside()}
-  {#if ranked}<i>{row.place ?? ''}</i>{/if}
+  {#if ranked}<i>{#if row.place === null}<span class="dot" role="img" aria-label="no place yet"></span>{:else}{row.place}{/if}</i>{/if}
   {#if pictures}<span class="art" aria-hidden="true"><CommanderArt {pictures} deck={row.deck ?? undefined} /></span>{/if}
   <span class="who">
     <b>{row.name}</b>
@@ -93,6 +93,16 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: center;
+  }
+  /* "Other": a dot where the place stands, a place not yet earned (Norman, fb-7). */
+  .dot {
+    display: block;
+    width: 6px;
+    height: 6px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: var(--soft);
+    opacity: 0.6;
   }
   .art {
     display: block;

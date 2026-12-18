@@ -7,9 +7,10 @@
   import RankRow from './RankRow.svelte'
 
   /**
-   * The ranking under Chronicle's chips: the "?" that says what the number is, the rows with a place, and below them, folded as Atlas's
-   * "Other", those with fewer than 5 games (Norman, 2026-12-18). "Other" opens by itself when nobody has a place, as there is nothing else
-   * to show; `other` is whether it was opened by hand, kept by Chronicle while the app runs. `chosen` says that a chip narrows the games.
+   * The ranking under Chronicle's chips: a narrow line "Win rate" and "Won" over the rows' columns, with the "?" that says what the number is
+   * at its end (Norman, fb-7), the rows with a place, and below them, folded as Atlas's
+   * "Other", those with fewer than 5 games, a dot where the place would stand (Norman, 2026-12-18; fb-7). "Other" opens by itself when
+   * nobody has a place, as there is nothing else to show; `other` is whether it was opened by hand, kept by Chronicle while the app runs. `chosen` says that a chip narrows the games.
    */
   let { view, ranked, few, chosen, other = $bindable(), artOf, onDeck, onPlayer }: {
     view: RankingView
@@ -37,15 +38,16 @@
 {/snippet}
 
 <!-- The chip says the table size; the "?" says what the number is. -->
-<div class="rank-help">
-  <Help label="About the win rate">
+<div class="rank-head">
+  <span class="column">Win rate</span><span class="column">Won</span>
+  <span class="help-place"><Help label="About the win rate">
     <p>
       The win rate is how often a {view === 'decks' ? 'deck' : 'player'} wins, worked out for a table of 4 so that games at other table sizes
       count fairly.
     </p>
     <p>With a table size chosen, it is the plain win rate there.</p>
-    <p>Below 5 games there is no place yet.</p>
-  </Help>
+    <p>A dot instead of a place means fewer than 5 games, no place yet.</p>
+  </Help></span>
 </div>
 {#if ranked.length}
   {@render rows(ranked)}
@@ -54,18 +56,61 @@
 {/if}
 {#if few.length}
   <Fold class="other" label="Other" count={few.length} open={other || !ranked.length} onToggle={open => ranked.length && (other = open)}>
-    <p class="few-line">Fewer than 5 games, no place yet</p>
     {@render rows(few)}
   </Fold>
 {/if}
 {#if view === 'decks'}<ArtCredit />{/if}
 
 <style>
-  /* The "?" above the percentages, at the place of the old heading; its tap area reaches into the space round it. */
-  .rank-help {
+  /* Over the rows' percentage and record columns (RankRow.svelte), so no row is spent on the "?" alone. The "?" stands at the line's end,
+     just past the rows' edge; its 48 px tap area reaches into the space round it. */
+  .rank-head {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 46px 72px;
+    gap: 10px;
+    margin: 12px 0 6px;
+    padding: 0 14px 0 10px;
+    color: var(--soft);
+    font-size: 12px;
+    line-height: 24px;
+  }
+  .column {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .column:first-child {
+    grid-column: 2;
+  }
+  /* Its 48 px button centred on the 24 px line and ending at the screen's edge, the icon at its right, 6 px past the rows' edge. No
+     transform, which would hold the panel's fixed backdrop inside it. */
+  .help-place {
+    position: absolute;
+    top: -12px;
+    right: -18px;
     display: flex;
-    justify-content: flex-end;
-    margin: 4px 2px -4px;
+  }
+  .help-place :global(.help) {
+    justify-items: end;
+    padding-right: 6px;
+  }
+  @media (max-width: 360px) {
+    .rank-head {
+      grid-template-columns: minmax(0, 1fr) 40px 64px;
+      gap: 8px;
+    }
+  }
+  /* Narrower still the record goes under the percentage (RankRow.svelte): one line "Win rate · Won" over both. */
+  @media (max-width: 300px) {
+    .rank-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .column:first-child::after {
+      content: ' · Won';
+    }
+    .column + .column {
+      display: none;
+    }
   }
   .ranks {
     display: grid;
@@ -73,11 +118,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-  .few-line {
-    margin: 0 8px 8px;
-    color: var(--soft);
-    font-size: 13px;
   }
   .none {
     margin: 0;
