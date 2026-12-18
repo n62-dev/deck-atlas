@@ -466,3 +466,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   folded below the ranking, no "you", the pictures' indent (an empty place column), nights with a chevron and faint L lines. 957 unit,
   check, build, 385/386 Chromium (connection-log under load 26, passes alone). Pushed. Mockups: consistency audit + scroll check S1-S18,
   filters (Norman: A), table orbs (Norman: D2 with a random angle and a 1 s spin on a press, R3 with a matching halo → et-43).
+- et-42 live 09:50. et-43 table orbs (7178a26, picked; README conflict on its row): 957 unit, check, build, 385/390 Chromium under load
+  28, the 5 (sideways-table, touch, …) pass alone with the orb, AMOLED and home specs (55/55). Norman: "Who starts?" halo stays as it is.
+  et-47 device band mockup (96589c1, picked; a plain script so it opens from a file): Norman picked V1, the 8-point star; built by me in
+  Device.svelte. Norman: title in STIX Two Math; Fontsource's 403 KB file cut to Latin (22 KB woff, no brotli here), OFL beside it with
+  what changed, credits, README, fan-content doc; Philosopher removed. Home specs 18/18.

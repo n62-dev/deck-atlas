@@ -2,7 +2,7 @@
   /**
    * A light on the device's rim for every seat of the new game, where it is at the table (`seatLights` in table-layout.ts), while choosing:
    * all blue, Two-Headed Giant's teams too (Norman, et-22). Six places, so a light that changes seat moves there. They come after the
-   * beams in Home.svelte, so a light's dark rim (home's background) cuts a beam or a tick of the ring cleanly.
+   * beams in Home.svelte, so a light's dark rim (home's background) cuts a beam or the ring's star cleanly.
    */
   const { angles }: { angles: number[] } = $props()
 </script>

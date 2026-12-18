@@ -320,3 +320,6 @@ your group › Share › Same Wi-Fi.
   one for about a second and it stops at a new angle, while the menu opens (or Planechase, "Dice: later") as quickly as before; two
   fingers on one orb do it once. With Reduce motion no spin. End turn: light at the top inside, shade at the bottom, a light blue ring
   round it (grey with "Who starts?"), also the slim bar with 5 and 6. Is the blue turn mark on that ring still easy to see?
+- **Home device and title (Norman, 2026-12-18),** Fairphone and iPhone: the device's outer band has one thin 8-point star with hollow
+  sides instead of the 8 ticks, turning with the rings; seat lights over it while a game is chosen cut it cleanly. "Deck Atlas" in STIX Two
+  Math (regular, lighter than before), also in the credits roll (ten taps); no jump while it loads; Settings › About credits STIX Two Math.

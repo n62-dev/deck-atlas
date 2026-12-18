@@ -1,4 +1,7 @@
-Copyright 2011 The Philosopher Project Authors (https://github.com/alexeiva/philosopher) Philosopher-Italic.ttf: Copyright 2011 The Philosopher Project Authors (https://github.com/alexeiva/philosopher) Philosopher-Bold.ttf: Copyright 2011 The Philosopher Project Authors (https://github.com/alexeiva/philosopher) Philosopher-BoldItalic.ttf: Copyright 2011 The Philosopher Project Authors (https://github.com/alexeiva/philosopher)
+STIX Two Math, from @fontsource/stix-two-math 5.3.1, cut down to Latin letters and punctuation for Deck Atlas's title
+(pyftsubset; a modified version under the same licence; STIX has no Reserved Font Name).
+
+Copyright 2001-2021 The STIX Fonts Project Authors (https://github.com/stipub/stixfonts)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

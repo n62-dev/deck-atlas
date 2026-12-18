@@ -47,9 +47,9 @@
   }
   h2 {
     margin: 0 0 56px;
-    font-family: 'Philosopher', 'Philosopher fallback', system-ui, sans-serif;
+    font-family: 'STIX Two Math', 'STIX fallback', 'STIX fallback Noto', serif;
     font-size: 28px;
-    font-weight: 700;
+    font-weight: 400;
   }
   p {
     margin: 0 0 40px;

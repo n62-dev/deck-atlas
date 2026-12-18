@@ -2,7 +2,7 @@
   import CreditsRoll from './CreditsRoll.svelte'
 
   /**
-   * The top of home, as in mockups/3-atlas.html: "Deck Atlas" in Philosopher Bold (Norman's F4, et-22; only here), and the group's name
+   * The top of home, as in mockups/3-atlas.html: "Deck Atlas" in STIX Two Math (Norman, 2026-12-18; Philosopher Bold before, F4, et-22; only here), and the group's name
    * under it once there is one. Ten taps on the title, each within two seconds of the one before, roll the credits; the taps do nothing else.
    * With several groups on the phone, a tap on the name opens their list (`onGroups`, et-28).
    */
@@ -32,22 +32,25 @@
   /* Self-hosted (public/fonts, with its licence), no outside request. Until it has loaded the title shows in a system font scaled to the
      same width, on a line of fixed height, so nothing moves when it swaps. */
   @font-face {
-    font-family: 'Philosopher';
-    font-weight: 700;
+    font-family: 'STIX Two Math';
     font-display: swap;
-    src: url('/fonts/philosopher-latin-700-normal.woff2') format('woff2');
+    src: url('/fonts/stix-two-math-latin-400.woff') format('woff');
   }
   @font-face {
-    font-family: 'Philosopher fallback';
-    font-weight: 700;
-    src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Roboto Bold'), local('Roboto-Bold');
-    size-adjust: 90%;
+    font-family: 'STIX fallback';
+    src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'), local('Times');
+    size-adjust: 105%;
+  }
+  @font-face {
+    font-family: 'STIX fallback Noto';
+    src: local('Noto Serif'), local('NotoSerif');
+    size-adjust: 93%;
   }
   h1 {
     margin: 0;
-    font-family: 'Philosopher', 'Philosopher fallback', system-ui, sans-serif;
+    font-family: 'STIX Two Math', 'STIX fallback', 'STIX fallback Noto', serif;
     font-size: 28px;
-    font-weight: 700;
+    font-weight: 400;
     line-height: 34px;
     text-align: center;
     touch-action: manipulation;

@@ -136,13 +136,13 @@ test('the rings turn by the clock: where they stand doesn\'t start over on a rel
   await onClock('after waking')
 })
 
-test('"Deck Atlas" is in Philosopher, from the app itself', async ({ page }) => {
+test('"Deck Atlas" is in STIX Two Math, from the app itself', async ({ page }) => {
   const outside: string[] = []
   page.on('request', request => !request.url().startsWith('http://127.0.0.1') && outside.push(request.url()))
   await page.goto('/')
   await expect(title(page)).toBeVisible()
-  expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('700 28px Philosopher')))).toBe(true)
-  expect(await title(page).evaluate(h1 => getComputedStyle(h1).fontFamily)).toMatch(/^Philosopher/)
+  expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('28px "STIX Two Math"')))).toBe(true)
+  expect(await title(page).evaluate(h1 => getComputedStyle(h1).fontFamily)).toMatch(/^"STIX Two Math"/)
   expect(outside).toEqual([])
 })
 
@@ -155,7 +155,7 @@ test('ten taps on "Deck Atlas" roll the credits; Back, a tap or the end closes t
   await expect(credits(page)).toBeHidden()
   await tap(1)
   await expect(credits(page)).toBeVisible()
-  for (const name of ['forty-life', 'Scryfall', 'qr', 'Philosopher']) await expect(credits(page)).toContainText(name)
+  for (const name of ['forty-life', 'Scryfall', 'qr', 'STIX Two Math']) await expect(credits(page)).toContainText(name)
   await expect(credits(page)).not.toContainText('Fan Content')
   expect(await page.locator('.film').evaluate(film => film.getAnimations().map(animation => animation.playState))).toEqual(['running'])
 
@@ -180,5 +180,5 @@ test('ten taps on "Deck Atlas" roll the credits; Back, a tap or the end closes t
   await tap(10)
   await expect(credits(page)).toBeVisible()
   expect(await page.locator('.film').evaluate(film => film.getAnimations())).toEqual([])
-  await expect(credits(page).getByText('Philosopher')).toBeInViewport()
+  await expect(credits(page).getByText('STIX Two Math')).toBeInViewport()
 })

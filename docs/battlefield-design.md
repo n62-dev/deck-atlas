@@ -623,20 +623,21 @@ lights all blue, L2, and E3's shape everywhere with a settle per motion. Built a
   orbs' rings (`Orb.svelte`), turned by the `rotate` property, were redrawn on the main thread every frame (55 ms/s at rest, 85 with the
   orbits, 60 style passes a second); they now turn a box round the rings by `transform`, which the compositor does alone, on home and at
   the table. The rings' own transform stays free for the spins in flight and the way back's fan.
-- **Title (F4)**: "Deck Atlas" on home only in Philosopher Bold, 28 px (`HomeTitle.svelte`), self-hosted in `public/fonts/` with its OFL
-  text, credited in Settings › About (`src/ui/credits.ts`) and the README; no outside request. `font-display: swap`; until it has loaded a
-  system font scaled to the same width (a local Arial, Helvetica or Roboto at 90 %) on a fixed 34 px line, so nothing moves when it swaps.
+- **Title (F4)**: "Deck Atlas" on home only in STIX Two Math, 28 px, regular (`HomeTitle.svelte`; Norman, 2026-12-18; Philosopher Bold
+  before), self-hosted in `public/fonts/` with its OFL text, cut down to Latin letters and punctuation (22 KB instead of 403 KB),
+  credited in Settings › About (`src/ui/credits.ts`) and the README; no outside request. `font-display: swap`; until it has loaded a
+  local serif scaled to the same width (Times New Roman or Liberation Serif at 105 %, Noto Serif at 93 %) on a fixed 34 px line, so
+  nothing moves when it swaps.
 - **Ring detail (R4 + R1)** (`Device.svelte`, in the turning SVG, so the spin turns it too): a whitish groove (34 % white, 1.1 wide) at
   77.5 % of the radius, just inside the dark groove. Moved in from the mockup's 84.5 %: a seat light reaches in to 100 − 3000/d % of the
   radius, 83 % at 360 px wide (d = 180) and 80 % on the smallest device (150 px, Chrome's zoom 150 and 200 %), so 77.5 % stays clear
-  everywhere. Eight ticks from 89 to 96 %, 2.2 wide, at ±20°, ±75°, ±122.5° and ±160°: at least 12.5° from every seat light of 2 to 6
-  players and Two-Headed Giant, which clears a light on the smallest device (11.5°). That holds while the rings stand still (Reduce
-  motion); turning, they carry the ticks under a light now and then, as no set of angles stays clear of lights on a turning ring, and the
-  light's dark rim cuts the tick cleanly.
+  everywhere. On the band outside the dark groove a star of 8 points with hollow curved sides (Norman's sketch, et-47, picked from
+  `mockups/device-band.html`; it replaced eight thick ticks): one thin line, tips at 96.5 %, dips at 81.5 %, the sides bowed in by a cube.
+  Seat lights sit over it while a new game is chosen; a light's dark rim cuts it cleanly.
 - **Two-Headed Giant's seat lights** all blue (`SeatLights.svelte`); `seatLights` gives only the angles now.
 - **Credits** (`CreditsRoll.svelte`): ten taps on "Deck Atlas", each within 2 s of the one before, open a window where the credits roll up
   from below the screen to above it in 26 s at an even pace, like a film's end: the title, then each credit as what, name, by whom
-  (forty-life, Scryfall, qr, Philosopher), not the notice or the licence. A tap, Back or the end closes it. With Reduce motion a still list.
+  (forty-life, Scryfall, qr, STIX Two Math), not the notice or the licence. A tap, Back or the end closes it. With Reduce motion a still list.
   The taps do nothing else (the title is no button; `touch-action: manipulation` so quick taps don't zoom).
 - Tests: `e2e/home-look.spec.ts` (each orb on a socket at rest, choosing and sideways, the sockets staying; the way back's socket; the
   orbits turning, still with Reduce motion, paused and dim with burn-in protection; the font from the app itself; the credits), and in

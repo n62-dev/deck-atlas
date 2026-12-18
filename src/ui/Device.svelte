@@ -9,14 +9,21 @@
   const STARTS = [0, 120, 240]
 
   /**
-   * The ring's detail (Norman's R4 + R1, et-22): a whitish groove just inside the dark one, and a few thick ticks on the rim. A seat light
-   * (30 px, centred on the rim) reaches in to 100 − 3000 / d % of the radius: 80 % on the smallest device (150 px, Chrome's zoom), 83 % at
-   * 360 px wide, so the groove at 77.5 % stays clear everywhere. The ticks stand where no light sits with 2 to 6 players or Two-Headed
-   * Giant (lights at AROUND in table-layout.ts), at least 12.5° from each, which clears a light on the smallest device: so they do with
-   * Reduce motion, when the rings stand still. Turning, the rings carry them under a light now and then; its dark rim cuts them cleanly.
+   * The ring's detail (Norman's R4 + R1, et-22; the star from his sketch, et-47): a whitish groove just inside the dark one, and on the band
+   * outside it a star of 8 points with hollow curved sides, one thin line: its tips touch 96.5, its dips 81.5, just clear of the dark
+   * groove at 80. Seat lights (30 px, centred on the rim) sit over it while a new game is chosen; their dark rims cut it cleanly.
    */
   const GROOVE = 77.5
-  const TICKS = [20, 75, 122.5, 160, 200, 237.5, 285, 340]
+  const STAR = (() => {
+    const points: string[] = []
+    for (let deg = 0; deg < 360; deg += 0.5) {
+      const tip = Math.abs(((deg / 45) % 1) * 2 - 1) // 1 at a tip, 0 in a dip
+      const r = 81.5 + 15 * tip ** 3
+      const a = (deg * Math.PI) / 180
+      points.push(`${(r * Math.sin(a)).toFixed(2)} ${(-r * Math.cos(a)).toFixed(2)}`)
+    }
+    return `M${points.join('L')}Z`
+  })()
 
   let device: HTMLElement
   $effect(() => followClock(device))
@@ -31,9 +38,7 @@
       <circle class="stud" r="3.4" cy="-71" transform="rotate({start})" />
     {/each}
     <circle class="detail" r={GROOVE} />
-    {#each TICKS as tick (tick)}
-      <path class="detail tick" d="M0 -89V-96" transform="rotate({tick})" />
-    {/each}
+    <path class="detail" d={STAR} />
   </svg>
 </span>
 
@@ -71,9 +76,6 @@
   .detail {
     stroke: rgb(232 238 244 / 0.34);
     stroke-width: 1.1;
-  }
-  .tick {
-    stroke-width: 2.2;
   }
   @keyframes turn {
     to {
