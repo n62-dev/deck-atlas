@@ -323,3 +323,7 @@ your group › Share › Same Wi-Fi.
 - **Home device and title (Norman, 2026-12-18),** Fairphone and iPhone: the device's outer band has one thin 8-point star with hollow
   sides instead of the 8 ticks, turning with the rings; seat lights over it while a game is chosen cut it cleanly. "Deck Atlas" in STIX Two
   Math (regular, lighter than before), also in the credits roll (ten taps); no jump while it loads; Settings › About credits STIX Two Math.
+- **Planechase, Norman's test (et-46),** Fairphone (Brave) and iPhone: the die and Planeswalk the same size, "Roll · free" / "costs 2"
+  whole, standing (a duel) and on a long side (4 players), also on a 360 px phone and at Chrome's 150 %; "Show card" a blue link under the
+  text, opens the picture, a tap on it goes back; a tap on the table beside the window closes it and changes no life total, also with a
+  quick or slightly moving finger.

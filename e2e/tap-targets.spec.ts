@@ -122,7 +122,7 @@ test('the table: start screen, strip, pills, windows, menu, who won, end screen'
   await planes.getByRole('button', { name: /scroll counters/ }).click({ delay: 700 })
   await look('planechase, correcting counters')
   await planes.getByRole('button', { name: 'Done' }).click()
-  await planes.getByRole('button', { name: 'Read the card' }).click()
+  await planes.getByRole('button', { name: 'Show card' }).click()
   await look('planechase, the card')
   await planes.getByRole('button', { name: 'Back to the text' }).click()
   await planes.getByRole('button', { name: 'Planeswalk' }).click()

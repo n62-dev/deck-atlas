@@ -903,7 +903,7 @@ Norman's pick from `mockups/planechase.html` (2026-12-17, 23:55): P2 with the pl
 - **"Read the card"** shows the real card's picture from Scryfall in the same window, which keeps its size; the picture is turned upright
   and fills what room there is. A tap on it, beside the window or Back goes one layer back, to the text. The credit under it names the
   artist ("Art by …, from Scryfall. ™ & © Wizards of the Coast"); under the text it is "From Scryfall. …". Since et-39 the text's box ends
-  with the text and "Read the card" is a quiet pill with the die and Planeswalk ("Polish extras (et-39)" below).
+  with the text; since et-46 "Read the card" is "Show card", a blue link under the text's box ("Norman's test, Planechase (et-46)").
 - **O3:** the plane's name, small, under "End turn", facing the active player. With burn-in protection it shows only while the controls are
   awake.
 - **Burn-in protection:** the window is black, text only (no "Read the card"), wanders by a few pixels and closes itself after a minute
@@ -1105,6 +1105,42 @@ Norman's picks from `mockups/table-orbs.html` (2026-12-18), looks only: no orb o
 - **Test:** `e2e/table-orbs.spec.ts` (four different angles, no animation after load and nothing moves; a tap spins for 1000 ms its own
   way by 90° to 270° while the menu opens or "Dice: later" shows; two fingers on the menu orb open one menu; Reduce motion jumps; the big
   button's shadow and ring colour, grey before anyone starts), `e2e/amoled.spec.ts` (the ring's colour awake).
+
+### Norman's test, Planechase (et-46)
+
+Norman on his Fairphone 6 (Brave), 2026-12-18: "the 'roll ...' button is squished on my phone and the planeswalk button is massive"; "the
+'read the card' is a button, i would like it to be a blue text 'show card' instead"; "if you press outside of the window it should close".
+Built by the app's existing look; the window keeps its size (et-39's test of its box passes unchanged).
+- **The die and Planeswalk are two tiles alike:** 96 px high (the die's height, as et-39), the icon above the words (13 px, bold, on one
+  or two lines), side by side and in the middle where both fit, at least 104 and at most 144 px wide each; on a long side one above the
+  other in a column of 144 px beside the text (it was 200). A phenomenon's "Done: next plane" is such a tile too. In Chromium:
+
+  | Window | Before (die, Planeswalk) | After (each) |
+  |---|---|---|
+  | Standing, 412x915 | 96x96, 121x96 (and Read the card 121x96) | 144x96 |
+  | Long side, 412x915 and 390x844 | 200x96, 200x113 and 200x91 (Planeswalk grew to fill the column) | 144x96, one above the other |
+  | Long side, 360x640 | 59x96 (squeezed to its words), 279x96 | 144x96, one above the other |
+  | Standing at 150 % | 96x96, 113x96 | 105x96 |
+  | Long side at 150 % and 200 % | 59x96, 161 to 331x96 | 144x96 and 135x96, side by side |
+
+  The squeeze came from the low window (Chrome's zoom, et-13), where the text and the buttons stack and scroll: the die took only its
+  words' width and Planeswalk the rest. A window on a long side of a 360 px phone is 320 px high, which counted as low (under 330). Now
+  a window is low under 300 px, where the two tiles no longer fit one above the other beside the text: on a 360 px phone the long side
+  looks as on a 412 px one, at Chrome's zoom it stacks as before.
+- **"Show card"** (was "Read the card", a quiet pill with the die and Planeswalk): a link in the window's blue (`--strong`), no fill, no
+  outline, as "Back to …" in the head, right under the text's box at its start (14 px, bold); its tap area is 48 px as every link's. It
+  opens the card's picture in the same window as before; a tap on the picture, beside the window or Back goes back to the text, as before.
+  Not with burn-in protection, as before.
+- **A tap beside the window closes it** (on the table, any side): it already did (`Overlay.svelte`: on lifting the finger, the click
+  that follows swallowed). Now tested by touch beside each of the four edges, with 2, 4 and 5 players, 412x915, 390x844 and 360x640: the
+  window closes, no life total changes, the turn doesn't pass, no other window opens. A tap in the window's empty room does nothing (kept).
+  With the card's picture shown, a tap beside goes back to the text first (one layer at a time, Norman 2026-12-17); open below.
+- **Open for Norman:** should a tap beside the window close it at once also while the card's picture shows (Back would still go to the
+  text)? If on the phone a tap beside didn't close the window with the text showing, which number of players and where.
+- **Test:** `e2e/planechase.spec.ts`: the die and Planeswalk alike, 104 to 144 px wide and 96 px high, words whole on at most two lines,
+  with 2 to 6 players on every side, at 412x915, 390x844 and 360x640, each at 100, 150 and 200 %; "Show card" a link in `--strong` with no
+  fill or frame, under the text; a tap beside each edge closes the window and changes nothing beneath, a tap in its empty room does
+  nothing; two fingers on the die or Planeswalk act once (Chromium). `e2e/tap-targets.spec.ts` with Show card.
 
 ## Game table
 

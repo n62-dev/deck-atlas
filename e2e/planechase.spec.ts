@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { resize, wideFont } from './fit.js'
 import { openStart, passTurn, seatEveryone } from './helpers.js'
 import { openSettingsTopic } from './phones.js'
 
 /*
- * Planechase at the table (et-29): the window with the plane's text, the die and Planeswalk, facing whoever's turn it is; "Read the card" in
+ * Planechase at the table (et-29): the window with the plane's text, the die and Planeswalk, facing whoever's turn it is; "Show card" in
  * the same window; the plane's name under End turn; Settings › Battlefield › Planechase. Scryfall is never reached: it answers with made-up
  * cards here, or not at all.
  */
@@ -118,18 +119,18 @@ test('the window shows the plane, rolls the die at its cost, planeswalks and goe
   await expect(window_(page).getByRole('button', { name: /scroll counter/ })).toHaveText('1scroll counter')
 })
 
-test('"Read the card" fills the same window with the picture; a tap on it or beside it goes back to the text', async ({ page }) => {
+test('"Show card" fills the same window with the picture; a tap on it or beside it goes back to the text', async ({ page }) => {
   await scryfall(page)
   await planechaseGame(page)
   await page.getByRole('button', { name: 'Planechase' }).click()
   const box = (await page.locator('.pc').boundingBox())!
-  await window_(page).getByRole('button', { name: 'Read the card' }).click()
+  await window_(page).getByRole('button', { name: 'Show card' }).click()
   await expect(page.locator('.pc img[alt="Alpha Realm"]')).toBeVisible()
   await expect(window_(page)).toContainText('Art by Some Artist, from Scryfall')
   expect(await page.locator('.pc').boundingBox()).toEqual(box)
   await window_(page).getByRole('button', { name: 'Back to the text' }).click()
   await expect(die(page)).toBeVisible()
-  await window_(page).getByRole('button', { name: 'Read the card' }).click()
+  await window_(page).getByRole('button', { name: 'Show card' }).click()
   await expect(page.locator('.pc img[alt="Alpha Realm"]')).toBeVisible()
   // Beside the window: one layer back, to the text; again: closed.
   await page.mouse.click(4, 4)
@@ -145,7 +146,7 @@ const LONG = card('Long Expanse', 'Plane — Elsewhere', Array.from({ length: 8 
   `At the beginning of upkeep ${i + 1}, each player puts a scroll counter on each creature they control, then draws a card for each creature with three or more.`).join('\n'))
 
 for (const count of [2, 4]) {
-  test(`the window keeps its size for a short plane, a long one and Read the card; Read the card is with the die and Planeswalk (et-39, ${count} players)`, async ({ page }) => {
+  test(`the window keeps its size for a short plane, a long one and Show card; Show card is under the text (et-39, et-46, ${count} players)`, async ({ page }) => {
     await scryfall(page, true, [CARDS[0], LONG])
     await planechaseGame(page, count)
     await page.getByRole('button', { name: 'Planechase' }).click()
@@ -153,23 +154,26 @@ for (const count of [2, 4]) {
     const box = (await page.locator('.pc').boundingBox())!
     // Measured in the window's own frame (offsets), which it turns as a whole: standing (2 players) or on a long side (4).
     const layout = () => page.locator('.pc').evaluate(pc => {
-      const [text, body, actions] = ['.text', '.body', '.actions'].map(selector => pc.querySelector<HTMLElement>(selector)!)
+      const [text, show, body, actions] = ['.text', '.show', '.body', '.actions'].map(selector => pc.querySelector<HTMLElement>(selector)!)
       const side = pc.classList.contains('side')
       const buttons = [...actions.querySelectorAll('button')].map(button => [button.textContent!.trim(), button.offsetLeft, button.offsetTop])
-      // The room left under the text's box: to the window's end beside the buttons, or to the buttons under it.
-      const free = (side ? body.offsetTop + body.offsetHeight : actions.offsetTop) - (text.offsetTop + text.offsetHeight)
-      return { side, free, scrolls: text.scrollHeight > text.clientHeight + 1, buttons }
+      // The room left under the text's box and Show card: to the window's end beside the buttons, or to the buttons under it.
+      const free = (side ? body.offsetTop + body.offsetHeight : actions.offsetTop) - (show.offsetTop + show.offsetHeight)
+      // Show card right under the text's box, at its start.
+      const under = [show.offsetTop - (text.offsetTop + text.offsetHeight), show.offsetLeft - text.offsetLeft]
+      return { side, free, under, scrolls: text.scrollHeight > text.clientHeight + 1, buttons }
     })
     // A short text: its box ends with it, the window stays as it is.
     const short = await layout()
     expect(short.free).toBeGreaterThan(40)
     expect(short.scrolls).toBe(false)
     expect(short.side).toBe(count === 4)
-    // Roll, Planeswalk and Read the card in one row, standing; in one column, on a long side.
-    expect(short.buttons.map(([words]) => words)).toEqual(['Roll · free', 'Planeswalk', 'Read the card'])
+    expect(short.under).toEqual([4, 0])
+    // Roll and Planeswalk in one row, standing; in one column, on a long side.
+    expect(short.buttons.map(([words]) => words)).toEqual(['Roll · free', 'Planeswalk'])
     for (const [, left, top] of short.buttons) short.side ? expect(left).toBe(short.buttons[0][1]) : expect(top).toBe(short.buttons[0][2])
 
-    await window_(page).getByRole('button', { name: 'Read the card' }).click()
+    await window_(page).getByRole('button', { name: 'Show card' }).click()
     await expect(page.locator('.pc img[alt="Alpha Realm"]')).toBeVisible()
     expect(await page.locator('.pc').boundingBox()).toEqual(box)
     // A tap on the picture's empty room goes one layer back, to the text.
@@ -186,6 +190,7 @@ for (const count of [2, 4]) {
     // A long text fills the room there is and scrolls; the buttons stay where they were.
     const long = await layout()
     expect(long.free).toBeLessThanOrEqual(10)
+    expect(long.under).toEqual([4, 0])
     expect(long.scrolls).toBe(true)
     expect(long.buttons).toEqual(short.buttons)
   })
@@ -240,9 +245,143 @@ test('with burn-in protection: the plane’s name only while the controls are aw
   await expect(window_(page)).toBeHidden()
   await page.getByRole('button', { name: 'Planechase' }).click()
   await expect(window_(page).getByRole('heading', { name: 'Alpha Realm' })).toBeVisible()
-  await expect(window_(page).getByRole('button', { name: 'Read the card' })).toHaveCount(0)
+  await expect(window_(page).getByRole('button', { name: 'Show card' })).toHaveCount(0)
   await page.clock.runFor(50_000)
   await expect(window_(page)).toBeVisible()
   await page.clock.runFor(12_000)
   await expect(window_(page)).toBeHidden()
+})
+
+/** Norman's phone and two others (et-46), each also at Chrome's zoom of 150 and 200 %, which makes the page that much smaller. */
+const PHONES = [{ width: 412, height: 915 }, { width: 390, height: 844 }, { width: 360, height: 640 }].flatMap(({ width, height }) =>
+  [1, 1.5, 2].map(zoom => ({ width: Math.round(width / zoom), height: Math.round(height / zoom), label: `${width}x${height} at ${zoom * 100} %` })))
+
+for (const count of [2, 3, 4, 5, 6]) {
+  test(`the die and Planeswalk are tiles alike, neither squeezed nor too big, on every side and phone (et-46, ${count} players)`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await wideFont(page)
+    await scryfall(page)
+    await planechaseGame(page, count)
+    for (const phone of PHONES) {
+      await resize(page, phone)
+      await page.getByRole('button', { name: 'Planechase' }).click()
+      const sides = new Set<string>()
+      for (let turned = 0; turned < 4; turned++) {
+        const turn = await turnOf(page)
+        if (!sides.has(turn)) {
+          sides.add(turn)
+          // Measured in the window's own frame, which it turns as a whole; the words in the glyphs' own lines.
+          const [roll, walk] = await window_(page).locator('.tile').evaluateAll((tiles: HTMLElement[]) => tiles.map(tile => {
+            const words = tile.querySelector('small')!
+            return { width: tile.offsetWidth, height: tile.offsetHeight, wide: words.scrollWidth - words.clientWidth,
+              lines: Math.round(words.offsetHeight / parseFloat(getComputedStyle(words).lineHeight)), text: words.textContent }
+          }))
+          const label = `${count} players, ${phone.label}, turned ${turn}`
+          expect([roll.text, walk.text], label).toEqual(['Roll · free', 'Planeswalk'])
+          expect(walk, label).toMatchObject({ width: roll.width, height: roll.height })
+          expect(roll.width, label).toBeGreaterThanOrEqual(104)
+          expect(roll.width, label).toBeLessThanOrEqual(144)
+          expect(roll.height, label).toBe(96)
+          for (const tile of [roll, walk]) {
+            expect(tile.wide, label).toBeLessThanOrEqual(0)
+            expect(tile.lines, label).toBeLessThanOrEqual(2)
+          }
+        }
+        await window_(page).getByRole('button', { name: 'Turn to another side' }).click()
+      }
+      await window_(page).getByRole('button', { name: 'Close' }).click()
+    }
+  })
+}
+
+test('"Show card" is a blue link under the text, no button (et-46)', async ({ page }) => {
+  await scryfall(page)
+  await planechaseGame(page, 2)
+  await page.getByRole('button', { name: 'Planechase' }).click()
+  const show = window_(page).getByRole('button', { name: 'Show card' })
+  await expect(show).toHaveText('Show card')
+  const look = await show.evaluate(link => {
+    const style = getComputedStyle(link)
+    const strong = getComputedStyle(link.closest('.pc')!).getPropertyValue('--strong')
+    const probe = document.createElement('i')
+    probe.style.color = strong
+    link.append(probe)
+    const blue = getComputedStyle(probe).color
+    probe.remove()
+    return { color: style.color === blue, fill: style.backgroundColor, frame: [style.borderStyle, style.boxShadow, style.outlineStyle] }
+  })
+  expect(look).toEqual({ color: true, fill: 'rgba(0, 0, 0, 0)', frame: ['none', 'none', 'none'] })
+  await show.click()
+  await expect(page.locator('.pc img[alt="Alpha Realm"]')).toBeVisible()
+  await window_(page).getByRole('button', { name: 'Back to the text' }).click()
+  await expect(show).toBeVisible()
+})
+
+/** What the table shows: every life total, whose turn it is, and the windows open. */
+const tableNow = (page: Page) => page.evaluate(() => ({
+  lives: [...document.querySelectorAll('[data-life-total]')].map(total => total.textContent),
+  turn: document.querySelector('.table [data-player-id].turn')?.getAttribute('data-player-id'),
+  dialogs: document.querySelectorAll('[role="dialog"]').length,
+}))
+
+for (const [count, size] of [[2, { width: 412, height: 915 }], [4, { width: 412, height: 915 }], [4, { width: 360, height: 640 }], [5, { width: 390, height: 844 }]] as const) {
+  test(`a tap on the table beside the window closes it and does nothing there; a tap in its empty room does nothing (et-46, ${count} players, ${size.width}x${size.height})`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await scryfall(page)
+    await planechaseGame(page, count)
+    const before = await tableNow(page)
+    // Beside each of the window's four edges, on the tiles and the strip; by touch, so that the browser's click follows.
+    for (const spot of ['above', 'below', 'left', 'right'] as const) {
+      await page.getByRole('button', { name: 'Planechase' }).click()
+      const box = (await page.locator('.pc').boundingBox())!
+      const x = { above: box.x + box.width / 2, below: box.x + box.width / 2, left: box.x / 2, right: (box.x + box.width + size.width) / 2 }[spot]
+      const y = { above: box.y / 2, below: (box.y + box.height + size.height) / 2, left: box.y + box.height / 2, right: box.y + box.height / 2 }[spot]
+      await page.touchscreen.tap(x, y)
+      await expect(window_(page), spot).toBeHidden()
+      // Long enough for a hold or the click after the tap to have done something.
+      await page.waitForTimeout(700)
+      expect(await tableNow(page), spot).toEqual({ ...before, dialogs: 0 })
+    }
+    // The window's empty room, between the text and the buttons (standing) or under Show card (on a long side).
+    await page.getByRole('button', { name: 'Planechase' }).click()
+    const room = await page.locator('.pc').evaluate(pc => {
+      const show = pc.querySelector('.show')!.getBoundingClientRect()
+      const actions = pc.querySelector('.actions')!.getBoundingClientRect()
+      const side = pc.classList.contains('side')
+      // Turned a quarter, the window's "down" is the screen's left or right; 30 px past Show card, away from the text.
+      const turn = parseFloat(pc.style.getPropertyValue('--turn'))
+      if (!side) return { x: (show.left + actions.right) / 2, y: (show.bottom + actions.top) / 2 }
+      return { x: turn > 0 ? show.left - 30 : show.right + 30, y: show.top + show.height / 2 }
+    })
+    await page.touchscreen.tap(room.x, room.y)
+    await page.waitForTimeout(700)
+    await expect(window_(page)).toBeVisible()
+    await expect(die(page)).toHaveAccessibleName('Roll the planar die, free')
+    await expect(window_(page).getByRole('heading', { name: 'Alpha Realm' })).toBeVisible()
+  })
+}
+
+test('two fingers at once on the die or on Planeswalk act once (et-46)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await scryfall(page)
+  await planechaseGame(page, 4)
+  await page.getByRole('button', { name: 'Planechase' }).click()
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const twoFingers = async (name: RegExp) => {
+    const box = (await window_(page).getByRole('button', { name }).boundingBox())!
+    const one = { x: box.x + box.width / 2 - 10, y: box.y + box.height / 2 - 10, id: 1 }
+    const two = { x: box.x + box.width / 2 + 10, y: box.y + box.height / 2 + 10, id: 2 }
+    await touch('touchStart', [one])
+    await touch('touchStart', [one, two])
+    await touch('touchEnd', [one])
+    await touch('touchEnd', [two])
+  }
+  await twoFingers(/^Roll the planar die/)
+  await expect(die(page)).toHaveAccessibleName('Roll the planar die, costs 1')
+  await settle(page)
+  await twoFingers(/^Planeswalk$/)
+  await expect(window_(page).getByRole('heading', { name: 'Odd Event' })).toBeVisible()
+  await settle(page)
+  await expect(window_(page).getByRole('heading', { name: 'Odd Event' })).toBeVisible()
 })

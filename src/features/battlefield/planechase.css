@@ -24,13 +24,15 @@
 .pc .credit { flex:none; margin:0; padding:0 8px; font-size:10.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* The text above (beside, for a long side) what happens now. The window keeps its size; the text's box ends with the text, and the
-   buttons stay where they are (P13, et-39). */
+   buttons stay where they are (P13, et-39). "Show card" is a blue link under the text's box (Norman, et-46). */
 .pc .body { flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; }
 .pc.side .body { flex-direction:row; align-items:flex-start; }
-.pc.side .text { flex:1; max-height:100%; }
+.pc .reading { flex:0 1 auto; min-height:0; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+.pc.side .reading { flex:1; max-height:100%; }
 .pc.side .actions { align-self:stretch; }
 .pc:not(.side) .actions { margin-top:auto; }
-.pc .text { flex:0 1 auto; min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain; padding:8px 6px; border-radius:12px; background:var(--raised); }
+.pc .text { flex:0 1 auto; align-self:stretch; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:8px 6px; border-radius:12px; background:var(--raised); }
+.pc .show { flex:none; min-height:32px; padding:0 14px; font-size:14px; }
 .pc .text p { margin:0; padding:5px 8px; border-radius:8px; font-size:16px; line-height:1.35; }
 .pc .text p.marked { background:color-mix(in srgb, var(--portal) 18%, transparent); box-shadow:inset 3px 0 var(--portal); }
 .pc .text p.note { color:var(--soft); font-size:14px; }
@@ -44,43 +46,42 @@
 .pc .correct b { min-width:48px; text-align:center; }
 .pc .step { width:52px; height:52px; border-radius:50%; background:var(--line); font-size:26px; }
 
-.pc .actions { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.pc.side .actions { width:min(200px, 34cqw); flex-direction:column; align-items:stretch; justify-content:flex-end; flex-wrap:nowrap; }
+/* The die and Planeswalk: two tiles alike, as high as the die, the icon above the words, side by side where there is room for both (at
+   least 104 px each, at most 144) and in the middle; beside the text on a long side, one above the other (et-46, Norman: the die was
+   squeezed and Planeswalk too big). */
+.pc .actions { flex:none; display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.pc.side .actions { width:min(144px, 34cqw); flex-direction:column; justify-content:flex-end; flex-wrap:nowrap; }
+.pc .tile { flex:1 1 0; min-width:104px; max-width:144px; height:96px; padding:6px; border-radius:20px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:4px; background:var(--raised); }
+.pc.side .tile { flex:none; min-width:0; max-width:none; }
+.pc .tile.main { background:var(--strong); color:var(--on-strong); }
+.pc .tile small { font-size:13px; font-weight:700; line-height:1.2; text-align:center; text-wrap:balance; }
+.pc .tile > svg { width:34px; height:34px; margin:3px 0; }
 /* The die is the Roll button: the face last rolled in this turn, and what the next roll costs (free, then 1, 2 …; End turn starts again). */
-.pc .die { flex:none; width:96px; height:96px; border-radius:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; background:var(--raised); }
-.pc.side .die { width:auto; }
-.pc .die.main { background:var(--strong); color:var(--on-strong); }
 .pc .die .shown { display:grid; place-content:center; height:40px; }
 .pc .die .shown svg { width:40px; height:40px; }
 .pc .die .shown b { font-size:18px; font-weight:750; }
-.pc .die small { font-size:12.5px; font-weight:700; white-space:nowrap; }
 .pc .die .shown.rolled { animation:tumble .7s cubic-bezier(.2,.7,.3,1); }
 @keyframes tumble { 0% { rotate:-200deg; scale:.5; } 70% { rotate:20deg; scale:1.1; } 100% { rotate:0deg; scale:1; } }
 [data-reduce-motion] .pc .die .shown.rolled { animation:none; }
-.pc .pill { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; padding:0 16px; border-radius:16px; background:var(--raised); font-weight:700; }
-.pc .pill svg { width:22px; height:22px; }
-.pc .pill.main { background:var(--strong); color:var(--on-strong); }
-/* "Read the card" with them, quieter (P13, et-39). Standing, the three are tiles as high as the die, the icon above the words, so that
-   they fit in one row; where they don't (Chrome's zoom), they wrap. */
-.pc .pill.quiet { background:none; box-shadow:inset 0 0 0 1.5px var(--raised); color:var(--soft); }
-.pc.side .pill.quiet { flex:none; }
-.pc:not(.side) .actions { align-items:stretch; }
-.pc:not(.side) .actions .pill { flex-direction:column; gap:4px; padding:0 8px; font-size:14px; }
+.pc .pill { flex:1; display:flex; align-items:center; justify-content:center; min-height:56px; padding:0 16px; border-radius:16px; background:var(--raised); font-weight:700; }
 
-/* "Read the card": the picture fills the window, which keeps its size; Scryfall keeps it sideways, so it is turned a quarter. */
+/* "Show card": the picture fills the window, which keeps its size; Scryfall keeps it sideways, so it is turned a quarter. */
 .pc .picture { flex:1; min-height:0; display:grid; place-items:center; container-type:size; border-radius:12px; }
 .pc .fit { position:relative; display:block; width:min(100cqw, 100cqh * 680 / 488); aspect-ratio:680 / 488; container-type:size; }
 .pc .fit img { position:absolute; left:50%; top:50%; width:100cqh; height:100cqw; translate:-50% -50%; rotate:90deg; border-radius:4.5% / 3.2%; }
 .pc .no-picture { padding:16px; color:var(--soft); font-size:14px; line-height:1.4; text-align:center; }
 
-/* A low window (Chrome's zoom, et-13): the text and what happens now stack and scroll as one; buttons pan there. */
-@container (max-height: 330px) {
+/* A low window (Chrome's zoom, et-13): the text and what happens now stack and scroll as one; buttons pan there. Below 300 px, where
+   the die and Planeswalk no longer fit one above the other beside the text (330 px before et-46, which stacked them on a 360 px phone). */
+@container (max-height: 300px) {
   .pc .body, .pc.side .body { flex-direction:column; overflow-y:auto; overscroll-behavior:contain; }
   .pc.side .body { align-items:stretch; }
-  .pc .text, .pc.side .text { flex:none; max-height:none; overflow:visible; }
-  .pc.side .actions { width:auto; flex-direction:row; flex-wrap:wrap; }
+  .pc .reading, .pc.side .reading, .pc .text { flex:none; max-height:none; overflow:visible; }
+  .pc.side .actions { width:auto; flex-direction:row; flex-wrap:wrap; justify-content:center; }
+  .pc.side .tile { flex:1 1 0; min-width:104px; max-width:144px; }
   .pc button { touch-action:manipulation !important; }
 }
 
-/* Burn-in protection: black, text only (no "Read the card"), the die's blue only where it is the button to press. */
+/* Burn-in protection: black, text only (no "Show card"), the die's blue only where it is the button to press. */
 [data-amoled] .pc { --tile:#000; --raised:#1b1b1d; --line:#2a2a2d; border-color:#2a2a2d; }

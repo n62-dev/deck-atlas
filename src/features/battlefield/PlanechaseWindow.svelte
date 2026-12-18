@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FlipHorizontal2, Image, Undo2, X } from '@lucide/svelte'
+  import { FlipHorizontal2, Undo2, X } from '@lucide/svelte'
   import { untrack } from 'svelte'
   import { costOf, currentOf, faceOf, type PlanarDeck } from '../../core/planar-deck'
   import { counterOf, isPhenomenon, type Part } from '../../core/planes'
@@ -18,7 +18,7 @@
   /**
    * Planechase at the table (et-29, Norman's pick P2 with the full text): the current plane's text, the planar die as the Roll button with
    * what the next roll costs, and Planeswalk. It opens facing whoever's turn it is, the planar controller (CR 901.6); the arrows turn it.
-   * "Read the card" shows the card's picture in the same window. With burn-in protection: black, text only, wandering, and it closes
+   * "Show card" shows the card's picture in the same window. With burn-in protection: black, text only, wandering, and it closes
    * itself after a minute untouched.
    */
   interface Props {
@@ -49,7 +49,7 @@
   /** The paragraph that matters now: chaos after a roll of chaos, what leaving does after a roll of planeswalk, what arriving does just after. */
   const marked = $derived<Part[]>([face === 'chaos' && 'chaos', face === 'planeswalk' && 'leave', deck.before && 'arrive'].filter(part => part !== false && part !== null) as Part[])
 
-  // "Read the card": the picture inside this window. A tap beside it, or Back, goes back to the text first. The counters on the plane: a
+  // "Show card": the picture inside this window. A tap beside it, or Back, goes back to the text first. The counters on the plane: a
   // tap adds one, holding corrects them. Both end with the plane.
   let picture = $state(false)
   let correcting = $state(false)
@@ -112,44 +112,46 @@
       <PlanePicture {card} onBack={() => (picture = false)} />
     {:else}
       <div class="body">
-        <div class="text">
-          {#if deck.shuffled}<p class="note">Every plane visited: the deck is shuffled again.</p>{/if}
-          {#if phenomenon}<p class="note">Phenomenon: do what it says, then go on to the next plane.</p>{/if}
-          {#if card}
-            <PlaneText {card} {marked} />
-          {:else}
-            <p class="note">The die works. Play with paper planes, or keep the cards on Wi-Fi: Settings › Battlefield › Planechase.</p>
-          {/if}
-          {#if counter}
-            {#if correcting}
-              <div class="correct">
-                <HoldButton class="step" aria-label="Fewer {counter} counters" onPress={amount => game.setPlaneCounters(deck.counters - amount)}>−</HoldButton>
-                <b>{deck.counters}</b>
-                <HoldButton class="step" aria-label="More {counter} counters" onPress={amount => game.setPlaneCounters(deck.counters + amount)}>+</HoldButton>
-                <TapButton class="pill" onTap={() => (correcting = false)}>Done</TapButton>
-              </div>
+        <div class="reading">
+          <div class="text">
+            {#if deck.shuffled}<p class="note">Every plane visited: the deck is shuffled again.</p>{/if}
+            {#if phenomenon}<p class="note">Phenomenon: do what it says, then go on to the next plane.</p>{/if}
+            {#if card}
+              <PlaneText {card} {marked} />
             {:else}
-              <TapButton class="counter" onTap={() => game.setPlaneCounters(deck.counters + 1)} onHold={() => (correcting = true)}>
-                <b>{deck.counters}</b>{counter} counter{deck.counters === 1 ? '' : 's'}
-              </TapButton>
+              <p class="note">The die works. Play with paper planes, or keep the cards on Wi-Fi: Settings › Battlefield › Planechase.</p>
             {/if}
+            {#if counter}
+              {#if correcting}
+                <div class="correct">
+                  <HoldButton class="step" aria-label="Fewer {counter} counters" onPress={amount => game.setPlaneCounters(deck.counters - amount)}>−</HoldButton>
+                  <b>{deck.counters}</b>
+                  <HoldButton class="step" aria-label="More {counter} counters" onPress={amount => game.setPlaneCounters(deck.counters + amount)}>+</HoldButton>
+                  <TapButton class="pill" onTap={() => (correcting = false)}>Done</TapButton>
+                </div>
+              {:else}
+                <TapButton class="counter" onTap={() => game.setPlaneCounters(deck.counters + 1)} onHold={() => (correcting = true)}>
+                  <b>{deck.counters}</b>{counter} counter{deck.counters === 1 ? '' : 's'}
+                </TapButton>
+              {/if}
+            {/if}
+          </div>
+          {#if card && !amoled}
+            <TapButton class="tap-area sublink show" onTap={() => (picture = true)}>Show card</TapButton>
           {/if}
         </div>
         <div class="actions">
           {#if phenomenon}
-            <TapButton once class="pill main" onTap={() => game.planeswalk()}><PlaneFace face="planeswalk" />Done: next plane</TapButton>
+            <TapButton once class="tile main" onTap={() => game.planeswalk()}><PlaneFace face="planeswalk" /><small>Done: next plane</small></TapButton>
           {:else}
-            <TapButton once class={['die', { main: face !== 'planeswalk' }]} aria-label="Roll the planar die, {cost === 0 ? 'free' : `costs ${cost}`}" onTap={() => game.rollPlanes()}>
+            <TapButton once class={['tile die', { main: face !== 'planeswalk' }]} aria-label="Roll the planar die, {cost === 0 ? 'free' : `costs ${cost}`}" onTap={() => game.rollPlanes()}>
               {#key `${deck.turn} ${deck.rolls}`}<span class="shown" class:rolled={face !== null}><PlaneFace face={face ?? 'die'} /></span>{/key}
               <small>Roll · {cost === 0 ? 'free' : `costs ${cost}`}</small>
             </TapButton>
             <span class="sr-only" role="status">{face === null ? '' : `Rolled ${face}`}</span>
             {#if id !== null}
-              <TapButton once class={['pill', { main: face === 'planeswalk' }]} onTap={() => game.planeswalk()}><PlaneFace face="planeswalk" />Planeswalk</TapButton>
+              <TapButton once class={['tile', { main: face === 'planeswalk' }]} onTap={() => game.planeswalk()}><PlaneFace face="planeswalk" /><small>Planeswalk</small></TapButton>
             {/if}
-          {/if}
-          {#if card && !amoled}
-            <TapButton class="pill quiet" onTap={() => (picture = true)}><Image aria-hidden="true" />Read the card</TapButton>
           {/if}
         </div>
       </div>

@@ -5,7 +5,7 @@
   import TapButton from './TapButton.svelte'
 
   /**
-   * "Read the card": the card's picture from Scryfall, filling the window, which keeps its size (Norman, 2026-12-17). Scryfall keeps it
+   * "Show card": the card's picture from Scryfall, filling the window, which keeps its size (Norman, 2026-12-17). Scryfall keeps it
    * sideways; it is turned to read as a landscape card, which doesn't distort it. A tap anywhere here goes back to the text.
    */
   const { card, onBack }: { card: PlaneCard; onBack: () => void } = $props()
