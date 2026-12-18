@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { groupWith, records } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
-import { addPlayersWithDecks, chooseGame, expectNoPageOverflow, knockOut, savedGames, seat } from './helpers.js'
+import { addPlayersWithDecks, chooseGame, drawnOnTop, expectNoPageOverflow, knockOut, savedGames, seat } from './helpers.js'
 import { join, openTab, phone, startGroup, test } from './phones.js'
 
 /* Chronicle's Games: the list by night, a game's page, changing the winning move and the note, and the way back. A made-up group. */
@@ -166,6 +166,8 @@ test('a game’s page: a live game by place with the turn and the way out, one f
 
   const game = gamePage(page)
   await expect(game.getByRole('heading', { name: 'Fri 11 Dec 2026' })).toBeVisible()
+  // Over Chronicle's sticky head, which once covered Back.
+  expect(await drawnOnTop(back(game))).toBe(true)
   await expect.poll(() => texts(game.locator('.outcome p'))).toEqual(['Caspian won', 'with Thrasios + Tymna', 'Free-for-all · 4 players · 2 turns · 00:20 to 02:01'])
   await expect(game.locator('h3').first()).toHaveText('Places')
   await expect.poll(() => texts(game.locator('.seat'))).toEqual([

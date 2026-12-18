@@ -160,8 +160,10 @@
     height: 100%;
     color: var(--text);
   }
-  /* Up and down scroll; sideways is the swipe's (swipe.ts), and a view sliding out is cut at the edge. */
+  /* Up and down scroll; sideways is the swipe's (swipe.ts), and a view sliding out is cut at the edge. Its own layer, so that its sticky head
+     stays under a player's or a game's page. */
   .ranking {
+    isolation: isolate;
     height: 100%;
     overflow: hidden auto;
     touch-action: pan-y;

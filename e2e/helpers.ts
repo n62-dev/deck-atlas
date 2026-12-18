@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { openTab, startGroup } from './phones.js'
 
 /**
@@ -135,6 +135,21 @@ export async function expectNoPageOverflow(page: Page): Promise<void> {
   }))
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
   expect(dimensions.documentHeight).toBeLessThanOrEqual(dimensions.viewportHeight)
+}
+
+/**
+ * Whether `target` is drawn on top at its middle, so nothing covers it: a list's sticky head once lay over a page opened above it (Norman).
+ * What lies under an open page is inert, which a hit test passes through, so inert is lifted for the look.
+ */
+export const drawnOnTop = async (target: Locator): Promise<boolean> => {
+  const box = (await target.boundingBox())!
+  return target.evaluate((element, [x, y]) => {
+    const inert = [...document.querySelectorAll<HTMLElement>('[inert]')]
+    for (const part of inert) part.inert = false
+    const hit = document.elementFromPoint(x, y)
+    for (const part of inert) part.inert = true
+    return element.contains(hit)
+  }, [box.x + box.width / 2, box.y + box.height / 2])
 }
 
 /** The games in this phone's database, as stored. */

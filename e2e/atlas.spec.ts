@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records, type Mix } from './atlas-group.js'
 import { ZOOM_200 } from './fit.js'
 import { chosenFilters, clearFilters, filterButton, filterChip, filterWindow, pickFilter, showButton } from './filters.js'
-import { expectNoPageOverflow } from './helpers.js'
+import { drawnOnTop, expectNoPageOverflow } from './helpers.js'
 import { openTab, phone, startGroup, test } from './phones.js'
 
 /* Atlas's list of decks, with a made-up group put straight into the phone's database. */
@@ -217,6 +217,8 @@ test('a deck’s page: commanders, owner and bracket, style, record, and who els
   await openDeck(page, 'Krenko')
 
   await expect(deckPage(page).getByRole('heading', { name: 'Krenko' })).toBeVisible()
+  // Over the list's sticky head, which once covered Back and the picture.
+  expect(await drawnOnTop(deckPage(page).getByRole('button', { name: 'Back', exact: true }))).toBe(true)
   await expect(deckPage(page)).toContainText('Krenko, Mob Boss')
   // The deck list is a link that ends the owner line (et-40).
   await expect(deckPage(page).locator('.owner')).toHaveText('Wren’s deck · Bracket 3 · Deck list ↗')

@@ -173,6 +173,7 @@
     color: var(--text);
   }
   .list {
+    isolation: isolate; /* so that its sticky head stays under a deck's page (it covered Back and the picture, Norman) */
     height: 100%;
     overflow-y: auto;
     scroll-padding-bottom: var(--way-room);
