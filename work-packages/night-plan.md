@@ -409,3 +409,9 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   game; P8 one "No group yet" card pointing to Settings' "+"; P9 join/start pages with a hint and a full-width main button. 943 unit,
   check, build; full Chromium run under load 46 had 7 timeouts (amoled, deck-style hold, wifi), all 26 pass rerun. Pushed.
   Tester E4 (several groups): 0 S1, 2 S2, 3 S3, 4 S4; switching, reloads, force-stops, sharing in all combinations held. → et-35.
+- 03:35 et-34 live. 03:55 et-33 Norman's table feedback (3b224d3, picked): double-faced art asked by the front face's name; home's rings,
+  orbits and orbs follow the clock (set once on mount and when visible, nothing per frame); the stray white flash came from Chrome's
+  :active landing under a vanished button → halves light only from HoldButton's data-pressed; sun/moon at .2 (.12 AMOLED) behind End
+  turn; the turn mark spans the active tile's angle from the middle (a quarter with 4); − and + centred in their half (not on narrow or
+  sideways tiles; at 150/200 % below scry and mana). Open: a three-digit life can cover a sign. 949 unit, check, build, 337/337
+  Chromium (--workers=4). Pushed. et-35 (tester's E4 fixes) and et-36 (polish P1, P2, P5) building.

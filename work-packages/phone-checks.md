@@ -281,3 +281,9 @@ your group › Share › Same Wi-Fi.
   New version bar, dialogs' main button), readable in daylight. Airplane mode: Atlas and Chronicle › Decks show lettered squares in the
   style colours; a deck's page has no grey block. A test phone without a group: Battlefield, Atlas, Chronicle show one "No group yet"
   card; Open Settings lands with the "+" in view. Join a group / Start a new group with the keyboard open. The duplicates notice's switch.
+- **Norman's table feedback (et-33),** Fairphone and iPhone: Urabrask (double-faced) shows its front art in Atlas and on its tile, alone
+  and as a partner. Home's rings stand at the same angle on both phones, after a reload, coming back home and waking the phone. Tapping
+  a turn-order "1 mana", scry, or the player window's X over another tile lights nothing; holding − or + lights its half, sliding off
+  ends it. The faint sun/moon behind End turn (dimmer in AMOLED). The turn mark covers exactly the active tile's quarter with 4 players
+  (other sizes: the tile's angle). − and + in the middle of each half; several fingers at once; at 150/200 % with turn-order balance
+  clear of scry and mana.
