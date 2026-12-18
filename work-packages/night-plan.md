@@ -398,3 +398,9 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   Left, written in the design doc: short-end tiles at 200 % with 2/3/5 players, turn-order balance buttons over − and + (→ et-33), the
   start arrow over "40 life" at 200 %, the duel window's Close. 942 unit, check, build, 322/322 Chromium. Pushed. et-33 (Norman's
   feedback) and et-23 (polish audit, a page for Norman to pick from) started.
+- 02:18 et-32 live (CI green). 02:40 et-23 polish audit (92f7cfc → b9421bd): `mockups/polish-audit.html`, 96 screens (16 unfinished,
+  25 plain but fine, 55 finished), P1-P15; the test key blurred in the invite shots. Recommended first round started as et-34 (P3 one
+  blue, P4 offline deck squares, P6 the notice's look, P7 Chronicle empty, P8 one "No group yet" card pointing to the +, P9 join/start
+  pages); P1 table log, P2 partners in the player window, P5 one "Are you sure?" after et-33; P10-P15 for Norman. The move-old-data
+  command test now has 30 s (it starts node three times; it timed out under load in every busy full run). Tester (Sonnet) on atlas-1/2
+  started with E4 several groups.
