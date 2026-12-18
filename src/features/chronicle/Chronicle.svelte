@@ -16,11 +16,14 @@
   import type { Preferences } from '../../core/preferences'
   import { standings } from '../../core/standings'
   import { db, live } from '../../db/database'
+  import { readGroup } from '../../db/group'
   import { mergeAccess } from '../../db/merging'
   import { readGames } from '../../db/standings'
   import ArtCredit from '../../ui/ArtCredit.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import EmptyCard from '../../ui/EmptyCard.svelte'
   import Merging from '../../ui/Merging.svelte'
+  import NoGroup from '../../ui/NoGroup.svelte'
   import GameList from './GameList.svelte'
   import GamePage from './GamePage.svelte'
   import PlayerPage from './PlayerPage.svelte'
@@ -30,19 +33,23 @@
    * Chronicle's first screen: the switch Players | Decks | Games, the chips for table size and year with the ranking, or the list of games.
    * See "Ranking" and "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `pages` lie above it, newest last and the only
    * one shown; the first screen keeps its place underneath. `onDeck` opens a deck's page in Atlas. Merging a player, and the notice about
-   * two players that may be the same (et-30), need this phone's `prefs`.
+   * two players that may be the same (et-30), need this phone's `prefs`. Without games it offers `onStartGame`, without a group the card
+   * that points to Settings (`onOpenSettings`, et-34).
    */
-  let { pages = $bindable([]), onDeck, prefs, onPrefs }: {
+  let { pages = $bindable([]), onDeck, prefs, onPrefs, onOpenSettings, onStartGame }: {
     pages?: ChroniclePage[]
     onDeck: (id: string) => void
     prefs: Preferences
     onPrefs: (change: Partial<Preferences>) => void
+    onOpenSettings: () => void
+    onStartGame: () => void
   } = $props()
   let merging = $state<string | null>(null)
   const top = $derived(pages.at(-1))
 
-  // undefined until it has been read.
+  // undefined until it has been read; the group null without one.
   const games = live(() => readGames(db))
+  const group = live(() => readGroup(db))
   // A chip that no longer occurs (another group, a deleted game) counts as not chosen.
   const filter = $derived<Filter>({
     sides: $games?.sizes.includes(choice.sides!) ? choice.sides : undefined,
@@ -78,10 +85,10 @@
         <p class="count">{$games.count} {$games.count === 1 ? 'game' : 'games'} on {$games.nights} {$games.nights === 1 ? 'night' : 'nights'}</p>
       {/if}
 
-      {#if $games && !$games.count}
-        <div class="empty">
-          <h2>No games yet</h2>
-        </div>
+      {#if $group === null}
+        <NoGroup {onOpenSettings} />
+      {:else if $games && !$games.count}
+        <EmptyCard title="No games yet" line="Games show up here once they’re finished at the table." action="Start a game" onAction={onStartGame} />
       {:else if $games}
         <div class="views" role="group" aria-label="Show">
           <button type="button" class="tap-area" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
@@ -161,18 +168,6 @@
     margin: 2px 0 12px;
     color: var(--soft);
     font-size: 14px;
-  }
-  .empty {
-    margin-top: 26px;
-    padding: 28px 20px;
-    border-radius: 20px;
-    background: var(--tile);
-    text-align: center;
-  }
-  .empty h2 {
-    margin: 0 0 6px;
-    font-size: 1.25rem;
-    font-weight: 700;
   }
   /* Three equal buttons; where their words don't fit side by side (Chrome's zoom, et-17), the last goes to a second line. */
   .views {

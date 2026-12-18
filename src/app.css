@@ -3,7 +3,8 @@
 @theme {
   --color-bg: #08090c;
   --color-surface: #15171c;
-  --color-accent: #22d3ee;
+  /* One blue (et-34): the soft blue of the mockups (--strong below), for switches, chosen chips, links and focus rings too; dark text on it. */
+  --color-accent: #86d0ee;
   --color-accent-2: #f59e0b;
 }
 

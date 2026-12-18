@@ -135,8 +135,11 @@ test('decks: only their owner’s games, owner beside the name, and a tap opens 
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Krenko | Wren | 50% | 3 of 5', '2 | Korvold | Isolde | 25% | 2 of 6', '3 | Kess | Tobin | 0% | 0 of 5'])
   await expect.poll(() => texts(fewer(page))).toEqual(['Atraxa | Wren | 0 of 1'])
   await expectNoPageOverflow(page)
-  // The deck rows have small art: one line at the foot says where it comes from. The players' rows have none, nor the line.
+  // The deck rows have small art: one line at the foot says where it comes from. The players' rows have none, nor the line. Offline, the
+  // square has the deck's style colours and its letter (et-34).
   await expect(page.locator('.art-credit')).toHaveText('Art from Scryfall. ™ & © Wizards of the Coast')
+  await expect(page.locator('.rank', { hasText: 'Krenko' }).locator('.commander-art .letter')).toHaveText('K')
+  expect(await page.locator('.rank', { hasText: 'Krenko' }).locator('.commander-art').evaluate(art => getComputedStyle(art).backgroundImage)).toMatch(/^linear-gradient\(/)
   await view(page, 'Players').click()
   await expect(page.locator('.art-credit')).toHaveCount(0)
   await view(page, 'Decks').click()
@@ -156,11 +159,17 @@ test('decks: only their owner’s games, owner beside the name, and a tap opens 
   await expect(view(page, 'Decks')).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('an empty group has no games yet', async ({ browser }) => {
+test('an empty group has no games yet, and a button to start one', async ({ browser }) => {
   const page = await phone(browser)
   await inChronicle(page, [])
   await expect(page.getByRole('heading', { name: 'No games yet' })).toBeVisible()
+  await expect(page.getByText('Games show up here once they’re finished at the table.')).toBeVisible()
   await expect(page.getByRole('group', { name: 'Show' })).toHaveCount(0)
+  // As Atlas's "Add the first deck": the app's blue (et-34). It opens the start table.
+  const start = page.getByRole('button', { name: 'Start a game' })
+  expect(await start.evaluate(button => getComputedStyle(button).backgroundColor)).toBe('rgb(134, 208, 238)')
+  await start.click()
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
 })
 
 test('switch, chips and deck rows pressed with several fingers at once: one choice each, at most one deck page, and the next taps work', async ({ browser, browserName }) => {

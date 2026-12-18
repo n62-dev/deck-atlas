@@ -5,11 +5,14 @@
   import { db, live } from '../../db/database'
   import { readDeckForm } from '../../db/deck-form'
   import { readDeckList } from '../../db/deck-list'
+  import { readGroup } from '../../db/group'
   import { mergeAccess } from '../../db/merging'
   import ArtCredit from '../../ui/ArtCredit.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import EmptyCard from '../../ui/EmptyCard.svelte'
   import Merging from '../../ui/Merging.svelte'
   import Message from '../../ui/Message.svelte'
+  import NoGroup from '../../ui/NoGroup.svelte'
   import DeckForm from './DeckForm.svelte'
   import DeckList from './DeckList.svelte'
   import DeckMap from './DeckMap.svelte'
@@ -23,15 +26,18 @@
    * "Triangle map" in docs/atlas-design.md. On a phone List and Map are two views of the same search; on a computer both are side by side.
    * `openDeck` is the deck whose page is open over them, which keep their search, chips and scroll place underneath. `editing` opens the
    * form above them: for the open deck, or for a new one. `styling` opens the style above the form. `merging` the merge above the form,
-   * and the notice about two decks that may be the same (et-30), which needs this phone's `prefs`.
+   * and the notice about two decks that may be the same (et-30), which needs this phone's `prefs`. Without a group, the card that points to
+   * Settings (`onOpenSettings`, et-34) instead of "No decks yet".
    */
-  let { openDeck = $bindable(null), editing = $bindable(false), styling = $bindable(false), prefs, onPrefs }: {
+  let { openDeck = $bindable(null), editing = $bindable(false), styling = $bindable(false), prefs, onPrefs, onOpenSettings }: {
     openDeck?: string | null; editing?: boolean; styling?: boolean; prefs: Preferences; onPrefs: (change: Partial<Preferences>) => void
+    onOpenSettings: () => void
   } = $props()
   let merging = $state<string | null>(null)
 
-  // undefined until it has been read.
+  // undefined until it has been read; the group null without one.
   const decks = live(() => readDeckList(db))
+  const group = live(() => readGroup(db))
   let filter = $state<DeckFilter>({ ...NO_FILTER })
   let view = $state<'list' | 'map'>('list')
   const wide = new MediaQuery('(min-width: 900px)')
@@ -72,11 +78,10 @@
         {#if all.length}<button type="button" class="add" onclick={() => (editing = true)}>+ Deck</button>{/if}
       </div>
 
-      {#if $decks && !all.length}
-        <div class="empty">
-          <h2>No decks yet</h2>
-          <button type="button" class="add" onclick={() => (editing = true)}>Add the first deck</button>
-        </div>
+      {#if $group === null}
+        <NoGroup {onOpenSettings} />
+      {:else if $decks && !all.length}
+        <EmptyCard title="No decks yet" action="Add the first deck" onAction={() => (editing = true)} />
         <DeletedDecks decks={deleted} {artOf} onRow={id => (openDeck = id)} />
       {:else if $decks}
         <div class="views">
@@ -190,9 +195,6 @@
     font-size: 15px;
     font-weight: 700;
   }
-  .empty .add {
-    margin-top: 16px;
-  }
   h1 {
     margin: 0;
     font-size: 1.875rem;
@@ -202,18 +204,6 @@
     margin: 2px 0 12px;
     color: var(--soft);
     font-size: 14px;
-  }
-  .empty {
-    margin-top: 26px;
-    padding: 28px 20px;
-    border-radius: 20px;
-    background: var(--tile);
-    text-align: center;
-  }
-  .empty h2 {
-    margin: 0 0 6px;
-    font-size: 1.25rem;
-    font-weight: 700;
   }
 
   /* A phone: the list, or the map, which takes the height that is left, with the card's place under it. */

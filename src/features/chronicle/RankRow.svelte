@@ -20,7 +20,7 @@
 
 {#snippet inside()}
   {#if ranked}<i>{row.place ?? ''}</i>{/if}
-  {#if pictures}<span class="art" aria-hidden="true"><CommanderArt {pictures} /></span>{/if}
+  {#if pictures}<span class="art" aria-hidden="true"><CommanderArt {pictures} deck={row.deck ?? undefined} /></span>{/if}
   <span class="who">
     <b>{row.name}</b>
     {#if row.owner}<small>{row.owner}</small>{:else if row.mine}<small>you</small>{/if}

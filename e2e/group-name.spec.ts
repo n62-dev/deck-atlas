@@ -36,6 +36,11 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   await expect(page.getByRole('textbox', { name: 'The group’s name' })).toBeFocused()
   const next = page.getByRole('button', { name: 'Next', exact: true })
   await expect(next).toBeDisabled()
+  // As the group's page and Settings' pages (et-34): the field and the main button across the page, in the app's blue, a hint between.
+  await expect(page.getByText('Everyone in the group sees it. It can be renamed later.')).toBeVisible()
+  const width = async (locator: ReturnType<Page['getByRole']>) => (await locator.boundingBox())!.width
+  expect(Math.abs((await width(next)) - (await width(page.getByRole('textbox', { name: 'The group’s name' }))))).toBeLessThan(1)
+  expect(await next.evaluate(button => getComputedStyle(button).backgroundColor)).toBe('rgb(134, 208, 238)')
   await page.getByRole('textbox', { name: 'The group’s name' }).fill('   ')
   await expect(next).toBeDisabled()
   await page.getByRole('textbox', { name: 'The group’s name' }).fill(' Friday table ')

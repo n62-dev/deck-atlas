@@ -4,7 +4,7 @@
 
   /**
    * The one notice about a possible duplicate (et-30, Norman): what it is, Check or Close, and whether to mention such pairs again on this
-   * phone (Settings → Display can change that too). Never more than one at a time.
+   * phone, as the same switch as in Settings → Display (et-34). Never more than one at a time.
    */
   const { pair, mention, onMention, onCheck, onClose }: {
     pair: MergePair
@@ -28,11 +28,9 @@
       <button type="button" class="tap-area close" onclick={onClose}>Close</button>
       <button type="button" class="tap-area check" onclick={onCheck}>Check</button>
     </div>
-    <p class="ask">Mention possible duplicates again?</p>
-    <div class="choice" role="group" aria-label="Mention possible duplicates again?">
-      <button type="button" class="tap-area" aria-pressed={mention} onclick={() => onMention(true)}>Keep mentioning</button>
-      <button type="button" class="tap-area" aria-pressed={!mention} onclick={() => onMention(false)}>Don’t mention again</button>
-    </div>
+    <button type="button" role="switch" aria-checked={mention} class="mention" onclick={() => onMention(!mention)}>
+      <span>Mention possible duplicates</span><i aria-hidden="true"></i>
+    </button>
   </div>
 </Overlay>
 
@@ -60,8 +58,7 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
   }
-  .buttons,
-  .choice {
+  .buttons {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.5rem;
@@ -79,20 +76,54 @@
   }
   .check {
     border-color: transparent;
-    background: #0e7490;
-    color: white;
+    background: var(--color-accent);
+    color: var(--on-strong);
   }
-  .ask {
+  /* Settings' switch row (Switch.svelte): the label, and the switch at the end; the whole row toggles. */
+  .mention {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    min-height: 3rem;
     margin-top: 1.25rem;
-    padding-top: 0.75rem;
+    padding: 0.25rem 0 0;
+    border: 0;
     border-top: 1px solid rgb(255 255 255 / 0.1);
-  }
-  .choice {
-    margin-top: 0.5rem;
-  }
-  .choice [aria-pressed='true'] {
-    border-color: var(--strong);
-    background: color-mix(in srgb, var(--strong) 15%, transparent);
+    border-radius: 0;
     color: white;
+    font-size: 1rem;
+    font-weight: 400;
+    text-align: left;
+  }
+  .mention span {
+    margin-right: auto;
+  }
+  .mention i {
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.5rem;
+    margin-left: 0.75rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.2);
+    transition: background 0.15s;
+  }
+  .mention i::after {
+    content: '';
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: white;
+    transition: translate 0.15s;
+  }
+  [aria-checked='true'] i {
+    background: var(--color-accent);
+  }
+  [aria-checked='true'] i::after {
+    translate: 1rem 0;
+    background: black;
   }
 </style>

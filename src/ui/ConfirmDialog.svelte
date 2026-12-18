@@ -78,9 +78,7 @@
         <button
           bind:this={confirmButton}
           disabled={!ready}
-          class="tap-area confirm-action border-transparent text-white disabled:opacity-40 {destructive
-            ? 'bg-red-600 hover:bg-red-500'
-            : 'bg-cyan-700 hover:bg-cyan-600'}"
+          class="tap-area confirm-action border-transparent disabled:opacity-40 {destructive ? 'bg-red-600 text-white hover:bg-red-500' : 'main'}"
         >
           {confirmLabel}
         </button>
@@ -100,7 +98,13 @@
   }
 
   .confirm-action:focus-visible {
-    outline: 2px solid rgb(85 193 224);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  /* The app's one blue with dark text, as every main button (et-34). */
+  .main {
+    background: var(--color-accent);
+    color: var(--on-strong);
   }
 </style>

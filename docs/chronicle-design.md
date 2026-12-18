@@ -227,8 +227,17 @@ Norman, 2026-12-17, from `mockups/merge.html`; the rules are "Merging duplicates
   (the one that can't be merged away, then the one that uses the app, then more games), and "Merge these two players?" with what happens,
   "This can’t be undone, on any phone.", the red "Merge for good" and "Keep both". Back goes one step back.
 - **The notice** in Chronicle: "Two players are called Tobin." when two players have exactly the same name and never played together, once
-  per pair and phone, with Check (the two side by side) and Close, "Every player and deck has merge options on its page.", and "Mention
-  possible duplicates again?" Keep mentioning / Don't mention again. Settings → Display has the same switch.
+  per pair and phone, with Check (the two side by side) and Close, "Every player and deck has merge options on its page.", and the switch
+  "Mention possible duplicates", the same as in Settings → Display (et-34; it was two buttons, Keep mentioning / Don't mention again).
+
+### Polish, first round (et-34)
+From the polish audit (`mockups/polish-audit.html`, P4, P7, P8), with Norman's "use good default decisions" (2026-12-18).
+- **No games yet** is Atlas's empty card (`src/ui/EmptyCard.svelte`): "Games show up here once they’re finished at the table." and **Start
+  a game**, which opens Battlefield's start table, as the way back's Battlefield does.
+- **No group yet:** the card that Battlefield and Atlas show too (`src/ui/NoGroup.svelte`), see "Polish (et-34)" in
+  [groups-design.md](groups-design.md#10-built-several-groups-et-28-2026-12-17).
+- **The decks' small squares** without a picture show the deck's style colours and its first letter, as in Atlas (see "Polish, first round
+  (et-34)" in [atlas-design.md](atlas-design.md)).
 
 ## List of games
 

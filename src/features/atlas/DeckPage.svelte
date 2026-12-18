@@ -26,6 +26,8 @@
   const page = live(() => readDeckPage(db, id))
   // Its own lookup, since a deleted deck isn't in the list; what the list found is kept on the phone and isn't asked for again.
   const artOf = deckArt(() => ($page ? [$page.deck] : []))
+  // Without a picture the banner is left out, not a grey block (et-34); it comes back when one loads.
+  let noArt = $state(false)
 </script>
 
 <section class="deck-page" aria-label="Deck">
@@ -42,9 +44,9 @@
       {@const commanders = commanderNamesOf(deck).join(' + ')}
       {@const pictures = artOf(deck)}
       {@const artists = [...new Set(pictures.map(picture => picture.artist))].join(' and ')}
-      <div class="art" aria-hidden="true"><CommanderArt {pictures} /></div>
+      <div class="art" class:gone={noArt} aria-hidden="true"><CommanderArt {pictures} bind:missing={noArt} /></div>
       <!-- Scryfall asks that the artist and the source of the picture can be found where it is shown. -->
-      {#if artists}<p class="artist">Art by {artists}, from Scryfall. ™ & © Wizards of the Coast</p>{/if}
+      {#if artists && !noArt}<p class="artist">Art by {artists}, from Scryfall. ™ & © Wizards of the Coast</p>{/if}
       {#if commanders !== deckName(deck)}<p class="full">{commanders}</p>{/if}
       <p class="owner"><b>{ownerName}</b>’s deck{deck.bracket ? ` · Bracket ${deck.bracket}` : ''}</p>
       {#if deck.deletedAt !== null}<p class="soft">Deleted. Its games still count.</p>{/if}
@@ -162,6 +164,9 @@
     height: 128px;
     border-radius: 18px;
     background: #4a4f57;
+  }
+  .art.gone {
+    display: none;
   }
   p {
     margin: 0;

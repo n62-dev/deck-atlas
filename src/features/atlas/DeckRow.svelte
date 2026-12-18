@@ -31,7 +31,7 @@
     onpointerenter={event => event.pointerType === 'mouse' && onPoint?.(true)}
     onpointerleave={event => event.pointerType === 'mouse' && onPoint?.(false)}
   >
-    <span class="art" aria-hidden="true"><CommanderArt {pictures} /></span>
+    <span class="art" aria-hidden="true"><CommanderArt {pictures} {deck} /></span>
     <span class="what">
       <b>{deckName(deck)}</b>
       <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>

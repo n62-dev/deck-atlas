@@ -140,6 +140,20 @@ test.describe('without less motion asked for by the phone', () => {
   })
 })
 
+test('one blue: switches, chosen chips and the way back in the soft blue of the rest of the app, with dark text on it', async ({ page }) => {
+  // et-34: Settings had the old bright cyan (#22d3ee); the rest of the app the soft blue (#86d0ee, --strong).
+  const BLUE = 'rgb(134, 208, 238)'
+  await openSettings(page, 'Battlefield')
+  const style = (locator: ReturnType<Page['locator']>, part = '') =>
+    locator.evaluate((element, part) => getComputedStyle(element, part || null).backgroundColor, part)
+  expect(await style(toggle(page, 'Warning colours').locator('i'))).toBe(BLUE)
+  const chosen = page.getByRole('group', { name: 'Players' }).locator('[aria-pressed="true"]')
+  expect(await style(chosen)).toBe(BLUE)
+  expect(await chosen.evaluate(button => getComputedStyle(button).color)).toBe('rgb(0, 0, 0)')
+  expect(await page.getByRole('button', { name: 'Settings', exact: true }).evaluate(back => getComputedStyle(back).color)).toBe(BLUE)
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--strong').trim())).toBe('#86d0ee')
+})
+
 test('About: the build, the credits, and Wizards’ fan content notice, its policy a link', async ({ page }) => {
   await openSettings(page, 'About')
   await expect(page.getByText(/^Build \w+$/)).toBeVisible()

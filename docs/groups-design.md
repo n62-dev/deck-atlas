@@ -417,3 +417,17 @@ rename (`e2e/several-groups.spec.ts` opens a database written as before and find
   phone says "This file is from another group." as before (`OtherGroup` in `src/sync/file.ts` carries the file's group id). The Invite card's
   line names the "+": "Scan with the other phone's camera, or in this app with + at the top of Settings."
 - **Kept simple:** no rooms for the other groups in the background, no copying of decks between groups; a person in two groups is two players.
+- **Polish (et-34)**, from the polish audit (`mockups/polish-audit.html`, P8 and P9), with Norman's "use good default decisions"
+  (2026-12-18):
+  - **No group yet** is one card in Battlefield, Atlas and Chronicle (`src/ui/NoGroup.svelte`, the look of Atlas's empty card): "No group
+    yet", "To join or start one, tap + at the top of Settings." and **Open Settings**, which opens Settings' first page with the "+" in view.
+    It never opens the "+" menu and offers no join or start of its own: people learn the "+" (Norman). Atlas no longer offers "Add the first
+    deck" without a group. In Battlefield, which has no title, the card stands in the middle of the screen.
+  - **Join a group** and **Start a new group** have the field across the page, a hint under it, and the main button (Join, Next, Start)
+    across the page in the app's blue, under the field; Start's Back is quiet under it. Join's hint: "The key is on any phone in the group:
+    Settings › the group › Show the key."; the scan button stays beside the field. Start's hints: "Everyone in the group sees it. It can be
+    renamed later." and "You are the group’s first player." The field shows focus in the app's blue (`.settings-step` in `settings.css`).
+    Rename keeps its look (not in this round).
+  - **One blue:** `--color-accent` is the soft blue `#86d0ee` (was the bright cyan `#22d3ee`), so Settings' switches, chosen chips, "‹
+    Settings", the "New version" bar and the links are the blue of the rest of the app, with dark text on it; ConfirmDialog's main button is
+    that blue too (was a teal).

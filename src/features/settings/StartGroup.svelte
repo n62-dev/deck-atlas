@@ -6,7 +6,8 @@
 
   /**
    * Starting a new group, from Settings' "+", in two steps: its name, then your own. `onStarted` opens its page ("… is ready") when it is
-   * the open group; a phone in a group already starts anew with the new one open (et-28).
+   * the open group; a phone in a group already starts anew with the new one open (et-28). Each step as joining's (et-34): the field, a
+   * hint, the main button in the app's blue across the page, and a quiet Back.
    */
   const { onStarted }: { onStarted: () => void } = $props()
 
@@ -29,21 +30,23 @@
 
 {#if secondStep}
   <h2>{groupName.trim()}</h2>
-  <form class="settings-form" onsubmit={start} use:focusFirst>
+  <form class="settings-form settings-step" onsubmit={start} use:focusFirst>
     <label for="first-name">Your name</label>
     <div>
       <input id="first-name" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
-      <button class="tap-area settings-button" disabled={!myName.trim()}>Start</button>
     </div>
+    <p>You are the group’s first player.</p>
+    <button class="tap-area settings-button settings-main" disabled={!myName.trim()}>Start</button>
+    <button type="button" class="tap-area settings-button settings-quiet" onclick={() => (secondStep = false)}>Back</button>
   </form>
-  <button type="button" class="tap-area settings-button" onclick={() => (secondStep = false)}>Back</button>
 {:else}
-  <form class="settings-form" onsubmit={next} use:focusFirst>
+  <form class="settings-form settings-step" onsubmit={next} use:focusFirst>
     <label for="group-name">The group’s name</label>
     <div>
       <input id="group-name" bind:value={groupName} maxlength="40" autocomplete="off" placeholder="Friday table" />
-      <button class="tap-area settings-button" disabled={!groupName.trim()}>Next</button>
     </div>
+    <p>Everyone in the group sees it. It can be renamed later.</p>
+    <button class="tap-area settings-button settings-main" disabled={!groupName.trim()}>Next</button>
   </form>
 {/if}
 

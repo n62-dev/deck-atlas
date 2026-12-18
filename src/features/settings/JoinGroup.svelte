@@ -11,7 +11,8 @@
 
   /**
    * Joining a group with its key, typed, pasted or scanned, from Settings' "+" (et-28), or filled in by a QR code's link. A group this phone
-   * has opens instead; a new one is joined at once. `onJoined` opens the group's page when it is the open group.
+   * has opens instead; a new one is joined at once. `onJoined` opens the group's page when it is the open group. The field, a hint where the
+   * key is, and Join in the app's blue across the page (et-34).
    */
   const { onJoined }: { onJoined: () => void } = $props()
 
@@ -51,7 +52,7 @@
   }
 </script>
 
-<form class="settings-form" onsubmit={join} use:focusFirst>
+<form class="settings-form settings-step" onsubmit={join} use:focusFirst>
   <label for="group-key">The group’s key</label>
   <div>
     <input id="group-key" bind:value={typedKey} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Group key" />
@@ -60,14 +61,15 @@
         <ScanQrCode size={20} aria-hidden="true" />
       </button>
     {/if}
-    <button class="tap-area settings-button" disabled={!typedKey.trim()}>Join</button>
   </div>
   {#if wrongKey}
     <p role="alert" class="settings-problem">Key incomplete or mistyped</p>
   {/if}
+  <p>The key is on any phone in the group: Settings › the group › Show the key.</p>
   {#if iphoneBrowser}
     <p>iPhone: add the app to the Home Screen first, and join there.</p>
   {/if}
+  <button class="tap-area settings-button settings-main" disabled={!typedKey.trim()}>Join</button>
 </form>
 
 <NotSaved {saving} />

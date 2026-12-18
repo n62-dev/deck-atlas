@@ -3,6 +3,7 @@
   import { db, live } from '../../db/database'
   import { readGroup } from '../../db/group'
   import { readDecks } from '../../db/seating'
+  import NoGroup from '../../ui/NoGroup.svelte'
   import type { RunningGame } from './running-game.svelte'
   import type { StartSetup } from './start-setup.svelte'
   import EndScreen from './EndScreen.svelte'
@@ -46,9 +47,8 @@
     {/if}
   {/if}
 {:else if $group === null}
-  <div class="flex h-full flex-col items-center justify-center px-6 text-center">
-    <h1 class="text-3xl font-bold text-white">No group yet</h1>
-    <button type="button" class="mt-5 min-h-11 rounded-lg bg-accent px-5 text-sm font-bold text-black" onclick={onOpenSettings}>Open Settings</button>
+  <div class="mx-auto flex h-full max-w-[620px] flex-col justify-center px-[18px] pb-[26px]">
+    <NoGroup {onOpenSettings} />
   </div>
 {:else if $group && $decks}
   <Start {game} players={$group.players} decks={$decks} {prefs} {table} {onChooseGame} />

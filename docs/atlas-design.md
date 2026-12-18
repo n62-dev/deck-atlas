@@ -218,7 +218,7 @@ load, and several fingers at once on rows and the card with art (`e2e/atlas-art.
   deleted deck isn't in the list. Atlas shows the art always: the "Commander art" switch and AMOLED mode are about the game table (confirmed
   by Norman, 2026-12-16).
 - **The square** (`src/ui/CommanderArt.svelte`): the picture, cut to fill it, two partners side by side, half each as on the tiles. Plain grey
-  until the picture is there: offline and never looked up, a name Scryfall doesn't know, or a picture that can't load, which is tried again
+  (since et-34 the deck's style and letter, see below) until the picture is there: offline and never looked up, a name Scryfall doesn't know, or a picture that can't load, which is tried again
   when the phone comes back online. No colour stripes (Norman, 2026-12-16). A picture shows once it has loaded (a 0.4-second fade, none
   with Reduce motion). The picture catches no touches, so a long press never offers to save it and the row gets every tap.
 - **The deck page** has the art as a banner and under it, small, "Art by …, from Scryfall. ™ & © Wizards of the Coast", both artists with
@@ -261,6 +261,18 @@ Norman, 2026-12-17, from `mockups/merge.html`; the rules are "Merging duplicates
 - **The notice** in Atlas: "Fenn has two decks with Yuriko, the Tiger’s Shadow." when two of someone's decks have the same commander and never
   played together, once per pair and phone (`src/ui/TwinNotice.svelte`, `src/ui/Merging.svelte`). Chronicle has the same for players.
 - **A merged deck's page** changes the kept deck: the form follows the merge (screens-2).
+
+### Polish, first round (et-34)
+
+From the polish audit (`mockups/polish-audit.html`, P4 and P8), with Norman's "use good default decisions" (2026-12-18).
+- **Without a picture** (offline, not looked up yet, a name Scryfall doesn't know, a picture that can't load) a deck's square in the list,
+  on the map's card, in "Which one?" and in Chronicle's deck ranking shows the deck's style colours as a soft diagonal gradient (each
+  colour in the middle of its share of the style bar, mixed 55 % with the tile's grey) and the deck's first letter; a deck without a style
+  has the letter on the plain grey (`src/ui/CommanderArt.svelte`). The picture covers both once it has loaded. These are the style's
+  colours from `src/app.css`, not the commander's colour identity that Norman dropped on 2026-12-16.
+- **The deck's page** leaves the banner out while no picture can show, and the "Art by …" line with it; both come back when a picture loads.
+- **No group yet:** Atlas shows the shared card (`src/ui/NoGroup.svelte`), not "No decks yet" with "Add the first deck", which had no group
+  to add to. "No decks yet" is the same card (`src/ui/EmptyCard.svelte`).
 
 ### Less text (tx-1)
 

@@ -33,7 +33,7 @@
       <p>Which one?</p>
       {#each which as { deck, ownerName } (deck.id)}
         <button type="button" class="row" onclick={() => onPick(deck.id)}>
-          <span class="art" aria-hidden="true"><CommanderArt pictures={artOf(deck)} /></span>
+          <span class="art" aria-hidden="true"><CommanderArt pictures={artOf(deck)} {deck} /></span>
           <span class="what"><b>{deckName(deck)}</b><small>{ownerName} · {styleName(deck.mix)}</small></span>
         </button>
       {/each}
@@ -43,7 +43,7 @@
     {@const commanders = commanderNamesOf(deck).join(' + ')}
     <div class="card chosen" role="group" aria-label="Chosen deck">
       <button type="button" class="open" onclick={() => onOpen(deck.id)}>
-        <span class="art" aria-hidden="true"><CommanderArt pictures={artOf(deck)} /></span>
+        <span class="art" aria-hidden="true"><CommanderArt pictures={artOf(deck)} {deck} /></span>
         <span class="what">
           <b>{deckName(deck)}</b>
           <!-- The name once, when the deck is called by its commander (as on the deck's page). -->

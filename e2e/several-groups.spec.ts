@@ -319,6 +319,11 @@ test('the "+" menu: scan, type or start; Back closes it; no group shows only a p
   await addGroup(page, 'Type a key')
   await expect(heading(page, 'Join a group')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'The group’s key' })).toBeFocused()
+  // Where the key comes from, and Join across the page under it (et-34).
+  await expect(page.getByText('The key is on any phone in the group: Settings › the group › Show the key.')).toBeVisible()
+  const [field, join] = [page.getByRole('textbox', { name: 'The group’s key' }), page.getByRole('button', { name: 'Join', exact: true })]
+  expect((await join.boundingBox())!.y).toBeGreaterThan((await field.boundingBox())!.y)
+  expect((await join.boundingBox())!.width).toBeGreaterThan(300)
 })
 
 test('the "+" and its menu, each pressed while another finger rests on the page, open one menu, then one page', async ({ browser, browserName }) => {

@@ -46,7 +46,7 @@ test('the notice mentions the two Tobins once; Check shows them side by side, an
   const page = await phone(browser)
   await inChronicle(page)
   await expect(notice(page)).toContainText('Two players are called Tobin.')
-  await expect(notice(page).getByRole('button', { name: 'Keep mentioning' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(notice(page).getByRole('switch', { name: 'Mention possible duplicates' })).toHaveAttribute('aria-checked', 'true')
   await notice(page).getByRole('button', { name: 'Check' }).click()
 
   await expect(flow(page).getByRole('heading', { name: 'Same player?' })).toBeVisible()
@@ -70,13 +70,16 @@ test('the notice mentions the two Tobins once; Check shows them side by side, an
   await expect(notice(page)).toHaveCount(0)
 })
 
-test('Don’t mention again turns the notice off on this phone, and Display turns it back on', async ({ browser }) => {
+test('the notice’s switch turns it off on this phone, and Display turns it back on', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, group)
   await expect(notice(page)).toContainText('Fenn has two decks with Yuriko, the Tiger’s Shadow.')
-  await expect(notice(page).getByRole('button', { name: 'Keep mentioning' })).toHaveAttribute('aria-pressed', 'true')
-  await notice(page).getByRole('button', { name: 'Don’t mention again' }).click()
-  await expect(notice(page).getByRole('button', { name: 'Don’t mention again' })).toHaveAttribute('aria-pressed', 'true')
+  // The look of the app's other dialogs (et-34): Check in the app's blue, and Settings' switch.
+  expect(await notice(page).getByRole('button', { name: 'Check' }).evaluate(button => getComputedStyle(button).backgroundColor)).toBe('rgb(134, 208, 238)')
+  const inNotice = notice(page).getByRole('switch', { name: 'Mention possible duplicates' })
+  await expect(inNotice).toHaveAttribute('aria-checked', 'true')
+  await inNotice.click()
+  await expect(inNotice).toHaveAttribute('aria-checked', 'false')
   await notice(page).getByRole('button', { name: 'Close' }).click()
   // The two Tobins aren't mentioned either.
   await openTab(page, 'Chronicle')

@@ -8,15 +8,21 @@ const tile = (page: Page, index: number) => page.locator(`[data-seat="${index}"]
 const startButton = (page: Page) => page.getByRole('button', { name: 'Start game' })
 const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
 
-test('a phone that is in no group is sent to Settings', async ({ page }) => {
+test('a phone that is in no group is sent to Settings, from one card in Battlefield, Atlas and Chronicle', async ({ page }) => {
   await page.goto('/')
-  await openTab(page, 'Battlefield')
-  await expect(page.getByRole('heading', { name: 'No group yet' })).toBeVisible()
-  await page.getByRole('button', { name: 'Open Settings' }).click()
-  // Settings' first page, where the "+" joins or starts a group (et-28).
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-  await expect(page.getByText('Tap + to join or start one')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add a group' })).toBeInViewport()
+  for (const area of ['Battlefield', 'Atlas', 'Chronicle']) {
+    await openTab(page, area)
+    await expect(page.getByRole('heading', { name: 'No group yet' })).toBeVisible()
+    await expect(page.getByText('To join or start one, tap + at the top of Settings.').filter({ visible: true })).toBeVisible()
+    // Nothing to add to without a group (et-34).
+    await expect(page.getByRole('button', { name: /Add the first deck|\+ Deck|Start a game/ })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Open Settings' }).click()
+    // Settings' first page, where the "+" joins or starts a group (et-28); the card doesn't open its menu, so people learn the "+".
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+    await expect(page.getByText('Tap + to join or start one')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add a group' })).toBeInViewport()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  }
 })
 
 test('every seat needs a player and a deck before the game can start', async ({ page }) => {

@@ -40,13 +40,17 @@ const loaded = (where: ReturnType<Page['locator']>) => where.locator('.commander
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
 const showMap = (page: Page) => page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Map' }).click()
-/** The square's colour where no picture covers it: its place's plain grey, and nothing drawn by the art itself. */
-const backgroundOf = (where: ReturnType<Page['locator']>) =>
+/**
+ * What the square shows where no picture covers it (et-34): the deck's style colours, softly, over its place's plain grey, and the deck's
+ * first letter.
+ */
+const standIn = (where: ReturnType<Page['locator']>) =>
   where.locator('.commander-art').first().evaluate(art => {
     const [own, place] = [getComputedStyle(art), getComputedStyle(art.parentElement!)]
-    return `${own.backgroundImage} ${own.backgroundColor} | ${place.backgroundColor}`
+    const gradient = own.backgroundImage.startsWith('linear-gradient(') ? 'style colours' : own.backgroundImage
+    return `${gradient} ${own.backgroundColor} | ${place.backgroundColor} | ${art.querySelector('.letter')?.textContent ?? ''}`
   })
-const GREY = 'none rgba(0, 0, 0, 0) | rgb(74, 79, 87)'
+const KRENKO = 'style colours rgba(0, 0, 0, 0) | rgb(74, 79, 87) | K'
 
 async function tapDot(page: Page, decks: string) {
   const box = (await page.locator(`.deck-map .dot[data-decks="${decks}"] circle:not(.halo)`).boundingBox())!
@@ -67,8 +71,9 @@ test('online: art in the list, on the deck page with its artist, and on the map�
   ])
   const partners = await loaded(rows(page).filter({ hasText: 'Thrasios' })).evaluateAll(images => images.map(image => image.getBoundingClientRect().width))
   expect(partners).toEqual([26, 26])
-  // No colours under the picture, only the plain grey.
-  expect(await backgroundOf(rows(page).filter({ hasText: 'Krenko' }))).toBe(GREY)
+  // Under the picture, the deck's style and letter; a deck without a style has only its letter on the plain grey.
+  expect(await standIn(rows(page).filter({ hasText: 'Krenko' }))).toBe(KRENKO)
+  expect(await standIn(rows(page).filter({ hasText: 'Lathril' }))).toBe('none rgba(0, 0, 0, 0) | rgb(74, 79, 87) | L')
   // Small art has no artist: one line at the foot of the list says where it comes from, and the map's card has it too.
   const credit = page.locator('.art-credit')
   await expect(credit).toHaveText(['Art from Scryfall. ™ & © Wizards of the Coast'])
@@ -108,14 +113,17 @@ test('online: art in the list, on the deck page with its artist, and on the map�
   expect(asked).toHaveLength(1)
 })
 
-test('offline: grey squares, filled in once the phone is online again, without a reload', async ({ browser }) => {
+test('offline: the style and letter in the squares, no banner on the deck page; the art once the phone is online again, without a reload', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
+  expect(await standIn(rows(page).filter({ hasText: 'Krenko' }))).toBe(KRENKO)
   await rows(page).filter({ hasText: 'Krenko' }).click()
   await expect(deckPage(page)).toBeVisible()
   await page.waitForTimeout(300)
   await expect(page.locator('.commander-art img')).toHaveCount(0)
-  expect(await backgroundOf(deckPage(page))).toBe(GREY)
+  // No big grey block (et-34): the page starts with the deck's names.
+  await expect(deckPage(page).locator('.art')).toBeHidden()
+  await expect(deckPage(page).getByText('Krenko, Mob Boss')).toBeInViewport()
   await expect(deckPage(page)).not.toContainText('Art by')
 
   // Airplane mode: the phone knows it is offline and asks nothing. Then the connection comes back.
@@ -127,6 +135,7 @@ test('offline: grey squares, filled in once the phone is online again, without a
   await page.context().setOffline(false)
 
   await expect(loaded(deckPage(page))).toHaveCount(1)
+  await expect(deckPage(page).locator('.art')).toBeVisible()
   await expect(deckPage(page)).toContainText('Art by Artist of krenko, mob boss')
   await deckPage(page).getByRole('button', { name: 'Back' }).click()
   await expect(loaded(rows(page))).toHaveCount(10)
@@ -134,13 +143,17 @@ test('offline: grey squares, filled in once the phone is online again, without a
   expect(asked.length).toBeLessThanOrEqual(2)
 })
 
-test('a picture that can’t load leaves the square plain grey, and loads once the phone is online again', async ({ browser }) => {
+test('a picture that can’t load leaves the style and letter, and no banner or artist on the deck page; it loads once the phone is online again', async ({ browser }) => {
   const page = await phone(browser)
   await fakeScryfall(page, { pictures: false })
   await groupWith(page, records(['Wren'], [['Wren', 'Krenko, Mob Boss', 'Krenko', [60, 0, 0, 40], 3]], []))
   const krenko = rows(page).filter({ hasText: 'Krenko' })
   await expect(krenko.locator('.commander-art img')).toHaveCount(0)
-  expect(await backgroundOf(krenko)).toBe(GREY)
+  expect(await standIn(krenko)).toBe(KRENKO)
+  await krenko.click()
+  await expect(deckPage(page).locator('.art')).toBeHidden()
+  await expect(deckPage(page)).not.toContainText('Art by')
+  await deckPage(page).getByRole('button', { name: 'Back' }).click()
 
   await showPictures(page, true)
   await backOnline(page)

@@ -95,7 +95,8 @@ Designed by Norman on 2026-12-17 from `mockups/merge.html` (M1, with one notice 
 - **The notice** (per phone, never shared): the first possible duplicate, two players with exactly the same name or two decks with the same
   owner and commander, never played together (`possibleTwins`), is mentioned once in Atlas (decks) or Chronicle (players), at most one notice
   per visit. Check opens the two side by side; Close or Check, the pair is kept in the preferences (`mentioned`) and not mentioned again on this
-  phone. The notice asks whether to keep mentioning; `mentionDuplicates`, also in Settings → Display, "Mention possible duplicates".
+  phone. The notice has the switch "Mention possible duplicates" (`mentionDuplicates`), the same as in Settings → Display (et-34: Check in
+  the app's blue, Close outlined, as the app's other dialogs).
 
 ### Restoring and deleting for good
 Decided by Norman on 2026-12-16, built on 2026-12-17 (8a). **Only decks:** players and games can't be deleted in the app, and a merge stays
