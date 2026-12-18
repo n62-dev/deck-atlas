@@ -152,3 +152,13 @@ test('offline, Settings says "No internet" instead of looking for phones, and th
   await expect(page.getByText('None found')).toBeVisible()
   await expect(page.getByText('No internet')).toBeHidden()
 })
+
+test('Search again starts the app anew on the group’s page, not at home', async ({ browser }) => {
+  const page = await phone(browser)
+  await startGroup(page, 'Wren')
+  const started = page.waitForEvent('load')
+  await page.getByRole('button', { name: 'Search again' }).click({ timeout: 15_000 })
+  await started
+  await expect(page.getByText('Local network')).toBeVisible()
+  await expect(page.getByText(/Searching…|None found/)).toBeVisible()
+})

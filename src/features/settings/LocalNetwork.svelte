@@ -9,6 +9,7 @@
 
 <script lang="ts">
   import Help from '../../ui/Help.svelte'
+  import { startAnew } from './next-start'
 
   /** Sharing with the phones nearby, in one row: where it stands, and Search again only when nobody is found (et-26). */
   const { nearby }: { nearby: Nearby } = $props()
@@ -38,8 +39,8 @@
   {:else}
     <!-- Short, so that it and Search again fit beside the label on a phone. -->
     <span class="value">None found</span>
-    <!-- A fresh page, because joining again on an open one often fails (docs/data-and-sync.md). -->
-    <button type="button" class="kit-button" onclick={() => location.reload()}>Search again</button>
+    <!-- A fresh page, because joining again on an open one often fails (docs/data-and-sync.md); it opens on this page again, not at home. -->
+    <button type="button" class="kit-button" onclick={() => startAnew({ page: 'group' })}>Search again</button>
   {/if}
 </div>
 {#if nearby.outdated}

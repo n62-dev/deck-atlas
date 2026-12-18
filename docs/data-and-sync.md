@@ -305,6 +305,7 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
   on an open page failed every second time with Trystero 0.27.0 (2026-12-15), a fresh page 10 times out of 10. The app
   doesn't reload by itself, because online it can't tell a failure from nobody being there, and a half-filled setup would be lost.
+  The reload opens on the group's page again (`startAnew`), not at home (Norman, trial of 2026-12-18).
 - **Offline** (et-16, Norman, 2026-12-17): while the phone says it has no connection (`navigator.onLine`, the `online` and `offline`
   events), Settings says "No internet." instead of "No other phone found yet." and offers no "Search again", which couldn't help; the usual
   line comes back by itself. A Wi-Fi without internet still counts as online, and then looks like nobody being there.
