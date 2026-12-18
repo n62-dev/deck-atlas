@@ -18,6 +18,7 @@ async function inChronicle(page: Page) {
 
 const pressed = (page: Page) => page.getByRole('group', { name: 'Show' }).locator('[aria-pressed=true]')
 const slider = (page: Page) => page.locator('.views + div')
+/** Where the view stands. Polled: Chromium hands a finger's last move on at the next frame, which a slow computer may not have drawn yet. */
 const shift = (page: Page) => slider(page).evaluate(element => element.style.transform)
 /** Until the view has slid in (or back): a swipe meanwhile is ignored. */
 const settled = (page: Page) => expect.poll(() => slider(page).evaluate(element => element.getAnimations().length)).toBe(0)
@@ -53,12 +54,12 @@ test('a swipe each way follows the finger and lands on the next view; past Playe
   const down = [at(1, 60)]
   await touch('touchStart', down)
   const moved = await move(down, -120)
-  expect(await shift(page)).toBe('translateX(-120px)')
+  await expect.poll(() => shift(page)).toBe('translateX(-120px)')
   await touch('touchEnd', moved)
   await expect(pressed(page)).toHaveText('Decks')
   await expect(page.locator('.rank', { hasText: 'Krenko' })).toBeVisible()
   await settled(page)
-  expect(await shift(page)).toBe('')
+  await expect.poll(() => shift(page)).toBe('')
 
   await swipe(-160)
   await expect(pressed(page)).toHaveText('Games')
@@ -71,11 +72,11 @@ test('a swipe each way follows the finger and lands on the next view; past Playe
   const before = [at(1, -80)]
   await touch('touchStart', before)
   const past = await move(before, 160)
-  expect(await shift(page)).toBe('translateX(40px)')
+  await expect.poll(() => shift(page)).toBe('translateX(40px)')
   await touch('touchEnd', past)
   await settled(page)
   await expect(pressed(page)).toHaveText('Players')
-  expect(await shift(page)).toBe('')
+  await expect.poll(() => shift(page)).toBe('')
 
   // Past Games, the same.
   await swipe(-160)
@@ -105,7 +106,7 @@ test('a vertical move scrolls and never switches; each view keeps its own scroll
   await touch('touchEnd', await move(down, -30, -200))
   await expect.poll(scrolled).toBeGreaterThan(50)
   await expect(pressed(page)).toHaveText('Decks')
-  expect(await shift(page)).toBe('')
+  await expect.poll(() => shift(page)).toBe('')
   // No deck opened under the finger.
   await expect(page.getByRole('region', { name: 'Deck' })).toHaveCount(0)
 
@@ -133,17 +134,17 @@ test('two fingers never switch: a second finger cancels a swipe', async ({ brows
   await touch('touchEnd', across.slice(1))
   await touch('touchEnd', across.slice(0, 1))
   await expect(pressed(page)).toHaveText('Players')
-  expect(await shift(page)).toBe('')
+  await expect.poll(() => shift(page)).toBe('')
 
   // One finger already sliding; a second comes down: the view goes back, and goes nowhere when they lift.
   const first = [at(1, 80)]
   await touch('touchStart', first)
   const sliding = await move(first, -100)
-  expect(await shift(page)).toBe('translateX(-100px)')
+  await expect.poll(() => shift(page)).toBe('translateX(-100px)')
   const two = [...sliding, at(2, -100)]
   await touch('touchStart', two)
   await settled(page)
-  expect(await shift(page)).toBe('')
+  await expect.poll(() => shift(page)).toBe('')
   const further = await move(two, -100)
   await touch('touchEnd', further.slice(1))
   await touch('touchEnd', further.slice(0, 1))
@@ -163,7 +164,7 @@ test('with Reduce motion a swipe still switches, without the slide', async ({ br
   const down = [at(1, 80)]
   await touch('touchStart', down)
   const moved = await move(down, -160)
-  expect(await shift(page)).toBe('')
+  await expect.poll(() => shift(page)).toBe('')
   await touch('touchEnd', moved)
   await expect(pressed(page)).toHaveText('Decks')
   expect(await slider(page).evaluate(element => element.getAnimations().length)).toBe(0)

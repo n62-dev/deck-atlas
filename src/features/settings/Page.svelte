@@ -32,11 +32,12 @@
 {@render children()}
 
 <style>
-  /* Back and the title stay at the top while a long page scrolls (et-40), on a window of at least 440 px as Atlas's pages. */
+  /* Back and the title stay at the top while a long page scrolls (et-40), on a window of at least 440 px as Atlas's pages. Up over the
+     page's 24 px padding to its top, so Back stands 12 px down as before (WebKit's shorter iPhone showed it 12 px lower). */
   .page-top {
     position: relative;
     z-index: 2;
-    margin: -12px -1rem 0;
+    margin: -24px -1rem 0;
     padding: 12px 1rem 0;
     background: var(--color-bg);
   }

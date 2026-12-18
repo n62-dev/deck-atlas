@@ -476,3 +476,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   `.turn` takes no taps now (15/15). et-46 Planechase (89643ac, picked; Norman: tap beside from the picture stays one layer at a time),
   et-40 Atlas blocks 1-5 (8f31fe5, picked), et-48 Chronicle swipe (picked). 969 unit, check, build, 411/412 Chromium (the swipe's two
   fingers under load, 25/25 alone). Pushed. et-44 design kit started (wt-et44, port 4192).
+- CI of 1e56ad9 failed; not live. A real bug: since et-40 Back and the title on Settings' pages stood 12 px lower (the sticky top pulled
+  itself up only 12 of the page's 24 px), so a group's page scrolled on WebKit's shorter iPhone; fixed, as before et-40 again. Two test
+  races: the swipe read the view's place before Chromium's next frame (now polled), the brackets were counted before the form drew them.
+  WebKit now runs here in the Playwright image with podman: Settings specs 11/11. 969 unit, check, build, 412/412 Chromium.

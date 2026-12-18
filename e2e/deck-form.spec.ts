@@ -439,8 +439,10 @@ test('the brackets are circles, as wide as they are high', async ({ browser }) =
   await offline(page)
   await groupWith(page, FRIDAY)
   await page.getByRole('button', { name: '+ Deck' }).click()
-  // The drawn circle is the chip without its clear border, which only widens the tap area.
-  const sizes = await form(page).getByRole('group', { name: 'Bracket' }).getByRole('button').evaluateAll(chips =>
+  // The drawn circle is the chip without its clear border, which only widens the tap area. Counted once the form has drawn them.
+  const chips = form(page).getByRole('group', { name: 'Bracket' }).getByRole('button')
+  await expect(chips).toHaveCount(5)
+  const sizes = await chips.evaluateAll(chips =>
     chips.map(chip => [chip.clientWidth, chip.clientHeight, getComputedStyle(chip).borderTopLeftRadius]))
   expect(sizes).toHaveLength(5)
   for (const [width, height, radius] of sizes) {
