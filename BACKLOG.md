@@ -47,6 +47,11 @@ for now: Interplanar Tunnel, Spatial Merging, Pools of Becoming and Stairs to In
 has 82 cards without them). Taking them in needs the Planechase window to show several cards to choose from, or two planes at once.
 Start when Norman says so.
 
+## Atlas: the filter rework
+
+Norman, 2026-12-18: when the search and filter chips above the list are reworked, think about circles for them too, as the bracket became
+on the New deck page (et-40). Nothing is decided yet.
+
 ## From the architecture pass
 
 Findings of the pass of 2026-12-16 that wait for a later change. The reports lie next to the repo, in

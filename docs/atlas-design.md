@@ -290,6 +290,18 @@ From the polish audit (`mockups/polish-audit.html`, P10, P14), Norman's picks of
 - **Merging a deck** (P14): the heading uses the deck's short name, "Merge Yuriko", not "Merge Yuriko, the Tiger’s Shadow" for a deck without
   a short name: the name up to the comma (`firstNameOf`), as a new deck's short name starts.
 
+### Norman's test, 2026-12-18 (et-40, to build)
+
+The New deck and Change the deck pages:
+- **Whose deck:** right of the title the owner's name in plain text and a square button with a switch icon. It opens a small list below
+  the button: the group's players and "+ Someone new" (that one opens the name field, as now). Picking one closes the list and puts that name
+  beside the title. The same on Change the deck (only where the deck may be changed), which no longer opens with the chips. It replaces
+  "Someone else’s?" and the "Whose deck is it?" chips.
+- **"Short name" is "Deck name"** (the field's label; the stored field stays `label`).
+- **Bracket 1 to 5 are circles,** as wide as they are high, not ovals.
+- **"Link to the deck list" is "Link".**
+- Later, with the filter rework: rounder chips above the list (BACKLOG).
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in
