@@ -27,3 +27,8 @@ The order of packages is in [README.md](README.md), what Norman tries on a phone
   the lighter ring?), the rewrite of docs/battlefield-design.md waits until after tonight's trial, and removing `tools/move-old-data/`
   stays in step 8, after the trial. The polish audit, device band and home-look mockups went (P15 is a BACKLOG line); this log was
   replaced by this file.
+- et-49 (picked; DeletedDeckActions: kit buttons with its condition). Norman: the guest line "Only Isolde can permanently delete it.";
+  Seats stays; End turn plain blue with the grey ring again (so the table-orbs screenshots went too); the swipe stays without the next
+  view; gravestone poison lines from a friend; the other lines drafted by me for him, burned/drained/trampled detection after the trial.
+  Fixed: pull-down reload (html), the update bar's layer; CI of the kit failed on the style's undo wrapping alone (top bar icons now wrap
+  together) and a kit test counting too early. Cleanup branch picked (README kept et-49's row, the fresh log).

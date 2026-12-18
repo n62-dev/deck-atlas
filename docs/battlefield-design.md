@@ -1091,21 +1091,18 @@ existing look. P10, P11 and P14 are in atlas-design.md, chronicle-design.md and 
 
 ### Table orbs (et-43)
 
-Norman's picks from `mockups/table-orbs.html` (2026-12-18), looks only: no orb or button moved, changed size, tap area or what it does.
+Norman's picks from the table-orbs mockup (2026-12-18, removed; in git at 78dcf50), looks only: no orb or button moved, changed size, tap area or what it does.
 - **The four orbs' rings stand still** ("D2 static", with Norman's addition). Each ring with its three studs stands at a random angle,
   chosen when the table is drawn, so no two look alike. A tap on an orb spins its ring for 1 s, slowing down, to a new random angle 90° to
   270° on, the orb's own way (`orbTurns`); then it stands still again. The orb does what it did, at the same moment. With Reduce motion the
   ring is at its new angle at once. Asleep in AMOLED the orbs are hidden as before. `Orb.svelte` has `still` and `spin()` for this; home's
   orbs and the way back turn as before. The angle is the ring's `rotate`, as Reduce motion holds `transform` at none.
-- **End turn has depth** ("R3 inner shadow" with "the blue halo to match the whitest blue"): light inside at the top (white at 30 %),
-  shade at the bottom (dark blue at 35 %), and the ring round it, which was dark grey (`--line`), is the light's brightest blue at the top
-  edge, `#9dd4eb` (measured in Chromium). The same on the slim bar of 5 and 6. "Who starts?" (grey) has the same shadow, and its ring is that
-  grey's brightest edge, `#61666b`; its halo stays as it is (Norman, 2026-12-18). AMOLED awake as without; asleep no ring and no shadow (only the words), as before.
-- **Open:** the turn mark (`--portal`, 4 px on the ring) is close in colour to the new ring, so it shows mostly by its glow now. Norman
-  decides on the phone whether it needs a darker or brighter blue.
+- **End turn stays plain blue** with its dark grey ring (`--line`), "Who starts?" grey as before. Built first with depth ("R3": light
+  inside at the top, shade at the bottom, a light ring), then taken back: Norman didn't like the light ring and the shading (2026-12-18).
+  The seats' halo stays as it is.
 - **Test:** `e2e/table-orbs.spec.ts` (four different angles, no animation after load and nothing moves; a tap spins for 1000 ms its own
   way by 90° to 270° while the menu opens or "Dice: later" shows; two fingers on the menu orb open one menu; Reduce motion jumps; the big
-  button's shadow and ring colour, grey before anyone starts), `e2e/amoled.spec.ts` (the ring's colour awake).
+  button plain blue with the grey ring, also before anyone starts), `e2e/amoled.spec.ts` (the ring's colour awake).
 
 ### Norman's test, Planechase (et-46)
 
