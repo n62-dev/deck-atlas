@@ -1,14 +1,15 @@
-/* Atlas's form for a deck (DeckForm.svelte), an inner screen above the list or the deck's page. Unlike a list it doesn't run under the way
-   back: it ends above it (the border), so no part of a field or button lies under the orb, scrolled or not. */
-.atlas-deck-form { position:absolute; inset:0; z-index:2; overflow-y:auto; overscroll-behavior:contain; border-bottom:var(--way-room) solid var(--color-bg); background:var(--color-bg); color:var(--text); animation:atlas-deck-form-in .22s ease-out; }
+/* Atlas's form for a deck (DeckForm.svelte), an inner screen above the list or the deck's page. As the other pages it runs to the bottom,
+   under the way back, and keeps the way back's room at its end, so that its last button ends above the orb (et-4). It used to end above
+   the way back with an opaque band as tall as that room, which Norman saw as a big black bar round the orb (fb-7). */
+.atlas-deck-form { position:absolute; inset:0; z-index:2; overflow-y:auto; overscroll-behavior:contain; scroll-padding-bottom:var(--way-room); background:var(--color-bg); color:var(--text); animation:atlas-deck-form-in .22s ease-out; }
 @keyframes atlas-deck-form-in { from { opacity:0; translate:0 18px; } }
-.atlas-deck-form .inner { max-width:620px; margin:0 auto; padding:0 18px 8px; }
+.atlas-deck-form .inner { max-width:620px; margin:0 auto; padding:0 18px max(8px, var(--way-room)); }
 /* The top bar (TopBar.svelte) stays at the top and the main button (Add the deck, Save, Set) at the bottom where the page scrolls; only what is
-   between them scrolls (et-40). Not on a window lower than 440 px (Chrome's 200 %, a phone held sideways), where they would leave too
-   little between them: there all of it scrolls. */
+   between them scrolls (et-40). It stays above the way back, never under the orb. Not on a window lower than 440 px (Chrome's 200 %, a
+   phone held sideways), where they would leave too little between them: there all of it scrolls. */
 .atlas-deck-form { --top-bar-gap:2px; }
 .atlas-deck-form .foot { z-index:2; display:grid; margin:0 -18px; padding:16px 18px 10px; background:linear-gradient(transparent, var(--color-bg) 12px); }
-@media (min-height: 440px) { .atlas-deck-form .foot { position:sticky; bottom:0; } }
+@media (min-height: 440px) { .atlas-deck-form .foot { position:sticky; bottom:var(--way-room); } }
 .atlas-deck-form form { display:flex; flex-direction:column; align-items:stretch; }
 .atlas-deck-form .label { display:block; margin:12px 2px 6px; color:var(--soft); font-size:14px; font-weight:600; }
 .atlas-deck-form .label small { font-weight:400; }

@@ -118,8 +118,10 @@
     margin: 0 auto;
     padding: 0 18px max(24px, var(--way-room));
   }
+  /* Tall enough that the art isn't a thin strip (Norman, fb-7): 16:9, about 210 px on a phone, at most 240 px on a wide screen. */
   .art {
-    height: 128px;
+    aspect-ratio: 16 / 9;
+    max-height: 240px;
     border-radius: 18px;
     background: #4a4f57;
   }

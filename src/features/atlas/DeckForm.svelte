@@ -212,7 +212,7 @@
       {#if !linkOk}<p class="problem" role="alert">Not a web address</p>{/if}
 
       <label class="label" for="deck-description">Description</label>
-      <textarea id="deck-description" class="kit-field description" rows="2" maxlength={MAX_DESCRIPTION} use:grow bind:value={description}></textarea>
+      <textarea id="deck-description" class="kit-field description" rows="2" placeholder="optional" maxlength={MAX_DESCRIPTION} use:grow bind:value={description}></textarea>
 
       <span class="label">Style</span>
       <button type="button" class="style-row" aria-label={mix ? `Change the style: ${styleName(mix)}` : 'Add the style'} onclick={() => (styling = true)}>

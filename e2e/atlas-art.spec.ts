@@ -84,6 +84,14 @@ test('online: art in the list, on the deck page with its artist, and on the map�
   await expect(deckPage(page)).toContainText(
     'Art by Artist of thrasios, triton hero and Artist of tymna the weaver, from Scryfall. ™ & © Wizards of the Coast'
   )
+  // The banner is 16:9, about 210 px high on a phone, so the art isn't a thin strip (Norman, fb-7); at most 240 px on a wide screen.
+  const banner = (await deckPage(page).locator('.art').boundingBox())!
+  expect(banner.height).toBeCloseTo((banner.width * 9) / 16, 0)
+  expect(banner.height).toBeGreaterThan(180)
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 1280, height: 800 })
+  expect((await deckPage(page).locator('.art').boundingBox())!.height).toBeCloseTo(240, 0)
+  await page.setViewportSize(size)
   await deckPage(page).getByRole('button', { name: 'Back' }).click()
 
   await showMap(page)

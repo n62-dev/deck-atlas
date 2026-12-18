@@ -250,14 +250,14 @@ test('deleting a deck asks first, takes it out of the list, and its games still 
   await expect(page.locator('.deck', { hasText: 'Yuriko' }).locator('.record')).toHaveText('1 of 1')
 })
 
-test('nothing under the way back: the form ends above it, the delete question comes into view, the message sits above it', async ({ browser }) => {
+test('the way back: the form runs under it without a band, its buttons stay clear of the orb, the delete question comes into view', async ({ browser }) => {
   // A Pixel 7 in Chrome, with its address bar: there the form was a little longer than the screen and "Add the deck" lay half under the orb.
   const page = await phone(browser)
   await page.setViewportSize({ width: 412, height: 783 })
   await offline(page)
   await groupWith(page, FRIDAY)
   const orb = (await page.getByRole('button', { name: /^Back to the atlas/ }).boundingBox())!
-  /** The part of the form that can be seen: the way back's room below it isn't. */
+  /** The part of the form that can be seen. */
   const shown = () => form(page).evaluate(el => {
     const box = el.getBoundingClientRect()
     return { top: box.top, bottom: box.top + el.clientTop + el.clientHeight }
@@ -272,10 +272,14 @@ test('nothing under the way back: the form ends above it, the delete question co
   await page.getByRole('button', { name: '+ Deck' }).click()
   await commander(page).fill('Muldrotha, the Gravetide')
   await pickOwner(page, 'Isolde')
-  // Scrolled or not, no part of the form lies under the orb or its halo.
-  expect((await shown()).bottom).toBeLessThanOrEqual(orb.y - 16)
-  await form(page).evaluate(el => (el.scrollTop = el.scrollHeight))
-  await clear(addButton(page))
+  // The form runs to the bottom as the other pages, without the opaque band above the way back that Norman saw as a black bar (fb-7); its
+  // main button stays above the orb and its halo, scrolled or not, and at its end nothing lies under the orb (et-4).
+  expect((await shown()).bottom).toBeGreaterThan(orb.y + orb.height / 2)
+  expect(await form(page).evaluate(el => getComputedStyle(el).borderBottomWidth)).toBe('0px')
+  for (const at of [0, 0.5, 1]) {
+    await form(page).evaluate((el, at) => (el.scrollTop = (el.scrollHeight - el.clientHeight) * at), at)
+    expect((await addButton(page).boundingBox())!.y + (await addButton(page).boundingBox())!.height).toBeLessThanOrEqual(orb.y - 16)
+  }
   // The orb's corners, outside its disc, are not the way back.
   expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.way'), { x: orb.x + 4, y: orb.y + 4 })).toBe(false)
   await addButton(page).click()
@@ -285,6 +289,7 @@ test('nothing under the way back: the form ends above it, the delete question co
   await openDeck(page, 'Krenko')
   await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
   await form(page).evaluate(el => (el.scrollTop = el.scrollHeight))
+  await clear(form(page).getByRole('button', { name: 'Delete this deck' }))
   await form(page).getByRole('button', { name: 'Delete this deck' }).click()
   // Measured before anything is pressed, as a press would scroll it into view.
   await clear(form(page).getByRole('button', { name: 'Delete', exact: true }))
@@ -462,6 +467,10 @@ test('a description: added with the deck, shown whole on its page, changed, and 
   await page.getByRole('button', { name: '+ Deck' }).click()
   await commander(page).fill('Sorrel, the Quiet Root')
   await expect(description(page)).toHaveAttribute('maxlength', '300')
+  // Empty, a faint "optional" as the kit's other placeholders (fb-7); it goes once text is typed.
+  await expect(description(page)).toHaveAttribute('placeholder', 'optional')
+  const faint = (field: Locator) => field.evaluate(el => getComputedStyle(el, '::placeholder').color)
+  expect(await faint(description(page))).toBe(await faint(link(page)))
   // Below the link.
   expect((await description(page).boundingBox())!.y).toBeGreaterThan((await link(page).boundingBox())!.y)
   await description(page).fill('  Ramp into big trees.\nThen one huge swing.  ')
