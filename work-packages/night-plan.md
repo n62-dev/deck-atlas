@@ -32,3 +32,5 @@ The order of packages is in [README.md](README.md), what Norman tries on a phone
   view; gravestone poison lines from a friend; the other lines drafted by me for him, burned/drained/trampled detection after the trial.
   Fixed: pull-down reload (html), the update bar's layer; CI of the kit failed on the style's undo wrapping alone (top bar icons now wrap
   together) and a kit test counting too early. Cleanup branch picked (README kept et-49's row, the fresh log).
+
+- 12:25 Deploy of 12:19 (CI 50291081864) live: kit, filters, delete for good, End turn plain blue, overscroll, update bar, lore gravestones, cleanup. Seat lights J updated (7575b02, local): inner section glows like the pressed core. Sonnet tester round started on atlas-1/2.
