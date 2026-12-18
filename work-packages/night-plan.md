@@ -482,3 +482,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   WebKit now runs here in the Playwright image with podman: Settings specs 11/11. 969 unit, check, build, 412/412 Chromium.
 - Norman: a fast eleventh tap on the title closed the credits at once. They take no tap in their first second now (Back still closes
   them); home-look's credits test fails without it, 18/18 with it.
+- 1e56ad9's batch live 10:53 after the Settings fix (0340225); credits fix (11214b5) live 11:09. et-44 design kit (1882906, a29bb9c,
+  picked; conflicts: Page.svelte took et-44's TopBar, the swipe spec kept both, README kept both): 971 unit, check, build, 417/417
+  Chromium, kit/settings/scroll/home specs 36/36 in WebKit (podman). Norman: et-45 before the trial; cleanup "everything now" except
+  audit screenshots (each once its open point closes) and the battlefield-design rewrite (after the trial); explorers deleted.
