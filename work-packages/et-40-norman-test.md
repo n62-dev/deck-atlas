@@ -22,6 +22,8 @@ together. Read `every-agent.md` first. Made-up names only.
    on the deck page. Data: the field in the deck's type, saving, sharing and backups, merge (the kept deck keeps its own, or the other's
    when it has none), `docs/data-and-sync.md`; a deck without it as before. Tests: unit for saving, sharing and merge; e2e for adding a
    deck with a description, seeing it, changing it, and the pen only for whoever may.
+5. **The Atlas page** (same section): "Other" for "No style yet"; "No decks match" with no button. "3 of 18 decks · Clear" goes only
+   with the new filter UI (not in this package). Tests: the words. The consistency audit's results become their own package.
 
 ## Done when
 

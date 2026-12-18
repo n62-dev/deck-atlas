@@ -331,6 +331,15 @@ The deck page:
   the group like the other fields (`docs/data-and-sync.md`); Norman, 2026-12-18: safe to build before the trial, only his phone has
   data, and an older version drops it at worst.
 
+The Atlas page:
+- **"No style yet" is "Other"** (the folded group at the end of the list).
+- **List and map switch only with the List/Map switch,** no swipe (there is none today; Norman: a gesture would be lackluster).
+- **Clearing:** the × in the search field clears the text. "3 of 18 decks · Clear" under the filters goes; the count and a clear for the
+  filters belong to the new filter UI (mockup first, see the map tab above), one pattern reused wherever there are filters (Chronicle's
+  chips too). With no match the list says only **"No decks match"**, no button.
+- **"+ Deck" and the other buttons:** a consistency audit of buttons and layouts across the app comes first (`mockups/consistency-audit.html`);
+  Norman decides, then the app is streamlined.
+
 Every page that scrolls inside itself (Norman on the FP6: "the content would fit, or barely, and then you are allowed to scroll, but
 scrolling makes it worse, elements at the top and bottom vanish"):
 - A page whose content fits, or nearly, **doesn't scroll**: tighter spacing (and, on the style page, a smaller map) so that it fits at the
