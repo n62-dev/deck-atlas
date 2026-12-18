@@ -456,3 +456,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - Morning, Norman's decisions: the alias question keeps Cancel blue; a new alias stays a player for good (merge handles typos); the
   start screen's Planechase switch is remembered; Back at the table stays ("press back again to exit"); Leave accepts ', ’ and ‘ alike;
   CLAUDE.md updated (several groups built, never copy a group's database); polish P10-P14 now (et-39), P15 later.
+- Day, et-39 polish extras (d3ff946, picked): P10 scrolling chip rows fade where they go on (Atlas player/style, Chronicle size/year);
+  P11 long deck names take two lines in Chronicle's ranking; P12 "Still in" last in the K.O. row, a quiet pill; P13 the Planechase
+  window keeps its size (tested for a short and a long plane and with Read the card), the text box ends with the text, "Read the card"
+  a quiet pill with the die and Planeswalk; P14 "Merge Yuriko". Agent's calls: the empty space under a short plane does nothing (no
+  stray close; Norman to confirm), standing the three are die-high tiles. The one-row K.O. check is Chromium-only (WebKit's fonts). 955 unit, check, build, 383/383 Chromium. Pushed.
