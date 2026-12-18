@@ -114,6 +114,8 @@ phoneTest('a deck opened from Chronicle comes in once, with Atlas, and its list 
   expect(await watchDeckPage(page, page.locator('.rank[data-deck]').first())).toEqual({ mounts: 1, lowest: 1 })
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await openTab(page, 'Atlas')
+  // A page opened in the area's first 300 ms comes with the area and only fades with it (App.svelte); a player is slower than that.
+  await page.waitForTimeout(400)
   const fromList = await watchDeckPage(page, page.locator('.found-decks .deck').first())
   expect(fromList.mounts).toBe(1)
   expect(fromList.lowest).toBeLessThan(0.5)

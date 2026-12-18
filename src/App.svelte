@@ -50,7 +50,8 @@
   $effect.pre(() => {
     void area
     entering = true
-    setTimeout(() => (entering = false), 300)
+    const done = setTimeout(() => (entering = false), 300)
+    return () => clearTimeout(done)
   })
 
   /** To an area, or home with null. */
@@ -287,10 +288,10 @@
   .fade .area {
     animation: area-in 0.14s;
   }
-  /* A page that comes with its area fades in with it only; sliding as well, it was see-through at first, a flicker (Norman, fb-7). */
+  /* A page that comes with its area fades in with it only (it flickered, Norman, fb-7); 0 s, as none would replay it 300 ms later. */
   .entering :global(.deck-page),
   .entering :global(.chronicle-page) {
-    animation: none;
+    animation-duration: 0s;
   }
   @keyframes area-in {
     from {
