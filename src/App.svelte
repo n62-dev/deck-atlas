@@ -45,8 +45,7 @@
   /** Chronicle's inner screens: its pages, and a deck's page opened from there in Atlas, which goes back there when it closes. */
   const chronicle = new ChronicleScreens((to, deck) => ((area = to), (openDeck = deck ?? null)))
   const homeLines = new HomeLines(() => area === null)
-  /** An area just came in: a page that comes with it (a deck from Chronicle, a game from home or from a deck) fades in with the area only. */
-  let entering = $state(false)
+  let entering = $state(false) // an area just came in: a page that comes with it (from Chronicle, home, a deck) fades in with it only
   $effect.pre(() => {
     void area
     entering = true
