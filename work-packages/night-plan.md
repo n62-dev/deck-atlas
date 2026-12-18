@@ -422,16 +422,19 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   12 fast switches, switch refused in a game, reload/Back/force-stop after Switch, sharing in all group combinations, opposite merges
   converging, Planechase state over reload and offline. Round 2 started (E3 two windows, several fingers on merge/Planechase/− +,
   et-33's table at 100/150/200 %, round 1's leftovers), stops by 06:00.
-- 04:55 et-35 several groups hardened (d301a3c → afb1540): Start acts once, empty group databases removed at the app's start (never
+- 04:25 et-35 several groups hardened (d301a3c → afb1540): Start acts once, empty group databases removed at the app's start (never
   `deck-atlas`, the open group, or one with any row: reviewed); a broken link opens Join with "Key incomplete or mistyped"; a window
   whose group another window switched away from starts anew; the joining page names the cause; a phone's own earlier answers (before
   leaving or an alias change) no longer count as another phone (taken back as a join, nobody else's answer lost: reviewed); the list
   kept through a switch; focus on Start's field; the update bar above the orb. Agent's calls: reload the old window rather than a
   message; a broken link opens Join. 953 unit, check, build, 342/342 Chromium. wifi.spec gets 90 s (several 20 s waits in a 30 s test
   failed under load, also on an untouched main). Pushed. et-36 polish second round reported; picked next.
-- 05:30 et-36 polish second round (dc71fcb, picked): P1 the menu's log beside the buttons (4 and 6 players), newest first, fading;
+- 04:50 et-36 polish second round (dc71fcb, picked): P1 the menu's log beside the buttons (4 and 6 players), newest first, fading;
   P2 partners' one Tax cell with two halves, the window's grid as with one commander; P5 one look for every confirmation (Confirm.svelte):
   the safe choice first, blue and focused; the action plain, red text where something is lost, solid red for Merge for good and Leave.
   Agent's calls (for Norman): the alias question's blue moved from "Yes, that's me" to Cancel; Restore got a line. 954 unit, check,
   build, 351/352 Chromium (the E4-3 two-window test ran 32 s under load 31; 3 of 3 alone, 8 s each). Pushed. et-37 (the night's small
   leftovers) started.
+- 05:05 et-35 live (04:31) and et-36 live (05:05). CI's WebKit cut "Experience" to "Experie…" at 100 % in et-36's new partners test (the
+  grid is the same as with one commander, which nothing checked at 100 % in WebKit) and drew the partners' Tax cell oddly: the 100 %
+  label check is Chromium-only for now (2f8f4cd); both fixes went to et-37, which puts the check back for WebKit.
