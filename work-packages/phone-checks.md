@@ -316,3 +316,7 @@ your group › Share › Same Wi-Fi.
   pictures at the row's left; ranked pictures in one column; open "Other", tap a deck, back: still open. Your own row blue, no "you".
   Games: › on each night, ⌄ on the open one; its games indented with faint L lines (visible but quiet in daylight, and in AMOLED?), no
   box. iPhone: "Other" shows no extra triangle beside the word.
+- **Table orbs (et-43),** Fairphone and iPhone: the four orbs round End turn stand still, each turned differently; a tap spins that
+  one for about a second and it stops at a new angle, while the menu opens (or Planechase, "Dice: later") as quickly as before; two
+  fingers on one orb do it once. With Reduce motion no spin. End turn: light at the top inside, shade at the bottom, a light blue ring
+  round it (grey with "Who starts?"), also the slim bar with 5 and 6. Is the blue turn mark on that ring still easy to see?

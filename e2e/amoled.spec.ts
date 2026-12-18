@@ -313,7 +313,7 @@ for (const { label, change, next } of [
       await expect(middle).toHaveCSS('background-color', 'rgb(134, 208, 238)')
       await expect(menu).toHaveCSS('opacity', '1')
       await expect(strip.locator('.joins')).toHaveCSS('opacity', '1')
-      await expect(middle).toHaveCSS('box-shadow', 'rgb(42, 42, 45) 0px 0px 0px 3px')
+      await expect(middle).toHaveCSS('box-shadow', /^rgb\(157, 212, 235\) 0px 0px 0px 3px, .* inset, .* inset$/)
       await expect(mark).toBeVisible()
       await expect(mark).toHaveCSS('opacity', '1')
       expect(await lit()).toEqual(seats.map(seat => [seat, change ? '2' : '1']))

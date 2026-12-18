@@ -157,12 +157,14 @@
 .table .ask.early button { opacity:.5; }
 .table .seat.is-out { background:var(--bg); }
 
-/* The strip in the middle: the big button that ends the turn, in the middle of the table where the tiles meet, with a dark grey ring round it.
+/* The strip in the middle: the big button that ends the turn, in the middle of the table where the tiles meet, with a ring round it.
    It lies over the tiles. Round it stand the menu, Planechase, dice and mana as small orbs (mockups/device-family.html), joined to it by short
-   dark grey bars; Table.svelte places them from the button's middle (table-orbs.ts), on the lines between the tiles. */
+   dark grey bars; Table.svelte places them from the button's middle (table-orbs.ts), on the lines between the tiles. Its depth (et-43, R3 in
+   mockups/table-orbs.html): light inside at the top, shade at the bottom, and the ring (--halo) the colour of that light's brightest edge. */
 .table .strip { position:relative; grid-area:2 / 1 / auto / span 2; align-self:start; margin-top:calc(var(--size) / -2 - 2.5px); z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center; }
 .table .strip button { border-radius:50%; display:grid; place-content:center; color:var(--soft); pointer-events:auto; border:0; padding:0; }
-.table .strip .middle { position:relative; width:var(--size); height:var(--size); color:var(--on-strong); background:var(--strong); box-shadow:0 0 0 3px var(--line); transition:background .3s;
+.table .strip .middle { position:relative; width:var(--size); height:var(--size); color:var(--on-strong); background:var(--strong); transition:background .3s;
+  --halo:#9dd4eb; box-shadow:0 0 0 3px var(--halo), inset 0 4px 7px rgb(255 255 255 / .3), inset 0 -6px 14px rgb(8 40 60 / .35);
   container-type:size; --small:min(13px, 18cqw); --plane:min(11.5px, 16cqw); }
 .table .strip .middle:active { filter:brightness(1.2); }
 .table .strip .torb { position:absolute; left:calc(50% + var(--ox) - 22px); top:calc(50% + var(--oy) - 22px); display:block; width:44px; height:44px; background:none;
@@ -195,7 +197,7 @@
   .table:not(.slim) .middle .plane { display:block; white-space:nowrap; text-overflow:ellipsis; }
 }
 .table .middle .clock { font-size:var(--small); font-weight:600; opacity:.75; font-variant-numeric:tabular-nums; }
-.table .strip.nobody .middle { color:var(--text); background:var(--raised); } .table .strip.nobody .meta { display:none; }
+.table .strip.nobody .middle { color:var(--text); background:var(--raised); --halo:#61666b; } .table .strip.nobody .meta { display:none; }
 .table .strip .hint { position:absolute; top:100%; margin-top:8px; padding:8px 14px; border-radius:10px; background:var(--raised); font-size:14px; white-space:nowrap; }
 
 /* The menu */

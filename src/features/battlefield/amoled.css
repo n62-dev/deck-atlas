@@ -30,7 +30,7 @@
 [data-amoled] .table .strip :is(button, .joins) { transition:none; }
 [data-amoled] .table .strip.awake .turnmark { transition-property:rotate; }
 [data-amoled] .table:has(.strip.awake) .seat::before { transition:none; }
-[data-amoled] .table .strip:not(.awake) .middle { color:var(--portal); background:none; box-shadow:0 0 0 3px transparent; transition:background .6s, color .6s, box-shadow .6s; }
+[data-amoled] .table .strip:not(.awake) .middle { color:var(--portal); background:none; box-shadow:0 0 0 3px transparent, inset 0 0 0 transparent, inset 0 0 0 transparent; transition:background .6s, color .6s, box-shadow .6s; }
 [data-amoled] .table .strip:not(.awake) :is(button:not(.middle), .joins, .turnmark) { opacity:0; transition:opacity .6s; }
 [data-amoled] .table:not(:has(.strip.awake)) .seat::before { opacity:0; transition:opacity .6s; }
 

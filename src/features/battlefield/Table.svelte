@@ -153,6 +153,8 @@
   const slots = $derived(orbSlots(count, button.size, button.long, button.width))
   const bars = $derived(joins(slots, slim ? button.long : 0))
   const turns = $derived(orbTurns(count))
+  /** The four orbs, which spin to a new angle when tapped (et-43). */
+  const orbs: (Orb | undefined)[] = []
   /** How far the orbs on the line through the button's top and bottom reach along the top edge of the tiles beside it (names keep clear). */
   const reach = $derived(slim ? 0 : Math.max(0, ...slots.filter(([x]) => x === 0).map(([, y]) => Math.abs(y) + 22 - 2.5)))
   const at = (i: number) => `--ox: ${slots[i][0]}px; --oy: ${slots[i][1]}px`
@@ -248,18 +250,18 @@
       <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b>{#if plane && !nobody}<span class="plane">{plane}</span>{/if}</span>
     </TapButton>
     <svg class="turnmark" aria-hidden="true" style:stroke-width="{MARK}px" style:rotate={slim ? null : `${turned * 360}deg`}><path d={mark} /></svg>
-    <TapButton class="tap-area torb" aria-label="Menu" style={at(0)} onTap={() => unfolded() && (menu = true)}>
-      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[0]}><Menu /></Orb>
+    <TapButton class="tap-area torb" aria-label="Menu" style={at(0)} onTap={() => (orbs[0]?.spin(), unfolded() && (menu = true))}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[0]} still bind:this={orbs[0]}><Menu /></Orb>
     </TapButton>
     <!-- Planechase is set on the start screen for the whole game; dimmed without it. -->
-    <TapButton class={['tap-area torb', { later: !game.planechase }]} aria-label="Planechase" style={at(1)} onTap={() => unfolded() && openPlanes()}>
-      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[1]}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /><path d="M17 9.5c3 .3 4.8 1.2 4.8 2.5 0 2-4.4 3.5-9.8 3.5S2.2 14 2.2 12c0-1.3 1.8-2.2 4.8-2.5" /></svg></Orb>
+    <TapButton class={['tap-area torb', { later: !game.planechase }]} aria-label="Planechase" style={at(1)} onTap={() => (orbs[1]?.spin(), unfolded() && openPlanes())}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[1]} still bind:this={orbs[1]}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /><path d="M17 9.5c3 .3 4.8 1.2 4.8 2.5 0 2-4.4 3.5-9.8 3.5S2.2 14 2.2 12c0-1.3 1.8-2.2 4.8-2.5" /></svg></Orb>
     </TapButton>
-    <TapButton class="tap-area torb later" aria-label="Dice" style={at(2)} onTap={() => unfolded() && say('Dice: later')}>
-      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[2]}><Dice5 /></Orb>
+    <TapButton class="tap-area torb later" aria-label="Dice" style={at(2)} onTap={() => (orbs[2]?.spin(), unfolded() && say('Dice: later'))}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[2]} still bind:this={orbs[2]}><Dice5 /></Orb>
     </TapButton>
-    <TapButton class="tap-area torb later" aria-label="Mana" style={at(3)} onTap={() => unfolded() && say('Mana: later')}>
-      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[3]}><Pentagon /></Orb>
+    <TapButton class="tap-area torb later" aria-label="Mana" style={at(3)} onTap={() => (orbs[3]?.spin(), unfolded() && say('Mana: later'))}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[3]} still bind:this={orbs[3]}><Pentagon /></Orb>
     </TapButton>
     {#if hint}<span class="hint" role="status">{hint}</span>{/if}
   </div>
