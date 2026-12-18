@@ -43,7 +43,7 @@ function blades(count, reach) {
 
 const today = () => TICKS.map(deg => `M${at(89, deg)}L${at(96, deg)}`)
 
-export const LOOKS = [
+const LOOKS = [
   { id: 'V0', name: 'Today', note: '8 thick ticks, 2.2 wide, where no seat light stands.', paths: today(), width: 2.2 },
   { id: 'V1', name: 'Star, 8 points', note: 'Norman\'s first sketch: one line, hollow curved sides, tips on the outer circle, dips on the inner.', paths: star(8, 3), width: 1.1 },
   { id: 'V1b', name: 'Fine star, 16 points', note: 'Mine: the same line with twice the points, a finer crown.', paths: star(16, 2), width: 1 },
@@ -60,7 +60,7 @@ const el = (name, attrs) => {
 const arc = (r, from, to) => `M${at(r, from)}A${r} ${r} 0 0 1 ${at(r, to)}`
 
 /** The device as Device.svelte draws it, with `look` in its band; `core` adds Battlefield in the middle. */
-export function device(look, core = true) {
+function device(look, core = true) {
   const box = document.createElement('span')
   box.className = 'device'
   box.append(document.createElement('i'))
@@ -83,7 +83,7 @@ export function device(look, core = true) {
 }
 
 /** Every turning ring where the clock says: a quarter round 20 seconds past the full minute. */
-export function followClock(fast) {
+function followClock(fast) {
   for (const a of document.getAnimations()) {
     a.playbackRate = fast ? 10 : 1
     a.currentTime = ((fast ? 10 : 1) * Date.now()) % 80000
