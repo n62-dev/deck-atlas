@@ -39,8 +39,8 @@
   import GamePage from './GamePage.svelte'
   import PlayerPage from './PlayerPage.svelte'
   import RankList from './RankList.svelte'
+  import { swipe } from '../../ui/swipe'
   import { gameFilter, gameKinds, rankingFilter, rankingKinds } from './chronicle-filters'
-  import { swipe } from './swipe'
 
   /**
    * Chronicle's first screen: the switch Players | Decks | Games and the filter button (et-45, fb-9; chronicle-filters.ts) with the ranking,

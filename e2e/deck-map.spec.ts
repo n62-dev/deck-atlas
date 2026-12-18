@@ -11,6 +11,8 @@ const dots = (page: Page) => page.locator('.deck-map .dot')
 const names = (page: Page) => page.locator('.deck-map .name')
 const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
 const which = (page: Page) => page.getByRole('group', { name: 'Select' })
+/** The decks offered in "Select", without its ×. */
+const offered = (page: Page) => which(page).locator('button.row')
 /** The greyed example card in the chosen deck's place, before a tap (et-40). */
 const hint = (page: Page) => page.locator('.card-place .example')
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
@@ -72,15 +74,17 @@ test('a tap picks the dot within 24 pixels, close ones ask "Select", and the car
   await expect(names(page)).toHaveText(['Kess'])
   await expect(card(page).getByRole('link')).toHaveCount(0)
 
-  // Nothing near: no deck.
+  // Nothing near: nothing changes (Norman, 2026-12-18); the card's × lets go of the deck.
   const map = (await page.locator('.deck-map').boundingBox())!
   await tapAt(page, { x: map.x + 6, y: map.y + 6 })
+  await expect(card(page)).toContainText('Kess')
+  await card(page).getByRole('button', { name: 'Close' }).tap()
   await expect(hint(page)).toBeVisible()
   await expect(names(page)).toHaveCount(0)
 
   // Krenko and Edgar lie close together.
   await tapAt(page, await dotOf(page, 'decks/0'))
-  await expect(which(page).getByRole('button')).toHaveText([/Edgar\s*Isolde · Aggro/, /Krenko\s*Wren · Aggro/])
+  await expect(offered(page)).toHaveText([/Edgar\s*Isolde · Aggro/, /Krenko\s*Wren · Aggro/])
   await which(page).getByRole('button', { name: /Krenko/ }).click()
   await expect(card(page)).toContainText('Wren · Aggro · B3')
   await expect(card(page).getByRole('link', { name: 'Deck list' })).toHaveAttribute('href', 'https://moxfield.com/decks/example')
@@ -116,7 +120,7 @@ test('decks on exactly the same spot are one bigger dot with their number', asyn
   await expect(names(page)).toHaveText(['3 decks'])
   // By name: Edgar, Kess, Krenko.
   await tapAt(page, await dotOf(page, 'decks/1 decks/2 decks/0'))
-  await expect(which(page).getByRole('button')).toHaveCount(3)
+  await expect(offered(page)).toHaveCount(3)
 })
 
 /** 60 decks, spread out, so that the map is crowded. */
@@ -165,12 +169,11 @@ test('a tap never moves the page, also on a small phone where the chosen deck’
   }))
   for (const center of centers) {
     await tapAt(page, center)
-    if (await which(page).isVisible()) await which(page).getByRole('button').first().tap()
+    if (await which(page).isVisible()) await offered(page).first().tap()
     await expect(card(page)).toBeVisible()
     expect(await scrolled(page)).toEqual(end)
   }
-  const map = (await page.locator('.deck-map').boundingBox())!
-  await tapAt(page, { x: map.x + 4, y: map.y + 4 })
+  await card(page).getByRole('button', { name: 'Close' }).tap()
   await expect(hint(page)).toBeVisible()
   expect(await scrolled(page)).toEqual(end)
   await expectNoPageOverflow(page)
@@ -187,7 +190,7 @@ test('several fingers on the map and the card at once: at most one deck page, th
 
   const client = await page.context().newCDPSession(page)
   const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
-  const open = (await card(page).getByRole('button').boundingBox())!
+  const open = (await card(page).locator('button.open').boundingBox())!
   const fingers = [
     { ...(await dotOf(page, 'decks/6')), id: 1 },
     { ...(await dotOf(page, 'decks/4')), id: 2 },
@@ -233,7 +236,7 @@ test('on a computer the map and the list sit side by side, pointing links them, 
   await expect(kessRow).toHaveClass(/chosen/)
   await page.mouse.click(thrasios.x, thrasios.y)
   await expect(card(page)).toContainText('Thrasios + Tymna')
-  await card(page).getByRole('button').click()
+  await card(page).locator('button.open').click()
   await expect(deckPage(page).getByRole('heading', { name: 'Thrasios + Tymna' })).toBeVisible()
   await expectNoPageOverflow(page)
 })

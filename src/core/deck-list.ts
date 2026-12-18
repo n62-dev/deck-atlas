@@ -13,6 +13,8 @@ export interface ListedDeck {
   /** The owner's id, also after they were merged into another player. */
   owner: string
   ownerName: string
+  /** Whether its owner is whoever this phone belongs to (as Chronicle's own rows): a blue ring round its picture. */
+  mine: boolean
   /** The games its owner played with it, and how many of them they won: the deck's row in the deck ranking. */
   games: number
   wins: number
@@ -34,27 +36,28 @@ export type DeckSort = 'name' | 'newest' | 'played'
 
 export const NO_FILTER: DeckFilter = { text: '', player: null, style: null, bracket: null, sort: 'name' }
 
-/** Every deck to show, by name. */
-export function listDecks(players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): ListedDeck[] {
-  return rowsOf(listed(decks), players, decks, games)
+/** Every deck to show, by name; `me` is this phone's player, null without one. */
+export function listDecks(players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[], me: string | null = null): ListedDeck[] {
+  return rowsOf(listed(decks), players, decks, games, me)
 }
 
 /** The decks in "Deleted decks", by name: deleted, but not for good, and not merged into another. */
-export function deletedDecks(players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): ListedDeck[] {
+export function deletedDecks(players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[], me: string | null = null): ListedDeck[] {
   const find = mergeFinder(decks)
-  return rowsOf(decks.filter(deck => deck.deletedAt !== null && deck.goneAt === null && find(deck.id) === deck.id), players, decks, games)
+  return rowsOf(decks.filter(deck => deck.deletedAt !== null && deck.goneAt === null && find(deck.id) === deck.id), players, decks, games, me)
 }
 
-function rowsOf(shown: DeckRecord[], players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): ListedDeck[] {
+function rowsOf(shown: DeckRecord[], players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[], me: string | null): ListedDeck[] {
   const ownerOf = mergeFinder(players)
+  const mine = me === null ? null : ownerOf(me)
   const names = new Map(players.map(player => [player.id, player.name]))
   const records = new Map(deckRanking(resultsOf(games, players, decks)).map(row => [row.id, row]))
   return shown
     .map(deck => {
       const owner = ownerOf(deck.player)
       const added = Math.min(...Object.values((deck as Partial<Stored>).edits ?? {}).map(edit => edit.time))
-      return { deck, owner, ownerName: names.get(owner) ?? '', games: records.get(deck.id)?.games ?? 0, wins: records.get(deck.id)?.wins ?? 0,
-        added: Number.isFinite(added) ? added : 0 }
+      return { deck, owner, ownerName: names.get(owner) ?? '', mine: owner === mine, games: records.get(deck.id)?.games ?? 0,
+        wins: records.get(deck.id)?.wins ?? 0, added: Number.isFinite(added) ? added : 0 }
     })
     .sort((a, b) => deckName(a.deck).localeCompare(deckName(b.deck)))
 }

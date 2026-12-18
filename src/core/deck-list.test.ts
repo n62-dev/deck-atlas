@@ -50,12 +50,17 @@ describe('the list of decks', () => {
 
   it('names the owner a player was merged into', () => {
     expect(list.find(({ deck }) => deck.id === 'stray')).toMatchObject({ owner: 'ada', ownerName: 'Ada' })
+    // This phone's decks, also the one of a player merged into it; none without a player.
+    const ada = listDecks(players, decks, games, 'ada').filter(({ mine }) => mine).map(({ deck }) => deck.id)
+    expect(ada).toEqual(list.filter(({ owner }) => owner === 'ada').map(({ deck }) => deck.id))
+    expect(ada).toContain('stray')
+    expect(list.some(({ mine }) => mine)).toBe(false)
     expect(deckOwners(list)).toEqual([{ id: 'ada', name: 'Ada' }, { id: 'brik', name: 'Brik' }, { id: 'cleo', name: 'Cleo Jötunsdottir' }])
   })
 
   it('has the deleted decks apart, for "Deleted decks": not those deleted for good or merged into another', () => {
     const deleted = deletedDecks(players, decks, [game(['ada:gone', 'brik:tide'], 0)])
-    expect(deleted).toEqual([{ deck: decks[4], owner: 'ada', ownerName: 'Ada', games: 1, wins: 1, added: 0 }])
+    expect(deleted).toEqual([{ deck: decks[4], owner: 'ada', ownerName: 'Ada', mine: false, games: 1, wins: 1, added: 0 }])
     expect(names(findDecks(deleted, { ...NO_FILTER, text: 'tide' }))).toEqual([])
   })
 

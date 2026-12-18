@@ -7,7 +7,7 @@
   import StyleBar from './StyleBar.svelte'
 
   /**
-   * One deck in the list: picture, short name, "Owner · main style · B4", the record, and the style as a thin bar. A tap opens its
+   * One deck in the list: picture (ringed in blue if it is yours), short name, "Owner · main style · B4", the record, and the style as a thin bar. A tap opens its
    * page, or on a computer shows its card under the map. `chosen` is the deck of that card; `pointed` is lit because the mouse points
    * at it here or at its dot, and `onPoint` tells when the mouse comes or goes.
    */
@@ -19,7 +19,7 @@
     onOpen,
     onPoint,
   }: { listed: ListedDeck; pictures: CardArt[]; chosen?: boolean; pointed?: boolean; onOpen: () => void; onPoint?: (on: boolean) => void } = $props()
-  const { deck, ownerName, games, wins } = $derived(listed)
+  const { deck, ownerName, mine, games, wins } = $derived(listed)
 </script>
 
 <li class="deck" data-deck={deck.id}>
@@ -31,7 +31,7 @@
     onpointerenter={event => event.pointerType === 'mouse' && onPoint?.(true)}
     onpointerleave={event => event.pointerType === 'mouse' && onPoint?.(false)}
   >
-    <span class="art" aria-hidden="true"><CommanderArt {pictures} {deck} /></span>
+    <span class="art" class:mine aria-hidden="true"><CommanderArt {pictures} {deck} /></span>
     <span class="what">
       <b>{deckName(deck)}</b>
       <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>
@@ -70,6 +70,10 @@
     height: 52px;
     border-radius: 12px;
     background: #4a4f57;
+  }
+  /* Your own deck (Norman, 2026-12-18): a thin ring in the one blue round its picture. */
+  .art.mine {
+    box-shadow: 0 0 0 2px var(--strong);
   }
   .what {
     display: grid;

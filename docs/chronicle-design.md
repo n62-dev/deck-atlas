@@ -313,7 +313,7 @@ on a player's or a game's page.
   panel is the panel's. Not with a mouse.
 - **Decided while building:** only the shown view moves, not the next one beside it, so the neighbour appears as it slides in (keeps
   `Chronicle.svelte` simple; the switch's markup unchanged). A swipe while the last one still slides in (about 0.3 s) is ignored.
-- **How:** `src/features/chronicle/swipe.ts` (the `swipe` action, with `directionOf` and `stepOf` tested in `swipe.test.ts`); in
+- **How:** `src/ui/swipe.ts` (the `swipe` action, with `directionOf` and `stepOf` tested in `swipe.test.ts`; Atlas uses it too); in
   `Chronicle.svelte` the list's wrapper is what moves. Tested in `e2e/chronicle-swipe.spec.ts` (Chromium only: WebKit can't move a finger in
   Playwright).
 

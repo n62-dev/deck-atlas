@@ -1,4 +1,4 @@
-import { swallowClick } from '../../ui/press'
+import { swallowClick } from './press'
 
 /** A move this long, in px, decides its direction. */
 const DECIDE = 10

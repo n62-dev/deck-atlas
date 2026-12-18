@@ -192,7 +192,7 @@ with several fingers at once on the map and the card (`e2e/deck-map.spec.ts`).
 - **List | Map** beside the search on a phone; the view starts as List and, like the search, is forgotten when leaving Atlas. On a computer
   (900 pixels and wider) the map is on the left, staying in place while the list scrolls, and the switch is gone.
 - **A tap** reaches every dot within 24 pixels: one deck is chosen; several decks, close together or on one spot, give "Which one?", by
-  name; a tap on nothing clears the card. Faded dots can be tapped too. Same spot means the same place on the map, so 40/10/0/50 and
+  name; a tap on nothing clears the card (until 2026-12-18, see "Norman's phone test" below). Faded dots can be tapped too. Same spot means the same place on the map, so 40/10/0/50 and
   50/20/10/20 are one dot. The chosen deck stays chosen when the search changes; a deck no longer in the group leaves the hint.
 - **A tap never moves the page:** the card's place has a fixed height whatever it shows, and "Which one?" grows upwards over the map
   (scrolling in itself when long). The line for decks without a style keeps its height when empty. In the Map view the map takes the height
@@ -349,7 +349,8 @@ The deck page:
 
 The Atlas page:
 - **"No style yet" is "Other"** (the folded group at the end of the list).
-- **List and map switch only with the List/Map switch,** no swipe (Norman: a gesture would be lackluster).
+- **List and map switch only with the List/Map switch,** no swipe (Norman: a gesture would be lackluster). Changed on 2026-12-18: a
+  swipe too, see "Norman's phone test, 2026-12-18 (fb-8)".
 - **Clearing:** the × in the search field clears the text. "3 of 18 decks · Clear" under the filters goes; the count and a clear for the
   filters belong to the new filter UI (mockup first, see the map tab above), one pattern reused wherever there are filters (Chronicle's
   chips too). With no match the list says only **"No decks match"**, no button.
@@ -438,6 +439,19 @@ pressed with several fingers at once (`e2e/filters.spec.ts`, `e2e/atlas.spec.ts`
   opens Games as Record does. A deck without games has no such section.
 - **How:** `lastGames` and `games` in `src/core/deck-page.ts` (from `nightsOf` with the deck as filter), `DeckLastGames.svelte`;
   `ChronicleScreens.openFromDeck` keeps the way back. `src/ui/when.ts` (the day) moved there from Chronicle, which Atlas may not import.
+
+### Norman's phone test, 2026-12-18 (fb-8, built)
+
+- **A swipe between List and Map,** both ways, as between Chronicle's views (`src/ui/swipe.ts`, moved there from Chronicle since both use
+  it). The map takes only taps (no pan, no zoom), so a swipe may start anywhere, on the triangle too: a move of 10 px decides it, and the
+  click after it is swallowed, so a swipe never picks a dot. Past either end it gives way a little and snaps back. Not on a computer.
+- **The chosen deck stays** until its card's × (a kit icon button, 48 px, "Close") or leaving the map (the switch or a swipe to List); a tap
+  beside the dots does nothing now. **Decided while building:** "Select" has the same × at its top, as nothing else would close it.
+- **Your own decks** (whoever this phone belongs to, as Chronicle's own rows) have a thin ring, 2 px in the one blue, round their picture:
+  in the list's rows (also "Deleted decks") and on the map's card and "Select" (`mine` in `ListedDeck`, `src/core/deck-list.ts`).
+- **The top bar** keeps the pen at the end of Back's line, the name under it where it doesn't fit (see docs/ui-kit.md).
+- Tested in `e2e/atlas-swipe.spec.ts` (the swipes in Chromium only) and `e2e/deck-map.spec.ts`. Atlas's title and "+ Deck" moved to
+  `AtlasHead.svelte` to keep `Atlas.svelte` under 300 lines.
 
 ### Less text (tx-1)
 

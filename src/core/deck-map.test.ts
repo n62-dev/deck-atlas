@@ -8,6 +8,7 @@ const listed = (id: string, label: string, style: ArchetypeMix | null = null): L
   deck: { id, player: 'ada', commander: `${label}, the Commander`, secondCommander: '', label, mix: style } as DeckRecord,
   owner: 'ada',
   ownerName: 'Ada',
+  mine: false,
   games: 0,
   wins: 0,
   added: 0,

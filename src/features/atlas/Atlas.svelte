@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
-  import { activeFilter, findDecks, isFiltered, NO_FILTER, type DeckFilter } from '../../core/deck-list'
+  import { activeFilter, findDecks, isFiltered, NO_FILTER, type DeckFilter, type ListedDeck } from '../../core/deck-list'
   import type { Preferences } from '../../core/preferences'
   import { db, live } from '../../db/database'
   import { readDeckForm } from '../../db/deck-form'
@@ -13,6 +14,8 @@
   import Merging from '../../ui/Merging.svelte'
   import Message from '../../ui/Message.svelte'
   import NoGroup from '../../ui/NoGroup.svelte'
+  import { swipe } from '../../ui/swipe'
+  import AtlasHead from './AtlasHead.svelte'
   import DeckForm from './DeckForm.svelte'
   import DeckList from './DeckList.svelte'
   import DeckMap from './DeckMap.svelte'
@@ -59,6 +62,19 @@
   const whichDecks = $derived(which && all.filter(({ deck }) => which!.includes(deck.id)))
 
   const choose = (id: string | null) => ((chosen = id), (which = null))
+  /** A tap beside the dots does nothing (Norman, 2026-12-18): the card's × lets go, and so does leaving the map. */
+  const tap = (near: ListedDeck[]) => (near.length > 1 ? (which = near.map(({ deck }) => deck.id)) : near.length && choose(near[0].deck.id))
+  $effect(() => {
+    if (view === 'list') untrack(() => choose(null))
+  })
+
+  // On a phone a sideways swipe moves between List and Map, as in Chronicle (et-48); the map takes only taps, so it may start on it.
+  let views = $state<HTMLElement>()
+  const swiping = {
+    moved: () => views,
+    can: (step: -1 | 1) => listing && !wide.current && (step === 1 ? view === 'list' : view === 'map'),
+    go: (step: -1 | 1) => (view = step === 1 ? 'map' : 'list'),
+  }
 
   /** After saving: a message low on the screen for a moment. A deck just added is the chosen one. */
   let message: Message
@@ -70,18 +86,12 @@
 </script>
 
 <div class="atlas">
-  <div class="list" inert={openDeck !== null || editing}>
+  <div class="list" inert={openDeck !== null || editing} use:swipe={swiping}>
     <div class="page" class:map-view={view === 'map' && !wide.current}>
       <!-- On a phone the title, the search and the chosen filters stay at the top while a long list scrolls (et-45, S1). -->
       <div class="top">
-        <div class="head">
-          <!-- The count right of the title, smaller and grey (et-40); the total, also while a filter is on. -->
-          <div class="title">
-            <h1>Atlas</h1>
-            {#if all.length}<p class="count">{all.length} {all.length === 1 ? 'deck' : 'decks'}</p>{/if}
-          </div>
-          {#if all.length}<button type="button" class="kit-button primary add" onclick={() => (editing = true)}>+ Deck</button>{/if}
-        </div>
+        <!-- The count is the total, also while a filter is on. -->
+        <AtlasHead count={all.length} onAdd={() => (editing = true)} />
         {#if listing && !wide.current}
           <div class="search-place"><DeckSearch bind:filter bind:view {all} found={found.length} showViews /></div>
         {/if}
@@ -93,7 +103,7 @@
         <EmptyCard title="No decks yet" action="Add the first deck" onAction={() => (editing = true)} />
         <DeletedDecks decks={deleted} {artOf} onRow={id => (openDeck = id)} />
       {:else if $decks}
-        <div class="views">
+        <div class="views" bind:this={views}>
           {#if wide.current}
             <div class="search-place"><DeckSearch bind:filter bind:view {all} found={found.length} showViews={false} /></div>
           {/if}
@@ -106,12 +116,12 @@
                   {chosen}
                   {pointed}
                   every={wide.current}
-                  onTap={near => (near.length > 1 ? (which = near.map(({ deck }) => deck.id)) : choose(near[0]?.deck.id ?? null))}
+                  onTap={tap}
                   onPoint={id => (pointed = id)}
                 />
               </div>
               <div class="card-place" class:stick={chosenDeck !== null || whichDecks !== null}>
-                <MapCard chosen={chosenDeck} which={whichDecks} {artOf} onOpen={id => (openDeck = id)} onPick={choose} />
+                <MapCard chosen={chosenDeck} which={whichDecks} {artOf} onOpen={id => (openDeck = id)} onPick={choose} onClose={() => choose(null)} />
               </div>
             </div>
           {/if}
@@ -172,10 +182,12 @@
     height: 100%;
     color: var(--text);
   }
+  /* Up and down scroll; sideways is the swipe's (swipe.ts), and a view sliding out is cut at the edge. */
   .list {
     isolation: isolate; /* so that its sticky head stays under a deck's page (it covered Back and the picture, Norman) */
     height: 100%;
-    overflow-y: auto;
+    overflow: hidden auto;
+    touch-action: pan-y;
     scroll-padding-bottom: var(--way-room);
   }
   .page {
@@ -200,35 +212,6 @@
       top: -10px;
     }
   }
-  /* "+ Deck" goes under the title where both don't fit side by side (Chrome's zoom, et-17). */
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .add {
-    flex: none;
-  }
-  .title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 10px;
-    margin-bottom: 12px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 1.875rem;
-    font-weight: 700;
-  }
-  .count {
-    margin: 0;
-    color: var(--soft);
-    font-size: 14px;
-  }
-
   /* A phone: the list, or the map, which takes the height that is left, with the card's place under it. */
   .views {
     display: grid;
