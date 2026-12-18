@@ -6,11 +6,18 @@
   import Confirm from '../../ui/Confirm.svelte'
 
   /**
-   * The buttons on a deleted deck's page, for whoever may change it: Restore and "Delete for good", which both ask first. The link is in
-   * the page's owner line (et-40).
+   * The buttons on a deleted deck's page, for whoever may change it: Restore, and "Delete for good" only for its owner (`forGood`, et-49),
+   * which both ask first; anyone else reads who can. The link is in the page's owner line (et-40).
    * `played` says whether it has games, which still count. See "Built in 8a" in docs/atlas-design.md.
    */
-  const { deck, played, onRestored, onGone }: { deck: DeckRecord; played: boolean; onRestored: () => void; onGone: () => void } = $props()
+  const { deck, ownerName, forGood, played, onRestored, onGone }: {
+    deck: DeckRecord
+    ownerName: string
+    forGood: boolean
+    played: boolean
+    onRestored: () => void
+    onGone: () => void
+  } = $props()
 
   let asking = $state<'restore' | 'delete' | null>(null)
   let problem = $state('')
@@ -48,8 +55,9 @@
 {:else}
   <div class="actions">
     <button type="button" class="kit-button" onclick={() => (asking = 'restore')}>Restore</button>
-    <button type="button" class="kit-button red" onclick={() => (asking = 'delete')}>Delete for good</button>
+    {#if forGood}<button type="button" class="kit-button red" onclick={() => (asking = 'delete')}>Delete for good</button>{/if}
   </div>
+  {#if !forGood}<p class="soft">Only {ownerName || 'its owner'} can delete it for good.</p>{/if}
 {/if}
 {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
@@ -66,6 +74,11 @@
   }
   .asking {
     margin-top: 12px;
+  }
+  .soft {
+    margin: 8px 2px 0;
+    color: var(--soft);
+    font-size: 14px;
   }
   .problem {
     margin: 8px 2px 0;

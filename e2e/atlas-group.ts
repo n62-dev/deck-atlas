@@ -48,21 +48,23 @@ export const FRIDAY = records(
   ]
 )
 
-/** A phone in a group with these players, decks and games. Its own player, Mira, owns no deck. */
-export async function groupWith(page: Page, records: { id: string }[]) {
+/** A phone in a group with these players, decks and games. Its own player, Mira, owns no deck, except those whose ids are in `mine`. */
+export async function groupWith(page: Page, records: { id: string }[], mine: string[] = []) {
   await startGroup(page, 'Mira')
-  await page.evaluate(async records => {
+  await page.evaluate(async ({ records, mine }) => {
     const idb = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('deck-atlas')
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
+    const own = idb.transaction('own').objectStore('own').get('own')
+    const me = await new Promise<string>(resolve => (own.onsuccess = () => resolve(own.result.me)))
     const kinds = ['players', 'decks', 'games']
     const writing = idb.transaction(kinds, 'readwrite')
-    for (const record of records) writing.objectStore(record.id.split('/')[0]).put(record)
+    for (const record of records) writing.objectStore(record.id.split('/')[0]).put(mine.includes(record.id) ? { ...record, player: me } : record)
     await new Promise(resolve => (writing.oncomplete = resolve))
     idb.close()
-  }, records)
+  }, { records, mine })
   // Dexie keeps what it read before and doesn't see changes made beside it.
   await page.reload()
   await openTab(page, 'Atlas')

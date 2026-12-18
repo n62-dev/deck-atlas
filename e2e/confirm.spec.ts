@@ -36,7 +36,8 @@ async function expectOneLook(scope: Locator | Page, title: string, safe: string,
 
 test('a deck: delete, restore and delete for good ask in the one look', async ({ browser }) => {
   const page = await phone(browser)
-  await groupWith(page, FRIDAY)
+  // Mira's own, since only the owner may delete it for good (et-49).
+  await groupWith(page, FRIDAY, ['decks/5'])
   await page.locator('.deck', { hasText: 'Edgar' }).first().click()
   await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
   await form(page).getByRole('button', { name: 'Delete this deck' }).click()

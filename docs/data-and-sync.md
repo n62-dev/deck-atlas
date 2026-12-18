@@ -24,7 +24,7 @@ game's result.
 
 | | Who | When |
 |---|---|---|
-| Deck | its owner. If the owner doesn't use the app, for example a guest: everyone | always |
+| Deck | its owner. If the owner doesn't use the app, for example a guest: everyone; "Delete for good" only the owner (et-49) | always |
 | Player | the same: the person, or everyone if they don't use the app | always |
 | Game | everyone, but only the winning move, its type and the description | after **Done** |
 | The group's name | everyone, and never as its owner, so the newest name wins: there is no admin, and whoever started the group may leave | always |
@@ -65,7 +65,9 @@ Two phones compare a record field by field:
   look after their decks.
 - **Known gap, accepted for now** (Norman, 2026-12-16): a phone acting on old data can still beat the owner. Either it hasn't heard yet that the
   owner uses the app, or the owner took their answer back and gave it again. Its edit was allowed by what it knew, so it takes over the owner's
-  rank and wins; it can even give the deck away. A full fix needs a design of its own; it is in [BACKLOG.md](../BACKLOG.md).
+  rank and wins; it can even give the deck away. It can't delete it for good any more: only the owner can (Norman, 2026-12-18, et-49), so the
+  one loss that couldn't be put right by hand is closed. The rest needs a design of its own; it is in [BACKLOG.md](../BACKLOG.md) and
+  [owner-gap.md](owner-gap.md).
 - Same rank and same millisecond: every phone picks the same one of the two.
 - The older value is gone, without a message.
 - Deleting sets `deletedAt`, so a phone that was away for long can't bring the record back.
@@ -112,8 +114,10 @@ Designed by Norman on 2026-12-17 from `mockups/merge.html` (M1, with one notice 
 
 ### Restoring and deleting for good
 Decided by Norman on 2026-12-16, built on 2026-12-17 (8a). **Only decks:** players and games can't be deleted in the app, and a merge stays
-final. Restore and "Delete for good" are for whoever may change the deck (`mayEdit`): its owner, or everyone if the owner doesn't use the app.
-The functions are `restoreDeck` and `deleteDeckForGood` in `src/db/deck-form.ts`; the screens are in [atlas-design.md](atlas-design.md#built-in-8a).
+final. Restore is for whoever may change the deck (`mayEdit`): its owner, or everyone if the owner doesn't use the app. "Delete for good" is
+only for its owner (`isOwner`; Norman, 2026-12-18, et-49), also when the owner doesn't use the app, so that a phone that hasn't heard yet that
+they do can't wipe their deck (story 2 in [owner-gap.md](owner-gap.md)). A guest's deleted deck stays in "Deleted decks" until the guest uses the
+app. The functions are `restoreDeck` and `deleteDeckForGood` in `src/db/deck-form.ts`; the screens are in [atlas-design.md](atlas-design.md#built-in-8a).
 
 - **Restoring** is an ordinary edit that sets `deletedAt` back to null. Like every edit it is newer than what it replaces, and keeps the owner's
   rank if the delete had it, so it beats the delete on every phone it reaches. The deck is back in the list and the duplicate check with its

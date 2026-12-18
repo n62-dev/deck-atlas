@@ -1,5 +1,6 @@
 import { changes, type DeckValues } from '../core/deck-form'
 import { listed, mergeFinder } from '../core/merged-into'
+import { isOwner, ownerOf } from '../core/permission'
 import type { DeckRecord, PlayerRecord } from '../core/records'
 import type { Database } from './database'
 import { create, edit, NotOwner } from './edit'
@@ -55,13 +56,18 @@ export function restoreDeck(db: Database, id: string): Promise<void> {
 
 /**
  * A deleted deck can't be restored any more, also not by a phone that restored it meanwhile. With games it keeps its name and commanders,
- * which they show; without, it is wiped, and keeps only its owner, which every deck needs. See "Restoring and deleting for good" in
+ * which they show; without, it is wiped, and keeps only its owner, which every deck needs. Only its owner may do it, also when they don't
+ * use the app, so that a phone that hasn't heard they do can't wipe their deck (et-49). See "Restoring and deleting for good" in
  * docs/data-and-sync.md.
  */
 export async function deleteDeckForGood(db: Database, id: string): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     const deck = await db.decks.get(id)
     if (deck?.deletedAt === null) throw new Error('Only a deleted deck can be deleted for good.')
+    const players = await db.players.toArray()
+    if (deck && !isOwner(deck, (await db.getOwn())?.me ?? null, players)) {
+      throw new NotOwner(players.find(player => player.id === ownerOf(deck, players))?.name ?? '')
+    }
     const of = mergeFinder(await db.decks.toArray())
     const played = (await db.games.toArray()).some(game => game.result.seats.some(seat => of(seat.deck) === id))
     const wiped = { commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '' }

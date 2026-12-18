@@ -3,7 +3,8 @@ import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
 import { phone, test } from './phones.js'
 
-/* "Deleted decks" at the end of Atlas's list, Restore and "Delete for good", with the made-up group. The phone's own player is Mira. */
+/* "Deleted decks" at the end of Atlas's list, Restore and "Delete for good", with the made-up group. The phone's own player is Mira; "Delete
+   for good" is only on her own decks (et-49). */
 
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const form = (page: Page) => page.getByRole('region', { name: 'Change the deck' })
@@ -27,7 +28,7 @@ async function openDeleted(page: Page, name: string) {
 
 test('delete, find it in "Deleted decks", restore, delete again, delete for good', async ({ browser }) => {
   const page = await phone(browser)
-  await groupWith(page, FRIDAY)
+  await groupWith(page, FRIDAY, ['decks/5'])
   await expect(deleted(page)).toHaveCount(0)
 
   await deleteDeck(page, 'Edgar')
@@ -38,7 +39,8 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
   await expect(page.locator('.found-decks > details').last()).toHaveClass(/deleted/)
   await openDeleted(page, 'Edgar')
   await expect(deckPage(page)).toContainText('Deleted. Its games still count.')
-  await expect(deckPage(page).locator('.record')).toHaveText(/0 of 1/)
+  // Isolde played it before it became Mira's.
+  await expect(deckPage(page).locator('.other')).toHaveText('Isolde0 of 1')
   await expect(button(page, 'Change the deck')).toHaveCount(0)
   await expectNoPageOverflow(page)
 
@@ -56,7 +58,7 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
   await expect(button(page, 'Restore')).toHaveCount(0)
   await button(page, 'Back').click()
   await expect(page.getByText('9 decks')).toBeVisible()
-  await expect(page.locator('.found-decks > .decks .deck', { hasText: 'Edgar' })).toContainText('Isolde · Aggro · B3')
+  await expect(page.locator('.found-decks > .decks .deck', { hasText: 'Edgar' })).toContainText('Mira · Aggro · B3')
   await expect(deleted(page)).toHaveCount(0)
 
   await deleteDeck(page, 'Edgar')
@@ -80,7 +82,7 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
 
 test('a deck without games, deleted for good, asks without its games; the only deck deleted leaves the fold under "No decks yet"', async ({ browser }) => {
   const page = await phone(browser)
-  await groupWith(page, records(['Wren'], [['Wren', 'Lathril, Blade of the Elves', 'Lathril', [50, 0, 0, 50], 2]], []))
+  await groupWith(page, records(['Wren'], [['Wren', 'Lathril, Blade of the Elves', 'Lathril', [50, 0, 0, 50], 2]], []), ['decks/0'])
   await deleteDeck(page, 'Lathril')
   await expect(page.getByRole('heading', { name: 'No decks yet' })).toBeVisible()
   await openDeleted(page, 'Lathril')
@@ -91,7 +93,7 @@ test('a deck without games, deleted for good, asks without its games; the only d
   await expect(deleted(page)).toHaveCount(0)
 })
 
-test('an owner who uses the app: others see their deleted deck without buttons; a guest’s deck everyone may restore', async ({ browser }) => {
+test('an owner who uses the app: others see their deleted deck without buttons; a guest’s deck everyone may restore, only its owner delete for good', async ({ browser }) => {
   const page = await phone(browser)
   const changed = FRIDAY.map(record =>
     record.id === 'players/tobin' ? { ...record, phones: { 'Tobin’s phone': true } }
@@ -106,13 +108,20 @@ test('an owner who uses the app: others see their deleted deck without buttons; 
   await button(page, 'Back').click()
   await deleted(page).locator('.deck', { hasText: 'Edgar' }).click()
   await expect(button(page, 'Restore')).toBeVisible()
-  await expect(button(page, 'Delete for good')).toBeVisible()
+  await expect(button(page, 'Delete for good')).toHaveCount(0)
+  await expect(deckPage(page)).toContainText('Only Isolde can delete it for good.')
+  await expectNoPageOverflow(page)
+  // Restore still asks first, and the line waits under the question.
+  await button(page, 'Restore').click()
+  await expect(deckPage(page)).not.toContainText('Only Isolde can delete it for good.')
+  await button(page, 'Restore').click()
+  await expect(message(page)).toHaveText('Restored')
 })
 
 test('Restore and "Delete for good" pressed with several fingers at once: at most one acts, and the next taps work', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   const page = await phone(browser)
-  await groupWith(page, FRIDAY.map(record => (record.id === 'decks/5' ? { ...record, deletedAt: 1 } : record)))
+  await groupWith(page, FRIDAY.map(record => (record.id === 'decks/5' ? { ...record, deletedAt: 1 } : record)), ['decks/5'])
   await openDeleted(page, 'Edgar')
   const client = await page.context().newCDPSession(page)
   const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })

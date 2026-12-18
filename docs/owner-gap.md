@@ -1,6 +1,7 @@
 # When the owner's edit loses
 
-A design to decide from, written on 2026-12-17 for "The owner's edit can lose" in [BACKLOG.md](../BACKLOG.md). Nothing here is built.
+A design to decide from, written on 2026-12-17 for "The owner's edit can lose" in [BACKLOG.md](../BACKLOG.md). Built on 2026-12-18: only
+"Delete for good" on your own decks (et-49), which closes story 2; see section 4.
 Norman decided on 2026-12-16: a full fix later; for now [data-and-sync.md](data-and-sync.md#which-version-wins) names the case. The
 architecture pass found it first (`data-4` in its data report).
 Made-up names only: Wren, Tobin, Isolde, Caspian and Fenn.
@@ -132,14 +133,14 @@ changes a decision of 8a, so it is his to make.
 
 ## 4. Open questions for Norman
 
-Norman, 2026-12-18: close only story 2, "Delete for good" only on your own decks (et-49); owner changes stay as they are; the rest of
-the gap stays.
+Norman answered on 2026-12-18; built the same day (et-49).
 
-
-1. Keep the gap as it is, with no code? (Recommended.)
-2. "Delete for good" only on your own decks, so that a phone that is behind can't wipe someone's deck? Guests' deleted decks would then stay
-   in "Deleted decks" until the guest uses the app.
-3. Changing the owner of someone else's deck only by its owner, or to yourself? It makes story 1 rarer, but a guest's deck filed under another
-   guest then waits until one of them uses the app.
-4. If way 2 comes later: is one more number in every edit fine, and should everyone update in the same week, since older phones rank without it?
-5. May the line in BACKLOG.md point to this doc? (Not changed here.)
+1. Keep the gap as it is, with no code? **No: close story 2** (question 2); stories 1 and 3 stay as they are.
+2. "Delete for good" only on your own decks, so that a phone that is behind can't wipe someone's deck? **Yes.** Guests' and others' deleted
+   decks stay in "Deleted decks" until their owner uses the app; Restore stays for whoever may change the deck. `deleteDeckForGood` refuses
+   someone else's deck (`NotOwner`), and the deck's page offers the button only on your own (`mayDeleteForGood` in `src/core/deck-page.ts`),
+   with "Only Isolde can delete it for good." where it would be. No change to stored data or merge. Older phones still offer it on
+   others' decks, and what they do wins as before, until they are updated.
+3. Changing the owner of someone else's deck only by its owner, or to yourself? **No:** owner changes stay as they are.
+4. If way 2 comes later: is one more number in every edit fine? Open, as way 2 isn't planned.
+5. May the line in BACKLOG.md point to this doc? **It does.**

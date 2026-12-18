@@ -6,6 +6,7 @@ import type { Database } from './database'
 import { readDeckList } from './deck-list'
 import { deleteDeck, deleteDeckForGood, readDeckForm, restoreDeck } from './deck-form'
 import { create, edit } from './edit'
+import { chooseMe, joinGroup } from './group'
 import { everything, receive } from './receive'
 import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
 
@@ -34,6 +35,26 @@ async function guestDeck() {
   await exchange(ben, anna)
   await exchange(ben, gorge)
   return { ...phones, finn, deck }
+}
+
+/** Ben's own deck, on every phone. Only he may delete it for good (et-49). */
+async function bensDeck() {
+  const phones = await group()
+  const { ben, anna, gorge, ids } = phones
+  at('18:00')
+  const deck = await create(ben, 'decks', { player: ids.ben, commander: 'Krenko, Mob Boss', label: 'Krenko', bracket: 3 })
+  await exchange(ben, anna)
+  await exchange(ben, gorge)
+  return { ...phones, deck }
+}
+
+/** A further phone that has everything `from` has, answered with this player. */
+async function anotherPhone(from: Database, player: string) {
+  const db = aPhone()
+  await joinGroup(db, 'key')
+  await send(from, db)
+  await chooseMe(db, player)
+  return db
 }
 
 it('brings a deleted deck back on every phone, with its games, into the list and the duplicate check', async () => {
@@ -68,8 +89,28 @@ it('lets only the owner restore or delete for good a deck of someone who uses th
   expect((await anna.decks.get(deck))?.goneAt).not.toBeNull()
 })
 
+// Story 2 of docs/owner-gap.md: a phone that hasn't heard that Finn uses the app can't wipe his deck.
+it('deletes for good only your own deck: not a guest’s, also not on a phone that hasn’t heard he uses the app', async () => {
+  const { ben, anna, gorge, finn, deck } = await guestDeck()
+  await deleteDeck(ben, deck)
+  await exchange(ben, gorge)
+  await expect(deleteDeckForGood(ben, deck)).rejects.toThrow('Only the owner')
+  // Finn picks his name on a phone of his own; Gorge's phone hasn't heard yet.
+  const finnsPhone = await anotherPhone(ben, finn)
+  await expect(deleteDeckForGood(gorge, deck)).rejects.toThrow('Only the owner')
+  expect((await ids(gorge)).deleted).toEqual([deck])
+  // Restore stays as it was: on Gorge's phone everyone may.
+  await restoreDeck(gorge, deck)
+  await deleteDeck(gorge, deck)
+
+  await deleteDeckForGood(finnsPhone, deck)
+  for (const db of [ben, anna, gorge]) await exchange(finnsPhone, db)
+  for (const db of [ben, anna, gorge, finnsPhone]) expect(await db.decks.get(deck)).toMatchObject({ commander: '', goneAt: expect.any(Number) })
+  await expectSame(ben, anna, gorge, finnsPhone)
+})
+
 it('deletes for good only a deleted deck, and changes nothing afterwards', async () => {
-  const { ben, deck } = await guestDeck()
+  const { ben, deck } = await bensDeck()
   await expect(deleteDeckForGood(ben, deck)).rejects.toThrow('Only a deleted deck')
   await deleteDeck(ben, deck)
   await deleteDeckForGood(ben, deck)
@@ -78,45 +119,47 @@ it('deletes for good only a deleted deck, and changes nothing afterwards', async
   expect(await ids(ben)).toEqual({ listed: [], deleted: [] })
 })
 
-// One phone restores while the other deletes for good, without knowing of each other; whichever was later, it stays deleted for good.
+// Ben's two phones: one restores while the other deletes for good, without knowing of each other; whichever was later, it stays deleted for good.
 it.each([
   ['restores first', '20:00', '21:00'],
   ['deletes for good first', '21:00', '20:00'],
-])('keeps a deck deleted for good when another phone restored it meanwhile: Anna %s', async (_, restoring, forGood) => {
-  const { ben, anna, gorge, deck } = await guestDeck()
+])('keeps a deck deleted for good when another phone restored it meanwhile: Ben %s', async (_, restoring, forGood) => {
+  const { ben, anna, gorge, ids: { ben: benId }, deck } = await bensDeck()
+  const bensOther = await anotherPhone(ben, benId)
+  await send(bensOther, ben)
   at('19:00')
   await deleteDeck(ben, deck)
-  await exchange(ben, anna)
-  await exchange(ben, gorge)
+  await exchange(ben, bensOther)
 
   at(restoring)
-  await restoreDeck(anna, deck)
-  await edit(anna, deck, { label: 'Krenko again' })
-  at(forGood)
-  await deleteDeckForGood(gorge, deck)
-
-  await exchange(anna, ben)
-  await exchange(gorge, ben)
+  await restoreDeck(ben, deck)
+  await edit(ben, deck, { label: 'Krenko again' })
   await exchange(ben, anna)
-  for (const db of [ben, anna, gorge]) {
+  at(forGood)
+  await deleteDeckForGood(bensOther, deck)
+
+  await exchange(bensOther, gorge)
+  await exchange(anna, gorge)
+  await exchange(ben, gorge)
+  await exchange(bensOther, gorge)
+  for (const db of [ben, anna, gorge, bensOther]) {
     expect(await ids(db)).toEqual({ listed: [], deleted: [] })
     expect(await db.decks.get(deck)).toMatchObject({ commander: '', label: '', goneAt: expect.any(Number) })
   }
-  await expectSame(ben, anna, gorge)
+  await expectSame(ben, anna, gorge, bensOther)
 })
 
 it('wipes a deck without games, and neither an old backup nor a phone that was away brings it back', async () => {
-  const { ben, anna, gorge, finn, deck } = await guestDeck()
+  const { ben, anna, gorge, ids: { ben: benId }, deck } = await bensDeck()
   const backup = JSON.parse(JSON.stringify(await everything(ben)))
   at('19:00')
   await deleteDeck(ben, deck)
-  await exchange(ben, anna)
   at('20:00')
-  await deleteDeckForGood(anna, deck)
-  await exchange(anna, ben)
+  await deleteDeckForGood(ben, deck)
+  await exchange(ben, anna)
 
   expect(await anna.decks.get(deck)).toMatchObject({
-    player: finn, commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '', deletedAt: expect.any(Number),
+    player: benId, commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '', deletedAt: expect.any(Number),
     goneAt: expect.any(Number), mergedInto: null,
   })
   expect(await receive(anna, backup)).toMatchObject({ changed: { decks: 0 } })
@@ -128,8 +171,8 @@ it('wipes a deck without games, and neither an old backup nor a phone that was a
 })
 
 it('keeps the name and commanders of a deck with games, which still count', async () => {
-  const { ben, anna, ids: { ben: benId }, finn, deck } = await guestDeck()
-  await create(ben, 'games', aGame([finn, deck], [benId, await create(ben, 'decks', { player: benId, commander: 'Tide' })]))
+  const { ben, anna, ids: { ben: benId, anna: annaId }, deck } = await bensDeck()
+  await create(ben, 'games', aGame([benId, deck], [annaId, await create(anna, 'decks', { player: annaId, commander: 'Tide' })]))
   await deleteDeck(ben, deck)
   await deleteDeckForGood(ben, deck)
   await exchange(ben, anna)
@@ -139,9 +182,9 @@ it('keeps the name and commanders of a deck with games, which still count', asyn
 })
 
 it('keeps a wiped deck gone when a game with it arrives later from a phone that was away', async () => {
-  const { ben, anna, ids: { anna: annaId }, finn, deck } = await guestDeck()
-  // Anna played with it while away; Ben, not knowing, deleted it for good, without a game of his own with it.
-  const game = await create(anna, 'games', aGame([finn, deck], [annaId, await create(anna, 'decks', { player: annaId, commander: 'Tide' })]))
+  const { ben, anna, ids: { ben: benId, anna: annaId }, deck } = await bensDeck()
+  // Anna recorded a game with it, which hasn't reached Ben's phone; Ben, not knowing, deleted it for good.
+  const game = await create(anna, 'games', aGame([benId, deck], [annaId, await create(anna, 'decks', { player: annaId, commander: 'Tide' })]))
   await deleteDeck(ben, deck)
   await deleteDeckForGood(ben, deck)
   await exchange(anna, ben)
@@ -154,7 +197,7 @@ it('keeps a wiped deck gone when a game with it arrives later from a phone that 
 })
 
 it('carries “for good” in the file of a phone that never saw the deck', async () => {
-  const { ben, deck } = await guestDeck()
+  const { ben, deck } = await bensDeck()
   await deleteDeck(ben, deck)
   await deleteDeckForGood(ben, deck)
   const fresh = aPhone()

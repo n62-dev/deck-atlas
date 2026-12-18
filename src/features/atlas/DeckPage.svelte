@@ -12,7 +12,7 @@
 
   /**
    * A deck's page, over the list: style, bracket, the link, the description, record, who else played it. See "Deck page" in
-   * docs/atlas-design.md. The pen beside the name (`onChange(false)`) opens the form, `onChange(true)` with the style first. A deleted deck offers Restore and "Delete for good", which asks first.
+   * docs/atlas-design.md. The pen beside the name (`onChange(false)`) opens the form, `onChange(true)` with the style first. A deleted deck offers Restore, and to its owner "Delete for good", which both ask first.
    */
   const { id, onBack, onChange, onRestored, onGone }: {
     id: string
@@ -42,7 +42,7 @@
     {#if $page === null}
       <p class="soft">This deck isn’t on this phone.</p>
     {:else if $page}
-      {@const { deck, description, ownerName, record, others, mayChange, mayRestore } = $page}
+      {@const { deck, description, ownerName, record, others, mayChange, mayRestore, mayDeleteForGood } = $page}
       {@const commanders = commanderNamesOf(deck).join(' + ')}
       {@const pictures = artOf(deck)}
       {@const artists = [...new Set(pictures.map(picture => picture.artist))].join(' and ')}
@@ -62,7 +62,7 @@
       {#if description}<p class="description">{description}</p>{/if}
       {#if deck.deletedAt !== null}<p class="soft deleted">Deleted. Its games still count.</p>{/if}
       {#if mayRestore}
-        <DeletedDeckActions {deck} played={!!record || others.length > 0} {onRestored} {onGone} />
+        <DeletedDeckActions {deck} {ownerName} forGood={mayDeleteForGood} played={!!record || others.length > 0} {onRestored} {onGone} />
       {/if}
 
       <h3>Style</h3>

@@ -49,7 +49,8 @@ Findings of the pass of 2026-12-16 that wait for a later change. The reports lie
 - **The owner's edit can lose** (Norman, 2026-12-16): a phone acting on old data, one that hasn't heard yet that the owner uses the app or one from
   before the owner took their answer back and gave it again, makes an edit that takes over the owner's rank and wins; it can even give the deck away.
   Accepted until a full fix with a proper design; the case is named in "Which version wins" in [docs/data-and-sync.md](docs/data-and-sync.md). The design to decide from, with three ways
-  and a recommendation: [docs/owner-gap.md](docs/owner-gap.md).
+  and a recommendation: [docs/owner-gap.md](docs/owner-gap.md). Story 2 is closed (et-49, 2026-12-18): "Delete for good" only on your own decks;
+  stories 1 and 3 stay.
 - `build-5`: the worker's behaviour is tested as text, and the e2e "new version" keeps the same version.
 - `build-10`: two retries in CI let a test that fails now and then pass without a trace.
 - `build-12`: `npm audit` stops every deploy at any advisory, and runs only when someone pushes.

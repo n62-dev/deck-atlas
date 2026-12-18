@@ -83,15 +83,16 @@ describe('a deck’s page', () => {
     expect(shown.mayChange).toBe(false)
   })
 
-  it('offers Restore and "Delete for good" on a deleted deck to whoever may change it, until it is deleted for good', () => {
-    expect(page('gone', 'ada')!.mayRestore).toBe(true)
-    // Ada uses the app, so only she may; Dora doesn't, so everyone may.
-    expect(page('gone', 'brik')!.mayRestore).toBe(false)
-    expect(page('gone', null)!.mayRestore).toBe(false)
-    expect(page('guest-gone', 'brik')!.mayRestore).toBe(true)
-    expect(page('regent', 'ada')!.mayRestore).toBe(false)
+  it('offers Restore on a deleted deck to whoever may change it, "Delete for good" only to its owner, until it is deleted for good', () => {
+    expect(page('gone', 'ada')).toMatchObject({ mayRestore: true, mayDeleteForGood: true })
+    // Ada uses the app, so only she may; Dora doesn't, so everyone may restore, but nobody delete it for good (et-49).
+    expect(page('gone', 'brik')).toMatchObject({ mayRestore: false, mayDeleteForGood: false })
+    expect(page('gone', null)).toMatchObject({ mayRestore: false, mayDeleteForGood: false })
+    expect(page('guest-gone', 'brik')).toMatchObject({ mayRestore: true, mayDeleteForGood: false })
+    expect(page('guest-gone', null)).toMatchObject({ mayRestore: true, mayDeleteForGood: false })
+    expect(page('regent', 'ada')).toMatchObject({ mayRestore: false, mayDeleteForGood: false })
     const forGood = page('for-good', 'ada', [game(['ada:for-good', 'brik:tide'], 0)])!
-    expect(forGood).toMatchObject({ mayRestore: false, mayChange: false, record: { games: 1, wins: 1 } })
+    expect(forGood).toMatchObject({ mayRestore: false, mayDeleteForGood: false, mayChange: false, record: { games: 1, wins: 1 } })
   })
 
   it('leaves out deleted games and draws', () => {

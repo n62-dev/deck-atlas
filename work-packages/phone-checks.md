@@ -350,3 +350,7 @@ your group › Share › Same Wi-Fi.
   line up with the ranked ones. "Other", "Deleted decks" and the nights show › closed, ⌄ open. Battlefield: the New game window says
   "Enter"; on the seating screen "‹ Back" opens the New game window again, the orb still goes home; no Back on the running table. At
   Chrome's 200 % the seating screen scrolls a little: still usable? The search's × clears it. Does anything look out of place, or too big?
+- **Delete for good, only your own (et-49),** Fairphone and iPhone: delete one of your own decks, open it under "Deleted decks": Restore
+  and the red "Delete for good" side by side, as before. Delete a guest's deck (someone who doesn't use the app): its page has only
+  Restore, full width, and under it "Only <name> can delete it for good." in grey. Does that line read clearly, or does it puzzle?
+  Restore still asks first and works. Someone else who uses the app: their deleted deck shows no buttons, as before.

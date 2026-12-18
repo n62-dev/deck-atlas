@@ -242,8 +242,9 @@ is stored and merged is "Restoring and deleting for good" in [data-and-sync.md](
   the deck's page, also on a computer, where list rows otherwise show the map's card: deleted decks aren't on the map. The rows are
   `deletedDecks` in `src/core/deck-list.ts`; the fold is `src/features/atlas/DeletedDecks.svelte`.
 - **The deleted deck's page** keeps "Deleted. Its games still count." Below it, for whoever may change the deck (`mayRestore` in
-  `src/core/deck-page.ts`), **Restore** as an ordinary button and **Delete for good** in red without a background, as the form's "Delete this
-  deck", with "Deck list ↗" between them if there is a link (`src/features/atlas/DeletedDeckActions.svelte`). Anyone else sees no buttons.
+  `src/core/deck-page.ts`), **Restore** as an ordinary button and, only on your own deck (`mayDeleteForGood`, et-49), **Delete for good** in
+  red without a background, as the form's "Delete this deck" (`src/features/atlas/DeletedDeckActions.svelte`). On a guest's deck Restore
+  stands alone, with "Only Isolde can delete it for good." under it. Anyone else sees no buttons.
 - **Restore** asks first (Norman, 2026-12-17; it first didn't), in the same kind of box as "Delete for good": "Restore this deck?" with
   **Restore** and **Cancel**. Then the page stays open as the deck now is, with "Change the deck", and "Restored" shows low on the screen
   for a moment. Back goes to the list, where the deck is in its place again.
