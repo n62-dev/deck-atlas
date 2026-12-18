@@ -45,6 +45,13 @@
   /** Chronicle's inner screens: its pages, and a deck's page opened from there in Atlas, which goes back there when it closes. */
   const chronicle = new ChronicleScreens((to, deck) => ((area = to), (openDeck = deck ?? null)))
   const homeLines = new HomeLines(() => area === null)
+  /** An area just came in: a page that comes with it (a deck from Chronicle, a game from home or from a deck) fades in with the area only. */
+  let entering = $state(false)
+  $effect.pre(() => {
+    void area
+    entering = true
+    setTimeout(() => (entering = false), 300)
+  })
 
   /** To an area, or home with null. */
   function go(to: Area | null) {
@@ -95,10 +102,8 @@
   function chooseType(type: string) {
     if (startSetup.current) startSetup.current = retype(startSetup.current, type as GameType, preferences.values)
   }
-  /**
-   * Enter, to the table: the chosen orb goes into the device's core, and the start screen opens out of the core (`opening`). Nothing takes taps
-   * until it is open (`committing`), so no tap meanwhile is undone by its end.
-   */
+  // Enter, to the table: the chosen orb goes into the device's core, and the start screen opens out of the core (`opening`). Nothing takes
+  // taps until it is open (`committing`), so no tap meanwhile is undone by its end.
   let battlefield: HTMLElement
   let committing = $state(false)
   let opening = $state(false)
@@ -137,10 +142,9 @@
   addEventListener('hashchange', followJoinLink)
 
   // Android's back button. Home is the atlas device (with the tab bar, the Battlefield tab), and a running game, whose end is a screen above
-  // the table. From the start table back goes to the window for a new game, and from there home. A deck's style goes back to its form,
-  // the form to the deck's page or the list, and a deck's page to the list, or to Chronicle if it was opened there. A page in Chronicle
-  // (a player's or a game's) goes to the one below it, the last to the first screen, or to the deck's page Chronicle was opened from. A page in Settings goes one level down: the list of modes
-  // to Battlefield, any other page to Settings' first page.
+  // the table. From the start table back goes to the window for a new game, and from there home. A deck's style goes back to its form, the
+  // form to the deck's page or the list, a deck's page to the list or to Chronicle if it was opened there. A page in Chronicle goes to the one
+  // below it, the last to the first screen or the deck's page it was opened from. In Settings one level down: the modes to Battlefield.
   let exitHint = $state(false)
   const backButton = guardBack({
     atHome: () => (game.running ? !game.ending : choosing === null && area === (tabs ? 'battlefield' : null)),
@@ -174,8 +178,7 @@
     document.documentElement.toggleAttribute('data-way-back', !tabs && !game.running)
   })
 
-  // Whether the phone has an OLED screen, asked once at first start: never during a game, and never when a QR code's link opened the app
-  // to join a group (then at the next start).
+  // Whether the phone has an OLED screen, asked once at first start: not during a game or when a QR code's link opened it (then next time).
   const askOled = $derived(preferences.values.oled === null && !game.running && !openedByLink && joinLinks === 0)
 </script>
 
@@ -216,10 +219,10 @@
       />
     </div>
     {#if area === 'atlas'}
-      <div class="area" class:from-chronicle={chronicle.deckOpen}><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()}
+      <div class="area" class:entering><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()}
         onChronicle={(deck, game) => { if (!game) showDeckGames(deck); chronicle.openFromDeck(deck, game) }} /></div>
     {:else if area === 'chronicle'}
-      <div class="area"><Chronicle bind:pages={chronicle.pages} onBack={() => chronicle.back()} onDeck={id => chronicle.openDeck(id)} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} onStartGame={() => go('battlefield')} /></div>
+      <div class="area" class:entering><Chronicle bind:pages={chronicle.pages} onBack={() => chronicle.back()} onDeck={id => chronicle.openDeck(id)} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} onStartGame={() => go('battlefield')} /></div>
     {:else if area === 'settings'}
       <div class="area">
         {#key joinLinks}
@@ -284,9 +287,9 @@
   .fade .area {
     animation: area-in 0.14s;
   }
-  /* A deck's page opened from Chronicle comes in with Atlas's fade only: sliding in by itself as well, it was see-through for its first
-     frames and Atlas's list showed under it, as if the page opened, closed and opened again (Norman, fb-7). */
-  .from-chronicle :global(.deck-page) {
+  /* A page that comes with its area fades in with it only; sliding as well, it was see-through at first, a flicker (Norman, fb-7). */
+  .entering :global(.deck-page),
+  .entering :global(.chronicle-page) {
     animation: none;
   }
   @keyframes area-in {
