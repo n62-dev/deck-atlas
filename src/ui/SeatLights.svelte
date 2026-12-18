@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Six sockets on the tips of the device's star, always there, and while a new game is chosen a light in some of them, one for each seat
+   * Six sockets on the corners of the device's hexagon, always there, and while a new game is chosen a light in some of them, one for each seat
    * (Norman's J, et-50, mockups/seat-lights.js): all blue, Two-Headed Giant's teams too (et-22). They turn with the ring, in Device.svelte;
    * a light never moves, it only fades in or out in its socket. They don't say where a seat is at the table, they are balanced patterns.
    * A socket's dark rim (home's background) cuts the beams under it (Sockets.svelte) cleanly.

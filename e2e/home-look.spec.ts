@@ -190,7 +190,7 @@ test('ten taps on "Deck Atlas" roll the credits; Back, a tap after the first sec
   await expect(credits(page).getByText('STIX Two Math')).toBeInViewport()
 })
 
-test('the seat lights ride in six sockets on the star\'s tips and only fade; while choosing the inner section glows and the inner ring turns against the outer (et-50)', async ({ page }) => {
+test('the seat lights ride in six sockets on the hexagon\'s corners and only fade; while choosing the inner section glows and the inner ring turns against the outer (et-50)', async ({ page }) => {
   await openStart(page, 4)
   await wayBack(page).click()
   const lit = () => page.locator('.home .seat-light').evaluateAll(all => all.flatMap((light, socket) => (light.classList.contains('on') ? [socket] : [])))
@@ -211,7 +211,7 @@ test('the seat lights ride in six sockets on the star\'s tips and only fade; whi
   }
   const glows = () => page.evaluate(() => [getComputedStyle(document.querySelector('.home .device .glow')!).opacity, getComputedStyle(document.querySelector('.home .core')!, '::after').opacity])
 
-  // At rest: six empty sockets on the star's tips, 60° apart in the ring that turns; the inner ring turns with it; no glow.
+  // At rest: six empty sockets on the hexagon's corners, 60° apart in the ring that turns; the inner ring turns with it; no glow.
   await expect(page.locator('.home .seat-socket')).toHaveCount(6)
   expect(await lit()).toEqual([])
   expect(await page.locator('.home .seat-socket').evaluateAll(all => all.map(socket => socket.parentElement!.classList.contains('outer') && getComputedStyle(socket).getPropertyValue('--a')))).toEqual(['0deg', '60deg', '120deg', '180deg', '240deg', '300deg'])

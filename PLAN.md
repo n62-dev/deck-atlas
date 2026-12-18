@@ -184,7 +184,7 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
   - [x] **The table's look from Norman's phone checks** (fb-6,
     [details](docs/battlefield-design.md#amoled-mode-and-burn-in)). Left: phone.
   - [x] **Home's look from Norman's picks** (et-22, [details](docs/battlefield-design.md#home-and-the-new-game-window)): the
-    title is in STIX Two Math and the ring's band a star since 2026-12-18 (et-47; 6 points since et-50). Left: phone.
+    title is in STIX Two Math and the ring's band a star since 2026-12-18 (et-47; 6 points since et-50), a hexagon since that evening. Left: phone.
   - [x] **No stray scroll** (et-27): the app is fixed to the window. Left: phone.
   - [x] **Chrome's zoom** (et-13, et-17, et-32, "Large text" in the doc). Left: Norman tries it on the Fairphone at 200 %.
   - [x] **Norman's phone test of 00:40** (et-33), **the night's small leftovers** (et-37), **tester round 2** (et-38), now in the doc's
@@ -208,7 +208,7 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
     list (S1). One component for both. Tried in Chromium and WebKit (`e2e/filters.spec.ts`); left: Norman tries it on a phone. Details in
     "Filter window (et-45, built)" in [docs/atlas-design.md](docs/atlas-design.md) and docs/chronicle-design.md.
   - [x] **Seat lights J** (et-50, 2026-12-18, Norman's pick of `mockups/seat-lights.html`,
-    [details](docs/battlefield-design.md#seat-lights)): a 6-point star with six sockets on its tips, always there; while choosing
+    [details](docs/battlefield-design.md#seat-lights)): a hexagon with six sockets on its corners, always there; while choosing
     the lights ride in them in balanced patterns and only fade, the inner section glows and the inner ring turns the other way 3× as fast;
     home's spins no longer jump back. Tried in Chromium (`e2e/home-look.spec.ts`); left: Norman tries it on a phone.
 

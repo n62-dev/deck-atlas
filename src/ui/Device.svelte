@@ -8,28 +8,22 @@
    * The atlas device on the home screen, from mockups/device.js: a few flat rings, drawn in -100 to 100. It fills its box. Its smaller
    * relatives round it are Orb.svelte. The rings turn slowly, once in 80 seconds, where the clock says (follow-clock.ts). While a new game
    * is chosen (Norman's J, et-50, mockups/seat-lights.js) the inner section glows and the inner ring turns the other way; the seat lights
-   * ride in the sockets on the star's tips (SeatLights.svelte).
+   * ride in the sockets on the hexagon's corners (SeatLights.svelte).
    */
   const { choosing, seats }: { choosing: boolean; seats: number } = $props()
 
   const STARTS = [0, 120, 240]
 
   /**
-   * The ring's detail (Norman's R4 + R1, et-22; the star from his sketch, et-47, with 6 points since et-50): a whitish groove just inside
-   * the dark one, and on the band outside it a star of 6 points with hollow curved sides, one thin line: its tips touch 96.5, its dips
-   * 81.5, just clear of the dark groove at 80. A socket for a seat light sits on each tip.
+   * The ring's detail (Norman's R4 + R1, et-22; a star from his sketch in et-47, a hexagon since 2026-12-18: with 6 points the star's
+   * dips sat only 2 units inside straight sides): a whitish groove just inside the dark one, and on the band outside it a thin hexagon
+   * whose corners touch 96.5, its sides passing 83.6 from the middle, clear of the dark groove at 80. A socket for a seat light sits on
+   * each corner.
    */
   const GROOVE = 77.5
-  const STAR = (() => {
-    const points: string[] = []
-    for (let deg = 0; deg < 360; deg += 0.5) {
-      const tip = Math.abs(((deg / 60) % 1) * 2 - 1) // 1 at a tip, 0 in a dip
-      const r = 81.5 + 15 * tip ** 3
-      const a = (deg * Math.PI) / 180
-      points.push(`${(r * Math.sin(a)).toFixed(2)} ${(-r * Math.cos(a)).toFixed(2)}`)
-    }
-    return `M${points.join('L')}Z`
-  })()
+  const HEXAGON = `M${[0, 60, 120, 180, 240, 300]
+    .map(deg => `${(96.5 * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(-96.5 * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`)
+    .join('L')}Z`
 
   let device: HTMLElement
   let outer: HTMLElement
@@ -56,7 +50,7 @@
     <svg class="lines" viewBox="-100 -100 200 200">
       <circle class="groove" r="80" />
       <circle class="detail" r={GROOVE} />
-      <path class="detail" d={STAR} />
+      <path class="detail" d={HEXAGON} />
     </svg>
     <span class="inner" class:against={choosing}>
       <span class="bend">

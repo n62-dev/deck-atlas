@@ -32,7 +32,7 @@ Chronicle left and Atlas right as portals (Norman: Atlas under a right thumb). T
 With Settings › Display › Home navigation set to "Bar with 4 tabs" there is no home and the app opens on Battlefield.
 
 - **The device** is a few flat rings: an inner ring of three arcs with blue studs, a dark groove, a whitish groove inside it, and on the band
-  outside a thin 6-point star with hollow curved sides (Norman's sketch). The rings turn once in 80 s, placed by the clock
+  outside a thin hexagon (a star from Norman's sketch until 2026-12-18; with 6 points its dips sat only 2 units inside straight sides, so Norman picked the hexagon from `mockups/star-band.html`). The rings turn once in 80 s, placed by the clock
   (`follow-clock.ts`), so they never jump when home is drawn again. Nothing turns with Reduce motion.
 - **A tap on the core opens the New game window** (`NewGame.svelte`) over home: the portals draw into the device, the device moves up and
   shrinks as far as needed to stay clear of the window, and the types of game come out where the portals stood. Without a group, or before
@@ -56,7 +56,7 @@ With Settings › Display › Home navigation set to "Bar with 4 tabs" there is 
 
 Norman's option J of `mockups/seat-lights.html` (2026-12-18; `src/ui/SeatLights.svelte`, inside `Device.svelte`'s turning ring).
 
-- **Six sockets** sit on the six tips of the star, always there, also at rest: 30 px, a 6 px rim in home's grey, a dark cut-out with a faint
+- **Six sockets** sit on the six corners of the hexagon, always there, also at rest: 30 px, a 6 px rim in home's grey, a dark cut-out with a faint
   edge. They sit 5 px inside the device's edge, so the chosen type orb never covers one as it passes.
 - **The lights ride in the sockets.** While the window is open a blue light fills one socket per seat, from the top clockwise in the ring's
   own frame: 2 opposite, 3 a triangle, 4 a wide rectangle (top and bottom open), 5 all but the bottom, 6 all. They are balanced patterns,
