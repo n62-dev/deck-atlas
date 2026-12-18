@@ -156,7 +156,8 @@
       />
     {/await}
   {/if}
-  <Merging kind="decks" access={mergeAccess(db)} {prefs} {onPrefs} quiet={openDeck === null && !editing} bind:open={merging} onMerged={() => done('Merged')} />
+  <Merging kind="decks" access={mergeAccess(db)} {prefs} {onPrefs} quiet={openDeck === null && !editing} bind:open={merging}
+    onMerged={stays => { if (openDeck !== null) openDeck = stays; done('Merged') }} />
   <Message bind:this={message} />
 </div>
 

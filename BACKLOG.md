@@ -47,6 +47,13 @@ for now: Interplanar Tunnel, Spatial Merging, Pools of Becoming and Stairs to In
 has 82 cards without them). Taking them in needs the Planechase window to show several cards to choose from, or two planes at once.
 Start when Norman says so.
 
+## Commander art's line at Chrome's 150 %
+
+Found by et-37 (2026-12-18): with commander art at 150 %, the artist's line above the small field meets − and + on the tiles of 4 players and
+on the end tile of 5 (`fitProblems` in `e2e/fit.ts`: "artist and sign overlap"). `e2e/zoom.spec.ts` plays without art, so no test sees it.
+Small: keep the line narrower than the room between − and + (`.artist` in `table.css`, as on the narrow slim tiles), then run the 150 % table
+checks with art too. Start when Norman says so.
+
 ## From the architecture pass
 
 Findings of the pass of 2026-12-16 that wait for a later change. The reports lie next to the repo, in

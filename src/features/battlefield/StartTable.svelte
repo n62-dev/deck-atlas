@@ -55,7 +55,10 @@
     const x = (a.x + b.x) / 2
     let y = (a.y + b.y) / 2
     if (Math.hypot(x - table.offsetWidth / 2, y - top) < 56) y = top - 62
-    arrow = { x, y, turn: Math.atan2(b.y - a.y, b.x - a.x) }
+    // A table too low for it above "first?" (Chrome’s zoom at 200 %, et-37): at the right end of the row above, beside "40 life" (its
+    // middle 33 px above the table: the 10 px gap and half the 46 px row).
+    const [atX, atY] = y < 23 ? [table.offsetWidth - 23, -33] : [x, y]
+    arrow = { x: atX, y: atY, turn: Math.atan2(b.y - a.y, b.x - a.x) }
   }
   onMount(() => {
     const watch = new ResizeObserver(place)

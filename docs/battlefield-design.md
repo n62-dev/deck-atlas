@@ -833,8 +833,8 @@ show and every button can be reached, even if cramped. Rules that hold at any si
     anything); the start screen with 2, 4 and 6 players at 150 and 200 % shows names that aren't cut to fewer than two letters nor under "first?"
     or the arrow, also after a game with a first player chosen; the player window's labels are whole and a scrolling one fades and pans.
     `expectFits` counts only what shows of a name cut with "…".
-  - **Not done:** the tiles at the ends at 200 % (2, 3 and 5 players: a pill or the small field still meets the life total), and turn order
-    balance at 200 % with 3, 5 and 6 players (scry and mana meet the name or the life total). Scry and mana no longer meet − and + (et-33).
+  - **Not done:** turn order balance at 200 % with 3, 5 and 6 players (scry and mana meet the name or the life total). Scry and mana no longer
+    meet − and + (et-33). The tiles at the ends, the arrow on the start screen and the duel window's Close are done (et-37, below).
 - **Left for later:** landscape (et-14).
 
 ### The table sideways (et-14)
@@ -946,7 +946,7 @@ Found on the live app; built the next night while Norman slept, each choice by w
   tile's face so that the halves can read it); at the end of 5 players also clear of the small field. With 4 players they are exactly in the
   middle of their half; with 6 on a small phone a little further out. The sign catches no touch: a finger that lands on it would be held
   by it and not by the half, and sliding off would not end a hold (`e2e/touch.spec.ts` found it). The sum of quick taps grows outwards
-  from there. A life total of three digits may reach over them (it is drawn on top). Kept as they were: sideways (et-14, at the ends beside the life total) and on side
+  from there. A life total of three digits shrinks to the width of two (et-37). Kept as they were: sideways (et-14, at the ends beside the life total) and on side
   tiles under 120 px (et-32, Chrome's zoom at 200 %: at the ends, where they keep clear of "starts"). The rest of the table is the same pixel
   for pixel at every phone size (compared with − and +, the mark and the sun hidden). `e2e/fit.ts` now checks − and + against the life
   total, the name and the small field too, in the glyphs' own height.
@@ -970,7 +970,7 @@ From the polish audit (`mockups/polish-audit.html`, P1, P2, P5), built while Nor
 - **Partners in the player window (P2):** one Tax cell, as with one commander, so the counters keep their three rows of four and "I win"
   sits beside K.O. as before. The cell has two halves, one per partner, the first one's at the start as in the window's table; a tap adds
   2 to that partner's tax, a hold opens its correction ("Commander tax for Tymna the Weaver"). The two numbers sit either side of the tax
-  symbol, which lies on the thin line between the halves, with "Tax" below. In a cell narrower than 90 px (Chrome's zoom) the symbol is left
+  symbol, with "Tax" below (the line between the halves only as high as the numbers since et-37). In a cell narrower than 90 px (Chrome's zoom) the symbol is left
   out, so that two numbers of two digits fit. The halves are named for screen readers ("Commander tax for Thrasios, 2").
 - **One look for "Are you sure?" (P5):** every question before something is done is ConfirmDialog's box as et-34 left it: a title, a line on
   what happens, two equal buttons side by side. First the safe choice: the main button, in the soft blue, with the focus, so a hurried tap
@@ -992,6 +992,44 @@ From the polish audit (`mockups/polish-audit.html`, P1, P2, P5), built while Nor
   and "… wins the game?", the tile's "Out?" and "Who won?" (they can be taken back, et-8), the duplicates notice and the OLED question.
 - **Test:** `e2e/confirm.spec.ts` (each question: order, main and focused, the action's colour, side by side in its own frame), the menu's log
   in `e2e/gameplay.spec.ts` (2, 4, 6 players), partners in `e2e/player-window.spec.ts` (2, 4, 6 players, at 100, 150 and 200 %).
+
+### Small leftovers (et-37)
+
+From the night tester's round 1 (E1-3, E2-1), et-33's open note and et-32's "Not done", built while Norman slept, each choice by the app's
+existing look (KISS), and two more from CI's WebKit run (the player window's labels and the partners' Tax cell). At 412x915 the table and
+the start screen are the same pixel for pixel with two-digit totals; the player window only where a label was cut or is a little smaller.
+- **A life total of three digits** (100 and more) is two thirds of its size (`.life.three` in `table.css`), so it is as wide as two digits
+  and keeps clear of − and + wherever two digits do: every phone size, 150 and 200 %, 2 to 6 players and a duel, also sideways (et-14's
+  "beside the life total", as with two digits). Not below 18 px, as every total. Chosen over moving − and + further out, which has no room
+  on narrow tiles.
+- **The tiles at the ends at 200 %** (2, 3 and 5 players; a tile at an end narrower than 240 px, which no phone has at normal zoom,
+  `narrow-tile.css`): "starts" or "second" goes under the name there, so the name stands 6 px lower (clear of the ring round the big
+  button, which the turn mark is drawn on) and the life total starts below both, with − and + beside it. Where the tile is also lower than
+  160 px (3 and 5 players, not a duel) the small field is half its size, as on the side tiles at 200 %, and the life total stands between the
+  name and it.
+- **The start screen's arrow at 200 %:** where the table has no room for it above "first?" it went over "40 life"; it now stands at the right
+  end of that row, beside "40 life", still pointing from the first to the second player (`StartTable.svelte`).
+- **The player window's Close** keeps its round 44 px (`flex:none`); in a window narrower than 200 px (a duel's or the end tile's at 200 %)
+  the head's gaps are 4 px and the name gives way with "…" ("Pl…").
+- **The counters' labels fit their cell** in any font (from CI's WebKit run: "Experience" was cut at 100 % in a window turned sideways; in the
+  wide font of the tests it was cut on a 412 px phone too, and on a 360 px one in Chromium's own): each counter is a container, and its label
+  is at most 11.5 px and at most a 5.8th of the cell's width ("Experience" takes 5.6 of its size). So in the narrow cells of a window turned
+  to a long side the labels are a little smaller (about 11 px on a 412 px phone, 10.3 px on a 360 px one); elsewhere unchanged. The 150 and
+  200 % size of look-5 (8.75 px) stays the most there.
+- **Partners' Tax cell** (et-36) reads as one cell: each number in the middle of its own half, close to the middle; between them the tax
+  symbol, or where a cell narrower than 90 px leaves it out, a short line only as high as the numbers; "Tax" under them across both. The line
+  through the whole cell is gone. In WebKit's narrower cells the second number had taken the symbol's place, on the line.
+- **After "Merge for good"** (E2-1), see "Merging duplicates" in [data-and-sync.md](data-and-sync.md).
+- **Settings sideways** (E1-3): the pages ran in 220 of a phone's 304 px under Chrome's bar, above the way back's 84 px room. Sideways (the
+  query of et-14) each Settings page now runs the whole height, as Atlas and Chronicle do, and ends with that room, so scrolled to its end
+  nothing lies under the orb (`settings.css`). Standing is unchanged (et-26's "ends above the way back").
+- **Found, not done:** with commander art at 150 % the artist's line meets − and + on the tiles of 4 players and the end tile of 5
+  (BACKLOG).
+- **Test:** `e2e/player-window.spec.ts` (labels whole at 100 % with one commander, 2, 4, 6 players, 412, 390 and 360 px wide; the
+  partners' check back in WebKit, and the Tax cell's halves at 100, 150 and 200 %), `e2e/table-fit.spec.ts` (120 life, 2 to 6 players, every
+  phone size), `e2e/zoom.spec.ts` (120 life at 150 and 200 %; the table at 200 % now fits with every number of players; the window's Close
+  round and inside), `e2e/merge.spec.ts` (the kept one's page, a second tap meanwhile, two fingers on Merge for good and Keep both at once),
+  `e2e/group-page.spec.ts` (sideways at 863x304).
 
 ## Game table
 

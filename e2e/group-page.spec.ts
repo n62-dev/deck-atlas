@@ -62,6 +62,35 @@ test('Settings lists the group first, one tap opens its page, and neither scroll
   expect((await scrolls(page)).document).toBe(false)
 })
 
+test('sideways, the group’s page runs the whole height and scrolls; at its end nothing lies under the way back (E1-3)', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  await openTab(page, 'Settings')
+  // A Pixel 7 turned sideways under Chrome's bar: the way back's 84 px left the page 220 of 304 px.
+  await resize(page, { width: 863, height: 304 })
+  await openGroupRow(page)
+  await expect(page.getByRole('heading', { name: 'Friday table', exact: true })).toBeVisible()
+  const { height, below } = await page.evaluate(() => {
+    const scroller = document.querySelector('.settings-scroller')!
+    return { height: scroller.clientHeight, below: scroller.parentElement!.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom }
+  })
+  expect(height).toBeGreaterThan(290)
+  expect(below).toBe(0)
+  expect(await scrolls(page)).toEqual({ document: false, settings: true })
+  // Scrolled to its end, Leave and everything else lie above the orb.
+  const under = await page.evaluate(() => {
+    const orb = document.querySelector('.way')!.getBoundingClientRect()
+    const scroller = document.querySelector('.settings-scroller')!
+    scroller.scrollTop = scroller.scrollHeight
+    return [...scroller.querySelectorAll('button, input, a')].filter(control => {
+      const box = control.getBoundingClientRect()
+      return box.width && box.bottom > orb.top && box.left < orb.right && box.right > orb.left
+    }).map(control => control.textContent!.trim())
+  })
+  expect(under).toEqual([])
+  await expect(page.getByRole('button', { name: 'Leave the group' })).toBeInViewport()
+})
+
 test('the alias: a pencil opens the names, the current one marked; Cancel or Back changes nothing, “That’s me” takes the marked one', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)

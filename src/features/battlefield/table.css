@@ -59,6 +59,9 @@
 .table .face { --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 108px) / .76)); }
 .table .life { position:absolute; z-index:2; left:0; right:0; top:44px; bottom:64px; display:flex; align-items:center; justify-content:center; line-height:.76; font-weight:750;
   font-variant-numeric:tabular-nums; pointer-events:none; font-size:max(18px, var(--life)); }
+/* Three digits are half as wide again as two: they shrink to the width of two, so whatever keeps clear of a two-digit total, − and + above all,
+   keeps clear of them too (et-37). */
+.table .life.three { font-size:max(18px, var(--life) * 2 / 3); }
 .table .strip-top .life { top:calc(var(--size) / 2 + 22px); }
 .table .strip-top .face { --life:min(calc(var(--h) * .36), calc(var(--w) * .34), calc((var(--h) - var(--size) / 2 - 130px) / .76)); }
 .table .is-red { color:var(--redtext); }

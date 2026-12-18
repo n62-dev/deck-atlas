@@ -120,6 +120,65 @@ test('a player’s page offers the merge: those who played together can’t be p
   await expect(page.getByRole('region', { name: 'Player' }).getByRole('heading', { name: 'Tobin' })).toBeVisible()
 })
 
+test('after Merge for good on a player’s page, the page of the one that stays; a second tap meanwhile does nothing (E2-1)', async ({ browser }) => {
+  const page = await phone(browser)
+  await inChronicle(page)
+  await notice(page).getByRole('button', { name: 'Close' }).click()
+  // The Tobin with 1 game, merged into the one with 2, which stays.
+  await page.locator('[data-player="players/tobi"]').click()
+  await page.getByRole('button', { name: 'Merge with another player' }).click()
+  await flow(page).locator('.pick').filter({ has: page.locator('b', { hasText: 'Tobin' }) }).click()
+  const merge = flow(page).getByRole('button', { name: 'Merge for good' })
+  const { x, y, width, height } = (await merge.boundingBox())!
+  await merge.click()
+  // The finger again on the same spot, as a quick second tap: it lands on the merge, now done, and not on the page that comes next.
+  await page.waitForTimeout(250)
+  await page.mouse.click(x + width / 2, y + height / 2)
+  await expect(flow(page)).toHaveCount(0)
+  const player = page.getByRole('region', { name: 'Player' })
+  await expect(player.getByRole('heading', { name: 'Tobin' })).toBeVisible()
+  await expect(player).toContainText('2 of 3')
+  await expect(page.getByRole('region', { name: 'Deck', exact: true })).toHaveCount(0)
+  // One step back is Chronicle's ranking, with one Tobin.
+  await player.getByRole('button', { name: 'Back' }).click()
+  await expect(rankRows(page).filter({ hasText: 'Tobin' })).toHaveCount(1)
+})
+
+test('two fingers on “Merge for good” and “Keep both” at once: at most one acts, and a tap then merges once (et-37)', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  const page = await phone(browser)
+  await inChronicle(page)
+  await notice(page).getByRole('button', { name: 'Close' }).click()
+  await page.locator('[data-player="players/tobi"]').click()
+  await page.getByRole('button', { name: 'Merge with another player' }).click()
+  await flow(page).locator('.pick').filter({ has: page.locator('b', { hasText: 'Tobin' }) }).click()
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const finger = async (name: string, id: number) => {
+    const box = (await flow(page).getByRole('button', { name }).boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, id }
+  }
+  const both = [await finger('Merge for good', 1), await finger('Keep both', 2)]
+  await touch('touchStart', both.slice(0, 1))
+  await touch('touchStart', both)
+  await touch('touchEnd', both.slice(1))
+  await touch('touchEnd', both.slice(0, 1))
+  await page.waitForTimeout(800)
+  // Still asking, merged, or closed by Keep both; never a page beside it. Then one tap merges, if nothing did.
+  await expect(page.getByRole('region', { name: 'Deck', exact: true })).toHaveCount(0)
+  const player = page.getByRole('region', { name: 'Player' })
+  if (!(await flow(page).count()) && !(await player.getByText('2 of 3').count())) {
+    await page.getByRole('button', { name: 'Merge with another player' }).tap()
+    await flow(page).locator('.pick').filter({ has: page.locator('b', { hasText: 'Tobin' }) }).tap()
+  }
+  if (await flow(page).count()) await flow(page).getByRole('button', { name: 'Merge for good' }).tap()
+  await expect(flow(page)).toHaveCount(0)
+  await expect(player).toContainText('2 of 3')
+  await player.getByRole('button', { name: 'Back' }).click()
+  await expect(rankRows(page).filter({ hasText: 'Tobin' })).toHaveCount(1)
+  await expect(rankRows(page).filter({ hasText: 'Tobin' })).toContainText('2 of 3')
+})
+
 test('a deck merges from “Change the deck”, only with decks of the same commander, and its page then shows the kept one', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, group)

@@ -141,7 +141,9 @@
       {/if}
     {/key}
   {/if}
-  <Merging kind="players" access={mergeAccess(db)} {prefs} {onPrefs} quiet={!top} bind:open={merging} />
+  <!-- After a merge from a player's page, the page of the one that stays (E2-1, et-37). -->
+  <Merging kind="players" access={mergeAccess(db)} {prefs} {onPrefs} quiet={!top} bind:open={merging}
+    onMerged={stays => { if (top && 'player' in top) pages = [...pages.slice(0, -1), { player: stays }] }} />
 </div>
 
 <style>

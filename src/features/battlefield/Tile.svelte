@@ -119,6 +119,7 @@
       <div
         class="life"
         class:is-red={warnings.some(w => w.kind === 'life') && worst.kind !== 'life'}
+        class:three={shownLife(seat) >= 100}
         style:--glyph={worst && GLYPH_COLORS[worst.kind]}
         data-life-total
       ><span>{shownLife(seat)}</span></div>

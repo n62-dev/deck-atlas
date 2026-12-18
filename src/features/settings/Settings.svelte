@@ -55,7 +55,7 @@
   onDestroy(forgetStarted)
 </script>
 
-<!-- Each page starts at its top. It ends above the way back, so nothing on it ever lies under the orb (et-26). -->
+<!-- Each page starts at its top. It ends above the way back, so nothing on it ever lies under the orb (et-26); sideways see settings.css. -->
 {#key page}
   <div class="settings-scroller overflow-y-auto">
     <div class="settings mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">

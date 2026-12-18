@@ -14,7 +14,7 @@
 .pw .head { display:flex; align-items:center; gap:12px; padding-left:8px; }
 .pw h2 { margin:0; font-size:18px; } .pw .head p { margin:0; flex:1; font-size:12px; color:var(--soft); }
 .pw .head p { min-width:0; } .pw .head .artist { display:block; margin-top:2px; font-size:10.5px; white-space:normal; }
-.pw .round { width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; padding:0; }
+.pw .round { flex:none; width:44px; height:44px; border-radius:50%; background:var(--raised); display:grid; place-content:center; padding:0; }
 .pw .body { flex:1; min-height:0; display:flex; gap:10px; overflow-y:auto; overscroll-behavior:contain; }
 .pw:is(.bottom, .top) .body { flex-direction:column; }
 /* A low window (sideways at Chrome's zoom 200 %, et-13) stacks the table and the counters, each as wide as the window, and scrolls; a finger
@@ -29,10 +29,14 @@
   .pw button { touch-action:manipulation !important; }
   .pw .body::after { content:""; position:sticky; bottom:0; flex:none; height:24px; margin-top:-10px; background:linear-gradient(transparent, var(--tile)); pointer-events:none; }
 }
+/* As narrow as a window at an end at 200 % (et-37): Close and "?" keep their round 44 px, closer together, and the name gives way with "…". */
+@container (max-width: 200px) {
+  .pw .head { gap:4px; padding-left:4px; } .pw h2 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
 /* As low as at Chrome's zoom of 150 % (et-32, look-5): the counters keep four to a row, and the labels are smaller (at that zoom still larger
    on the screen than at normal size), so that they and the names in the table are whole. */
 @container (max-width: 440px) and (max-height: 250px) {
-  .pw .body > .counters { min-width:min(100%, 236px); } .pw .body small { font-size:8.75px; } .pw .field .place button { padding:2px; }
+  .pw .body > .counters { min-width:min(100%, 236px); --label-max:8.75px; } .pw .body small { font-size:8.75px; } .pw .field .place button { padding:2px; }
 }
 .pw .body > * { flex:1; min-width:0; display:grid; gap:5px; grid-auto-columns:1fr; grid-auto-rows:1fr; }
 /* Sideways (landscape and at most 560 px high, et-14): a window turned to a long side is narrow and long as its player sees it, one at an end
@@ -60,14 +64,20 @@
 /* Counters and markers: four to a row, fewer where a quarter of the row is narrower than 54 px (Chrome's zoom, et-32) */
 .pw .counters { grid-template-columns:repeat(auto-fill, minmax(max(25% - 4px, 54px), 1fr)); grid-auto-columns:auto; }
 .pw .counters button { min-width:0; border-radius:12px; background:var(--raised); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:2px; }
+/* A label fits its cell (et-37: "Experience" was cut at 100 % in WebKit, and on a 360 px phone in Chromium too): at most 11.5 px, less where
+   the cell is narrower than 5.8 times the size ("Experience" takes 5.6 in the wide font of the tests and CI). */
+.pw .counters > button { container-type:inline-size; }
+.pw .counters small { font-size:min(var(--label-max, 11.5px), 100cqi / 5.8); }
 /* Partners' tax (P2, et-36): two halves, one per commander, under one cell's look, so the grid keeps its rows as with one commander. */
 .pw .counters .pair { position:relative; display:flex; min-width:0; border-radius:12px; overflow:hidden; container-type:inline-size; }
 .pw .counters .pair button { flex:1; border-radius:0; }
-.pw .counters .pair button + button { border-left:1px solid var(--line); }
 .pw .pair .shown { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; pointer-events:none; }
-/* The tax icon in the middle, on the line between the halves; each number on its own half. */
-.pw .pair small { padding:0 3px; background:var(--raised); }
-.pw .pair .value { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:4px; width:100%; } .pw .pair .value b:first-child { justify-self:end; } .pw .pair .value b:last-child { justify-self:start; } .pw .pair .value svg { border-radius:50%; background:var(--raised); box-shadow:0 0 0 3px var(--raised); }
+/* Each number on its own half, the tax icon between them on a short line where the halves meet, "Tax" under them across both: one cell
+   (et-37: a line across the whole cell, and the second number in the icon's place where a narrow cell leaves it out, read as two). */
+.pw .pair .value { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:4px; width:100%;
+  background:linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
+.pw .pair .value b:first-of-type { grid-column:1; justify-self:end; } .pw .pair .value b:last-of-type { grid-column:3; justify-self:start; }
+.pw .pair .value svg { grid-column:2; border-radius:50%; background:var(--raised); box-shadow:0 0 0 3px var(--raised); }
 .pw .counters b { font-size:21px; }
 .pw .value { display:flex; align-items:center; gap:5px; min-height:26px; }
 .pw .counters .on { background:var(--strong); color:var(--on-strong); } .pw .counters .on small { color:inherit; }

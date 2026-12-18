@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { resize, unreachable, ZOOM_150, ZOOM_200 } from './fit.js'
+import { resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
 import { openStart, seatEveryone, startGame } from './helpers.js'
 import { openTab } from './phones.js'
 
@@ -304,8 +304,44 @@ const cells = (page: Page) => page.locator('.pw .counters > *').evaluateAll(all 
 }))
 const cutLabels = (page: Page) => page.locator('.pw .body small').evaluateAll(labels => labels.filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent))
 
+/**
+ * What is wrong with the partners' Tax cell as one cell of two halves (et-37): each number on its own half, "Tax" across the middle, and no line
+ * through the cell but between the numbers. In the cell's own frame, which the window turns.
+ */
+const taxHalves = (page: Page) => page.locator('.pw .counters .pair').evaluate(pair => {
+  const problems: string[] = []
+  // Offsets inside the cell (the layer that shows the numbers lies over all of it), so the window's turn doesn't matter.
+  const middle = (pair as HTMLElement).offsetWidth / 2
+  const [first, second] = [...pair.querySelectorAll<HTMLElement>('.value b')]
+  const label = pair.querySelector<HTMLElement>('small')!
+  if (first.offsetLeft + first.offsetWidth > middle) problems.push('the first number reaches into the second half')
+  if (second.offsetLeft < middle) problems.push('the second number reaches into the first half')
+  if (Math.abs(label.offsetLeft + label.offsetWidth / 2 - middle) > 1) problems.push('"Tax" is off the middle')
+  if ([...pair.querySelectorAll('button')].some(half => getComputedStyle(half).borderLeftWidth !== '0px')) problems.push('a line runs through the cell')
+  return problems
+})
+
+/** Labels of the counters at 100 %, with one commander, in the wide font of CI, on a big and a small phone (et-37: "Experience" was cut). */
 for (const count of [2, 4, 6]) {
-  test(`${count} players, partners: one Tax cell counts each commander's, and the grid holds as with one commander, at 100, 150 and 200 % (et-36)`, async ({ page, browserName }) => {
+  test(`${count} players: the counters' labels are whole at 100 %, on a big and a small phone (et-37)`, async ({ page }) => {
+    await wideFont(page)
+    await startGame(page, count)
+    const sides = await page.locator('.table .seat').evaluateAll(tiles => tiles.map(tile => ['left', 'right', 'bottom', 'top'].find(side => tile.classList.contains(side))))
+    const seats = [...new Set(sides)].map(side => sides.indexOf(side))
+    for (const size of [{ width: 412, height: 915 }, { width: 390, height: 664 }, { width: 360, height: 620 }]) {
+      await resize(page, size)
+      for (const seat of seats) {
+        await field(page, seat).click()
+        await expect(page.locator('.pw')).toBeVisible()
+        expect(await cutLabels(page), `seat ${seat} at ${size.width}x${size.height}`).toEqual([])
+        await close(page)
+      }
+    }
+  })
+}
+
+for (const count of [2, 4, 6]) {
+  test(`${count} players, partners: one Tax cell counts each commander's, and the grid holds as with one commander, at 100, 150 and 200 % (et-36)`, async ({ page }) => {
     await partnersGame(page, count)
     for (const seat of [1, 0]) {
       await field(page, seat).click()
@@ -329,13 +365,14 @@ for (const count of [2, 4, 6]) {
     await hold(page, /^Commander tax for Tymna the Weaver,/)
     await expect(page.locator('.pw').getByRole('heading', { name: /^Commander tax for Tymna/ })).toBeVisible()
     await page.getByRole('button', { name: 'Done' }).click()
-    // WebKit's fonts cut "Experience" at 100 % (likely with one commander too, never checked there): et-37 fixes it and puts this back.
-    if (browserName !== 'webkit') expect(await cutLabels(page)).toEqual([])
+    expect(await cutLabels(page)).toEqual([])
+    expect(await taxHalves(page), '100 %').toEqual([])
 
     for (const [label, size] of [['150 %', ZOOM_150], ['200 %', ZOOM_200]] as const) {
       await resize(page, size)
       expect(await unreachable(page, '.pw'), label).toEqual([])
       expect(await cutLabels(page), label).toEqual([])
+      expect(await taxHalves(page), label).toEqual([])
       const laid = await cells(page)
       const ko = laid.find(cell => cell.text === 'K.O.')!
       for (const cell of laid) expect([cell.width, cell.height], `${label}: ${cell.text}`).toEqual([ko.width, ko.height])

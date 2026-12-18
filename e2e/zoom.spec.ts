@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { expectApart, expectFits, fitProblems, gameOn, homeBoxes, layoutProblems, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
-import { openStart, passTurn, seatEveryone, startGame } from './helpers.js'
+import { openStart, passTurn, seatEveryone, startGame, startingLife } from './helpers.js'
 import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 
 /*
@@ -51,13 +51,11 @@ for (const count of [2, 3, 4, 5, 6]) {
       expect(Math.min(...(await lifeSizes(page))), `${count} players at 200 %, ${state}`).toBeGreaterThanOrEqual(18)
       // The halves of a tile are − and +: the whole half takes the tap, so its middle may lie under the life total or the small field.
       expect((await unreachable(page, '.table')).filter(problem => !/^(Increase|Decrease) /.test(problem)), `${count} players at 200 %, ${state}`).toEqual([])
-      // With 4 and 6 players it fits there too (A2-2, A2-3, et-32): names of two letters or more, nothing on the life total, − and + not
-      // covered, no orb on a small field. The tiles at the ends (2, 3 and 5 players) aren't there yet.
-      if (count === 4 || count === 6) {
-        await expectFits(page, `${count} players at 200 %, ${state}`)
-        expect(await cutNames(page, '.table [data-player-name]'), `${count} players at 200 %, ${state}`).toEqual([])
-        expect(await coveredSigns(page), `${count} players at 200 %, ${state}`).toEqual([])
-      }
+      // It fits there too (A2-2, A2-3, et-32; the tiles at the ends, et-37): names of two letters or more, nothing on the life total, − and +
+      // not covered, no orb on a small field.
+      await expectFits(page, `${count} players at 200 %, ${state}`)
+      expect(await cutNames(page, '.table [data-player-name]'), `${count} players at 200 %, ${state}`).toEqual([])
+      expect(await coveredSigns(page), `${count} players at 200 %, ${state}`).toEqual([])
       await resize(page, { width: 412, height: 783 })
     }
     await look('nobody chosen yet')
@@ -69,6 +67,20 @@ for (const count of [2, 3, 4, 5, 6]) {
     for (let turn = 1; turn < count; turn++) {
       await passTurn(page)
       await look(`seat ${turn}'s turn`)
+    }
+  })
+}
+
+for (const count of [2, 3, 4, 5, 6]) {
+  test(`${count} players with 120 life at 150 % and 200 %: three digits keep clear of − and + (et-37)`, async ({ page }) => {
+    await wideFont(page)
+    await startGame(page, count)
+    await startingLife(page, 120)
+    await expect(page.locator('[data-life-total]').first()).toHaveText('120')
+    for (const [zoom, size] of [['150 %', ZOOM_150], ['200 %', ZOOM_200]] as const) {
+      await resize(page, size)
+      await expectFits(page, `${count} players with 120 life at ${zoom}`)
+      expect(await coveredSigns(page), `${count} players with 120 life at ${zoom}`).toEqual([])
     }
   })
 }
@@ -109,6 +121,11 @@ for (const count of [2, 4, 6]) {
         // Its labels are whole (look-5), and where it scrolls, a fade at the end shows that there is more and a finger on a button scrolls it
         // too (et-32).
         expect(await cutLabels(page), `${label}, the window of seat ${seat}`).toEqual([])
+        // Close is round, 44 px, and inside the window (et-37: a duel's window at 200 % squeezed it to an oval).
+        const [close, window] = await Promise.all([page.locator('.pw').getByRole('button', { name: 'Close' }).boundingBox(), page.locator('.pw').boundingBox()])
+        expect([close!.width, close!.height], `${label}, the window of seat ${seat}`).toEqual([44, 44])
+        expect(Math.min(close!.x - window!.x, close!.y - window!.y, window!.x + window!.width - close!.x - 44, window!.y + window!.height - close!.y - 44),
+          `${label}, the window of seat ${seat}`).toBeGreaterThanOrEqual(0)
         expect(await page.locator('.pw .body').evaluate(body => body.scrollHeight <= body.clientHeight ||
           (getComputedStyle(body, '::after').position === 'sticky' && getComputedStyle(body.querySelector('button')!).touchAction === 'manipulation')),
           `${label}, the window of seat ${seat}`).toBe(true)

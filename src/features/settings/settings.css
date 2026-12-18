@@ -17,6 +17,19 @@
   mask-image: linear-gradient(to bottom, black calc(100% - 0.75rem), transparent);
 }
 
+/* Sideways (landscape and at most 560 px high, as SIDEWAYS in src/ui/fit-map.ts; et-37, E1-3): the way back's room would take 84 of a phone's
+   304 px under Chrome's bar, so there a page runs the whole height, as Atlas and Chronicle do, and ends with that room: scrolled to its end,
+   nothing lies under the orb. Standing is unchanged. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .settings-scroller {
+    height: 100%;
+  }
+
+  .settings {
+    padding-bottom: max(2rem, var(--way-room));
+  }
+}
+
 /* The group first, then the topics. */
 .settings .topics {
   margin-top: 1.5rem;

@@ -14,3 +14,20 @@
   .table.slim .seat:is(.left, .right) .half span { top:auto; bottom:0; transform:none; translate:none; font-size:20px; }
   .table.slim .seat:is(.left, .right) .minus span { left:8px; } .table.slim .seat:is(.left, .right) .plus span { right:8px; }
 }
+/* A tile at an end narrower than 240px (Chrome's zoom at 200 %, et-37; at normal zoom no phone has one under 350px): "starts" or "second"
+   goes under the name, which then reaches the ring round the big button, so the name stands 6px lower and the life total starts below both,
+   with − and + beside it. Where the tile is also low (3 and 5 players, not a duel), the small field is half its size, as on the side tiles,
+   and the life total stands between the name and it. */
+@container (max-width: 240px) {
+  .table .seat:is(.bottom, .top) .face { --life-top:48px; --life-bottom:64px; }
+  .table .seat.strip-top:is(.bottom, .top) .face { --life-top:calc(var(--size) / 2 + 54px); }
+  .table .seat.strip-top:is(.bottom, .top) .name { margin-top:calc(var(--size) / 2 + 6px); }
+  .table.deep .seat.bottom .face { --life-top:57px; --life-bottom:84px; }
+  .table .seat:is(.bottom, .top) .face .life { top:var(--life-top); bottom:var(--life-bottom); }
+  .table .seat:is(.bottom, .top) .half span { top:calc((var(--life-top) + 100% - var(--life-bottom)) / 2); }
+}
+@container (max-width: 240px) and (max-height: 160px) {
+  .table .seat:is(.bottom, .top) .field { zoom:.5; }
+  .table .seat:is(.bottom, .top) .face { --life-bottom:29px; }
+  .table.deep .seat.bottom .face { --life-bottom:40px; }
+}

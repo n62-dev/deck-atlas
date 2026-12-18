@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectFits, gameOn, resize, SIZES, wideFont } from './fit.js'
-import { knockOut, passTurn, startGame } from './helpers.js'
+import { knockOut, passTurn, startGame, startingLife } from './helpers.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
 // With commander art, so the line with its artist has to fit as well.
@@ -68,6 +68,20 @@ test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a sma
     await expectFits(page, `Two-Headed Giant at ${size.width}x${size.height}, the other team's turn`)
   }
 })
+
+// A total of three digits shrinks to the width of two, so − and + keep clear of it as of 40 (et-37).
+for (const count of [2, 3, 4, 5, 6]) {
+  test(`${count} players with 120 life: − and + keep clear of three digits, from a small phone to a big one`, async ({ page }) => {
+    await startGame(page, count)
+    await startingLife(page, 120)
+    await expect(page.locator('[data-life-total]').first()).toHaveText('120')
+    await page.locator('[data-player-id="0"] .name').click()
+    for (const size of SIZES) {
+      await resize(page, size)
+      await expectFits(page, `${count} players with 120 life at ${size.width}x${size.height}`)
+    }
+  })
+}
 
 // Without turn order balance only 5 and 6 players go through every first player: there the arc stands somewhere else for each.
 for (const { count, balance } of [3, 4, 5, 6].flatMap(count => (count < 5 ? [true] : [true, false]).map(balance => ({ count, balance })))) {

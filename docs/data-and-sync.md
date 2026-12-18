@@ -94,6 +94,9 @@ Designed by Norman on 2026-12-17 from `mockups/merge.html` (M1, with one notice 
   records and Against count for the kept one, in Chronicle and in Atlas. A deck's form opened from a merged deck changes the kept one
   (screens-2). A player merged either way keeps "uses the app" (`usesApp` follows every merged record, data-6), and a phone whose "Who are you?"
   was the merged-away player is now the kept one.
+- **After "Merge for good"** the app stays where the merge started: on the page of the one that stays (a player's page in Chronicle, a deck's
+  page in Atlas), or on the first screen when the notice's Check started it. The merge screen stays 0.6 s with "Merge for good" off, so
+  that a second tap or a finger that stays does nothing on the page that comes next (E2-1, et-37: it opened a deck in Atlas).
 - **Final:** there is no unmerge, as players and games can't be deleted.
 - **The notice** (per phone, never shared): the first possible duplicate, two players with exactly the same name or two decks with the same
   owner and commander, never played together (`possibleTwins`), is mentioned once in Atlas (decks) or Chronicle (players), at most one notice

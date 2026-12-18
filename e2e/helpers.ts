@@ -154,6 +154,17 @@ export async function savedGames(page: Page): Promise<Record<string, any>[]> {
   })
 }
 
+/** The running game starts again with `life` each: a three-digit total, say (et-37). */
+export async function startingLife(page: Page, life: number): Promise<void> {
+  await page.evaluate(life => {
+    const key = 'deck-atlas-running-game'
+    const game = JSON.parse(localStorage.getItem(key)!)
+    game.setup.startingLife = life
+    localStorage.setItem(key, JSON.stringify(game))
+  }, life)
+  await page.reload()
+}
+
 /** Opens the window of the player in `seat` and puts them out the way `how` says ("Gave up", "Empty library", "Card effect", "Other"). */
 export async function knockOut(page: Page, seat: number, how: string): Promise<void> {
   await page.locator(`[data-player-id="${seat}"]`).getByRole('button', { name: /^Commander damage, poison and counters/ }).click()

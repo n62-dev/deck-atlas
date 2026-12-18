@@ -282,6 +282,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     window's X; a big faint sun or moon behind End turn; the mark for whose turn it is covers that tile's angle from the middle (a quarter
     with 4 players); − and + in the middle of their half, clear of scry and mana also at Chrome's zoom. Tried in Chromium; left: Norman tries
     it on a phone. Details in "Norman's phone test, 2026-12-18 00:40" in [docs/battlefield-design.md](docs/battlefield-design.md).
+  - [x] **The night's small leftovers** (et-37, 2026-12-18): after "Merge for good" the page of the one that stays, and a second tap meanwhile
+    does nothing (E2-1); Settings sideways uses the whole height (E1-3); a life total of three digits keeps clear of − and + at every size;
+    at 200 % the tiles at the ends fit with 2, 3 and 5 players, the start screen's arrow no longer covers "40 life" and the duel window's
+    Close stays round; the player window's labels fit their cells in any font, and partners' Tax cell reads as one. Normal size unchanged
+    (412x915, pixel for pixel with two digits) but for the window's labels in narrow cells. Tried in Chromium; left: Norman tries it on a
+    phone. Details in "Small leftovers (et-37)" in [docs/battlefield-design.md](docs/battlefield-design.md).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

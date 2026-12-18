@@ -23,6 +23,8 @@
   let stays = $state<string | null>(null)
   let problem = $state('')
   let busy = $state(false)
+  /** As long as taps do nothing after a press at the table (WAIT in waiting.svelte.ts). */
+  const MERGED_WAIT = 600
 
   // svelte-ignore state_referenced_locally
   if (pick) void access.candidates(pick).then(read => (choices = read))
@@ -44,8 +46,10 @@
     const going = pair.sides.find(side => side.id !== stays)!
     busy = true
     problem = (await access.merge(going.id, stays)) ?? ''
-    busy = false
-    if (!problem) onMerged(stays)
+    if (problem) return void (busy = false)
+    // Merged: the kept one's page comes 0.6 s later, so that a second tap or a finger that stays does nothing there (E2-1, et-37).
+    const kept = stays
+    setTimeout(() => onMerged(kept), MERGED_WAIT)
   }
 
   const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
