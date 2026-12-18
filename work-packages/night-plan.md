@@ -461,3 +461,8 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   window keeps its size (tested for a short and a long plane and with Read the card), the text box ends with the text, "Read the card"
   a quiet pill with the die and Planeswalk; P14 "Merge Yuriko". Agent's calls: the empty space under a short plane does nothing (no
   stray close; Norman to confirm), standing the three are die-high tiles. The one-row K.O. check is Chromium-only (WebKit's fonts). 955 unit, check, build, 383/383 Chromium. Pushed.
+- Day, et-39 live 09:18 (after the K.O. row's one-row check met CI's fonts, ec9223d). Norman's test, six blocks into the docs (et-40 Atlas,
+  et-42 Chronicle). et-42 (e0aeb55, picked): count beside the title, the luck line and the heading gone, a "?" on the win rate, "Other N"
+  folded below the ranking, no "you", the pictures' indent (an empty place column), nights with a chevron and faint L lines. 957 unit,
+  check, build, 385/386 Chromium (connection-log under load 26, passes alone). Pushed. Mockups: consistency audit + scroll check S1-S18,
+  filters (Norman: A), table orbs (Norman: D2 with a random angle and a 1 s spin on a press, R3 with a matching halo → et-43).
