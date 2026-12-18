@@ -86,7 +86,7 @@ their data from anyone over the Wi-Fi later, or a file.
 
 ## After
 
-- [ ] Make the old page read-only, so that nobody enters a game there by mistake.
+- [ ] Close the old page: everyone agrees to enter nothing there any more (Norman, 2026-12-17: just agree, no code).
 - [ ] Send yourself a file from the app (**Send a file**) and keep it in the private folder: the first backup of the new group.
 - [ ] Archive the old `../deck-atlas` folder privately: zip it (with the old backups and the file the script wrote) somewhere private,
       outside this repo, then delete the folder and the loose copies. The key stays in the password manager.

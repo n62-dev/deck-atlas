@@ -6,7 +6,7 @@ An installable web app for a Commander group: a life counter that records your g
 statistics that follow. No accounts and no server that holds data: phones in a group share by sending a
 file, or directly on the same Wi-Fi.
 
-**Status: early.** The life counter works and records a game to the end, and a group can share by file and over Wi-Fi. Atlas, with the group's decks, is built; Chronicle, with the list of games and the standings, is not yet. The road ahead is in [PLAN.md](PLAN.md), the data design in
+**Status:** Battlefield, Atlas, Chronicle (all but "how games are won"), several groups and sharing by file and over Wi-Fi are built; the group is trying it beside its old page. The road ahead is in [PLAN.md](PLAN.md), the data design in
 [docs/data-and-sync.md](docs/data-and-sync.md), and tasks for later in [BACKLOG.md](BACKLOG.md).
 
 ## What others can see

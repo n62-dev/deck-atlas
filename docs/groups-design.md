@@ -42,198 +42,49 @@ So a group has a stable identity today: the key. A name exists nowhere.
 
 ## 2. Three ways to give a group a name
 
-### (a) The name as a record in the group's data
-
-A new kind of record, `group`, with one field, `name`. There is only ever one, with a fixed id (`group/this`), so two phones that name the group at
-the same time edit the same record instead of making two. It is shared and merged like players and decks: in every file, in every Wi-Fi
-exchange, encrypted with the group key. The key, the group id, the room, the file head and the QR link stay exactly as they are.
-
-### (b) The name inside the key
-
-The invite becomes name and secret together, for example `Friday table · 3f9a 0c1d …`, and the group id, the room and the encryption key are
-worked out from both. The name travels in the QR link and in the typed key, and isn't a record of its own.
-
-A variant, **(b′)**: the name rides along in the link as a hint (`#join=<key>&name=Friday%20table`) but isn't used to work anything out. Then
-a phone can say "Join Friday table?" before any data arrives.
-
-### (c) A stable random group id, and a name that may change
-
-The group gets a random id of its own when it starts, separate from the key, and a name record as in (a). The id would outlive a change of
-key (removing someone, which is "later" in [data-and-sync.md](data-and-sync.md#group)).
-
-### How they compare
-
-| | (a) name in the data | (b) name in the key | (c) random id + name |
-|---|---|---|---|
-| **Room name** (relays) | a hash of a hash of the key, nothing about the name | the same, now also from the name; still nothing readable | as (a) |
-| **QR code, link** | only the key | the name is readable by anyone who sees the link: the messenger it goes through, the iPhone camera's banner, a photo of the code | as (a), or the id as well |
-| **File name** | date only | date only | date only |
-| **File head** | group id from the key | group id from key and name | could carry the random id; also readable |
-| **Backup contents** | name inside, encrypted | name not in the file; the file is useless without the key that holds it | name inside, encrypted |
-| **Strangers on the same Wi-Fi** | learn nothing | nothing, unless they see the QR code | nothing |
-| **Rename** | one edit; it reaches everyone like any other | a new key: a new room, old files can't be opened with it, every phone has to enter it. In practice a new group | one edit |
-| **Two groups with the same name** | fine: different keys, nothing collides | fine, the secrets differ | fine |
-| **Typo in the name** | fix it by renaming | permanent; a typo while typing the key to join opens an empty group unless the check covers the name | fix it by renaming |
-| **Who may change it** | a rule, like for decks | nobody, without a new key | a rule |
-| **Two phones rename at once** | the newer edit wins, as for every field | can't happen; each "rename" is a new group | the newer edit wins |
-| **Name shown before the data arrives** | no: "waiting for the group's data" | yes | no |
-| **Typing the key** | as today, 36 characters | 36 characters and the name, exactly (case, spaces, accents) | as today |
-| **App versions from before** | they skip the new record and say "update the app" (the designed path, see below) | they can't read the new key at all and can't join until updated | as (a) |
-| **The group the script made** | gets a name record whenever someone names it | its key has no name; the app needs two kinds of key forever | needs an id record as well |
-| **Stored apart from the key?** | yes, as a shared record | still stored on every phone, inside the key in `own` | yes, twice |
-
-**Why not (b).** A name is a label: people want to change it, it may have a typo, and it isn't secret. The key is a secret. Building one from the
-other turns a change of label into a change of secret, which every phone has to repeat by hand. It also puts the name where the key goes:
-into messengers and camera previews. And it doesn't save storing the name: every phone still keeps it, only inside the key. What (b) gives, the
-name before the data arrives, (b′) gives too, without the rest. (b′) isn't needed for the first step; see "Later, only if needed".
-
-**Why not (c), now.** A separate id only helps once a group changes its key, and that isn't built. When it is, the phone can swap the key inside
-the group's own database (section 3), so the database is the identity that survives. Nothing has to travel for it. A record with a fixed id,
-as in (a), is enough to carry the name.
-
-**Can the name be the group's identifier?** For people, yes: it is what they see, at home and in the list of groups. For the app, no. Two groups
-can be called "Friday table", a name can change, and anyone can guess one. The key stays what tells groups apart and lets phones in; on the
-phone, the database is the group.
-
-### Details of (a)
-
-- **The record:** kind `group`, id `group/this`, field `name`: 1 to 40 characters, not only spaces, any letters (the same rule as a player's
-  name). It has `edits` like every record.
-- **Who may change it: everyone.** There is no admin, and whoever started the group may leave it. Never "by owner", so the newest edit
-  always wins. That is the rule for decks of people who don't use the app.
-- **Two phones rename at once:** on the next exchange the newer edit wins on both, and the other is gone without a message. Same millisecond:
-  every phone picks the same one (`merge` in `src/core/merge.ts` already does this).
-- **Storage:** a new table `group` in the database, so Dexie version 2. The upgrade adds the table and changes nothing else. A test opens a
-  version-1 database and finds its players, decks and games, and no name.
-- **Older app versions** don't know the kind `group`. `readStored` gives null for it, the record is left out, and the app says that something
-  couldn't be read and suggests updating: "1 entry couldn't be read" after opening a file, the update hint in Settings over Wi-Fi. This is how
-  [data-and-sync.md](data-and-sync.md#sharing) wants new things to arrive. `FORMAT` stays 1: an older app doesn't misunderstand anything, it only
-  misses the name. After the update the name comes with the next exchange.
-- **Old data:** a group without the record has no name. Home shows only "Deck Atlas", and Settings offers "Name the group". Old files open as
-  before.
-- **Joining** doesn't change: the key, then the data, then "Who are you?". Once the data is there, Settings can say "You joined Friday table.
-  Who are you?".
-- **The moving script** writes the record too. The name is given when it runs: `node tools/move-old-data/run.mjs backup.json "Friday table"`,
-  so the real name never enters this repo. It is printed with the numbers. The script builds its records by hand, so the record gets
-  `edits.name` with the time of the run and `byOwner: false`, as its other records do.
+Settled in section 6; the full comparison is in git (before 2026-12-18's cleanup).
+- **(a) The name as a record in the group's data**: kind `group`, the fixed id `group/this`, field `name` (1 to 40 characters), shared and
+  merged like players and decks. Key, group id, room, file head and QR link unchanged. **Chosen.**
+- **(b) The name inside the key**: a rename would be a new key, so in practice a new group; the name would sit in QR links, messengers and
+  camera banners; a typo would be permanent. Not chosen. Its one gain, the name before the data arrives, (b′) gives without the rest: the
+  name as a hint in the link (`#join=<key>&name=…`), "later, only if needed".
+- **(c) A random group id and a name**: an id only helps once a group changes its key, which isn't built; then the phone swaps the key
+  inside the group's own database, which stays the identity. Not now.
+- The name is for people; the key tells groups apart (two groups may share a name). Everyone may rename, the newest edit wins, never "by
+  owner". An older app skips the unknown kind and says to update; `FORMAT` stays 1.
 
 ## 3. Several groups on one phone
 
-Not needed for the first step. This is how it would go, so that the first step doesn't block it.
-
-### Keeping groups apart: a database per group
-
-Two ways, both inside the browser's IndexedDB:
-
-| | **A database per group** | **One database, a group id on every record** |
-|---|---|---|
-| How | `deck-atlas` stays the first group's; another group gets `deck-atlas-<group id>`. Each holds `players`, `decks`, `games`, `group`, `own` | a `groupId` field and index on every record; every read filters by it |
-| Kept apart | by construction: a query can only see the open group | only if every query, every `everything()` and every file remembers the filter. One forgotten filter sends Tuesday pod's games to Friday table's phones |
-| Code that changes | little. Every function in `src/db/` already takes the database as a parameter, because tests use several phones | every function in `src/db/`, `receive`, the merge of ids, the tests |
-| Fixed id `group/this` | fine, one per database | collides between groups; it would need the group id in it |
-| Existing data | stays where it is, no upgrade | an upgrade writes the group id into every record |
-| Leaving a group | delete its database (`Dexie.delete`) | delete its records, table by table |
-| The settled "one database" | becomes "one database per group". Inside a group nothing changes: players, decks and games stay together, which is why it was decided | kept to the letter |
-
-**Recommended: a database per group.** It is the smaller change, and it makes mixing two groups impossible instead of unlikely. It needs
-Norman's OK, because "one database" is a settled decision.
-
-- **The list of groups** is the list of databases whose name starts with `deck-atlas`, read from the browser (`Dexie.getDatabaseNames`), so
-  there is no second list to keep right. Trystero's own small database is called `trystero_identity_v1` and isn't caught by that. For each,
-  the switcher opens it and reads the name and `me`. A phone has a few groups, so that is quick.
-- **Which group is open** is kept in `localStorage`, next to the preferences.
-- **Switching reloads the app.** `db` in `src/db/database.ts` is chosen once at start, from that setting. Everything that follows it (the
-  Wi-Fi connection in `src/nearby.svelte.ts`, the screens' live queries, the start table) starts fresh. The app already reloads for "Search
-  again". Swapping the database while the app runs would touch every screen.
-- **No switching during a game.** The running game belongs to the group it started in: its seats are ids from that database. The switcher
-  isn't offered while a game runs, as the tab bar isn't.
-- **"Last table"** gets the group's database name in its `localStorage` key, so each group has its own.
-- **Starting or joining** a second group makes `deck-atlas-<group id>` and opens it. Joining a group this phone already has (same key, so the
-  same group id) opens that group instead of making a second copy.
-- **Leaving** deletes that group's database and opens another one, or none. The running game and "Last table" of that group go too, as
-  they do today; leaving isn't offered while a game runs.
-
-### A person in two groups
-
-Isolde plays in Friday table and in Tuesday pod. She is **two separate players**, one in each database, and her phone has a `me` in each.
-Nothing links them, so neither group learns anything about the other, and her decks are entered once per group. If copying a deck to another
-group is ever wanted, it is a feature of its own.
-
-### Sharing
-
-- **Over Wi-Fi only the open group shares.** Its room comes from its key, so a phone with Tuesday pod open never meets a phone with Friday table
-  open, even on the same Wi-Fi and even if both phones are in both groups. Settings says so. Keeping a room per group open in the background
-  is possible with Trystero, but it is more connections, more relay traffic and harder to explain.
-- **A file carries one group,** as now: the open group's records, encrypted with its key. Opening a file compares its group id with every
-  group on the phone: if it belongs to another one, "This file is from Tuesday pod. Switch to it, then open the file again." If none matches,
-  "from another group", as today.
-- **A QR link** on a phone that already has groups: if it is one of them, "You're already in Friday table"; otherwise it fills in "Join another
-  group". Today a phone with a group ignores such links.
-
-### What changes, folder by folder
-
-| Folder | First step: the name | Later: several groups |
-|---|---|---|
-| `src/core` | the kind `group` (`records.ts`, `fields.ts`), with tests | nothing |
-| `src/db` | Dexie version 2 with the table `group` and its test; `group` in `KINDS` in `receive.ts`; `edit` lets everyone change it; `startGroup` takes the group's name and the person's | which database `db` is; a small `groups.ts` (list, open, start or join another, leave); "Last table" per group |
-| `src/sync` | nothing | a function that reads a file's group id without opening it |
-| `src/features/settings` | starting in two steps; the name with "Rename" | the list of groups, switching, "Add another group", the messages above |
-| `src/ui/Home.svelte` | the name under "Deck Atlas" | with several groups, a tap on the name opens the list |
-| `tools/move-old-data` | the name as an argument | nothing |
-| `e2e` | `startGroup` in `e2e/phones.ts` fills in both names; a test for the flow and for a rename reaching another phone | two groups on one phone stay apart; two phones in different groups don't connect |
-| Folder rules in PLAN.md | unchanged | unchanged |
-
-What stays: the key, its check, the group id, the room, the encryption, the file format, the QR code, the merge rules, who may change what.
+As designed, then built in section 10 (et-28):
+- **A database per group**, not a group id on every record: mixing two groups is impossible instead of unlikely, existing data stays where
+  it is, and `src/db/` already takes the database as a parameter. `deck-atlas` stays the first group's, another is `deck-atlas-<group id>`.
+- The list of groups is the list of those databases; which one is open is in `localStorage`; switching reloads the app; no switching
+  during a game; "Last table" and the running game are per group; leaving deletes the group's database.
+- **A person in two groups** is two separate players, one per group, not linked.
+- **Sharing:** over Wi-Fi only the open group (its room comes from its key); a file carries one group, and a file of another group on the
+  phone says which and offers to switch; a QR link of a group the phone has opens it.
 
 ## 4. Recommendation
 
-**Option (a): the name is a record in the group's data. Later, one database per group.**
-
-**First step, buildable now** (one package):
-
-1. The kind `group` with `name`, Dexie version 2, sharing it like any record, everyone may rename it.
-2. **Starting a group in two steps**, in Settings where it is today:
-   - "Start a new group", a field "The group's name" (placeholder "Friday table"), and **Next**.
-   - Then "Friday table" as the heading, a field "Your name" (placeholder "Wren"), the line "You are the group's first player", and
-     **Start**. Back goes to the name.
-   - Then "Friday table is ready", with **Add your decks** (opens Atlas's form for a new deck) and **Invite the others** (opens "Show the key").
-   This separates the group's name from the person's, which today's single field "Your name" under "Or start a new group" mixes up.
-3. **Home** shows the name under "Deck Atlas", as in `mockups/3-atlas.html`. Without a name, only "Deck Atlas".
-4. **Settings** shows the name at the top of the group, with Rename, or "Name the group" for a group without one.
-5. **The moving script** takes the name as its second argument.
-
-Done: Wren starts "Friday table" on one phone and adds a deck in the same flow; home shows "Friday table". Tobin joins on a second phone and
-sees the name once the data is there. Tobin renames it, and Wren's phone shows the new name after the next exchange. An app from before
-says "update" instead of failing.
-
-**Second step, when someone really is in a second group:** a database per group, the list and switching in Settings (and from the name at home),
-switching by reload, Wi-Fi for the open group only, files and links that recognise the phone's other groups, leaving deletes the database.
-The first group's database stays `deck-atlas`, so nothing has to move.
-
-**Later, only if needed:**
-- (b′), the name as a hint in the QR link, to show "Join Friday table?" before the data arrives. An app from before would refuse such a link
-  ("isn't a complete key"), since it reads everything after `#join=` as the key, so it waits until every phone has a newer version.
-- A new key for a group (removing someone): the phone swaps the key in the same database. The name and the data stay.
-
-**What this avoids:** no change to the key or the room, so no phone, file or QR code of today stops working; no group id on records, so nothing
-has to be rewritten later; no list of groups that can disagree with the databases.
+Option (a) first, as one package (built in section 7); several groups as a second step (built in section 10). Later, only if needed: (b′),
+and a new key for a group (removing someone), swapped inside the same database.
 
 ## 5. Decisions for Norman
 
-| # | Question | Recommended | Why |
-|---|---|---|---|
-| 1 | Where does the name live: in the shared data, or inside the key? | **In the shared data** (option a) | It can be renamed and fixed, stays out of QR codes and messengers, and old keys, files and phones keep working. In the key, a rename is a new group |
-| 2 | Who may rename the group? | **Everyone in the group; the newest change wins** | There is no admin, and whoever started it may leave. Same rule as for the decks of people who don't use the app |
-| 3 | Must a new group have a name? | **Yes, 1 to 40 characters, when starting.** A group without one (made before) shows only "Deck Atlas" until someone names it in Settings | The name comes first in the new flow; old groups don't need a forced step |
-| 4 | Does the moving script set the name? | **Yes, as an argument when it runs** | The moved group then has a name from the first day, and the real name never enters this repo |
-| 5 | Where does starting a group happen? | **In Settings, as today, in two steps, ending with "Add your decks" and "Invite the others"** | The smallest change that gives the order you want: group, then you, then decks. A first-start screen can come later |
-| 6 | Several groups: a database per group, instead of the settled "one database"? | **Yes: one database per group.** Inside a group it stays one database | Groups can't mix by mistake, existing data stays put, and the code already passes the database around |
-| 7 | How does switching groups work? | **From Settings (and the name at home); it reloads the app; not during a game** | A reload starts everything for the new group cleanly; a running game belongs to its group |
-| 8 | What does Wi-Fi share with several groups? | **Only the group that is open** | Fewer connections, and simple to say: "Open the same group on both phones" |
-| 9 | Someone in two groups: one person or two? | **Two separate players, one per group, not linked** | Groups learn nothing about each other; no shared identity to merge or protect |
-| 10 | Should the name appear in the QR code or the file name? | **No, neither, for now** | Both pass through messengers and camera previews. The app can recognise a file's or link's group from the key |
-| 11 | Battlefield defaults (starting life, turn order balance and the like) with several groups | **Stay per phone, the same for all groups** | They are preferences of the phone today. Revisit if two groups really play with different house rules |
-| 12 | When to build several groups | **Not now; when someone is in a second group** | The first step doesn't block it, and nothing has to be moved when it comes. **Changed by Norman on 2026-12-17: now** ("people will expect this"), built in et-28, section 10 |
+Recommended and taken on 2026-12-16 (section 6); later changes noted.
+1. The name lives in the shared data (a).
+2. Everyone in the group may rename it; the newest change wins.
+3. A new group must have a name (1 to 40 characters) when it starts.
+4. The moving script sets the name, as an argument when it runs, so the real name never enters this repo.
+5. Starting a group happens in Settings, in two steps, ending with "Add your decks" and "Invite the others".
+6. Several groups: one database per group instead of the settled "one database"; inside a group it stays one.
+7. Switching groups from Settings (and the name at home); it reloads the app; not during a game.
+8. Over Wi-Fi only the open group shares.
+9. A person in two groups is two separate players.
+10. The name is neither in the QR code nor in the file name. Changed for the file name in et-26 (section 9): files are named after the group.
+11. Battlefield defaults (starting life, turn order balance and the like) stay per phone, the same for all groups.
+12. Several groups when someone is in a second group. Changed by Norman on 2026-12-17: now ("people will expect this"), built in et-28,
+    section 10.
 
 ## 6. Decided with Norman, 2026-12-16
 
@@ -295,16 +146,8 @@ first, as every other layer does; then home. The open page is `settingsPage` in 
 
 - **Settings:** Groups · Battlefield · Display · About, each a row ending in "›" (`PageRow.svelte`). A page's top is "‹ Settings" (or
   "‹ Groups"), named after the page below as on an iPhone, then its title (`Page.svelte`).
-- **Groups:** the phone's group as a row with its name ("Your group" until the data has brought it). Without a group: joining or starting one, as
-  before (`JoinOrStart.svelte`, unchanged); after Start or Join the group's page opens, so joining still ends by asking for the alias. A second
-  group would be one more row (section 3), nothing built for it.
-- **The group's page** (`Group.svelte`): the name as the title ("Friday table is ready" right after Start, with **Add your decks** and **Invite the
-  others**), **Rename**; **Alias: Wren** with **Change**; **Invite**: "Only for your group.", **Show the key** with the QR code; **Share**: "Same
-  Wi-Fi" (found phones, Search again, the connection log), "By file" with its "?" (Send a file, Open a file); **Leave the group** (hidden during a
-  game: "Leave after the game."). Once the group is gone, Groups shows joining and starting again.
-- **Alias** (`Alias.svelte`, was "Who are you?" in `WhoAreYou.svelte`; what it does is unchanged): before one is chosen, "Pick your alias" with
-  the group's names as chips and **+ New alias** at the end, which opens a field "New alias" with **Add** and **Cancel** (Back closes it).
-  "Change" is the old "That's not me".
+- **Groups, the group's page and the alias** of et-19 were replaced by et-26 ("The group first, one tight page", below) and by several groups
+  (et-28, section 10).
 - **Battlefield** and **Display:** today's rows on their own pages. Since et-20: Battlefield's "Type of game: Free-for-all ›" opens a page of its
   own, the list of every mode that can be played (`GameTypes.svelte`, from `MODES`, each with its line `about`), so it holds any number of
   them; a tap picks one and goes back. Display has "Home navigation" (Atlas · Bar with 4 tabs), "Burn-in protection" with its "?", and
@@ -319,20 +162,13 @@ first, as every other layer does; then home. The open page is `settingsPage` in 
 
 Norman: consistency and clean design, "make it all fit"; the settings may be mundane, but finished.
 
-- **Invite:** **Show the key** (then **Hide the key**) opens, under it: the QR code in the middle of the page, black on white with its quiet
-  zone of four modules as a rounded white card, three quarters of the page wide up to 20rem; the line "Scan with the other phone's camera or
-  with this app."; the key in a calm monospace box, with **Copy** beside it. `Invite.svelte`, was `KeyQrCode.svelte`. Norman: a tap or a long
-  press on the key copies it too ("Copied."), so the key box is itself the button "Copy the key" (Enter and Space too); its words can't be
-  selected and the phone shows no callout. It copies as the finger lifts, since a phone allows writing to the clipboard only after a release;
-  a scroll that starts on it copies nothing. The Copy beside it does the same and is hidden from screen readers, which have the key.
+- **Invite** (the QR card, the key that copies on a tap or a hold) and **Share** were replaced by et-26, below.
 - **A "?" that belongs to a row** stands beside the row's label, not at its end, so the switch or chips line up with the other rows
   (`Switch.svelte`'s `help`; then only the switch itself toggles, since a button can't hold the "?"). The title of a page has no "?" any more.
 - **One set of rules** (the style in `Settings.svelte`): after the title 0.75rem; a section (h2, 1.125rem) 2rem above it, a part of one (h3,
   1rem) 1.5rem; hint lines 0.875rem in white at 70 %, right under what they explain; messages in the accent colour, problems in the second one;
   buttons one style and 44 px high (48 px tap areas), side by side in `.settings-actions`; rows ("›", switches, chips, the starting life) 48 px
   with a line under each, labels 1rem, chips 0.875rem. **Leave the group** stands a section's distance below Share.
-- **Share:** "Same Wi-Fi" and "By file" are its parts (h3). The connection log is a small part of Same Wi-Fi: the line "Connection log: 17
-  lines" and Copy, Send, Clear.
 
 ### The group first, one tight page (et-26, 2026-12-17)
 
@@ -360,10 +196,11 @@ taps away. From the mockup `mockups/group-page.html` he picked T2 and G1, with c
   "only for someone not in the list". Changing goes in one step (`changeMe`): the old answer is taken back only together with the new one.
   It stays trust (whoever has the key is trusted): a name picked on other phones says so quietly ("on 1 other phone", `otherPhones` in
   `readGroup`, this phone left out), and taking it asks "Are you Ben? … Go on only if you are Ben: one person may use several phones." There
-  is no way back to "no alias" any more; nobody needed it.
+  is no way back to "no alias" any more; nobody needed it. A new alias stays a player for good; a typo is put right by merging (Norman,
+  2026-12-18).
 - **Leaving** asks for the group's name to be typed (as GitHub does before deleting a repository), the name shown in the dialog: **Leave**
   is greyed out until it matches, then Enter leaves too. Letter for letter, capitals and accents included (Norman: "the letters must match
-  1:1, otherwise it's pointless"); only spaces at the ends and the kind of apostrophe (' and ’, which an iPhone swaps by itself) don't count.
+  1:1, otherwise it's pointless"); only spaces at the ends and the kind of apostrophe (', ’ and ‘, which an iPhone swaps by itself; Norman, 2026-12-18) don't count.
   The field asks the keyboard not to capitalise or correct. During a game, "Leave after the game." as before.
   Since et-36 it looks like every question ("Polish, second round (et-36)" in battlefield-design.md): Cancel first as the main button, Leave
   beside it in red; "Are you …?" for an alias on another phone the same, with "Yes, that’s me" plain.
@@ -433,7 +270,7 @@ rename (`e2e/several-groups.spec.ts` opens a database written as before and find
   phone says "This file is from another group." as before (`OtherGroup` in `src/sync/file.ts` carries the file's group id). The Invite card's
   line names the "+": "Scan with the other phone's camera, or in this app with + at the top of Settings."
 - **Kept simple:** no rooms for the other groups in the background, no copying of decks between groups; a person in two groups is two players.
-- **Polish (et-34)**, from the polish audit (`mockups/polish-audit.html`, P8 and P9), with Norman's "use good default decisions"
+- **Polish (et-34)**, from the polish audit (et-23, P8 and P9), with Norman's "use good default decisions"
   (2026-12-18):
   - **No group yet** is one card in Battlefield, Atlas and Chronicle (`src/ui/NoGroup.svelte`, the look of Atlas's empty card): "No group
     yet", "To join or start one, tap + at the top of Settings." and **Open Settings**, which opens Settings' first page with the "+" in view.
@@ -447,7 +284,7 @@ rename (`e2e/several-groups.spec.ts` opens a database written as before and find
   - **One blue:** `--color-accent` is the soft blue `#86d0ee` (was the bright cyan `#22d3ee`), so Settings' switches, chosen chips, "‹
     Settings", the "New version" bar and the links are the blue of the rest of the app, with dark text on it; ConfirmDialog's main button is
     that blue too (was a teal).
-- **Hardened (et-35, 2026-12-18)**, from the night tester's findings E4-1 to E4-8 (E4-9, Back at the table, stays a question for Norman).
+- **Hardened (et-35, 2026-12-18)**, from the night tester's findings E4-1 to E4-8 (E4-9, Back at the table: stays "Press back again to exit", Norman 2026-12-18).
   Where Norman wasn't there to ask, the simplest that can't mix groups or lose data, quiet as Settings is:
   - **Start acts once** (E4-1): from the first tap Start is greyed until it failed or the group's page opens (`starting` in
     `StartGroup.svelte`), as End turn and Merge for good act once; each tap made a group with a key of its own before. At the app's start,

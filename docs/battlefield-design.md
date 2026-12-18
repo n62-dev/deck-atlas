@@ -224,7 +224,8 @@ entry there. Decided while building, all easy to change:
    the atlas" from home) and has no halo, so it doesn't darken "Enter" ("To the table" until et-44).
 - **The window for a new game** has no heading, no type buttons and no Back of its own: only players, turn order balance and "Enter"
    (et-44; "To the table" before), without a box, above the way back. The type orbs come out at once and go at once (no way back in); the chosen one goes into the
-   core, and the start screen opens out of the core as a growing circle (none with Reduce motion).
+   core, and the start screen opens out of the core as a growing circle (none with Reduce motion). The way back takes no press during
+   that half second, on purpose (Norman, 2026-12-17: keep).
 - **The start screen's type box** lost its arrow with "Tap to change"; "Start game" and "Again" stand either side of the way back.
 - **Lists** keep room at their end and stop what scrolls into view (a focused field) above the orb (`--way-room` in `app.css`).
 - **Nothing to press under the orb** (et-4, from the emulator test): forms (Atlas's deck form and style screen) don't run under it but end above it, as a list keeps room only at its end and a form's "Add the deck" lay half under the orb before it was scrolled; what opens at a screen's end (the delete question, a game's move and note) scrolls into view whole (`intoView` in `src/ui/focus.ts`); messages stand above it; and only its round disc takes taps, not the square corners of its rings. `--way-room` itself was right: the areas already end above the iPhone's home indicator.
@@ -637,7 +638,8 @@ lights all blue, L2, and E3's shape everywhere with a settle per motion. Built a
 - **Two-Headed Giant's seat lights** all blue (`SeatLights.svelte`); `seatLights` gives only the angles now.
 - **Credits** (`CreditsRoll.svelte`): ten taps on "Deck Atlas", each within 2 s of the one before, open a window where the credits roll up
   from below the screen to above it in 26 s at an even pace, like a film's end: the title, then each credit as what, name, by whom
-  (forty-life, Scryfall, qr, STIX Two Math), not the notice or the licence. A tap, Back or the end closes it. With Reduce motion a still list.
+  (forty-life, Scryfall, qr, STIX Two Math), not the notice or the licence. A tap, Back or the end closes it; taps in its first second don't
+  (`GRACE`), so one tap too many of the ten fast ones doesn't close it at once (Norman, 2026-12-18). With Reduce motion a still list.
   The taps do nothing else (the title is no button; `touch-action: manipulation` so quick taps don't zoom).
 - Tests: `e2e/home-look.spec.ts` (each orb on a socket at rest, choosing and sideways, the sockets staying; the way back's socket; the
   orbits turning, still with Reduce motion, paused and dim with burn-in protection; the font from the app itself; the credits), and in
@@ -842,7 +844,7 @@ show and every button can be reached, even if cramped. Rules that hold at any si
 
 From the emulator test (look-25 to 27): a phone turned sideways during a game kept the standing table, so names were squeezed away, the small
 fields stuck out of their tiles, the player window's buttons were 30 px high and the end screen showed one or two rows of its form. Norman,
-2026-12-17: usable, not designed. So no new layout: the tiles keep their places and the way they face, and only what didn't fit moves inside its
+2026-12-17: usable, not designed, and the table isn't turned back by 90°. So no new layout: the tiles keep their places and the way they face, and only what didn't fit moves inside its
 tile. Sideways is the same query as home's (landscape, at most 560 px high); standing is unchanged, pixel for pixel. All in
 `sideways-table.css`, plus a few lines in `player-window.css` and `end-screen.css`.
 - **Tiles on the long sides** are low and long, so their face is narrow. The name stands below the orbs round the big button (half the button,
@@ -1098,7 +1100,7 @@ Norman's picks from `mockups/table-orbs.html` (2026-12-18), looks only: no orb o
 - **End turn has depth** ("R3 inner shadow" with "the blue halo to match the whitest blue"): light inside at the top (white at 30 %),
   shade at the bottom (dark blue at 35 %), and the ring round it, which was dark grey (`--line`), is the light's brightest blue at the top
   edge, `#9dd4eb` (measured in Chromium). The same on the slim bar of 5 and 6. "Who starts?" (grey) has the same shadow, and its ring is that
-  grey's brightest edge, `#61666b`. AMOLED awake as without; asleep no ring and no shadow (only the words), as before.
+  grey's brightest edge, `#61666b`; its halo stays as it is (Norman, 2026-12-18). AMOLED awake as without; asleep no ring and no shadow (only the words), as before.
 - **Open:** the turn mark (`--portal`, 4 px on the ring) is close in colour to the new ring, so it shows mostly by its glow now. Norman
   decides on the phone whether it needs a darker or brighter blue.
 - **Test:** `e2e/table-orbs.spec.ts` (four different angles, no animation after load and nothing moves; a tap spins for 1000 ms its own
@@ -1133,9 +1135,9 @@ Built by the app's existing look; the window keeps its size (et-39's test of its
 - **A tap beside the window closes it** (on the table, any side): it already did (`Overlay.svelte`: on lifting the finger, the click
   that follows swallowed). Now tested by touch beside each of the four edges, with 2, 4 and 5 players, 412x915, 390x844 and 360x640: the
   window closes, no life total changes, the turn doesn't pass, no other window opens. A tap in the window's empty room does nothing (kept).
-  With the card's picture shown, a tap beside goes back to the text first (one layer at a time, Norman 2026-12-17); open below.
-- **Open for Norman:** should a tap beside the window close it at once also while the card's picture shows (Back would still go to the
-  text)? If on the phone a tap beside didn't close the window with the text showing, which number of players and where.
+  With the card's picture shown, a tap beside goes back to the text first (one layer at a time, Norman 2026-12-17; asked again after et-46,
+  Norman 2026-12-18: it stays so). Norman to say: if on the phone a tap beside didn't close the window with the text showing, with how many
+  players and where.
 - **Test:** `e2e/planechase.spec.ts`: the die and Planeswalk alike, 104 to 144 px wide and 96 px high, words whole on at most two lines,
   with 2 to 6 players on every side, at 412x915, 390x844 and 360x640, each at 100, 150 and 200 %; "Show card" a link in `--strong` with no
   fill or frame, under the text; a tap beside each edge closes the window and changes nothing beneath, a tap in its empty room does

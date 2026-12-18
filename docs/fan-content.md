@@ -2,7 +2,7 @@
 
 A draft for step 8 ("the unofficial fan content notice") in [PLAN.md](../PLAN.md). Read on 2026-12-17.
 
-**Built on 2026-12-17 (fb-5)**, as Norman answered the open points below with the recommendations: the notice, unchanged, in Settings →
+**Built on 2026-12-17 (fb-5)**, as Norman answered the open points with the recommendations: the notice, unchanged, in Settings →
 About under "Notice", after the credits (since et-20) and in the README's "Credits"; the line "Art from Scryfall. ™ & © Wizards of the Coast" at the foot of Atlas's list,
 under the map's card and under Chronicle's deck standings; the tile's dark layer and "planeswalker" in joke lines stay. Point 6 (reading
 Scryfall's pages) is still Norman's.
@@ -67,7 +67,7 @@ Fits:
   and not like one.
 
 Might not fit:
-1. **No fan content notice** anywhere yet (the step 8 item).
+1. **No fan content notice** anywhere yet (the step 8 item). Built in fb-5, see the top.
 2. **Small art without a credit.** The Atlas list (`DeckRow.svelte`), the map's card (`MapCard.svelte`) and Chronicle's standings
    (`RankRow.svelte`) show the art crop as a small square with no artist and no copyright on that screen. Scryfall wants both where the
    art crop is shown.
@@ -98,30 +98,8 @@ Might not fit:
 - **Doctor Who** cards are also BBC's property (the copyright line on the card says so); they are off unless switched on, and the picture
   keeps that line.
 
-## Proposed notice
+## Open for Norman
 
-The required wording, with only the title filled in:
-
-> Deck Atlas is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials
-> used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
-
-"Fan Content Policy" links to the policy page. Nothing else is changed: the policy gives the wording and allows no other.
-
-**Where it shows:**
-- **Settings, under "Credits"**: a short "About" paragraph with the notice, right after the existing credits line. One place, reachable
-  from every screen, no new screen. The Scryfall credit stays as it is.
-- **README**: yes, the same text in its "Credits" section. The repository is public and is also "with the fan content". One added line there
-  can also say that card names and art belong to Wizards and are not covered by the MIT licence.
-- `LICENSE` needs no change: it covers our code, and no card data or art is in the repository.
-
-## Open points for Norman
-
-1. **The wording**: take the policy's text as above, unchanged? *Recommendation:* yes.
-2. **Where**: Settings → Credits, and the README? *Recommendation:* both; not on the start screen.
-3. **Small art in lists** (point 2 above): add one small line "Art from Scryfall. ™ & © Wizards of the Coast" under the Atlas list and
-   the standings, or accept the credit on the deck page only? *Recommendation:* one line at the foot of each list, artist names on the deck
-   page as today.
-4. **The tile's dark layer** (point 4): keep it as it is? *Recommendation:* keep; it is a layer for readability, not a change to the image.
-5. **"Planeswalker" in the gravestone lines**: keep it when Norman writes the real lines? *Recommendation:* fine as a word in a joke; avoid
-   it in names or headings.
-6. **Read Scryfall's pages once**: confirm the image rules above, since they could not be read automatically today.
+- **Read Scryfall's pages once** (the two under "Sources"): confirm the image rules above, since they could not be read automatically.
+  The notice's wording, where it shows, the small art's credit line, the tile's dark layer and "planeswalker" in joke lines were answered
+  and built in fb-5 (see the top).

@@ -1,7 +1,8 @@
 # Game modes research (2026-12-16)
 
-Research for one rules table in `src/core/game-types.ts`: one registry entry per mode. Nothing here is decided; the decisions Norman has to make
-are in "Open questions for Norman" at the end. The second part, "Planechase cards", covers where the app gets plane and phenomenon cards.
+Research for one rules table in `src/core/game-types.ts`: one registry entry per mode. The second part, "Planechase cards", covers where the
+app gets plane and phenomenon cards. Norman's answers are in "Decided with Norman, 2026-12-16" at the end, and what was built in "Built
+(et-29)"; the questions with their options and recommendations are in git (before 2026-12-18's cleanup).
 
 **Main source:** the Magic Comprehensive Rules (CR), effective **6 November 2026**, fetched on 2026-12-16 from
 [media.wizards.com](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt). The numbering has moved since older copies: the
@@ -111,22 +112,6 @@ For the app: Planechase never changes players, life, turns or winners; its flag 
 ## Fields a registry entry needs, from this research
 Not a design, just what differs between modes so that it can be data: `counts`; `teams` (none / fixed two-per-team columns as now / one-versus-rest / emperor triples / alternating) with who plays first; `life` as one number or `{ archenemy, others }`; `lifeShared` (2HG, Archenemy Commander option) with a **life that depends on a Commander/non-Commander base**; `commanderDamage` (`21` or none) with a scope (per player vs. per team, the open point); `poison` (10, or 15 for the 2HG team) and whether it is shared; `firstDrawSkip` (`none`, `player` for Duel, `team` for 2HG); `sharedTurns` (2HG, the Archenemy's team); `firstPlayer` ("chosen" or "archenemy" or "emperor" or "white"); `win` rule (`last-seat`, `last-side`, `emperor`, `both-enemies`, `archenemy`); optional notes for seating (adjacent teams, alternating, star ring). The existing turn order balance rows belong to Free-for-all only.
 
-## Open questions for Norman
-
-Each has a recommendation first. They are choices, not things the sources could settle.
-
-1. **Which modes does the group want to play?** The design lists Free-for-all, Duel and 2HG as startable and Star, Emperor and Archenemy as listed but not startable. *Recommendation:* keep the three built; next in line **Archenemy** (a plausible Commander night for 4 to 6 people, one player against the rest, only needs two life totals and a first player), then **Emperor** (needs exactly 6), then **Star** (needs exactly 5). **Team vs. Team 2v2** (separate life, 4 players) only if the group asks. Brawl, Oathbreaker, Alternating Teams and Grand Melee stay out. The registry keeps them cheap: one entry each.
-2. **2HG starting life: 60 or 30?** The CR says 30 (103.4a, 810.4), Wizards' format page and WPN event page say 60 for Commander. *Recommendation:* keep **60** (as built), and note it as Wizards' Commander figure, not a CR rule.
-3. **2HG commander damage: per player or one team total?** The CR text is per player (903.10a); Wizards' format page can be read as a team total. *Recommendation:* keep **per player** (as built: the tile that took the damage counts it, and the damage is dealt to a player under CR 810.9); say it in the Settings rules text so that the group knows. If the group prefers the team total, it is one field in the registry (scope `team`) and a change to how the player window sums it.
-4. **Duel: 40 or 20 life?** The CR says 40 in every Commander game (103.4c). *Recommendation:* keep **40** (as built); a two-player game at 20 is already possible through the starting life setting.
-5. **Archenemy: which life?** (a) standard 40 for the archenemy and 20 each for the others (CR 904.5), or (b) the Commander option: 60 for the archenemy and a shared 60 for the team (CR 904.13b), poison 10 each, not shared. *Recommendation:* **(b)**, because the group plays Commander decks. Both are one registry entry's `life` field. Also: the team's players count **3 to 5** besides the archenemy (4 to 6 in total, as WotC's page says 4+; the CR also allows 3 in total), the team sits side by side, the archenemy goes first, and the team takes **shared team turns** (like 2HG). Is commander damage per player here too (recommendation: yes, as for 2HG)?
-6. **Star: only 5 players? colours? life? attack rule?** *Recommendation:* **5 players only**, 40 life and 21 commander damage like normal Commander, attacks unrestricted as WotC's page says (the app does not enforce attacks anyway), and **no colour requirement for the decks**: the app only needs the two enemies of each seat (*i+2* and *i+3* in the ring). Ask whether the group would give the seats colours (white starts) or just says "the player who started".
-7. **Emperor: life and commander damage?** *Recommendation:* exactly **6 players**, two teams of three, **40 life each, individual**, commander damage 21 per player, **no shared turns**, a team loses when its emperor loses. The first player is a random emperor. The app records which seat is the emperor; it does not enforce range of influence (2/1) or "only the neighbour". Does the group want the 801 range of influence at all, or play Emperor as plain teams?
-8. **Do you want "Team vs. Team 2v2" next to 2HG?** *Recommendation:* no for now; the group plays 2HG for 2v2. If yes: 4 players, 40 life each, no shared life or poison, 10 poison, teammates side by side (Team vs. Team) or alternating (811), random first player.
-9. **Shall Brawl or Oathbreaker be modes?** *Recommendation:* no. If ever: Brawl 25/30 life and no commander damage, Oathbreaker 20 life and no commander damage. The registry should allow "no commander damage" as a value, so make that field optional.
-10. **First player's draw:** the CR skips it only for Duel (103.8a) and for the starting 2HG team (103.8b, 810.6); all other multiplayer games, Archenemy and Emperor included, skip nothing (103.8c). *Recommendation:* as the CR, plus the group's own balance house rule for Free-for-all only. A "balance" table for Archenemy, Emperor or Star is not needed.
-11. **Planechase** (the second part): which card set does the group use, one communal deck, text and image, offline? See the questions at the end of that section.
-
 ---
 
 # Planechase cards
@@ -191,12 +176,6 @@ What `card-art.ts` does for commander art is a good model and is **enough for th
 4. **The die** is plain code: six faces, one chaos, one planeswalker, four blank (CR 901.3a), with the "{1} more each time this turn" cost shown (901.9). It needs no data.
 5. **The planar deck** is a shuffled list of the kept cards, one **communal deck** (CR 901.15), no phenomenon rules beyond "at most 2 x players" (901.15a): with 86 cards that is satisfied by picking at random without repeats and leaving the 8 phenomena in; the app does not have to build a legal deck of 10 cards per player.
 6. **Nothing of it is saved with the game** (see above), so no change to shared data.
-
-## Open questions for Norman (Planechase cards)
-12. **Which cards?** *Recommendation:* the **Planechase Anthology, 86 cards (78 planes, 8 phenomena)**: it is every card of the 2009 and 2012 boxes plus six, with high-resolution images, and it is one search. March of the Machine Commander (50, low-res images) and Doctor Who (40) can be added later as switches, each one more clause in the same search; "all 151" is possible too.
-13. **A single table deck, or one per player?** *Recommendation:* **one communal deck on the phone** (CR 901.15), because the phone is the table's: no one needs to own a planar deck.
-14. **Text only, or also the picture?** *Recommendation:* show the **card picture, turned to landscape**, with the text as the fallback; and do the **light** picture caching first (the browser cache), the full download only if the group really plays without Wi-Fi. If the group does play offline, the download is a Settings button, about 9 MB, on Wi-Fi.
-15. **Do plane visits belong in Chronicle?** *Recommendation:* no. A plane has no effect on who won; it would only need shared-data changes for a statistic nobody asked for.
 
 ## Decided with Norman, 2026-12-16
 
