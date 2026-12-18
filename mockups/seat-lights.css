@@ -54,14 +54,14 @@ header.top p { margin:4px 0; color:var(--soft); }
 .gear { fill:none; stroke:#5b6069; stroke-width:1.8; }
 .gear .groove { stroke:#3f434a; stroke-width:1.2; }
 .gear .stud { fill:var(--portal); stroke:none; }
-/* J: while choosing, the inner ring's strip fills soft blue under its lines, with a white touch on it; it fades in with the 0.7 s switch. */
-.gear .alive { opacity:0; transition:opacity .7s var(--ease); }
-.choosing .gear .alive { opacity:1; }
-.gear .strip { stroke:rgb(127 208 240 / .32); }
-.gear .accent { stroke:#fff; stroke-width:1.6; stroke-linecap:round; }
-.gear .accent.edge { stroke:rgb(255 255 255 / .55); stroke-width:.7; }
-.gear .accent.shimmer { stroke-width:6.5; stroke-linecap:butt; }
-.gear .accent.tick { stroke:rgb(255 255 255 / .45); stroke-width:.7; stroke-linecap:butt; }
+/* J: while choosing, the inner section (inside the whitish groove, r 77.5) glows as home's core does when pressed (HomeCore.svelte),
+   a little stronger: under the ring's lines, and again inside the core, above its grey and under its name, one gradient over both. */
+.inner-glow, .core.glows::before { --glow:radial-gradient(circle calc(var(--d) * .548), rgb(134 208 238 / .65), rgb(134 208 238 / .28) 42%, rgb(134 208 238 / 0) 70%);
+  border-radius:50%; background:var(--glow); opacity:0; transition:opacity .7s var(--ease); pointer-events:none; }
+.map > .inner-glow { inset:11.25%; }
+.core.glows { isolation:isolate; }
+.core.glows::before { content:""; position:absolute; inset:0; z-index:-1; }
+.choosing .inner-glow, .choosing .core.glows::before { opacity:1; }
 .detail { fill:none; stroke:rgb(232 238 244 / 0.34); stroke-width:1.1; }
 .star-layer.fade { transition:opacity .4s; }
 .choosing .star-layer.fade { opacity:var(--fade); }
