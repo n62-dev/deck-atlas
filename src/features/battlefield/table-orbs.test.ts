@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { joins, MARK, orbSlots, orbTurns, roundMark, shortWay, slimMark } from './table-orbs'
+import { joins, MARK, orbSlots, orbTurns, roundMark, shortWay, slimMark, spanOf } from './table-orbs'
 
 /** The points of a path of straight lines. */
 const pointsOf = (path: string) => path.slice(1).split('L').map(point => point.split(' ').map(Number))
@@ -34,31 +34,58 @@ describe('the orbs round the big button', () => {
 })
 
 describe('the mark for whose turn it is', () => {
-  it('is an arc of 56° on the ring round the round button, at the top', () => {
-    const r = 60 + MARK / 2
-    const path = roundMark(120)
-    expect(path).toContain(`A${r} ${r}`)
-    expect(path.startsWith(`M${(-r * Math.sin((28 * Math.PI) / 180)).toFixed(2)} ${(-r * Math.cos((28 * Math.PI) / 180)).toFixed(2)}`)).toBe(true)
+  // A table of 4 at 412 x 915: tiles of 198.5 x 450 with half the gap of 5 px round them, seen from the middle of the big button, where
+  // they meet; the middle may be a little off.
+  const [w, h, g] = [201, 452.5, 0.4]
+  const topLeft = { x: -g - w, y: -g - h, width: w, height: h }
+  const topRight = { x: g, y: -g - h, width: w, height: h }
+  const bottomLeft = { x: -g - w, y: g, width: w, height: h }
+
+  it('covers the angles the tile takes from the middle: a quarter with 4 players', () => {
+    const [from, to] = spanOf([topRight])
+    expect(from).toBeCloseTo(0, 0)
+    expect(to).toBeCloseTo(90, 0)
+    const [left, up] = spanOf([topLeft])
+    expect(left).toBeCloseTo(-90, 0)
+    expect(up).toBeCloseTo(0, 0)
   })
 
-  it('lies on the ring round the slim bar, half its width each way from the seat', () => {
-    const [w, l] = [60, 300]
-    const [a, b] = [w / 2 + MARK / 2, l / 2 + MARK / 2]
-    // Every point on the ring: no further out than the ring's box, and along its edge.
-    for (const place of [{ side: 'bottom', row: 3 }, { side: 'left', row: 2 }, { side: 'right', row: 1 }, { side: 'left', row: 3 }] as const) {
-      const points = pointsOf(slimMark(w, l, place))
-      expect(points).toHaveLength(2 * 30 + 1)
+  it('a half for a tile across the whole table (2 and 3 players), and for both teammates of Two-Headed Giant', () => {
+    const [from, to] = spanOf([{ x: -g - w, y: g, width: 2 * w + 2 * g, height: 300 }])
+    expect(from).toBeCloseTo(90, 0)
+    expect(to).toBeCloseTo(270, 0)
+    const [left, right] = spanOf([topLeft, bottomLeft])
+    expect(left).toBeCloseTo(-180, 0)
+    expect(right).toBeCloseTo(0, 0)
+  })
+
+  it('is an arc of that many degrees on the ring round the round button, round the top', () => {
+    const r = 60 + MARK / 2
+    const path = roundMark(120, 90)
+    expect(path).toContain(`A${r} ${r}`)
+    expect(path.startsWith(`M${(-r * Math.sin(Math.PI / 4)).toFixed(2)} ${(-r * Math.cos(Math.PI / 4)).toFixed(2)}`)).toBe(true)
+  })
+
+  it('lies on the ring round the slim bar, where the tile is seen from its middle', () => {
+    // 6 players: a bar 60 wide and 300 long in the middle row of tiles 198.5 x 290.
+    const [bw, bl, th] = [60, 300, 290]
+    const [a, b] = [bw / 2 + MARK / 2, bl / 2 + MARK / 2]
+    const beside = { x: -g - w, y: -th / 2, width: w, height: th }
+    const above = { x: g, y: -th / 2 - 5 - th, width: w, height: th }
+    for (const tile of [beside, above]) {
+      const points = pointsOf(slimMark(bw, bl, spanOf([tile])))
+      expect(points.length).toBeGreaterThan(30)
       for (const [x, y] of points) expect(Math.abs(x) <= a + 0.1 && Math.abs(y) <= b + 0.1).toBe(true)
     }
-    // The seat at the bottom: on the bottom end, round the middle.
-    const bottom = pointsOf(slimMark(w, l, { side: 'bottom', row: 3 }))
-    expect(bottom[30]).toEqual([0, b])
-    // A seat beside the bar: on its side, at the middle.
-    const [x, y] = pointsOf(slimMark(w, l, { side: 'left', row: 2 }))[30]
-    expect([x, Math.round(y)]).toEqual([-a, 0])
-    // The seat above on the right: on the top right corner.
-    const [cx, cy] = pointsOf(slimMark(w, l, { side: 'right', row: 1 }))[30]
-    expect(cx > 0 && cx < a && cy < 0 && cy > -b).toBe(true)
+    // Beside the bar: its whole side, from end to end.
+    const side = pointsOf(slimMark(bw, bl, spanOf([beside])))
+    expect(side.every(([x]) => x <= 0)).toBe(true)
+    expect(Math.min(...side.map(([, y]) => y))).toBeLessThan(-b + 5)
+    expect(Math.max(...side.map(([, y]) => y))).toBeGreaterThan(b - 5)
+    // Above on the right: the upper end of the right side and the corner, not the lower half.
+    const corner = pointsOf(slimMark(bw, bl, spanOf([above])))
+    expect(corner.every(([x, y]) => x >= 0 && y < 0)).toBe(true)
+    expect(corner.some(([x, y]) => x === a && y > -b / 2)).toBe(true)
   })
 })
 

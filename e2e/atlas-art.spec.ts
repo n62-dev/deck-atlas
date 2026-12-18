@@ -206,3 +206,32 @@ test('several fingers at once on rows and the card with art: at most one deck pa
   await card(page).locator('.commander-art').tap()
   await expect(deckPage(page).getByRole('heading', { name: 'Kess' })).toBeVisible()
 })
+
+test('a commander with two faces, alone or as a partner, shows its front: Scryfall finds it only by a face’s name (et-33)', async ({ browser }) => {
+  const page = await phone(browser)
+  // As Scryfall answers (checked 2026-12-18): "Urabrask // The Great Work" is not found, "Urabrask" is; the card has its pictures on its faces.
+  const asked: string[] = []
+  const faces = { urabrask: ['Urabrask', 'The Great Work'], esika: ['Esika, God of the Tree', 'The Prismatic Bridge'] } as const
+  await page.route('https://api.scryfall.com/**', async route => {
+    const names = (route.request().postDataJSON().identifiers as { name: string }[]).map(id => id.name)
+    asked.push(...names)
+    const data = Object.values(faces).filter(([front]) => names.includes(front.toLowerCase())).map(([front, back]) => ({
+      name: `${front} // ${back}`,
+      artist: `Artist of ${front}`,
+      card_faces: [front, back].map(face => ({ name: face, artist: `Artist of ${front}`, image_uris: { art_crop: `https://cards.scryfall.io/art_crop/${encodeURIComponent(face)}.jpg` } })),
+    }))
+    const notFound = names.filter(name => !data.some(card => card.name.toLowerCase().startsWith(name))).map(name => ({ name }))
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ object: 'list', not_found: notFound, data }) })
+  })
+  await showPictures(page, true)
+  await groupWith(page, records(['Wren', 'Tobin'], [
+    ['Wren', 'Urabrask // The Great Work', 'Urabrask', null, null],
+    ['Tobin', 'Esika, God of the Tree // The Prismatic Bridge', 'Esika + Tymna', null, null, 'Tymna the Weaver'],
+  ], []))
+
+  await expect(loaded(rows(page).filter({ hasText: 'Urabrask' }))).toHaveCount(1)
+  await expect(loaded(rows(page).filter({ hasText: 'Urabrask' }))).toHaveAttribute('src', /Urabrask\.jpg/)
+  // This Scryfall doesn't know Tymna: Esika's front stands alone.
+  await expect(loaded(rows(page).filter({ hasText: 'Esika' }))).toHaveAttribute('src', /Esika/)
+  expect(asked.toSorted()).toEqual(['esika, god of the tree', 'tymna the weaver', 'urabrask'])
+})

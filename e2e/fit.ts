@@ -62,7 +62,11 @@ async function measure(page: Page) {
         ...[...tile.querySelectorAll('.name i')].map(el => ({ what: 'name pill', box: box(el.getBoundingClientRect()) })),
         ...[...tile.querySelectorAll('[data-life-total]')].map(el => ({ what: 'life', box: digits(el, tile.matches('.left, .right')) })),
         ...[...tile.querySelectorAll('.field')].map(el => ({ what: 'field', box: box(el.getBoundingClientRect()) })),
-        ...[...tile.querySelectorAll('.half span')].map(el => ({ what: 'sign', box: box(el.getBoundingClientRect()) })),
+        // − and +, and the sum of quick taps in their place: the line they stand on is higher than their glyphs, which take the middle half.
+        ...[...tile.querySelectorAll('.half span')].filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => {
+          const { x, y, width, height } = box(el.getBoundingClientRect())
+          return { what: 'sign', box: tile.matches('.left, .right') ? { x: x + width / 4, y, width: width / 2, height } : { x, y: y + height / 4, width, height: height / 2 } }
+        }),
         ...[...tile.querySelectorAll('.bonus')].map(el => ({ what: 'bonus', box: box(el.getBoundingClientRect()) })),
         // Who painted the commander art. Its own box, since a cut name's letters run on beyond it.
         ...[...tile.querySelectorAll('.artist')].map(el => ({ what: 'artist', box: box(el.getBoundingClientRect()) })),
@@ -117,6 +121,11 @@ const reach = (b: Button, box: Box) => {
  * big button nor the small orbs round it, nor the bars that join them or the mark for whose turn it is (which also keeps off the orbs).
  */
 export async function expectFits(page: Page, label: string) {
+  expect(await fitProblems(page), label).toEqual([])
+}
+
+/** What expectFits finds. */
+export async function fitProblems(page: Page): Promise<string[]> {
   const { tiles, buttons, lines, orb, width, height } = await measure(page)
   const problems: string[] = []
   const off = (a: { x: number; y: number }, b: { x: number; y: number }) => `${Math.round(a.x - b.x)}px across, ${Math.round(a.y - b.y)}px along`
@@ -139,7 +148,10 @@ export async function expectFits(page: Page, label: string) {
       }
     }
     const named = (what: string) => things.filter(thing => thing.what === what && thing.box.width > 0)
-    const pairs = [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field'],
+    // − and + keep clear of the life total, the name and the small field (et-33), except sideways, where they stand right beside the life
+    // total at the ends of the long tiles (et-14: usable, not designed).
+    const signs = width < height ? [['sign', 'life'], ['sign', 'name'], ['sign', 'field']] as const : []
+    const pairs = [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field'], ...signs,
       ...(['name', 'name pill', 'life', 'field', 'sign', 'bonus'] as const).map(other => ['artist', other] as const)] as const
     for (const [a, b] of pairs) {
       for (const first of named(a === 'pill' ? 'name pill' : a)) for (const second of named(b)) {
@@ -147,7 +159,7 @@ export async function expectFits(page: Page, label: string) {
       }
     }
   })
-  expect(problems, label).toEqual([])
+  return problems
 }
 
 /** Something on home, with what it is. */

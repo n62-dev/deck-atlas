@@ -4,9 +4,13 @@
    and − and + stand beside the small field at the outer edge, clear of the orbs. Nothing changes on a wider tile. */
 @container (max-width: 120px) {
   .table .seat:is(.left, .right) .field { zoom:.5; }
+  /* − and + stay at the ends, as before et-33: in the middle of their half they would meet "starts" under the name. */
+  .table .seat:is(.left, .right) .half span { translate:none; }
+  .table .seat:is(.left, .right) .minus span { left:9%; } .table .seat:is(.left, .right) .plus span { right:9%; }
+  .table .seat:is(.left, .right).strip-left .minus span { left:max(9%, 34px); } .table .seat:is(.left, .right).strip-right .plus span { right:max(9%, 34px); }
   .table .seat:is(.left, .right) .life { bottom:29px; }
   .table.slim .seat:is(.left, .right) .life { bottom:40px; }
   .table.slim .seat:is(.left, .right) .name { max-width:calc(100% - 40px); padding:0 4px; }
-  .table.slim .seat:is(.left, .right) .half span { top:auto; bottom:0; transform:none; font-size:20px; }
+  .table.slim .seat:is(.left, .right) .half span { top:auto; bottom:0; transform:none; translate:none; font-size:20px; }
   .table.slim .seat:is(.left, .right) .minus span { left:8px; } .table.slim .seat:is(.left, .right) .plus span { right:8px; }
 }

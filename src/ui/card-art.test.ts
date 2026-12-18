@@ -62,6 +62,21 @@ describe('lookUpArt', () => {
     expect(found['The Prismatic Bridge']).toEqual({ url: art('front'), artist: 'Johannes Voss' })
   })
 
+  it('asks for a card with two faces by its front, as Scryfall finds it only so, and gives the front picture', async () => {
+    // Scryfall's answer for "Urabrask" (checked 2026-12-18): no picture of the card's own, one on each face.
+    const { fetcher, asked } = scryfall([{
+      name: 'Urabrask // The Great Work',
+      artist: 'Campbell White',
+      card_faces: [
+        { name: 'Urabrask', artist: 'Campbell White', image_uris: { art_crop: art('urabrask') } },
+        { name: 'The Great Work', artist: 'Campbell White', image_uris: { art_crop: art('work') } },
+      ],
+    }])
+    const found = await lookUpArt(['Urabrask // The Great Work', 'Tobin Commander'], { storage: memory(), fetcher })
+    expect(asked).toEqual([['urabrask', 'tobin commander']])
+    expect(found).toEqual({ 'Urabrask // The Great Work': { url: art('urabrask'), artist: 'Campbell White' } })
+  })
+
   it('takes pictures only from Scryfall, and only with an artist', async () => {
     const { fetcher } = scryfall([
       { name: 'Elsewhere', artist: 'A', image_uris: { art_crop: 'https://example.com/a.jpg' } },

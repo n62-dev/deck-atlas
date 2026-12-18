@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { followClock } from './follow-clock'
+
   /**
    * Home's background (Norman's B3, slower, et-22): three large dashed circles round the device, like its own rings, turning once in 10, 14
-   * and 18 minutes, the middle one the other way. Behind the device, inside its box, so they move and shrink with it while choosing and
+   * and 18 minutes, the middle one the other way, where the clock says (follow-clock.ts). Behind the device, inside its box, so they move and shrink with it while choosing and
    * with Chrome's zoom (fit-map.ts doesn't measure them). Each circle is its own element that only turns (transform), which the phone's
    * compositor does without drawing anything again. Still with Reduce motion (the app's rule stops every animation); paused and dimmer with burn-in protection, so nothing jumps when it is
    * turned off. Home clips them at the screen's edges. No taps.
@@ -11,9 +13,12 @@
     { size: 1.5, dash: '2 7', minutes: 14 },
     { size: 2.05, dash: '9 14', minutes: 18 },
   ]
+
+  let orbits: HTMLElement
+  $effect(() => followClock(orbits))
 </script>
 
-<span class="orbits" aria-hidden="true">
+<span class="orbits" aria-hidden="true" bind:this={orbits}>
   {#each ORBITS as { size, dash, minutes } (size)}
     <svg viewBox="-100 -100 200 200" style:--size={size} style:--time="{minutes * 60}s">
       <circle r="99" stroke-dasharray={dash} vector-effect="non-scaling-stroke" />

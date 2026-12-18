@@ -8,10 +8,9 @@
 [data-amoled] .table .name.active { color:var(--portal); }
 [data-amoled] .table .seat:not(.awake) .name:not(.active, .may-start) { opacity:0; transition:opacity .3s; }
 
-/* No − and +: only the sum of quick taps, beside the number. It can lie over the other half, so it must not catch that half's taps. */
+/* No − and +: only the sum of quick taps, beside the number (it catches no taps, table.css). */
 [data-amoled] .table .half span:not(.delta) { visibility:hidden; }
-[data-amoled] .table .half span { pointer-events:none; }
-[data-amoled] .table .half:active { background:none; }
+[data-amoled] .table .half[data-pressed] { background:none; }
 [data-amoled] .table .life { color:var(--glyph, var(--text)); }
 
 /* The small field: only what isn't 0; three dots when there is nothing. */
@@ -39,5 +38,7 @@
 [data-amoled] .table .stone { background:none; border:0; }
 [data-amoled] .table .seat:not(.awake, .fresh) .epitaph { visibility:hidden; }
 [data-amoled] .table .seat:not(.awake, .fresh) .stone b { color:var(--soft); font-weight:500; }
+/* The sun or moon behind End turn is dimmer while only the words are left (et-33). */
+[data-amoled] .table .strip:not(.awake) .middle .sky { opacity:.12; }
 /* The plane's name under End turn shows only while the controls are awake (et-29). */
 [data-amoled] .table .strip:not(.awake) .middle .plane { display:none; }

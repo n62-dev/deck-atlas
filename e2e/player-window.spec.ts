@@ -120,12 +120,13 @@ test('monarch and initiative belong to one player at a time, show on the tile an
 
 test('day and night switch with a tap and go away with a hold, shown in the middle button', async ({ page }) => {
   await startGame(page, 4)
+  // Small beside the turn, and big behind the words (et-33).
   const middle = page.getByRole('toolbar', { name: 'Game controls' }).locator('.middle svg')
   await expect(middle).toHaveCount(0)
   await field(page, 3).click()
   await number(page, /^Day\/night/).click()
   await close(page)
-  await expect(middle).toHaveCount(1)
+  await expect(middle).toHaveCount(2)
 
   await field(page, 3).click()
   await number(page, /^Day$/).click()

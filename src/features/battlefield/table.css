@@ -42,19 +42,30 @@
 
 .table .half { position:absolute; top:0; bottom:0; width:50%; color:var(--soft); font-size:26px; background:none; border:0; padding:0; }
 .table .half.minus { left:0; } .table .half.plus { right:0; }
-.table .half:active { background:#8882; }
-.table .half span { position:absolute; top:50%; transform:translateY(-50%); }
-.table .minus span { left:9%; } .table .plus span { right:9%; }
+/* Lit while a finger is down on it (HoldButton's data-pressed), not by :active, which a tap on a badge or a window's X passes on (et-33). */
+.table .half[data-pressed] { background:#8882; }
+/* The sign catches no touch: a finger on it would be captured by it, not the half, and sliding off would not end a hold (et-33, now that it
+   stands in the middle of the half); and the sum of quick taps can lie over the other half. */
+.table .half span { position:absolute; top:50%; transform:translateY(-50%); pointer-events:none; }
+/* − and + in the middle of their half, between the tile's middle and its end (Norman, et-33), but no nearer the middle than leaves a two-digit
+   life total 12 px: its digits are at most .7 of its size each side of the middle (in the tests' wide font), the sign about 8 px. The sum
+   of quick taps grows outwards from there. */
+.table .face { --sign:min(50%, var(--w) / 2 - max(18px, var(--life)) * .7 - 12px); }
+.table .minus span { left:var(--sign); translate:-50% 0; } .table .plus span { right:var(--sign); translate:50% 0; }
+.table .minus span.delta { translate:calc(8px - 100%) 0; } .table .plus span.delta { translate:calc(100% - 8px) 0; }
 .table .half .delta { color:var(--text); font-weight:700; font-size:24px; }
-/* --life is the size that fits between the name and the small field. A tile too small for that (Chrome's zoom at 200 %, et-13) still shows
-   the number at 18px, over the small field (z-index). */
+/* --life is the size that fits between the name and the small field (set on the face, as − and + keep clear of it). A tile too small for
+   that (Chrome's zoom at 200 %, et-13) still shows the number at 18px, over the small field (z-index). */
+.table .face { --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 108px) / .76)); }
 .table .life { position:absolute; z-index:2; left:0; right:0; top:44px; bottom:64px; display:flex; align-items:center; justify-content:center; line-height:.76; font-weight:750;
-  font-variant-numeric:tabular-nums; pointer-events:none;
-  --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 108px) / .76)); font-size:max(18px, var(--life)); }
-.table .strip-top .life { top:calc(var(--size) / 2 + 22px); --life:min(calc(var(--h) * .36), calc(var(--w) * .34), calc((var(--h) - var(--size) / 2 - 130px) / .76)); }
+  font-variant-numeric:tabular-nums; pointer-events:none; font-size:max(18px, var(--life)); }
+.table .strip-top .life { top:calc(var(--size) / 2 + 22px); }
+.table .strip-top .face { --life:min(calc(var(--h) * .36), calc(var(--w) * .34), calc((var(--h) - var(--size) / 2 - 130px) / .76)); }
 .table .is-red { color:var(--redtext); }
 /* With 5 players the small field of the player at the short end is three rows deep, so their number keeps clear of it. */
-.table.deep .bottom .life { top:53px; bottom:84px; --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 139px) / .76)); }
+.table.deep .bottom .life { top:53px; bottom:84px; }
+.table.deep .bottom .face { --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 139px) / .76));
+  --sign:min(50%, var(--w) / 2 - max(18px, var(--life)) * .7 - 12px, var(--w) / 2 - 62px); } /* and clear of its small field, 97 px wide */
 /* And the orbs at the slim bar's lower end reach 19.5px into the top of their tile, so the name stands below them. */
 .table.deep .bottom .name { margin-top:9px; }
 
@@ -70,7 +81,7 @@
   flex-shrink:0; overflow:hidden; text-overflow:ellipsis; }
 /* As a button its tap area is 48 px high (et-12): 4px more below the name, which stays where it was. */
 .table .name.may-start { pointer-events:auto; color:var(--text); height:48px; padding-bottom:4px; }
-.table .strip-left .minus span { left:max(9%, 34px); } .table .strip-right .plus span { right:max(9%, 34px); }
+.table .strip-left .minus span { left:max(var(--sign), 42px); } .table .strip-right .plus span { right:max(var(--sign), 42px); }
 
 /* The bottom of a tile: the small field in the middle, the table as this player sees it plus poison, and whatever is in use beside it.
    The whole field is the button that opens the player window. */
@@ -122,7 +133,12 @@
 @container (max-height: 250px) {
   .table :is(.left, .right) .bonus.scry { padding:0; } .table :is(.left, .right) .bonus.scry span { display:none; }
   .table :is(.strip-left, .strip-right) .bonus { height:38px; min-width:38px; }
-  .table :is(.left, .right).has-bonus .half span { top:44%; }
+  .table :is(.left, .right).has-bonus .half span { top:max(44%, 60px); }
+}
+/* On a tile too low for − and + to stand clear of scry or mana in the middle of its height (Chrome's zoom at 200 %, et-33), they stand below
+   it: 12 px below its 44 px (above: 38 px), at the bottom tile of 3 players 18 px further down. Standing only; sideways is et-14's. */
+@media not all and (orientation: landscape) and (max-height: 560px) {
+  .table:not(.slim) .strip-top.has-bonus .half span { top:max(50%, 78px); }
 }
 
 /* Out? and out */
@@ -154,6 +170,11 @@
 .table .strip.nobody .turnmark { opacity:0; }
 .table .middle .label { display:flex; flex-direction:column; align-items:center; gap:3px; line-height:1.1; rotate:var(--face, 0deg); transition:rotate .5s var(--settle-4); }
 .table .middle b { font-size:calc(var(--size) * .155); font-weight:750; }
+/* Day or night (et-33): a big sun or moon behind the words, faint so that they stay readable; it faces whoever's turn it is, as they do. On the
+   slim bar as wide as the bar. */
+.table .middle .sky { position:absolute; left:50%; top:50%; width:86%; height:auto; aspect-ratio:1; translate:-50% -50%; rotate:var(--face, 0deg);
+  stroke-width:1.1; opacity:.2; pointer-events:none; transition:rotate .5s var(--settle-4); }
+.table.slim .middle .sky { width:92%; }
 .table .middle .meta { display:flex; flex-direction:column; align-items:center; gap:3px; }
 .table .middle .turn { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:600; opacity:.75; } .table .middle .turn svg { width:15px; height:15px; }
 /* O3 (et-29): the plane the table is on, small under End turn. */

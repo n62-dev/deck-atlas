@@ -1,9 +1,10 @@
 <script lang="ts">
   import { arc } from './arc'
+  import { followClock } from './follow-clock'
 
   /**
    * The atlas device on the home screen, from mockups/device.js: a few flat rings, drawn in -100 to 100. It fills its box. Its smaller
-   * relatives round it are Orb.svelte. The rings turn slowly, once in 80 seconds.
+   * relatives round it are Orb.svelte. The rings turn slowly, once in 80 seconds, where the clock says (follow-clock.ts).
    */
   const STARTS = [0, 120, 240]
 
@@ -16,9 +17,12 @@
    */
   const GROOVE = 77.5
   const TICKS = [20, 75, 122.5, 160, 200, 237.5, 285, 340]
+
+  let device: HTMLElement
+  $effect(() => followClock(device))
 </script>
 
-<span class="device" aria-hidden="true">
+<span class="device" aria-hidden="true" bind:this={device}>
   <i></i>
   <svg class="gear" viewBox="-100 -100 200 200">
     <circle class="groove" r="80" />

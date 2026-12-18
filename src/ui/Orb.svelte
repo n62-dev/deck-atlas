@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { arc } from './arc'
+  import { followClock } from './follow-clock'
 
   /**
    * A small orb of the atlas device's family (mockups/device-family.js): a dark disc, the device's rings and three studs, and a hub in the
-   * middle that holds an icon. It fills its box. The rings turn once in 40 seconds, all orbs on one clock, so an orb that is drawn anew
-   * doesn't jump; `anticlockwise` turns them the other way, for neighbours. Nothing turns with Reduce motion.
+   * middle that holds an icon. It fills its box. The rings turn once in 40 seconds, all orbs by the clock (follow-clock.ts), so an orb that
+   * is drawn anew doesn't jump; `anticlockwise` turns them the other way, for neighbours. Nothing turns with Reduce motion.
    */
   interface Props {
     anticlockwise?: boolean
@@ -24,12 +25,15 @@
 
   let turner: HTMLElement
   $effect(() => {
-    // Started at the time origin of the page, so every orb stands where the others do. Reduce motion stops it in CSS (below). A box around
+    // Where the clock says, so every orb stands where the others do. Reduce motion stops it in CSS (below). A box around
     // the rings turns, by transform, which the compositor does alone (et-22: Chrome redrew the rings turned by `rotate` every frame); the
     // rings' own transform stays free for a spin (flight.ts) and the way back's fan.
     const turning = turner.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${anticlockwise ? -360 : 360}deg)` }], { duration: TURN, iterations: Infinity })
-    turning.startTime = 0
-    return () => turning.cancel()
+    const stop = followClock(turner)
+    return () => {
+      stop()
+      turning.cancel()
+    }
   })
 </script>
 

@@ -16,7 +16,7 @@
     --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--top) - var(--below)) / .76)); }
   .table.slim .seat:is(.left, .right):not(.column-left, .column-right).has-bonus .life {
     --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--top) - var(--below)) / .76)); }
-  .table .seat:is(.left, .right) .minus span { left:9%; } .table .seat:is(.left, .right) .plus span { right:9%; }
+  .table .seat:is(.left, .right, .bottom, .top) .minus span { left:9%; translate:none; } .table .seat:is(.left, .right, .bottom, .top) .plus span { right:9%; translate:none; }
   .table .seat:is(.left, .right) .half span, .table.slim .seat:is(.left, .right).has-bonus .half span { top:calc((var(--top) + var(--h) - var(--below)) / 2); }
   /* With 5 and 6 players the small field is three places wide: poison goes under them, and the places get narrower where the face is. */
   .table.slim .seat:is(.left, .right) .field { flex-direction:column; align-items:center; }

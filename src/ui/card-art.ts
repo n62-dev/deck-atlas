@@ -49,12 +49,15 @@ function load(storage: Pick<Storage, 'getItem'>): Record<string, CardArt> {
   }
 }
 
-/** Asks Scryfall for up to 75 names at once. A card answers to its full name and to the name of each of its faces. */
+/**
+ * Asks Scryfall for up to 75 names at once. A card answers to its full name and to the name of each of its faces. Scryfall finds a card
+ * with two faces only by a face's name, not by "Urabrask // The Great Work", which is how the deck keeps it: it is asked for by the front.
+ */
 async function ask(names: string[], fetcher: typeof fetch): Promise<Map<string, CardArt>> {
   const response = await fetcher(COLLECTION, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ identifiers: names.map(name => ({ name })) }),
+    body: JSON.stringify({ identifiers: names.map(name => ({ name: name.split(' // ')[0] })) }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`Scryfall answered ${response.status}`)

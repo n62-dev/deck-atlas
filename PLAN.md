@@ -277,6 +277,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     longer looks like a button; the player window's labels are whole at 150 %, and at 200 % it shows that it scrolls. Normal size unchanged
     (412x915, pixel for pixel). Tried in Chromium (`e2e/zoom.spec.ts`); left: Norman tries it on the Fairphone at 200 %. Details in "Large
     text" in [docs/battlefield-design.md](docs/battlefield-design.md).
+  - [x] **Norman's phone test of 00:40** (et-33, 2026-12-18): a commander with two faces shows its front's picture; home's rings follow the
+    clock (no jump or start over after a reload, back home or waking); no white flash on a tile from turn order balance's mana or the player
+    window's X; a big faint sun or moon behind End turn; the mark for whose turn it is covers that tile's angle from the middle (a quarter
+    with 4 players); − and + in the middle of their half, clear of scry and mana also at Chrome's zoom. Tried in Chromium; left: Norman tries
+    it on a phone. Details in "Norman's phone test, 2026-12-18 00:40" in [docs/battlefield-design.md](docs/battlefield-design.md).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

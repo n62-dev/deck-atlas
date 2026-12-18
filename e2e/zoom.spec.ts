@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
-import { expectApart, expectFits, homeBoxes, layoutProblems, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
+import { expectApart, expectFits, fitProblems, gameOn, homeBoxes, layoutProblems, resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
 import { openStart, passTurn, seatEveryone, startGame } from './helpers.js'
 import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 
@@ -69,6 +69,23 @@ for (const count of [2, 3, 4, 5, 6]) {
     for (let turn = 1; turn < count; turn++) {
       await passTurn(page)
       await look(`seat ${turn}'s turn`)
+    }
+  })
+}
+
+for (const count of [3, 4, 5, 6]) {
+  test(`${count} players with turn order balance at 150 % and 200 %: − and + keep clear of scry and mana, whoever goes first (et-33)`, async ({ page }) => {
+    await wideFont(page)
+    await startGame(page, count)
+    for (let first = 0; first < count; first++) {
+      await gameOn(page, first, 'clockwise', true)
+      for (const [zoom, size] of [['150 %', ZOOM_150], ['200 %', ZOOM_200]] as const) {
+        await resize(page, size)
+        // − and + against everything; the rest of these tiles at 200 % isn't there yet (et-32's "Not done"), but with 4 players it all fits.
+        const problems = await fitProblems(page)
+        expect(count === 4 ? problems : problems.filter(problem => problem.includes('sign')), `${count} players at ${zoom}, seat ${first} first`).toEqual([])
+        await resize(page, NORMAL)
+      }
     }
   })
 }

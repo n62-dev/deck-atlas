@@ -1,5 +1,4 @@
 import { arc } from '../../ui/arc'
-import type { Place } from './table-layout'
 
 /**
  * The small orbs round the big button of the table, the bars that join them to it and the mark for whose turn it is, from
@@ -51,24 +50,55 @@ export const orbTurns = (count: number): boolean[] => (count === 3 ? [false, tru
  */
 export const MARK = 4
 
-/** The round button's mark: an arc of 56° on the grey ring, at the top. It is turned to whoever's turn it is. */
-export const roundMark = (size: number): string => arc(size / 2 + MARK / 2, -28, 28)
+/** A box in px from the middle of the big button, x to the right and y down. */
+export interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** Where a point lies seen from the middle, in degrees clockwise from the top. */
+const angleOf = (x: number, y: number): number => (Math.atan2(x, -y) * 180) / Math.PI
+/** An angle as the nearest to 0: between −180 and 180. */
+const near = (degrees: number): number => ((((degrees + 180) % 360) + 360) % 360) - 180
 
 /**
- * The slim bar's mark, on the grey ring round the bar (`size` wide, `long` long, with corners of .35 its width), half the bar's width along
- * the ring each way from the seat's place: the bottom end for the seat at the bottom, the side for a seat beside the bar (its row), the
- * corner for the seats above and below it.
+ * The angles that the tiles of whoever's turn it is take as seen from the middle of the big button (Norman, et-33): from the first to the
+ * last, in degrees clockwise from the top, `from` ≤ `to`. With 4 players a quarter, a tile at an end with 2 and 3 players a half, both
+ * teammates of Two-Headed Giant a half; with 5 and 6 players what a tile beside the bar or at its ends takes from the bar's middle. The
+ * boxes include half the gap round the tiles, so that the tiles round the button take the whole round. A box's corners are its outermost
+ * points, seen from outside it; a corner at the middle itself (within 3 px: where four tiles meet) says nothing.
  */
-export function slimMark(size: number, long: number, { side, row }: Place): string {
+export function spanOf(boxes: Box[]): [number, number] {
+  const corners = boxes
+    .flatMap(({ x, y, width, height }) => [[x, y], [x + width, y], [x, y + height], [x + width, y + height]])
+    .filter(([x, y]) => Math.hypot(x, y) > 3)
+  const toward = angleOf(
+    boxes.reduce((sum, box) => sum + box.x + box.width / 2, 0),
+    boxes.reduce((sum, box) => sum + box.y + box.height / 2, 0),
+  )
+  const offsets = corners.map(([x, y]) => near(angleOf(x, y) - toward))
+  return [toward + Math.min(...offsets), toward + Math.max(...offsets)]
+}
+
+/** The round button's mark: an arc on the grey ring, `degrees` wide, round the top. It is turned to whoever's turn it is. */
+export const roundMark = (size: number, degrees: number): string => arc(size / 2 + MARK / 2, -degrees / 2, degrees / 2)
+
+/**
+ * The slim bar's mark, on the grey ring round the bar (`size` wide, `long` long, with corners of .35 its width): the part of the ring that
+ * lies within the angles `span` (spanOf) from its middle.
+ */
+export function slimMark(size: number, long: number, [from, to]: [number, number]): string {
   const [a, b, r] = [size / 2 + MARK / 2, long / 2 + MARK / 2, size * 0.35 + MARK / 2]
   const points = ringPoints(a, b, r)
-  const [x, y, bend] = [side === 'left' ? -1 : 1, row < 2 ? -1 : 1, r * (1 - Math.SQRT1_2)]
-  const [px, py] = side === 'bottom' ? [0, b] : row === 2 ? [x * a, 0] : [x * (a - bend), y * (b - bend)]
-  const distance = ([qx, qy]: [number, number]) => Math.hypot(qx - px, qy - py)
-  const at = points.reduce((best, point, i) => (distance(point) < distance(points[best]) ? i : best), 0)
-  const reach = Math.round(size / 2)
-  const part = Array.from({ length: 2 * reach + 1 }, (_, k) => points[(at - reach + k + points.length) % points.length])
-  return `M${part.map(([qx, qy]) => `${qx.toFixed(1)} ${qy.toFixed(1)}`).join('L')}`
+  const within = ([x, y]: [number, number]) => near(angleOf(x, y) - from) >= 0 && near(angleOf(x, y) - from) <= to - from
+  // From the first point within, clockwise: the points round the middle go clockwise, so the part is one piece.
+  const start = points.findIndex((point, i) => within(point) && !within(points[(i - 1 + points.length) % points.length]))
+  if (start < 0) return ''
+  const part = Array.from({ length: points.length }, (_, k) => points[(start + k) % points.length])
+  const end = part.findIndex(point => !within(point))
+  return `M${part.slice(0, end < 0 ? undefined : end).map(([qx, qy]) => `${qx.toFixed(1)} ${qy.toFixed(1)}`).join('L')}`
 }
 
 /** A rounded rectangle round the middle, half `a` wide and half `b` high with corners of radius `r`: a point every px, clockwise from the top. */

@@ -834,7 +834,7 @@ show and every button can be reached, even if cramped. Rules that hold at any si
     or the arrow, also after a game with a first player chosen; the player window's labels are whole and a scrolling one fades and pans.
     `expectFits` counts only what shows of a name cut with "…".
   - **Not done:** the tiles at the ends at 200 % (2, 3 and 5 players: a pill or the small field still meets the life total), and turn order
-    balance at 150 and 200 % (scry and mana meet − and +, with 6 players at 200 % also the name or the life total).
+    balance at 200 % with 3, 5 and 6 players (scry and mana meet the name or the life total). Scry and mana no longer meet − and + (et-33).
 - **Left for later:** landscape (et-14).
 
 ### The table sideways (et-14)
@@ -917,6 +917,47 @@ Norman's pick from `mockups/planechase.html` (2026-12-17, 23:55): P2 with the pl
 - **Test:** `src/core/planar-deck.test.ts`, `planes.test.ts`, `src/ui/plane-cards.test.ts`; `e2e/planechase.spec.ts` (window, die, planeswalk,
   turning, Read the card, offline with nothing kept, burn-in protection, Settings); several fingers with the window open in
   `e2e/touch.spec.ts`; the window and the Settings page in `tap-targets.spec.ts` and `zoom.spec.ts`. Scryfall is never reached in tests.
+
+### Norman's phone test, 2026-12-18 00:40 (et-33)
+
+Found on the live app; built the next night while Norman slept, each choice by what fits the table's look (KISS).
+- **Commanders with two faces** (Urabrask): the deck keeps Scryfall's full name, "Urabrask // The Great Work", but Scryfall's collection
+  lookup finds such a card only by a face's name (checked 2026-12-18; "Esika, God of the Tree // …" the same). `lookUpArt`
+  (`src/ui/card-art.ts`) asks by the front's name and shows the front face's picture (`card_faces[0].image_uris`), in Atlas and on the
+  tiles; a partner with two faces the same, both pictures half each as before.
+- **Home's rings follow the clock** (Norman's pick): the device's rings, the three dashed orbits and every orb's rings stand where the time
+  says, `Date.now()` modulo their turn (`src/ui/follow-clock.ts`), on every screen, after a reload, back home, and again when the page shows
+  after the phone slept (a sleeping phone may hold the page's own time). Only animations that repeat for ever are set, nothing per frame:
+  home at rest costs what it did. Reduce motion still stands them still and burn-in protection still pauses them, at the clock's angle.
+- **No stray light on a tile.** A half of a tile lit (`#8882`) by `:active`; after a tap the phone's browser makes what then lies under the
+  finger active for a moment, and the button tapped was gone by then: turn order balance's mana or scry, the player window's X over another
+  tile. The halves now light only while a finger is down on them (`data-pressed` from `HoldButton.svelte`), so no badge or button on a tile
+  and no window's X lights the tile, and nothing changes.
+- **Day or night behind End turn:** a big sun or moon (the same symbols as in the player window), 86 % of the round button, the width of the
+  slim bar, faint (opacity .2, with burn-in protection .12 while only the words show), facing whoever's turn it is with the words. The small
+  symbol beside "Turn" stays.
+- **The mark for whose turn it is covers that player's tile** as seen from the middle of the big button: with 4 players a quarter, from line
+  to line; a tile across the table (2 players, the end of 3) a half; both teammates of Two-Headed Giant a half. Measured from the layout
+  (`spanOf` in `table-orbs.ts`, the tiles with half the 5 px gap round them), so it fits every size, sideways too. On the slim bar (5 and 6
+  players) it is the part of the bar's ring within those angles: a tile beside the bar gets that whole side, a tile above or below it the
+  corner towards it. It replaces the arc of 56°.
+- **− and + in the middle of their half** of the tile, between the tile's middle and its end (a quarter of the tile's length from the end),
+  but never nearer the middle than leaves a two-digit life total 12 px (`--sign` in `table.css`, from `--life`, which is now set on the
+  tile's face so that the halves can read it); at the end of 5 players also clear of the small field. With 4 players they are exactly in the
+  middle of their half; with 6 on a small phone a little further out. The sign catches no touch: a finger that lands on it would be held
+  by it and not by the half, and sliding off would not end a hold (`e2e/touch.spec.ts` found it). The sum of quick taps grows outwards
+  from there. A life total of three digits may reach over them (it is drawn on top). Kept as they were: sideways (et-14, at the ends beside the life total) and on side
+  tiles under 120 px (et-32, Chrome's zoom at 200 %: at the ends, where they keep clear of "starts"). The rest of the table is the same pixel
+  for pixel at every phone size (compared with − and +, the mark and the sun hidden). `e2e/fit.ts` now checks − and + against the life
+  total, the name and the small field too, in the glyphs' own height.
+- **Turn order balance at Chrome's zoom** (et-32's leftover): on a tile too low for − or + to stand clear of scry or mana, they stand below
+  it (200 %, 3 and 4 players); beside the slim bar at 150 % there is no room clear of it, nor below it, where the small field is, so the one
+  in that corner is hidden while the button is there (the half still takes the tap, and the sum of quick taps shows).
+- **Not changed:** Rename in the player window (Norman, after the question).
+- **Test:** `src/ui/card-art.test.ts`, `follow-clock.test.ts`, `src/features/battlefield/table-orbs.test.ts`; `e2e/atlas-art.spec.ts` (two faces
+  as Scryfall answers), `home-look.spec.ts` (the rings on the clock after a reload, back home and waking), `stray-flash.spec.ts` (every frame
+  watched for a lit half while mana, scry and the window's X are tapped), `turn-mark.spec.ts` (the mark with 2 to 6 players, the sun and
+  moon), `table-fit.spec.ts` with the stricter − and + checks, and `zoom.spec.ts` (turn order balance at 150 and 200 %, whoever goes first).
 
 ## Game table
 

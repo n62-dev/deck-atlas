@@ -17,7 +17,7 @@
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
   import { columnEnd, FACING, placesFor, rowsFor, slimDevice, underStrip } from './table-layout'
-  import { joins, MARK, orbSlots, orbTurns, roundMark, shortWay, slimMark } from './table-orbs'
+  import { joins, MARK, orbSlots, orbTurns, roundMark, shortWay, slimMark, spanOf } from './table-orbs'
   import TableMenu from './TableMenu.svelte'
   import './table.css'
   import './slim-table.css'
@@ -156,9 +156,10 @@
   /** How far the orbs on the line through the button's top and bottom reach along the top edge of the tiles beside it (names keep clear). */
   const reach = $derived(slim ? 0 : Math.max(0, ...slots.filter(([x]) => x === 0).map(([, y]) => Math.abs(y) + 22 - 2.5)))
   const at = (i: number) => `--ox: ${slots[i][0]}px; --oy: ${slots[i][1]}px`
-  // The mark for whose turn it is lies on the grey ring round the button: an arc that turns there on the round one, on the slim bar a
-  // piece of the ring that jumps to the seat.
-  const mark = $derived(slim ? (table.active === null ? '' : slimMark(button.size, button.long, places[table.active])) : roundMark(button.size))
+  // The mark for whose turn it is lies on the grey ring round the button, over the angles the tile takes from its middle (spanOf): an arc
+  // that turns there on the round one, on the slim bar a piece of the ring that jumps to the seat.
+  let span = $state<[number, number]>([-28, 28])
+  const mark = $derived(slim ? (table.active === null ? '' : slimMark(button.size, button.long, span)) : roundMark(button.size, span[1] - span[0]))
 
   // The light of the big button falls into the corner of the tile whose turn it is, and the mark on its ring points there.
   let element: HTMLDivElement
@@ -178,10 +179,11 @@
       tile.style.setProperty('--ly', `${((my - box.y) / box.height) * 100}%`)
       if (tile.classList.contains('turn')) lit.push(box)
     })
-    if (slim || lit.length === 0) return
-    const x = lit.reduce((sum, box) => sum + box.x + box.width / 2, 0) / lit.length - mx
-    const y = lit.reduce((sum, box) => sum + box.y + box.height / 2, 0) / lit.length - my
-    const to = Math.atan2(x, -y) / (2 * Math.PI)
+    if (lit.length === 0) return
+    // With half the gap of 5 px round each tile (table.css).
+    span = spanOf(lit.map(box => ({ x: box.x - 2.5 - mx, y: box.y - 2.5 - my, width: box.width + 5, height: box.height + 5 })))
+    if (slim) return
+    const to = (span[0] + span[1]) / 720
     turned = pointed ? shortWay(turned, to) : to
     pointed = true
   }
@@ -242,6 +244,7 @@
       {#each bars as [x1, y1, x2, y2], i (i)}<line {x1} {y1} {x2} {y2} />{/each}
     </svg>
     <TapButton once={!nobody} class={['middle', { sideways }]} aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
+      {#if SkyIcon}<SkyIcon class="sky" aria-hidden="true" />{/if}
       <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b>{#if plane && !nobody}<span class="plane">{plane}</span>{/if}</span>
     </TapButton>
     <svg class="turnmark" aria-hidden="true" style:stroke-width="{MARK}px" style:rotate={slim ? null : `${turned * 360}deg`}><path d={mark} /></svg>

@@ -108,6 +108,34 @@ test('the background: three orbits turning in 10, 14 and 18 minutes; still with 
   expect(await page.locator('.home').evaluate(home => getComputedStyle(home).backgroundColor)).toBe('rgb(0, 0, 0)')
 })
 
+test('the rings turn by the clock: where they stand doesn\'t start over on a reload, back home, or when the phone wakes (et-33)', async ({ page }) => {
+  await page.goto('/')
+  /** How far each ring that turns for ever (the device's, the orbits, the portals' orbs) is from where the clock says, in ms. */
+  const offClock = () => page.evaluate(() => [...document.querySelectorAll('.home :is(.device .gear, .orbits svg, .portal .turn)')].flatMap(ring =>
+    ring.getAnimations().map(animation => {
+      const { duration } = animation.effect!.getComputedTiming()
+      const off = Math.abs(Number(animation.currentTime) - (Date.now() % Number(duration)))
+      return Math.min(off, Number(duration) - off)
+    })
+  ))
+  const onClock = async (label: string) => {
+    await expect.poll(async () => (await offClock()).length, label).toBe(1 + 3 + 3)
+    expect(Math.max(...(await offClock())), label).toBeLessThan(500)
+  }
+  await onClock('at the start')
+  await page.reload()
+  await onClock('after a reload')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await wayBack(page).click()
+  await onClock('back home')
+  // A sleeping phone may hold the page's time: when it shows the page again, the rings go back to the clock.
+  await page.evaluate(() => {
+    for (const ring of document.querySelectorAll('.home :is(.device .gear, .orbits svg, .portal .turn)')) for (const animation of ring.getAnimations()) animation.currentTime = 0
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await onClock('after waking')
+})
+
 test('"Deck Atlas" is in Philosopher, from the app itself', async ({ page }) => {
   const outside: string[] = []
   page.on('request', request => !request.url().startsWith('http://127.0.0.1') && outside.push(request.url()))
