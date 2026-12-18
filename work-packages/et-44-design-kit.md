@@ -18,6 +18,9 @@ Norman's decisions of 2026-12-18 on `mockups/consistency-audit.html` (C1 to C10,
 - **C8** Atlas's field everywhere (48 px, corners 14, no border, blue ring while typing).
 - **C9** headings 14 px grey; corners 14 (buttons, fields, rows), 18 (cards, windows), round (chips), circle (icons, orbs).
 - **C10** one blue, `--strong`, also for links and Back (`--portal` stays for the orbs/portals only); dark `--on-strong` on blue.
+- **The Battlefield** (Norman, 2026-12-18): the New game window's "To the table" says **"Enter"**; the seating screen after it (Last table,
+  Clear table, Start game) gets the shared top bar with "‹ Back" to the New game window (the orb at the bottom still goes home). Not on
+  the running game's table: the menu orb is the way out there.
 - **Folds:** everything that opens in place (nights, "Other" in Atlas and Chronicle, deleted decks) shows › closed and ⌄ open.
 - **Scroll leftovers** (the audit's S list): S2 the map at 360x640, S8's fixed head with a big group, S10 to S14 (a game, its note, a
   player, Settings' group page, Planechase and About) and S16 (the start screen's deck sheet): pages that barely overflow are tightened,

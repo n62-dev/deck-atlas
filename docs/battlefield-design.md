@@ -1274,3 +1274,9 @@ entries can be added later.
 
 Not recorded: monarch, initiative, ascend, day/night, energy, experience, treasure, rad. They are only an aid during the
 game. They must still survive a reload while it runs.
+
+### Norman's test, 2026-12-18 (et-44, to build)
+
+- The New game window's "To the table" is **"Enter"**.
+- The seating screen gets the shared top bar (et-44, C3) with **"‹ Back"** to the New game window; the orb at the bottom still goes home.
+  The running game's table gets no Back: its menu orb is the way out, and a button at the edge would be hit mid-game.
