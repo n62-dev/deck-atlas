@@ -41,6 +41,18 @@ for now: Interplanar Tunnel, Spatial Merging, Pools of Becoming and Stairs to In
 has 82 cards without them). Taking them in needs the Planechase window to show several cards to choose from, or two planes at once.
 Start when Norman says so.
 
+## Gravestones: how the life ran out (Norman, 2026-12-18, after the trial)
+
+When a player goes out by life, look back over that turn's life changes (`timeline.ts`: seat, delta, time) and pick a matching set of
+lines: **trampled** (one big hit, about 10 or more within a few seconds; quick taps and a held press count as one hit), **burned** (three
+or more small hits of 1 to 3), **drained** (another player gained about as much at the same moment), otherwise the plain life lines.
+One small pure function with unit tests in core; the lines are drafted in `mockups/gravestone-texts.md`. Only as exact as people enter
+damage, which is fine for flavour.
+
+## Chronicle swipe: the next view during the drag
+
+Not wanted for now (Norman, 2026-12-18): the next view is drawn only once it slides in. Showing it during the drag is about 1 to 1½ hours.
+
 ## Looks for later
 
 - **The QR scanner's viewfinder** (P15 of the polish audit, et-23, "later"): four soft-blue corner marks over the camera picture so it reads as a viewfinder, and Close as a quiet text button; today it is a grey box with an outlined Close.
