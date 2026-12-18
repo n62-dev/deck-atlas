@@ -313,7 +313,7 @@ test('the orb of a portal flies down and is the way back, with a halo once it re
 
 const lastGame = (page: Page) => page.getByRole('button', { name: /^Last game, / })
 
-test('the latest game at the bottom: when, who won with which deck, or a draw; a tap opens Chronicle; none before the first game', async ({ browser }) => {
+test('the latest game at the bottom: when, who won with which deck, or a draw; a tap opens its page; none before the first game', async ({ browser }) => {
   // No group, then a group without games: no line.
   const page = await phone(browser)
   await wayBack(page).click()
@@ -349,8 +349,14 @@ test('the latest game at the bottom: when, who won with which deck, or a draw; a
     expect(await friday.getByRole('heading', { name: /^(Atlas|Chronicle)$/ }).count()).toBeLessThanOrEqual(1)
     if (await wayBack(friday).isVisible()) await wayBack(friday).click()
   }
+  // A tap opens that game's page in Chronicle (fb-7); back goes to Chronicle's list of games, then home.
   await lastGame(friday).tap()
+  const gamePage = friday.getByRole('region', { name: 'Game', exact: true })
+  await expect(gamePage).toBeVisible()
+  await expect(gamePage).toContainText('Tobin')
+  await gamePage.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(heading(friday, 'Chronicle')).toBeVisible()
+  await expect(friday.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Games' })).toHaveAttribute('aria-pressed', 'true')
 
   // While the window for a new game is open the line fades and catches no taps.
   await wayBack(friday).click()

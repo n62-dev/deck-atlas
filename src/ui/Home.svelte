@@ -27,8 +27,9 @@
     groupName: string | null
     /** With several groups on the phone, a tap on the group's name opens their list (et-28); null otherwise. */
     onGroups: (() => void) | null
-    /** The line about the latest game, which opens Chronicle; null without one. */
-    lastGame: { when: string; text: string } | null
+    /** The line about the latest game, which opens its page in Chronicle (`onLastGame`, fb-7); null without one. */
+    lastGame: { id: string; when: string; text: string } | null
+    onLastGame: (id: string) => void
     onGo: (area: Area) => void
     /** Battlefield, the core. */
     onCore: () => void
@@ -42,7 +43,7 @@
     windowRoom: number
   }
 
-  const { choosing, seats, groupName, onGroups, lastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
+  const { choosing, seats, groupName, onGroups, lastGame, onLastGame, onGo, onCore, types, chosen, onType, onCommit, windowRoom }: Props = $props()
 
   const [atlas, , chronicle, settings] = AREAS
   /**
@@ -131,7 +132,7 @@
     </div>
   </div>
   {#if lastGame}
-    <button type="button" class="last" tabindex={choosing ? -1 : 0} onclick={() => onGo('chronicle')}>
+    <button type="button" class="last" tabindex={choosing ? -1 : 0} onclick={() => onLastGame(lastGame.id)}>
       <small>Last game, {lastGame.when}</small>{lastGame.text}
     </button>
   {/if}

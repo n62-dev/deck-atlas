@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { FRIDAY, groupWith } from './atlas-group.js'
 import { openStart, seatEveryone, startGame } from './helpers.js'
-import { openSettingsTopic, openTab } from './phones.js'
+import { openSettingsTopic, openTab, phone, test as phoneTest } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -79,4 +80,41 @@ test('closing the player window with its X lights nothing on the tile underneath
   }
   expect(await lit()).toEqual([])
   await expect(page.locator('[data-life-total]')).toHaveText(['40', '40', '40', '40'])
+})
+
+/**
+ * Norman (fb-7): a deck tapped in Chronicle's Decks looked as if its page opened, closed and opened again. Atlas came in with its fade and
+ * the deck's page slid in by itself as well, from transparent, so for the first frames Atlas's list showed through it. Every frame from the
+ * tap: the deck's pages that were mounted, and the lowest opacity the page had.
+ */
+async function watchDeckPage(page: Page, tap: Locator) {
+  await page.evaluate(() => {
+    const seen = new Set<Element>()
+    const watched = { mounts: 0, lowest: 1 }
+    Object.assign(window, { watched })
+    const look = () => {
+      const shown = document.querySelector('.deck-page')
+      if (shown && !seen.has(shown)) (seen.add(shown), watched.mounts++)
+      if (shown) watched.lowest = Math.min(watched.lowest, Number(getComputedStyle(shown).opacity))
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await tap.click()
+  await page.waitForTimeout(500)
+  return page.evaluate(() => (window as unknown as { watched: { mounts: number; lowest: number } }).watched)
+}
+
+phoneTest('a deck opened from Chronicle comes in once, with Atlas, and its list never shows through; from Atlas’s list it slides in', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await groupWith(page, FRIDAY)
+  await openTab(page, 'Chronicle')
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Decks' }).click()
+  expect(await watchDeckPage(page, page.locator('.rank[data-deck]').first())).toEqual({ mounts: 1, lowest: 1 })
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await openTab(page, 'Atlas')
+  const fromList = await watchDeckPage(page, page.locator('.found-decks .deck').first())
+  expect(fromList.mounts).toBe(1)
+  expect(fromList.lowest).toBeLessThan(0.5)
 })

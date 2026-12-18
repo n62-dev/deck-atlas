@@ -9,7 +9,7 @@
   import { RunningGame } from './features/battlefield/running-game.svelte'
   import { retype } from './features/battlefield/start'
   import { StartSetup } from './features/battlefield/start-setup.svelte'
-  import Chronicle from './features/chronicle/Chronicle.svelte'
+  import Chronicle, { showGames } from './features/chronicle/Chronicle.svelte'
   import { openedToJoin } from './features/settings/join-link'
   import OledQuestion from './features/settings/OledQuestion.svelte'
   import Settings, { pageBelow, type SettingsPage } from './features/settings/Settings.svelte'
@@ -194,6 +194,7 @@
         groupName={homeLines.groupName}
         onGroups={homeLines.several && !game.running ? () => go('settings') : null}
         lastGame={homeLines.lastGame}
+        onLastGame={game => (go('chronicle'), showGames(), (chronicle.pages = [{ game }]))}
         onGo={go}
         onCore={openBattlefield}
         types={typeOrbs}
@@ -215,7 +216,7 @@
       />
     </div>
     {#if area === 'atlas'}
-      <div class="area"><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} /></div>
+      <div class="area" class:from-chronicle={chronicle.deckOpen}><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} /></div>
     {:else if area === 'chronicle'}
       <div class="area"><Chronicle bind:pages={chronicle.pages} onDeck={id => chronicle.openDeck(id)} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} onStartGame={() => go('battlefield')} /></div>
     {:else if area === 'settings'}
@@ -281,6 +282,11 @@
   }
   .fade .area {
     animation: area-in 0.14s;
+  }
+  /* A deck's page opened from Chronicle comes in with Atlas's fade only: sliding in by itself as well, it was see-through for its first
+     frames and Atlas's list showed under it, as if the page opened, closed and opened again (Norman, fb-7). */
+  .from-chronicle :global(.deck-page) {
+    animation: none;
   }
   @keyframes area-in {
     from {

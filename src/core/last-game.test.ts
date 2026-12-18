@@ -27,7 +27,7 @@ const three: [string, number][] = [['wren:krenko', 0], ['tobin:kess', 1], ['isol
 describe('the last game on the home screen', () => {
   it('is the latest one that isn’t deleted: who won, with which deck', () => {
     const games = [game(300, three, [2], { deletedAt: 400 }), game(200, three, [0]), game(100, three, [1])]
-    expect(lastGame(games, players, decks)).toEqual({ playedAt: 200, text: 'Wren won with Krenko' })
+    expect(lastGame(games, players, decks)).toEqual({ id: 'games/200', playedAt: 200, text: 'Wren won with Krenko' })
   })
 
   it('names a deck by its short name, else its commander, and goes by whom a merged player or deck joined', () => {

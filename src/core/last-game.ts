@@ -5,6 +5,8 @@ import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 /** The line about the latest game on the home screen, as mockups/3-atlas.html words it: "Last game, Friday" over "Wren won with Krenko". */
 
 export interface LastGame {
+  /** The game's id, for its page in Chronicle (fb-7). */
+  id: string
   playedAt: number
   /** "Wren won with Krenko", "Wren and Tobin won with Krenko and Kess", or "Draw between Wren and Tobin". */
   text: string
@@ -29,8 +31,8 @@ export function lastGame(games: GameRecord[], players: PlayerRecord[], decks: De
   const { seats, winners } = game.result
   const won = seats.filter(seat => winners.includes(seat.side))
   const names = and(won.map(seat => playerName(seat.player)))
-  if (winners.length > 1) return { playedAt: game.playedAt, text: `Draw between ${names}` }
-  return { playedAt: game.playedAt, text: `${names} won with ${and(won.map(seat => nameOfDeck(seat.deck)))}` }
+  if (winners.length > 1) return { id: game.id, playedAt: game.playedAt, text: `Draw between ${names}` }
+  return { id: game.id, playedAt: game.playedAt, text: `${names} won with ${and(won.map(seat => nameOfDeck(seat.deck)))}` }
 }
 
 /** When it was played, as the phone's calendar says: "today", "yesterday", a weekday within the last week, else the date. */

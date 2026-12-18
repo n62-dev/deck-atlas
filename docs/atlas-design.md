@@ -223,8 +223,12 @@ load, and several fingers at once on rows and the card with art (`e2e/atlas-art.
   (since et-34 the deck's style and letter, see below) until the picture is there: offline and never looked up, a name Scryfall doesn't know, or a picture that can't load, which is tried again
   when the phone comes back online. No colour stripes (Norman, 2026-12-16). A picture shows once it has loaded (a 0.4-second fade, none
   with Reduce motion). The picture catches no touches, so a long press never offers to save it and the row gets every tap.
-- **The deck page** has the art as a banner and under it, small, "Art by …, from Scryfall. ™ & © Wizards of the Coast", both artists with
+- **The deck page** has the art as a banner (16:9, about 210 px high on a phone and at most 240 px; 128 px until fb-7, which cut
+  some art into a thin strip, Norman) and under it, small, "Art by …, from Scryfall. ™ & © Wizards of the Coast", both artists with
   partners, as in the player's window at the table. Scryfall asks that artist and source can be found where the art crop is shown.
+- **Opened from Chronicle** the deck's page comes in with Atlas's fade and doesn't slide in by itself as well (fb-7): sliding in too, it was
+  transparent for its first frames and Atlas's list showed through, which Norman saw as the page opening, closing and opening again. From
+  Atlas's own list it still slides in.
 - **Test phones** (`phone()` in `e2e/phones.ts`) can't reach Scryfall unless a test answers for it, so the other Atlas tests never ask the
   real one.
 - **The art line** (Norman, 2026-12-17, from [fan-content.md](fan-content.md)): the small art in the list and on the map's card has no
@@ -311,7 +315,7 @@ New deck and Change the deck:
 - **Labels:** "Short name" is "Deck name" (the stored field stays `label`); "Link to the deck list" is "Link".
 - **Brackets 1 to 5 are circles,** 40 px in 48 px tap areas, 10 px apart (so the tap areas stay 2 px apart).
 - **A description,** optional: a field "Description" below Link, two lines high, growing with its text up to 300 characters, trimmed when
-  saved, empty kept as none. The deck's page shows it whole under the owner line, line breaks kept. Not in the list, the map, the card or
+  saved, empty kept as none. Empty, it shows a faint placeholder "optional" (fb-7). The deck's page shows it whole under the owner line, line breaks kept. Not in the list, the map, the card or
   the search. Shared with the group like the other fields: "A deck's description" in [data-and-sync.md](data-and-sync.md#sharing); after
   a merge the kept deck shows the other's while it has none. Norman, 2026-12-18: safe to build before the trial, only his phone has data,
   and an older version drops it at worst.
@@ -357,7 +361,9 @@ scrolling makes it worse, elements at the top and bottom vanish"):
   less room above and below the page; the style page's map shrinks with the window's height (240 px wide from about 740 px high, 140 at
   640, at least 130), and its rows are 4 px lower.
 - Where a page must scroll, **Back and the title** (with the owner, the "?" and Clear) **stay at the top** and the page's main button (Add
-  the deck, Save, Set) **at the bottom**, above the way back, with a short fade above it; only what is between them scrolls. The deck's
+  the deck, Save, Set) **at the bottom**, above the way back, with a short fade above it; only what is between them scrolls. Since fb-7
+  the form runs under the way back as the other pages do, with the way back's room at its end; before, it ended above it with an opaque
+  84 px band that Norman saw as a big black bar round the orb. The deck's
   page, merging, Chronicle's pages (`src/features/chronicle/Page.svelte`) and Settings' pages (`src/features/settings/Page.svelte`) keep
   Back and the title at the top. **Not on a window lower than 440 px** (Chrome's 200 %, a phone held sideways): Back, a title on two lines,
   the owner and the button left about 70 px between them, so there the whole page scrolls as before (Norman to confirm).

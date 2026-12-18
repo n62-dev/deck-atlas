@@ -10,6 +10,9 @@
 
   /** One of Chronicle's pages above its first screen: a player's or a game's. */
   export type ChroniclePage = { player: string } | { game: string }
+
+  /** The list of games under the pages, for a game's page opened from home's "Last game", so that back finds its list (fb-7). */
+  export const showGames = () => (choice.view = 'games')
 </script>
 
 <script lang="ts">

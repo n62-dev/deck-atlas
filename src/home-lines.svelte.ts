@@ -29,8 +29,8 @@ export class HomeLines {
     })
   }
 
-  /** "Last game, Friday" over "Wren won with Krenko"; null without one. */
-  get lastGame(): { when: string; text: string } | null {
-    return this.#latest && { when: whenPlayed(this.#latest.playedAt, new Date()), text: this.#latest.text }
+  /** "Last game, Friday" over "Wren won with Krenko", and the game's id; null without one. */
+  get lastGame(): { id: string; when: string; text: string } | null {
+    return this.#latest && { id: this.#latest.id, when: whenPlayed(this.#latest.playedAt, new Date()), text: this.#latest.text }
   }
 }
