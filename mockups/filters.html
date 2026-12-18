@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filters: one pattern for Atlas and Chronicle (et-41)</title>
+<style>
+/* The app's colours (src/app.css) and sizes (DeckSearch.svelte, Chronicle.svelte, deck-form.css). */
+:root { color-scheme:dark; --bg:#08090c; --surface:#15171c; --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0;
+  --strong:#86d0ee; --on-strong:#0b1b22; --gold:#e3b45c; --red:#ff7b72;
+  --aggro:#e5806f; --control:#b48be8; --combo:#e3b45c; --midrange:#9aa1ab; }
+* { box-sizing:border-box; }
+body { margin:0; padding:16px 16px 80px; background:#050608; color:var(--text); font:15px/1.5 system-ui, sans-serif; }
+.doc { max-width:760px; margin:0 auto; }
+h1 { margin:4px 0; font-size:24px; }
+h2.d { margin:40px 0 6px; padding-top:14px; border-top:1px solid var(--line); font-size:20px; }
+.lead { color:var(--soft); font-size:14px; }
+.doc ul { padding-left:20px; } .doc li { margin:3px 0; }
+.id { display:inline-block; min-width:34px; padding:0 7px; border-radius:7px; background:var(--strong); color:var(--on-strong); font-weight:700; font-size:13px; text-align:center; }
+.rec { color:var(--gold); font-weight:600; font-size:14px; }
+.box { margin:12px 0; padding:12px 14px; border-radius:18px; background:var(--surface); }
+.box b { color:var(--soft); font-weight:600; }
+.row { display:flex; gap:18px; overflow-x:auto; padding:10px 0 16px; align-items:flex-start; }
+figure { margin:0; flex:none; }
+figcaption { margin:6px 4px 0; color:var(--soft); font-size:13px; max-width:300px; }
+table.cmp { width:100%; border-collapse:collapse; font-size:14px; margin-top:10px; }
+.cmp th, .cmp td { padding:6px 8px; border-top:1px solid var(--line); text-align:left; vertical-align:top; }
+.cmp th { color:var(--soft); font-weight:600; }
+
+/* ---------- One phone, 412 wide, drawn at 72 % ---------- */
+.phone { position:relative; width:412px; height:860px; zoom:.72; overflow:hidden; border:1px solid var(--line); border-radius:34px; background:var(--bg);
+  color:var(--text); font:16px/1.35 system-ui, sans-serif; user-select:none; }
+:where(.phone) button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; }
+.scr { height:100%; overflow-y:auto; padding:22px 18px 100px; scrollbar-width:none; }
+.orb { position:absolute; left:50%; bottom:14px; width:62px; height:62px; translate:-50% 0; border-radius:50%; background:radial-gradient(circle, var(--strong) 0 38%, #1b1e23 40% 100%);
+  box-shadow:0 0 0 6px #121418; pointer-events:none; z-index:4; }
+.head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.title { display:flex; align-items:baseline; gap:10px; margin:0; font-size:30px; font-weight:700; }
+.title small { color:var(--soft); font-size:14px; font-weight:400; }
+.add { flex:none; min-height:48px; padding:0 18px; border-radius:14px; background:var(--strong); color:var(--on-strong); font-size:15px; font-weight:700; }
+.searchrow { display:flex; gap:8px; margin-top:12px; }
+.search { position:relative; flex:1; min-width:0; }
+.search input { width:100%; min-height:48px; padding:0 40px 0 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); font:16px system-ui, sans-serif; outline:none; }
+.search input::placeholder { color:var(--soft); }
+.search .x { position:absolute; right:4px; top:4px; width:40px; height:40px; border-radius:50%; color:var(--soft); font-size:20px; }
+.seg { display:flex; gap:3px; padding:3px; border-radius:14px; background:var(--tile); }
+.seg button { min-width:58px; min-height:42px; padding:0 8px; border-radius:11px; color:var(--soft); font-size:14px; font-weight:600; }
+.seg button.on { background:var(--raised); color:var(--text); }
+.seg.wide { margin-top:12px; } .seg.wide button { flex:1; min-height:44px; }
+
+/* Chips: drawn 40 high, fully round; a value of one or two characters is a circle (the New deck's bracket, et-40). */
+.chips { display:flex; flex-wrap:wrap; gap:8px 6px; }
+.chip { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border-radius:99px; background:var(--tile); color:var(--soft); font-size:15px; font-weight:600; white-space:nowrap; }
+.fold .chip, .sheet .chip, .pop .chip { background:var(--raised); }
+.chip.circle { width:40px; padding:0; justify-content:center; }
+.chips .chip.on, .onrow .chip.on { background:var(--strong); color:var(--on-strong); }
+.chip i.dot { width:10px; height:10px; border-radius:50%; }
+.chip .rm { margin-right:-6px; font-size:18px; line-height:1; opacity:.8; }
+.icon { display:inline-grid; place-items:center; width:48px; height:48px; border-radius:50%; color:var(--soft); flex:none; position:relative; }
+.icon svg { width:22px; height:22px; }
+.icon.fill { background:var(--tile); color:var(--text); border-radius:14px; }
+.icon.fill.on { background:var(--strong); color:var(--on-strong); }
+.badge { position:absolute; right:-3px; top:-3px; min-width:20px; height:20px; padding:0 5px; border-radius:99px; background:var(--text); color:var(--bg); font-size:12px; font-weight:800; line-height:20px; }
+.quietpill { min-height:40px; padding:0 14px; border-radius:99px; box-shadow:inset 0 0 0 1.5px var(--raised); color:var(--soft); font-size:15px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+.quietpill svg { width:16px; height:16px; }
+.count { color:var(--soft); font-size:14px; }
+.onrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 6px; margin-top:12px; }
+.onrow .count { margin-left:auto; display:flex; align-items:center; gap:2px; }
+.onrow .count .icon { width:40px; height:40px; }
+
+/* The list */
+.list { display:grid; gap:6px; margin-top:14px; }
+.deck { display:grid; grid-template-columns:44px 1fr auto; gap:4px 12px; align-items:center; padding:9px 12px; border-radius:16px; background:var(--tile); }
+.deck .art { grid-row:1 / 3; width:44px; height:44px; border-radius:12px; display:grid; place-items:center; font-weight:800; font-size:20px; }
+.deck b { font-size:15px; } .deck small { grid-column:2; color:var(--soft); font-size:13px; }
+.deck .rec { grid-row:1 / 3; grid-column:3; font-size:14px; font-weight:700; color:var(--text); }
+.none { padding:22px 8px; color:var(--soft); }
+.rank { display:grid; grid-template-columns:30px 1fr auto; gap:0 10px; align-items:center; min-height:52px; padding:6px 12px; border-radius:14px; background:var(--tile); }
+.rank .p { color:var(--soft); font-weight:700; text-align:center; } .rank small { display:block; color:var(--soft); font-size:13px; }
+.rank .r { text-align:right; font-weight:700; } .rank .r small { font-weight:400; }
+
+/* A: the window from the bottom, as the start screen's sheets */
+.dim { position:absolute; z-index:3; inset:0; background:#000a; }
+.sheet { position:absolute; z-index:3; left:8px; right:8px; bottom:90px; max-height:calc(100% - 140px); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:24px; background:#16181b; }
+.sheet .top { display:flex; align-items:center; gap:4px; padding:10px 10px 4px 18px; }
+.sheet .top h3 { flex:1; margin:0; font-size:19px; }
+.sheet .body { overflow-y:auto; padding:0 16px 6px; }
+.sheet h4, .fold h4, .pop h4 { margin:14px 2px 8px; color:var(--soft); font-size:14px; font-weight:600; }
+.sheet .foot { padding:10px 16px 16px; }
+.main { width:100%; min-height:48px; border-radius:14px; background:var(--strong); color:var(--on-strong); font-size:15px; font-weight:700; }
+.main:disabled { background:var(--raised); color:var(--soft); }
+
+/* B: one pill per kind, its list just below (as the owner list beside New deck, et-40) */
+.kinds { display:flex; gap:6px; margin-top:12px; align-items:center; overflow-x:auto; scrollbar-width:none; margin-inline:-18px; padding-inline:18px; }
+.kind { flex:none; display:inline-flex; align-items:center; gap:4px; min-height:40px; padding:0 10px 0 14px; border-radius:99px; background:var(--tile); color:var(--text); font-size:15px; font-weight:600; }
+.kind svg { width:16px; height:16px; color:var(--soft); }
+.kind.on { background:var(--strong); color:var(--on-strong); } .kind.on svg { color:var(--on-strong); }
+.kind.open { box-shadow:inset 0 0 0 2px var(--strong); }
+.kinds .count { flex:none; margin-left:auto; display:flex; align-items:center; }
+.kinds .count .icon { width:40px; height:40px; }
+.popwrap { position:relative; }
+.pop { position:absolute; z-index:2; left:0; right:0; top:6px; padding:4px 14px 14px; border:1px solid var(--line); border-radius:18px; background:#16181b; box-shadow:0 14px 40px #000c; }
+
+/* C: folded in place */
+.fold { margin-top:12px; border-radius:18px; background:var(--tile); }
+.fold .bar { display:flex; align-items:center; gap:8px; width:100%; min-height:48px; padding:4px 6px 4px 14px; text-align:left; }
+.fold .bar .lbl { font-weight:600; } .fold .bar .sum { flex:1; min-width:0; color:var(--soft); font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fold .bar svg { width:18px; height:18px; color:var(--soft); flex:none; transition:rotate .2s; }
+.fold.open .bar svg.chev { rotate:90deg; }
+.fold .inside { padding:0 14px 12px; }
+.fold .end { display:flex; justify-content:flex-end; gap:6px; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="doc">
+<h1>Filters: one pattern for Atlas and Chronicle (et-41)</h1>
+<p class="lead">Three designs for the filters, each shown in Atlas and in Chronicle: no filter on, one on, three on, and with the choices open
+for a group of 12 players. Every phone below works: tap the chips, the filter button, the search field. Made-up group “Friday table”
+with 12 players and 18 decks. The phones are 412 wide, drawn at 72 %. Pick one; it is then built for Atlas (et-40's follow-up) and
+Chronicle (et-42).</p>
+
+<div class="box">
+<p><b>Already decided (et-40), the same in all three:</b></p>
+<ul>
+<li>The × in the search field clears the text, and only the text.</li>
+<li>With no match the list says only “No decks match”, with no button.</li>
+<li>The count (“3 of 18”) and the clear for the filters belong to the filter UI; “3 of 18 decks · Clear” under the chips goes. The total stays
+beside the title (“Atlas  18 decks”).</li>
+</ul>
+<p><b>The same in all three, proposed here:</b></p>
+<ul>
+<li><b>Round chips:</b> chips stay fully round pills (radius 99, as now) but drawn 40 px high, the same as the New deck page's chips. A value of one or two characters is a <b>circle</b>, 40 × 40: the bracket 1 to 5, the table size 3 to 6, as the bracket on New deck (et-40). Names stay pills: a name in a circle gets cut or tiny.</li>
+<li>One choice per kind, as now (one player, one style, one bracket); kinds add up (Tobin <i>and</i> Aggro <i>and</i> Bracket 4). Tapping the chosen one again lets go.</li>
+<li>Chronicle's “All tables” and “All years” chips go: no chip chosen means all. Its filters are table size and year; a third kind (bracket, in Decks) is shown only to prove the pattern scales.</li>
+<li>Clear is the undo arrow, as on the style page (et-40).</li>
+<li>In A the search field is narrower (beside the filter button and List | Map), so its placeholder is only “Search”.</li>
+</ul>
+</div>
+
+<div class="box">
+<p><span class="id">A</span> <b>Filter window</b> <span class="rec">★ Recommended</span><br>
+A filter button beside the search (Chronicle: beside Players | Decks | Games) opens a window from the bottom with every kind, the count
+on its main button (“Show 3 decks”) and Clear at its top. On the page only what is on shows: a row of chosen chips with ×, the count and
+the undo arrow.</p>
+<p><b>Why:</b> it is the one design that stays the same with 4 or 40 players and with 2 or 6 kinds: the page gets no new row per kind, the
+window just grows and scrolls. With nothing on the page is calmer than today (two chip rows go). The window is the look the app already
+has for “Who sits here?” at the start screen. Cost: choosing is one tap more than today's chips.</p>
+</div>
+<div class="box">
+<p><span class="id">B</span> <b>A pill per kind</b><br>
+One row: “Player ⌄”, “Style ⌄”, “Bracket ⌄”. A pill opens a small list just below it, as the owner list beside New deck (et-40); a choice
+turns the pill blue with its value. Count and undo arrow at the row's end.</p>
+<p><b>Good:</b> no window, the kinds are visible. <b>Less good:</b> from three kinds on, the row runs off the screen beside the count; a list
+of 12 players lies over the deck list; three chosen values are hard to fit (“Isolde”, “Midrange”, “B4”).</p>
+</div>
+<div class="box">
+<p><span class="id">C</span> <b>Folded in place</b><br>
+One quiet bar “Filter” under the search, with a summary (“Tobin · Aggro · B4”). A tap unfolds the chips of every kind in place, wrapped
+(no sideways scrolling); the count and the undo arrow at the end; a tap on the bar folds it again.</p>
+<p><b>Good:</b> no window, no overlay, closest to today. <b>Less good:</b> unfolded with 12 players it pushes the list half a screen down
+(the page then scrolls, which Norman's scroll rule avoids); folded, the chosen values are only text, not removable one by one.</p>
+</div>
+
+<table class="cmp">
+<tr><th></th><th>A window</th><th>B pill per kind</th><th>C folded</th></tr>
+<tr><td>12 players</td><td>wraps in the window</td><td>long list over the decks</td><td>pushes the list down</td></tr>
+<tr><td>A 4th kind</td><td>a heading in the window</td><td>row runs off screen</td><td>more to unfold</td></tr>
+<tr><td>Page with nothing on</td><td>one button</td><td>a row of pills</td><td>one bar</td></tr>
+<tr><td>Taps to pick one</td><td>3 (open, pick, show)</td><td>2</td><td>2 (then fold)</td></tr>
+<tr><td>Remove one filter</td><td>its × on the page</td><td>its pill, then the same value</td><td>unfold, tap it</td></tr>
+</table>
+
+<div id="designs"></div>
+</div>
+
+<script>
+// ---------- Made-up data: 12 players, 18 decks ----------
+const PLAYERS = ['Wren', 'Tobin', 'Isolde', 'Caspian', 'Fenn', 'Sorrel', 'Ada', 'Bram', 'Cora', 'Dex', 'Elio', 'Faye']
+const STYLES = ['Aggro', 'Control', 'Combo', 'Midrange']
+const D = [
+  ['Krenko', 'Wren', 'Aggro', 3, '1 of 2'], ['Atraxa', 'Wren', 'Midrange', 4, '0 of 2'], ['Atraxa', 'Tobin', 'Midrange', 3, '0 of 1'],
+  ['Kess', 'Tobin', 'Control', 4, '0 of 2'], ['Korvold', 'Isolde', 'Combo', 4, '1 of 3'], ['Edgar', 'Isolde', 'Aggro', 3, '0 of 1'],
+  ['Thrasios + Tymna', 'Caspian', 'Combo', 4, '0 of 1'], ['Yuriko', 'Fenn', 'Aggro', 4, '1 of 1'], ['Lathril', 'Wren', 'Aggro', 2, 'No games'],
+  ['Meren', 'Sorrel', 'Midrange', 3, '2 of 4'], ['Talrand', 'Ada', 'Control', 3, '1 of 3'], ['Gishath', 'Bram', 'Aggro', 2, '0 of 2'],
+  ['Kinnan', 'Cora', 'Combo', 5, '3 of 5'], ['Obeka', 'Dex', 'Control', 3, '0 of 1'], ['Lord Windgrace', 'Elio', 'Midrange', 3, '1 of 2'],
+  ['Zada', 'Faye', 'Combo', 4, '2 of 3'], ['Isshin', 'Tobin', 'Aggro', 4, '1 of 4'], ['Chulane', 'Sorrel', 'Midrange', 4, '0 of 3'],
+]
+const DECKS = D.map(([name, owner, style, bracket, rec]) => ({ name, owner, style, bracket, rec }))
+const SIZES = [3, 4, 5, 6], YEARS = [2025, 2026]
+const RANKS = PLAYERS.map((name, i) => ({ name, rate: 46 - i * 3 + (i % 3) * 4, games: 22 - i, wins: Math.round((22 - i) * (46 - i * 3 + (i % 3) * 4) / 100) })).sort((a, b) => b.rate - a.rate)
+const ICON = {
+  filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  right: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+}
+const STYLE_COLOR = { Aggro: 'var(--aggro)', Control: 'var(--control)', Combo: 'var(--combo)', Midrange: 'var(--midrange)' }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+// ---------- The kinds of filter in each area ----------
+const KINDS = {
+  atlas: [
+    { key: 'player', label: 'Player', values: PLAYERS },
+    { key: 'style', label: 'Style', values: STYLES, dot: true },
+    { key: 'bracket', label: 'Bracket', values: [1, 2, 3, 4, 5], circle: true, short: v => `B${v}`, long: v => `Bracket ${v}` },
+  ],
+  chronicle: [
+    { key: 'size', label: 'Table size', values: SIZES, circle: true, short: v => `Table of ${v}`, long: v => `Table of ${v}` },
+    { key: 'year', label: 'Year', values: YEARS },
+    { key: 'bracket', label: 'Bracket', values: [1, 2, 3, 4, 5], circle: true, short: v => `B${v}`, long: v => `Bracket ${v}`, note: 'only to show a third kind' },
+  ],
+}
+const shortOf = (kind, v) => (kind.short ? kind.short(v) : String(v))
+
+function matches(area, f) {
+  if (area === 'atlas') {
+    const t = f.text.trim().toLowerCase()
+    return DECKS.filter(d => (!f.player || d.owner === f.player) && (!f.style || d.style === f.style) && (!f.bracket || d.bracket === f.bracket)
+      && (!t || `${d.name} ${d.owner} ${d.style}`.toLowerCase().includes(t)))
+  }
+  // Chronicle: a made-up effect of the filters on the ranking.
+  const n = Object.keys(f).filter(k => ['size', 'year', 'bracket'].includes(k) && f[k]).length
+  return RANKS.slice(0, 12 - n * 3)
+}
+
+// ---------- One phone ----------
+function phone(el, design, area, preset) {
+  const s = { design, area, open: false, pop: null, f: { text: '', player: null, style: null, bracket: null, size: null, year: null, ...preset.f }, view: area === 'atlas' ? 'list' : 'players', ...preset.s }
+  const kinds = KINDS[area]
+  const on = () => kinds.filter(k => s.f[k.key] != null)
+  const total = area === 'atlas' ? DECKS.length : RANKS.length
+  const unit = area === 'atlas' ? 'decks' : 'players'
+
+  function chip(kind, v, removable) {
+    const chosen = s.f[kind.key] === v
+    const dot = kind.dot ? `<i class="dot" style="background:${STYLE_COLOR[v]}"></i>` : ''
+    if (removable) return `<button class="chip on" data-rm="${kind.key}" aria-label="Remove ${esc(shortOf(kind, v))}">${dot}${esc(kind.long ? kind.long(v) : v)}<span class="rm">×</span></button>`
+    return `<button class="chip${kind.circle ? ' circle' : ''}${chosen ? ' on' : ''}" data-k="${kind.key}" data-v="${esc(v)}" aria-pressed="${chosen}">${dot}${esc(v)}</button>`
+  }
+  const clearBtn = `<button class="icon" data-act="clear" aria-label="Clear" title="Clear">${ICON.undo}</button>`
+  const countLine = shown => `<span class="count">${shown} of ${total}${clearBtn}</span>`
+
+  function head() {
+    if (area === 'atlas') return `<div class="head"><h2 class="title">Atlas <small>${total} decks</small></h2><button class="add">+ Deck</button></div>`
+    return `<div class="head"><h2 class="title">Chronicle <small>42 games · 9 nights</small></h2></div>`
+  }
+  function searchRow() {
+    const filterBtn = design === 'A' ? `<button class="icon fill${on().length ? ' on' : ''}" data-act="sheet" aria-label="Filter">${ICON.filter}${on().length ? `<span class="badge">${on().length}</span>` : ''}</button>` : ''
+    if (area === 'atlas')
+      return `<div class="searchrow"><div class="search"><input data-act="text" placeholder="${design === 'A' ? 'Search' : 'Deck, player or style'}" value="${esc(s.f.text)}">${s.f.text ? '<button class="x" data-act="x" aria-label="Clear the search">×</button>' : ''}</div>${filterBtn}<div class="seg"><button class="on">List</button><button>Map</button></div></div>`
+    const seg = `<div class="seg" style="flex:1">${['Players', 'Decks', 'Games'].map(v => `<button style="flex:1" class="${s.view === v.toLowerCase() ? 'on' : ''}" data-view="${v.toLowerCase()}">${v}</button>`).join('')}</div>`
+    return `<div class="searchrow">${seg}${filterBtn}</div>`
+  }
+  function list(shown) {
+    if (!shown.length) return `<div class="list"><p class="none">No decks match</p></div>`
+    if (area === 'atlas')
+      return `<div class="list">${shown.map(d => `<div class="deck"><span class="art" style="background:linear-gradient(135deg, ${STYLE_COLOR[d.style]}, #31353b)">${d.name[0]}</span><b>${esc(d.name)}</b><span class="rec">${d.rec}</span><small>${d.owner} · ${d.style} · B${d.bracket}</small></div>`).join('')}</div>`
+    return `<div class="list">${shown.map((r, i) => `<div class="rank"><span class="p">${i + 1}</span><span><b>${r.name}</b></span><span class="r">${r.rate}%<small>${r.wins} of ${r.games}</small></span></div>`).join('')}</div>`
+  }
+
+  // A: chosen chips on the page, everything else in the window.
+  function designA(shown) {
+    const chosen = on()
+    const row = chosen.length ? `<div class="onrow">${chosen.map(k => chip(k, s.f[k.key], true)).join('')}${countLine(shown.length)}</div>` : ''
+    let sheet = ''
+    if (s.open) {
+      const n = shown.length
+      sheet = `<div class="dim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Filter"><div class="top"><h3>Filter</h3>${chosen.length ? clearBtn : ''}<button class="icon" data-act="close" aria-label="Close">${ICON.close}</button></div>
+        <div class="body">${kinds.map(k => `<h4>${k.label}${k.note ? ` <small style="font-weight:400">(${k.note})</small>` : ''}</h4><div class="chips">${k.values.map(v => chip(k, v)).join('')}</div>`).join('')}</div>
+        <div class="foot"><button class="main" data-act="close"${n ? '' : ' disabled'}>${n ? `Show ${n} ${area === 'atlas' ? (n === 1 ? 'deck' : 'decks') : (n === 1 ? 'player' : 'players')}` : 'No decks match'}</button></div></div>`
+    }
+    return { below: row, over: sheet }
+  }
+  // B: a pill per kind, its list below.
+  function designB(shown) {
+    const chosen = on()
+    const pills = kinds.map(k => {
+      const v = s.f[k.key]
+      return `<button class="kind${v != null ? ' on' : ''}${s.pop === k.key ? ' open' : ''}" data-pop="${k.key}">${v != null ? esc(shortOf(k, v)) : k.label}${ICON.down}</button>`
+    }).join('')
+    const count = chosen.length ? `<span class="count">${shown.length} of ${total}${clearBtn}</span>` : ''
+    let pop = ''
+    if (s.pop) {
+      const k = kinds.find(k => k.key === s.pop)
+      pop = `<div class="popwrap"><div class="pop"><h4>${k.label}</h4><div class="chips">${k.values.map(v => chip(k, v)).join('')}</div></div></div>`
+    }
+    return { below: `<div class="kinds">${pills}${count}</div>${pop}`, over: '' }
+  }
+  // C: one bar that folds out.
+  function designC(shown) {
+    const chosen = on()
+    const sum = chosen.length ? chosen.map(k => esc(shortOf(k, s.f[k.key]))).join(' · ') : 'none'
+    const count = chosen.length ? `<span class="count">${shown.length} of ${total}</span>` : ''
+    const inside = s.open
+      ? `<div class="inside">${kinds.map(k => `<h4>${k.label}</h4><div class="chips">${k.values.map(v => chip(k, v)).join('')}</div>`).join('')}
+         <div class="end">${chosen.length ? `<button class="quietpill" data-act="clear">${ICON.undo}Clear</button>` : ''}</div></div>`
+      : ''
+    return { below: `<div class="fold${s.open ? ' open' : ''}"><button class="bar" data-act="fold">${ICON.right}<span class="lbl">Filter</span><span class="sum">${sum}</span>${count}</button>${inside}</div>`, over: '' }
+  }
+
+  function render() {
+    const shown = matches(area, s.f)
+    const part = { A: designA, B: designB, C: designC }[design](shown)
+    const focus = document.activeElement && el.contains(document.activeElement) && document.activeElement.dataset.act === 'text'
+    el.innerHTML = `<div class="scr">${head()}${searchRow()}${part.below}${list(shown)}</div>${part.over}<div class="orb"></div>`
+    if (focus) { const input = el.querySelector('input'); input.focus(); input.setSelectionRange(input.value.length, input.value.length) }
+  }
+  el.addEventListener('click', event => {
+    const t = event.target.closest('button, [data-act]')
+    if (!t) return
+    const act = t.dataset.act
+    if (t.dataset.k) {
+      const kind = kinds.find(k => k.key === t.dataset.k)
+      const v = kind.values.find(x => String(x) === t.dataset.v)
+      s.f[kind.key] = s.f[kind.key] === v ? null : v
+      if (design === 'B') s.pop = null
+    } else if (t.dataset.rm) s.f[t.dataset.rm] = null
+    else if (t.dataset.pop) s.pop = s.pop === t.dataset.pop ? null : t.dataset.pop
+    else if (t.dataset.view) s.view = t.dataset.view
+    else if (act === 'sheet') s.open = true
+    else if (act === 'close') s.open = false
+    else if (act === 'fold') s.open = !s.open
+    else if (act === 'clear') { for (const k of kinds) s.f[k.key] = null }
+    else if (act === 'x') s.f.text = ''
+    else return
+    render()
+  })
+  el.addEventListener('input', event => { if (event.target.dataset.act === 'text') { s.f.text = event.target.value; render() } })
+  render()
+}
+
+// ---------- The states shown for each design ----------
+const STATES = design => [
+  ['atlas', 'Atlas, no filter on', {}],
+  ['atlas', 'One on: Tobin', { f: { player: 'Tobin' } }],
+  ['atlas', 'Three on: Tobin, Aggro, Bracket 4', { f: { player: 'Tobin', style: 'Aggro', bracket: 4 } }],
+  ['atlas', design === 'A' ? 'Choosing: the window with 12 players' : design === 'B' ? 'Choosing: the player list, 12 players' : 'Choosing: unfolded, 12 players',
+    design === 'B' ? { s: { pop: 'player' }, f: { style: 'Aggro' } } : { s: { open: true }, f: { style: 'Aggro' } }],
+  ['atlas', 'No match: typed “zz”', { f: { text: 'zz' } }],
+  ['chronicle', 'Chronicle, no filter on', {}],
+  ['chronicle', 'One on: table of 4', { f: { size: 4 } }],
+  ['chronicle', 'Three on: table of 4, 2026, bracket 4', { f: { size: 4, year: 2026, bracket: 4 } }],
+  ['chronicle', 'Choosing', design === 'B' ? { s: { pop: 'size' } } : { s: { open: true }, f: { size: 4 } }],
+]
+const NAMES = { A: 'Filter window', B: 'A pill per kind', C: 'Folded in place' }
+const root = document.getElementById('designs')
+for (const design of ['A', 'B', 'C']) {
+  const section = document.createElement('section')
+  section.innerHTML = `<h2 class="d"><span class="id">${design}</span> ${NAMES[design]} ${design === 'A' ? '<span class="rec">★ Recommended</span>' : ''}</h2>
+    <p class="lead">Atlas, then Chronicle. Scroll the row sideways; tap anything.</p><div class="row"></div>`
+  root.append(section)
+  for (const [area, caption, preset] of STATES(design)) {
+    const figure = document.createElement('figure')
+    figure.innerHTML = `<div class="phone"></div><figcaption>${caption}</figcaption>`
+    section.querySelector('.row').append(figure)
+    phone(figure.querySelector('.phone'), design, area, preset)
+  }
+}
+</script>
+</body>
+</html>
