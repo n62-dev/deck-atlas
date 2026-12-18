@@ -210,7 +210,9 @@ no dot: the names beside the slim bar begin about 4 px from it (Norman). Hidden 
 - **On the slim bar (5 and 6 players)** each seat gets exactly the piece of the bar's ring that lies against its tile, and the gaps between
   the tiles are the boundaries (Norman, 2026-12-18), as the round button's arc does: a tile beside the bar gets that whole side between the
   row gaps; a tile in the row above or below gets the bar's end from its row gap round the corner to the line between the columns; the
-  player at the short end of 5 gets the whole bottom end. It jumps to the next seat and has round ends.
+  player at the short end of 5 gets the whole bottom end. `slimMark` gives every point of the ring to the nearest tile (with half the gap),
+  so the pieces meet on the gap lines; the row gaps cross the ring where its corners begin, so a corner seat's piece is short. It jumps to
+  the next seat and has round ends, which reach about 2 px past the line.
 
 ### Menu
 

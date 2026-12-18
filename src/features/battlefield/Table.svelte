@@ -17,7 +17,7 @@
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
   import { columnEnd, FACING, placesFor, rowsFor, slimDevice, underStrip } from './table-layout'
-  import { joins, MARK, orbSlots, orbTurns, roundMark, shortWay, slimMark, spanOf } from './table-orbs'
+  import { joins, MARK, orbSlots, orbTurns, roundMark, shortWay, slimMark, spanOf, type Box } from './table-orbs'
   import TableMenu from './TableMenu.svelte'
   import './table.css'
   import './slim-table.css'
@@ -158,10 +158,14 @@
   /** How far the orbs on the line through the button's top and bottom reach along the top edge of the tiles beside it (names keep clear). */
   const reach = $derived(slim ? 0 : Math.max(0, ...slots.filter(([x]) => x === 0).map(([, y]) => Math.abs(y) + 22 - 2.5)))
   const at = (i: number) => `--ox: ${slots[i][0]}px; --oy: ${slots[i][1]}px`
-  // The mark for whose turn it is lies on the grey ring round the button, over the angles the tile takes from its middle (spanOf): an arc
-  // that turns there on the round one, on the slim bar a piece of the ring that jumps to the seat.
+  // The mark for whose turn it is lies on the grey ring round the button: on the round one an arc over the angles the tile takes from its
+  // middle (spanOf), which turns there; on the slim bar the piece of the ring that lies against the tile, from gap line to gap line, which
+  // jumps to the seat (slimMark: every tile, by the index of the tiles, and which are whose turn it is).
   let span = $state<[number, number]>([-28, 28])
-  const mark = $derived(slim ? (table.active === null ? '' : slimMark(button.size, button.long, span)) : roundMark(button.size, span[1] - span[0]))
+  let ring = $state<{ tiles: Box[]; turn: boolean[] }>({ tiles: [], turn: [] })
+  const mark = $derived(
+    slim ? (table.active === null ? '' : slimMark(button.size, button.long, ring.tiles, ring.turn)) : roundMark(button.size, span[1] - span[0]),
+  )
 
   // The light of the big button falls into the corner of the tile whose turn it is, and the mark on its ring points there.
   let element: HTMLDivElement
@@ -169,22 +173,32 @@
   /** Where the arc points, in times round from the top. It counts on over the top, so that it always turns the short way. */
   let turned = $state(0)
   let pointed = false
+  /** A tile's box seen from the button's middle, with half the gap of 5 px round it (table.css). */
+  function around(box: DOMRect, mx: number, my: number): Box {
+    return { x: box.x - 2.5 - mx, y: box.y - 2.5 - my, width: box.width + 5, height: box.height + 5 }
+  }
   function aim() {
     const big = strip.querySelector<HTMLElement>('.middle')!
     button = { size: big.offsetWidth, long: big.offsetHeight, width: element.clientWidth }
     const middle = big.getBoundingClientRect()
     const [mx, my] = [middle.x + middle.width / 2, middle.y + middle.height / 2]
     const lit: DOMRect[] = []
+    const tiles: Box[] = []
+    const turn: boolean[] = []
     element.querySelectorAll<HTMLElement>('.seat').forEach(tile => {
       const box = tile.getBoundingClientRect()
       tile.style.setProperty('--lx', `${((mx - box.x) / box.width) * 100}%`)
       tile.style.setProperty('--ly', `${((my - box.y) / box.height) * 100}%`)
       if (tile.classList.contains('turn')) lit.push(box)
+      tiles.push(around(box, mx, my))
+      turn.push(tile.classList.contains('turn'))
     })
     if (lit.length === 0) return
-    // With half the gap of 5 px round each tile (table.css).
-    span = spanOf(lit.map(box => ({ x: box.x - 2.5 - mx, y: box.y - 2.5 - my, width: box.width + 5, height: box.height + 5 })))
-    if (slim) return
+    span = spanOf(lit.map(box => around(box, mx, my)))
+    if (slim) {
+      ring = { tiles, turn }
+      return
+    }
     const to = (span[0] + span[1]) / 720
     turned = pointed ? shortWay(turned, to) : to
     pointed = true

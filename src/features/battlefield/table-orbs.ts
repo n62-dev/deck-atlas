@@ -65,9 +65,9 @@ const near = (degrees: number): number => ((((degrees + 180) % 360) + 360) % 360
 /**
  * The angles that the tiles of whoever's turn it is take as seen from the middle of the big button (Norman, et-33): from the first to the
  * last, in degrees clockwise from the top, `from` ≤ `to`. With 4 players a quarter, a tile at an end with 2 and 3 players a half, both
- * teammates of Two-Headed Giant a half; with 5 and 6 players what a tile beside the bar or at its ends takes from the bar's middle. The
- * boxes include half the gap round the tiles, so that the tiles round the button take the whole round. A box's corners are its outermost
- * points, seen from outside it; a corner at the middle itself (within 3 px: where four tiles meet) says nothing.
+ * teammates of Two-Headed Giant a half (the slim bar of 5 and 6 players has its own rule, slimMark). The boxes include half the gap round
+ * the tiles, so that the tiles round the button take the whole round. A box's corners are its outermost points, seen from outside it; a
+ * corner at the middle itself (within 3 px: where four tiles meet) says nothing.
  */
 export function spanOf(boxes: Box[]): [number, number] {
   const corners = boxes
@@ -85,19 +85,44 @@ export function spanOf(boxes: Box[]): [number, number] {
 export const roundMark = (size: number, degrees: number): string => arc(size / 2 + MARK / 2, -degrees / 2, degrees / 2)
 
 /**
- * The slim bar's mark, on the grey ring round the bar (`size` wide, `long` long, with corners of .35 its width): the part of the ring that
- * lies within the angles `span` (spanOf) from its middle.
+ * The slim bar's mark, on the grey ring round the bar (`size` wide, `long` long, with corners of .35 its width), from gap line to gap line as
+ * on the round button (Norman, 2026-12-18): the gaps between the tiles cut the ring into pieces, and the tiles whose turn it is (`turn`, by
+ * the index of `tiles`) get the pieces that lie against them. Each point of the ring belongs to the tile nearest to it, the tiles with half
+ * the gap round them, so that they meet on the gap lines: a tile beside the bar gets that side, a corner tile its half of the bar's end and
+ * the corner down to its gap line, the wide tile at the end of 5 players the whole end and both corners. A piece ends exactly on the line.
  */
-export function slimMark(size: number, long: number, [from, to]: [number, number]): string {
+export function slimMark(size: number, long: number, tiles: Box[], turn: boolean[]): string {
   const [a, b, r] = [size / 2 + MARK / 2, long / 2 + MARK / 2, size * 0.35 + MARK / 2]
   const points = ringPoints(a, b, r)
-  const within = ([x, y]: [number, number]) => near(angleOf(x, y) - from) >= 0 && near(angleOf(x, y) - from) <= to - from
-  // From the first point within, clockwise: the points round the middle go clockwise, so the part is one piece.
-  const start = points.findIndex((point, i) => within(point) && !within(points[(i - 1 + points.length) % points.length]))
-  if (start < 0) return ''
-  const part = Array.from({ length: points.length }, (_, k) => points[(start + k) % points.length])
-  const end = part.findIndex(point => !within(point))
-  return `M${part.slice(0, end < 0 ? undefined : end).map(([qx, qy]) => `${qx.toFixed(1)} ${qy.toFixed(1)}`).join('L')}`
+  const away = ([x, y]: [number, number], box: Box) =>
+    Math.hypot(Math.max(box.x - x, 0, x - box.x - box.width), Math.max(box.y - y, 0, y - box.y - box.height))
+  const lit = (point: [number, number]): boolean => {
+    const distances = tiles.map(box => away(point, box))
+    return turn[distances.indexOf(Math.min(...distances))] === true
+  }
+  const on = points.map(lit)
+  const text = (run: [number, number][]) => `M${run.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`
+  if (on.every(Boolean)) return `${text(points)}Z`
+  // Where the ring crosses a gap line, between a point and the next, one lit and the other not: halved until it is within 0.01 px, always
+  // from the first, so that the pieces on both sides of a line end on the same point.
+  const crossing = (first: [number, number], next: [number, number]): [number, number] => {
+    const at = (t: number): [number, number] => [first[0] + (next[0] - first[0]) * t, first[1] + (next[1] - first[1]) * t]
+    const side = lit(first)
+    let [low, high] = [0, 1]
+    for (let i = 0; i < 8; i++) [low, high] = lit(at((low + high) / 2)) === side ? [(low + high) / 2, high] : [low, (low + high) / 2]
+    return at((low + high) / 2)
+  }
+  const pieces: string[] = []
+  const n = points.length
+  for (let start = 0; start < n; start++) {
+    if (!on[start] || on[(start - 1 + n) % n]) continue
+    const run: [number, number][] = [crossing(points[(start - 1 + n) % n], points[start])]
+    let k = start
+    while (on[k % n]) run.push(points[k++ % n])
+    run.push(crossing(points[(k - 1) % n], points[k % n]))
+    pieces.push(text(run))
+  }
+  return pieces.join('')
 }
 
 /** A rounded rectangle round the middle, half `a` wide and half `b` high with corners of radius `r`: a point every px, clockwise from the top. */

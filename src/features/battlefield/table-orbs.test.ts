@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { joins, MARK, orbSlots, orbTurns, roundMark, shortWay, slimMark, spanOf } from './table-orbs'
 
-/** The points of a path of straight lines. */
+/** The points of a path of straight lines, of one piece. */
 const pointsOf = (path: string) => path.slice(1).split('L').map(point => point.split(' ').map(Number))
 
 describe('the orbs round the big button', () => {
@@ -66,27 +66,62 @@ describe('the mark for whose turn it is', () => {
     expect(path.startsWith(`M${(-r * Math.sin(Math.PI / 4)).toFixed(2)} ${(-r * Math.cos(Math.PI / 4)).toFixed(2)}`)).toBe(true)
   })
 
-  it('lies on the ring round the slim bar, where the tile is seen from its middle', () => {
-    // 6 players: a bar 60 wide and 300 long in the middle row of tiles 198.5 x 290.
-    const [bw, bl, th] = [60, 300, 290]
-    const [a, b] = [bw / 2 + MARK / 2, bl / 2 + MARK / 2]
-    const beside = { x: -g - w, y: -th / 2, width: w, height: th }
-    const above = { x: g, y: -th / 2 - 5 - th, width: w, height: th }
-    for (const tile of [beside, above]) {
-      const points = pointsOf(slimMark(bw, bl, spanOf([tile])))
-      expect(points.length).toBeGreaterThan(30)
-      for (const [x, y] of points) expect(Math.abs(x) <= a + 0.1 && Math.abs(y) <= b + 0.1).toBe(true)
+  // The slim bar's tables as measured in the app (Pixel 5, 393 x 727; and 360 x 640): the table 5 px inside the screen, three rows of the
+  // same height and two columns with gaps of 5 px, the bar 52.8 (47.0) wide over the middle row and 11 px past it; the tiles in turn order
+  // with half the gap round them, seen from the bar's middle, which is the table's.
+  for (const [width, height, bar] of [[383, 717, 52.8], [350, 630, 47.04]]) {
+    const row = (height - 10) / 3
+    const [x, y, gap] = [width / 2 + 2.5, height / 2 + 2.5, row / 2 + 2.5]
+    const box = (left: number, top: number, right: number, bottom: number) => ({ x: left, y: top, width: right - left, height: bottom - top })
+    const [topLeft, topRight, besideRight] = [box(-x, -y, 0, -gap), box(0, -y, x, -gap), box(0, -gap, x, gap)]
+    const [bottomRight, bottomLeft, besideLeft, bottom] = [box(0, gap, x, y), box(-x, gap, 0, y), box(-x, -gap, 0, gap), box(-x, gap, x, y)]
+    const layouts = { 5: [topLeft, topRight, besideRight, bottom, besideLeft], 6: [topLeft, topRight, besideRight, bottomRight, bottomLeft, besideLeft] }
+    const [a, b] = [bar / 2 + MARK / 2, (row + 22) / 2 + MARK / 2]
+    const pieces = (tiles: typeof topLeft[], ...turn: number[]) =>
+      slimMark(bar, row + 22, tiles, tiles.map((_, i) => turn.includes(i))).split('M').slice(1).map(piece => pointsOf(`M${piece}`))
+    const length = (points: number[][]) => points.slice(1).reduce((sum, [px, py], i) => sum + Math.hypot(px - points[i][0], py - points[i][1]), 0)
+    const onGapLine = ([px, py]: number[]) => Math.abs(px) < 0.06 || Math.abs(Math.abs(py) - gap) < 0.06
+
+    for (const [count, tiles] of Object.entries(layouts)) {
+      it(`on the slim bar of ${count} players at ${width + 10} wide, runs from gap line to gap line, and the seats' pieces cover the ring once`, () => {
+        const all = tiles.map((tile, seat) => {
+          const mine = pieces(tiles, seat)
+          expect(mine, `seat ${seat}`).toHaveLength(1)
+          const [piece] = mine
+          // On the ring, against its own tile, and both ends on a gap line.
+          for (const [px, py] of piece) {
+            expect(Math.abs(px) <= a + 0.06 && Math.abs(py) <= b + 0.06).toBe(true)
+            expect(px >= tile.x - 0.06 && px <= tile.x + tile.width + 0.06 && py >= tile.y - 0.06 && py <= tile.y + tile.height + 0.06, `seat ${seat}`).toBe(true)
+          }
+          expect(onGapLine(piece[0]) && onGapLine(piece.at(-1)!), `seat ${seat}`).toBe(true)
+          return piece
+        })
+        // Each piece ends where the next one round the ring starts, and together they are as long as the whole ring: no overlap, no hole.
+        for (const piece of all) expect(all.some(next => Math.hypot(next[0][0] - piece.at(-1)![0], next[0][1] - piece.at(-1)![1]) < 0.01)).toBe(true)
+        const whole = pointsOf(slimMark(bar, row + 22, tiles, tiles.map(() => true)).replace('Z', ''))
+        expect(Math.abs(all.reduce((sum, piece) => sum + length(piece), 0) - length([...whole, whole[0]]))).toBeLessThan(0.5)
+      })
     }
-    // Beside the bar: its whole side, from end to end.
-    const side = pointsOf(slimMark(bw, bl, spanOf([beside])))
-    expect(side.every(([x]) => x <= 0)).toBe(true)
-    expect(Math.min(...side.map(([, y]) => y))).toBeLessThan(-b + 5)
-    expect(Math.max(...side.map(([, y]) => y))).toBeGreaterThan(b - 5)
-    // Above on the right: the upper end of the right side and the corner, not the lower half.
-    const corner = pointsOf(slimMark(bw, bl, spanOf([above])))
-    expect(corner.every(([x, y]) => x >= 0 && y < 0)).toBe(true)
-    expect(corner.some(([x, y]) => x === a && y > -b / 2)).toBe(true)
-  })
+
+    it(`on the slim bar at ${width + 10} wide: a side to a seat beside it, half the end and the corner to a corner seat, the whole end to the wide one`, () => {
+      // The gap lines between the rows cross the ring where it rounds off towards the bar's ends: a seat beside the bar gets its straight
+      // side and a little of each corner, a corner seat the rest of its corner and half the end.
+      const near = (point: number[], px: number, py: number) => Math.hypot(point[0] - px, point[1] - py) < 0.1
+      const side = Math.sqrt((bar * 0.35 + MARK / 2) ** 2 - (gap - b + bar * 0.35 + MARK / 2) ** 2) + a - bar * 0.35 - MARK / 2
+      const [beside] = pieces(layouts[6], 5)
+      expect(near(beside[0], -side, gap) && near(beside.at(-1)!, -side, -gap)).toBe(true)
+      expect(beside.some(([px, py]) => Math.abs(px + a) < 0.1 && Math.abs(py) < 1)).toBe(true)
+      const [corner] = pieces(layouts[6], 0)
+      expect(near(corner[0], -side, -gap) && near(corner.at(-1)!, 0, -b)).toBe(true)
+      const [end] = pieces(layouts[5], 3)
+      expect(near(end[0], side, gap) && near(end.at(-1)!, -side, gap)).toBe(true)
+      expect(end.some(([px, py]) => Math.abs(px) < 1 && Math.abs(py - b) < 0.1)).toBe(true)
+      // Teammates: one piece where their tiles meet, two where they don't.
+      const [team] = pieces(layouts[6], 0, 5)
+      expect(near(team[0], -side, gap) && near(team.at(-1)!, 0, -b)).toBe(true)
+      expect(pieces(layouts[6], 0, 3)).toHaveLength(2)
+    })
+  }
 })
 
 describe('the short way round', () => {

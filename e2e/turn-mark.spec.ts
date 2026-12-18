@@ -49,7 +49,7 @@ test('4 players: the mark is a quarter of the ring, from line to line, facing wh
   }
 })
 
-for (const count of [2, 3, 5, 6]) {
+for (const count of [2, 3]) {
   test(`${count} players: the mark covers the angle the tile takes from the middle, whoever\'s turn it is`, async ({ page }) => {
     await startGame(page, count)
     await page.getByRole('button', { name: 'Who starts?' }).click()
@@ -59,40 +59,51 @@ for (const count of [2, 3, 5, 6]) {
     for (let turn = 0; turn < count; turn++) {
       const label = `${count} players, seat ${turn}`
       const corners = await tileAngles(page)
-      if (count < 5) {
-        // The round button: its arc ends where the outermost corners are seen.
-        const [start, end] = await markEnds(page)
-        const width = (end - start + 360) % 360
-        expect(Math.min(...corners.map(corner => near(corner, start))), label).toBeLessThan(1)
-        expect(Math.min(...corners.map(corner => near(corner, end))), label).toBeLessThan(1)
-        expect(width, label).toBeGreaterThan(80)
-      } else {
-        // The slim bar: every point of the mark lies within those angles.
-        const outside = await page.evaluate(([low, high]) => {
-          const middle = document.querySelector('.table .strip .middle')!.getBoundingClientRect()
-          const path = document.querySelector<SVGPathElement>('.table .strip .turnmark path')!
-          let count = 0
-          for (let l = 0; l <= path.getTotalLength(); l += 2) {
-            const p = path.getPointAtLength(l)
-            const angle = (((Math.atan2(p.x, -p.y) * 180) / Math.PI) % 360 + 360) % 360
-            if (((angle - low + 360) % 360) > ((high - low + 360) % 360) + 1) count++
-          }
-          return { count, length: path.getTotalLength(), size: middle.width }
-        }, spanOf(corners))
-        expect(outside.count, label).toBe(0)
-        expect(outside.length, label).toBeGreaterThan(outside.size)
-      }
+      // The round button: its arc ends where the outermost corners are seen.
+      const [start, end] = await markEnds(page)
+      const width = (end - start + 360) % 360
+      expect(Math.min(...corners.map(corner => near(corner, start))), label).toBeLessThan(1)
+      expect(Math.min(...corners.map(corner => near(corner, end))), label).toBeLessThan(1)
+      expect(width, label).toBeGreaterThan(80)
       await passTurn(page)
     }
   })
 }
 
-/** The smallest arc that holds every one of these angles: from its first to its last, clockwise. */
-function spanOf(angles: number[]): [number, number] {
-  const sorted = [...angles].sort((a, b) => a - b)
-  const gaps = sorted.map((angle, i) => (i === sorted.length - 1 ? sorted[0] + 360 : sorted[i + 1]) - angle)
-  const widest = gaps.indexOf(Math.max(...gaps))
-  return [sorted[(widest + 1) % sorted.length], sorted[widest]]
+for (const count of [5, 6]) {
+  test(`${count} players: the slim bar's mark runs from gap line to gap line, and the seats' pieces meet round the ring`, async ({ page }) => {
+    await startGame(page, count)
+    await page.getByRole('button', { name: 'Who starts?' }).click()
+    await page.locator('[data-player-id="0"]').getByRole('button', { name: /starts/ }).click()
+    const second = page.locator('.table .name.may-start').first()
+    if (await second.count()) await second.click()
+    const pieces: { start: number[]; end: number[] }[] = []
+    for (let turn = 0; turn < count; turn++) {
+      const label = `${count} players, seat ${turn}`
+      // The mark's points every 2 px and its ends, from the bar's middle, and the tile with half the gap of 5 px round it.
+      const mark = await page.evaluate(() => {
+        const middle = document.querySelector('.table .strip .middle')!.getBoundingClientRect()
+        const [mx, my] = [middle.x + middle.width / 2, middle.y + middle.height / 2]
+        const tile = document.querySelector('.table .seat.turn')!.getBoundingClientRect()
+        const path = document.querySelector<SVGPathElement>('.table .strip .turnmark path')!
+        const length = path.getTotalLength()
+        const at = (l: number) => { const p = path.getPointAtLength(l); return [p.x, p.y] }
+        const points = Array.from({ length: Math.floor(length / 2) + 1 }, (_, i) => at(i * 2))
+        return { points, start: at(0), end: at(length), length, size: middle.width,
+          box: [tile.left - 2.5 - mx, tile.top - 2.5 - my, tile.right + 2.5 - mx, tile.bottom + 2.5 - my] }
+      })
+      const [left, top, right, bottom] = mark.box
+      const inside = ([x, y]: number[]) => x >= left - 0.5 && x <= right + 0.5 && y >= top - 0.5 && y <= bottom + 0.5
+      const onEdge = ([x, y]: number[]) => inside([x, y]) && Math.min(Math.abs(x - left), Math.abs(x - right), Math.abs(y - top), Math.abs(y - bottom)) < 0.5
+      expect(mark.points.filter(point => !inside(point)), label).toEqual([])
+      expect(onEdge(mark.start) && onEdge(mark.end), label).toBe(true)
+      expect(mark.length, label).toBeGreaterThan(mark.size / 2)
+      pieces.push(mark)
+      await passTurn(page)
+    }
+    // Every piece ends where another begins: round the table they cover the ring, with no hole between seats.
+    for (const piece of pieces) expect(pieces.some(next => Math.hypot(next.start[0] - piece.end[0], next.start[1] - piece.end[1]) < 0.5)).toBe(true)
+  })
 }
 
 test('day or night: a big sun or moon behind End turn, faint; none without it', async ({ page }) => {
