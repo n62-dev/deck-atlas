@@ -9,7 +9,25 @@ import type { KnockOutHow } from '../../core/timeline'
 export const GRAVES: Record<KnockOutHow, { icon: typeof Skull; lines: string[] }> = {
   life: { icon: HeartCrack, lines: ['Life was a resource. It ran out.', 'Every planeswalker walks home eventually.'] },
   'commander-damage': { icon: Swords, lines: ['Slain by a legend, which is at least a story.', 'Blocked everyone except the one who mattered.'] },
-  poison: { icon: Droplet, lines: ['Phyrexia is patient.', 'The oil found a way in.'] },
+  // A friend's lines (2026-12-18), the only ones for poison.
+  poison: {
+    icon: Droplet,
+    lines: [
+      'Compleated',
+      'Became One',
+      'Made part of the machine',
+      'Perfected',
+      'Achieved greater Evolution',
+      'Ascended',
+      'Drowned in Ichor',
+      'Integrated into the foodchain',
+      'Synthesised',
+      'Stripped of flesh',
+      'Succumbed to predation',
+      "Yawgmoth's child",
+      'Corrupted',
+    ],
+  },
   'empty-library': { icon: BookOpen, lines: ['Read every book. There was no sequel.', 'The archive has closed for good.'] },
   'gave-up': { icon: Flag, lines: ['Left for a quieter plane.', 'Chose the next game.'] },
   'card-effect': { icon: Sparkles, lines: ['Read the card. It explained everything.', 'It resolved, to some regret.'] },

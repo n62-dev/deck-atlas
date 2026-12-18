@@ -31,7 +31,7 @@ About 10 lines per cause would be great. Fewer is fine; even 3 each is enough to
 -
 
 ### Poison
--
+Done: a friend's 13 lines, in `src/features/battlefield/gravestone.ts` (2026-12-18).
 
 ### Empty library
 -
