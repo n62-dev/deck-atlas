@@ -292,3 +292,7 @@ your group › Share › Same Wi-Fi.
   the camera while the app is open: the old tab follows the new group (the other phone's old group shows "None found"). Leave and rejoin
   a group: your own old alias isn't "on 1 other phone". "Start a new group": the keyboard comes up. Switching groups: the rows don't
   blink. With "New version" showing, the bar sits above the orb. The joining page says "The other phone must have this group open."
+- **Polish, second round (et-36),** Fairphone and iPhone: a 4-player game with ~15 changes, open the menu: the log beside the buttons,
+  scrolling, fading at its end. A partner deck's player window: one Tax cell with two halves, each counting on its own, "I win" next to
+  K.O.; both halves with two fingers at once. Delete a deck, Restore, Delete for good, a merge, Leave, Discard: the blue Keep/Cancel
+  always first; a quick tap on it loses nothing.
