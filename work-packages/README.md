@@ -115,7 +115,7 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 68 | et-44-design-kit.md: one design kit (C1-C10, folds with chevrons) and the scroll leftovers; after et-40 | 64 |
 | 69 | et-45-filters.md: the filter window, design A, Atlas and Chronicle; after et-44 | 68 |
 | 70 | et-46 (agent): done; Norman's test of the Planechase window: the die and Planeswalk two tiles alike (96 px high, 104 to 144 px wide, side by side or one above the other beside the text; the window counts as low under 300 px, not 330, so a 360 px phone's long side no longer squeezes the die), "Read the card" is "Show card", a blue link under the text; a tap beside the window closed it already, now tested by touch with nothing beneath changing; open: close at once from the card's picture too?; see "Norman's test, Planechase (et-46)" in docs/battlefield-design.md; left: Norman tries it on a phone | 63 |
-| 71 | et-48-chronicle-swipe.md: swipe between Players, Decks and Games, following the finger; now | 66 |
+| 71 | et-48-chronicle-swipe.md: done; a sideways swipe moves between Players, Decks and Games, following the finger, with a little give and a snap back past the ends, no slide with Reduce motion; vertical moves and second fingers never switch; each view keeps its scroll position (`swipe.ts`), see "Swipe (et-48, built)" in docs/chronicle-design.md | 66 |
 | 72 | et-49-delete-for-good.md: "Delete for good" only on your own decks (owner gap, story 2); after et-40 | 64 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.

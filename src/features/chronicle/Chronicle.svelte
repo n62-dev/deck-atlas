@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from 'svelte'
   import type { Preferences } from '../../core/preferences'
   import { standings } from '../../core/standings'
   import { db, live } from '../../db/database'
@@ -28,6 +29,7 @@
   import GamePage from './GamePage.svelte'
   import PlayerPage from './PlayerPage.svelte'
   import RankList from './RankList.svelte'
+  import { swipe } from './swipe'
 
   /**
    * Chronicle's first screen: the switch Players | Decks | Games, the chips for table size and year with the ranking, or the list of games.
@@ -57,6 +59,17 @@
   })
   const shown = $derived($games && choice.view !== 'games' ? standings($games, choice.view, filter) : null)
   const artOf = deckArt(() => ($games ? [...$games.decks.values()] : []))
+
+  // A sideways swipe moves between the views in the switch's order (et-48); each view keeps its own scroll position.
+  const VIEWS = ['players', 'decks', 'games'] as const
+  const at = $derived(VIEWS.indexOf(choice.view))
+  let scroller = $state<HTMLElement>()
+  let slider = $state<HTMLElement>()
+  const scrolled: Partial<Record<(typeof VIEWS)[number], number>> = {}
+  $effect(() => {
+    const view = choice.view
+    untrack(() => scroller && (scroller.scrollTop = scrolled[view] ?? 0))
+  })
 </script>
 
 {#snippet chip(label: string, pressed: boolean, onclick: () => void)}
@@ -64,7 +77,8 @@
 {/snippet}
 
 <div class="chronicle">
-  <div class="ranking" inert={top !== undefined}>
+  <div class="ranking" inert={top !== undefined} bind:this={scroller} onscroll={() => (scrolled[choice.view] = scroller!.scrollTop)}
+    use:swipe={{ moved: () => slider, can: step => Boolean(slider) && VIEWS[at + step] !== undefined, go: step => (choice.view = VIEWS[at + step]) }}>
     <div class="page">
       <div class="head">
         <h1>Chronicle</h1>
@@ -83,29 +97,31 @@
           <button type="button" class="tap-area" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
           <button type="button" class="tap-area" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
         </div>
-        {#if choice.view === 'games'}
-          <!-- Not added to the pages: two fingers on two games open one page. -->
-          <GameList bind:open={choice.night} onGame={game => (pages = [{ game }])} />
-        {:else if shown}
-          <div class="chips" role="group" aria-label="Table size" use:edgeFade>
-            {@render chip('All tables', filter.sides === undefined, () => (choice.sides = undefined))}
-            {#each $games.sizes as sides (sides)}
-              {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = sides))}
-            {/each}
-          </div>
-          {#if $games.years.length > 1}
-            <div class="chips" role="group" aria-label="Year" use:edgeFade>
-              {@render chip('All years', filter.year === undefined, () => (choice.year = undefined))}
-              {#each $games.years as year (year)}
-                {@render chip(String(year), filter.year === year, () => (choice.year = year))}
+        <div bind:this={slider}>
+          {#if choice.view === 'games'}
+            <!-- Not added to the pages: two fingers on two games open one page. -->
+            <GameList bind:open={choice.night} onGame={game => (pages = [{ game }])} />
+          {:else if shown}
+            <div class="chips" role="group" aria-label="Table size" use:edgeFade>
+              {@render chip('All tables', filter.sides === undefined, () => (choice.sides = undefined))}
+              {#each $games.sizes as sides (sides)}
+                {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = sides))}
               {/each}
             </div>
-          {/if}
+            {#if $games.years.length > 1}
+              <div class="chips" role="group" aria-label="Year" use:edgeFade>
+                {@render chip('All years', filter.year === undefined, () => (choice.year = undefined))}
+                {#each $games.years as year (year)}
+                  {@render chip(String(year), filter.year === year, () => (choice.year = year))}
+                {/each}
+              </div>
+            {/if}
 
-          <!-- Players not added to the pages: two fingers on two rows open one page. -->
-          <RankList view={choice.view} ranked={shown.ranked} few={shown.few} chosen={Boolean(filter.sides || filter.year)} bind:other={choice.other}
-            {artOf} {onDeck} onPlayer={player => (pages = [{ player }])} />
-        {/if}
+            <!-- Players not added to the pages: two fingers on two rows open one page. -->
+            <RankList view={choice.view} ranked={shown.ranked} few={shown.few} chosen={Boolean(filter.sides || filter.year)} bind:other={choice.other}
+              {artOf} {onDeck} onPlayer={player => (pages = [{ player }])} />
+          {/if}
+        </div>
       {/if}
     </div>
   </div>
@@ -131,9 +147,11 @@
     height: 100%;
     color: var(--text);
   }
+  /* Up and down scroll; sideways is the swipe's (swipe.ts), and a view sliding out is cut at the edge. */
   .ranking {
     height: 100%;
-    overflow-y: auto;
+    overflow: hidden auto;
+    touch-action: pan-y;
   }
   .page {
     max-width: 620px;
@@ -196,6 +214,10 @@
   }
   .chips + .chips {
     margin-top: 3px;
+  }
+  /* A row of chips that fits doesn't scroll, so a swipe there moves between the views. */
+  .chips:not([data-fade]) {
+    touch-action: pan-y;
   }
   .chips::-webkit-scrollbar {
     display: none;

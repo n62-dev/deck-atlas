@@ -28,11 +28,6 @@ because files work everywhere.
   an installed app, and with the browser restarted by Android instead of by us.
 - Other Chromium browsers (Chrome) as the provider: is it Brave's setting or Chromium?
 
-## Swipe between Chronicle's views
-
-Norman, 2026-12-18: maybe later, a sideways swipe between Games, Decks and Players in Chronicle. Never between the app's tabs (Atlas,
-Battlefield, Chronicle, Settings).
-
 ## Turn order balance, changed by the players
 
 Norman, 2026-12-16: later the group may edit the turn order balance table themselves. The table built with fb-2 (`balance` of a mode in

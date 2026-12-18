@@ -263,7 +263,7 @@ From the polish audit (`mockups/polish-audit.html`, P10, P11), Norman's picks of
   joined to the night by a faint "L" line (a thin vertical line from the night down, a short branch to each game; barely visible, `--line`).
   The open night's box is made clean: no heavy box round the games, the night's row and its games read as one quiet group.
 - **Filters:** the same new filter UI as Atlas (mockup first, `mockups/filters.html`). Not built yet: the chips are as they were.
-- **No swipe** between Games, Decks and Players for now (BACKLOG); the app's tabs never switch by swipe.
+- **No swipe** between Games, Decks and Players for now (BACKLOG); the app's tabs never switch by swipe. (Since et-48 there is one, see "Swipe".)
 
 **Built** on 2026-12-18, all but the filters. Tried in Chromium at 412x915, 390x844, 360x640 and Chrome's 150 and 200 %, also "Other", the
 "?" and the chips pressed with several fingers at once (`e2e/chronicle.spec.ts`, `e2e/games.spec.ts`, `e2e/zoom.spec.ts`).
@@ -286,6 +286,28 @@ From the polish audit (`mockups/polish-audit.html`, P10, P11), Norman's picks of
   open night's games lie on the page without a box, indented 22 px; a 1 px line in `--line` runs down from the night's tile, below the
   date, with a short branch (rounded corner) to each game and ends at the last one. A pressed game lights up as before. At Chrome's 200 %
   the chevron stays at the night's right.
+
+### Swipe (et-48, built)
+
+Norman, 2026-12-18: a sideways swipe moves between Players, Decks and Games, in the switch's order; never between the app's areas, and not
+on a player's or a game's page.
+- **Follows the finger,** like a photo gallery: what lies under the switch (chips and list, or the nights) moves with the finger; lifted
+  after a quarter of the screen's width, or a quick flick (30 px in under a quarter second), it slides out, the next view slides in and the
+  switch's pressed part changes; otherwise it snaps back. The finger going left goes on to the next view (Players → Decks → Games). Past
+  Players or Games it moves a quarter as far as the finger and snaps back. With Reduce motion nothing moves; the view only changes.
+- **Vertical scrolling wins:** the direction is decided after 10 px, sideways only when more across than down. The list has
+  `touch-action: pan-y`, so the browser scrolls a vertical move itself and the swipe never starts. A row of chips that scrolls sideways
+  (it fades at its edge) keeps its own sideways scroll; one that fits passes the swipe on.
+- **Each view keeps its own scroll position** while the app runs, whether reached by a swipe or the switch. Decided while building: the
+  switch too, so the two ways land the same.
+- **Nothing else changes:** a second finger cancels a swipe (it snaps back), so two fingers never switch, nor open a page; a swipe opens
+  nothing under the finger; a tap on rows, chips, the switch, "?", "Other" and a night does what it did. A swipe that starts in the "?"
+  panel is the panel's. Not with a mouse.
+- **Decided while building:** only the shown view moves, not the next one beside it, so the neighbour appears as it slides in (keeps
+  `Chronicle.svelte` simple; the switch's markup unchanged). A swipe while the last one still slides in (about 0.3 s) is ignored.
+- **How:** `src/features/chronicle/swipe.ts` (the `swipe` action, with `directionOf` and `stepOf` tested in `swipe.test.ts`); in
+  `Chronicle.svelte` the list's wrapper is what moves. Tested in `e2e/chronicle-swipe.spec.ts` (Chromium only: WebKit can't move a finger in
+  Playwright).
 
 ## List of games
 

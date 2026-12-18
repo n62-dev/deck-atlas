@@ -335,3 +335,9 @@ your group › Share › Same Wi-Fi.
   scrolling? Where a page scrolls (Change the deck, a long deck page), Back and the title stay at the top and Save at the bottom, clear
   of the orb. Chrome's 200 %: the pages scroll whole (sticky only from 440 px high), is that fine? The map tab: the greyed example card,
   "Select" for close dots, "9 decks" beside "Atlas". The list: "Other" at the end, "No decks match" for a search that finds nothing.
+- **Swipe in Chronicle (et-48),** Fairphone and iPhone: on Players swipe left: the list follows the finger, Decks slides in and the switch
+  shows Decks; again to Games, then back right to Players. Swipe right on Players and left on Games: it gives a little and snaps back. A
+  short slow move snaps back, a quick flick goes on. Scroll Decks down, swipe to Games and back: Decks is where you left it. Scroll a long
+  list up and down with a slightly crooked finger: it never switches. Two fingers across the list: nothing switches, no page opens. A
+  swipe that starts on a row or the "?" opens nothing; taps still work right after. Start a swipe away from the screen's edge (Android's
+  back gesture and Safari's take the edge). With Reduce motion on: a swipe switches without sliding. Does it feel like a photo gallery?
