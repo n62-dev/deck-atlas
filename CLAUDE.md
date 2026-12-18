@@ -7,7 +7,7 @@ Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `at
 - Keep it simple (KISS) and maintainable: the smallest thing that meets the step's "done", no layers for later needs, no file
   that does everything. This matters to Norman more than speed.
 - Settled: TypeScript, plain Svelte 5, Vite; no React, SvelteKit or Rust; no server that holds or passes on group data, no Pi; sharing by file
-  and over the same Wi-Fi; one database per group (several groups later); tabs Atlas,
+  and over the same Wi-Fi; one database per group, several groups on a phone (et-28: the first group stays in `deck-atlas`, others are `deck-atlas-<id>`; never copy or move a group's database); tabs Atlas,
   Battlefield, Chronicle, Settings; simple tracking only.
 - Tasks in `BACKLOG.md` start only when Norman says so.
 - `docs/battlefield-design.md` and `mockups/` may be open in a separate design session. Check `git status` before editing them.

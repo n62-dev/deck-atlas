@@ -453,3 +453,6 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   needed no code (et-35 had fixed the bar; the merge works with a touch-only tap): a test each. Visible at 100 %: only the slim bar
   (5/6 players: "Who starts?" capped, it stuck out 4 px in the tests' font). 954 unit, check, build, 379/379 Chromium. Pushed.
   Night's end: all packages landed; emulators stopped; no agents running.
+- Morning, Norman's decisions: the alias question keeps Cancel blue; a new alias stays a player for good (merge handles typos); the
+  start screen's Planechase switch is remembered; Back at the table stays ("press back again to exit"); Leave accepts ', ’ and ‘ alike;
+  CLAUDE.md updated (several groups built, never copy a group's database); polish P10-P14 now (et-39), P15 later.
