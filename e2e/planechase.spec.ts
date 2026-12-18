@@ -27,13 +27,13 @@ const CARDS = [
  * Scryfall's answers: the cards and their pictures, or nothing (`online` false). The die and the deck's shuffle use `Math.random`, which
  * the test sets (`setRandom`): 0.999 keeps the order and rolls blank, 0.01 rolls chaos, 0.2 planeswalk.
  */
-async function scryfall(page: Page, online = true) {
+async function scryfall(page: Page, online = true, cards = CARDS) {
   await page.addInitScript(() => {
     ;(window as unknown as { random: number }).random = 0.999
     Math.random = () => (window as unknown as { random: number }).random
   })
   if (!online) return
-  await page.route('https://api.scryfall.com/cards/search?**', route => route.fulfill({ json: { object: 'list', has_more: false, data: CARDS } }))
+  await page.route('https://api.scryfall.com/cards/search?**', route => route.fulfill({ json: { object: 'list', has_more: false, data: cards } }))
   await page.route('https://cards.scryfall.io/**', route => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }))
 }
 const setRandom = (page: Page, value: number) => page.evaluate(value => ((window as unknown as { random: number }).random = value), value)
@@ -139,6 +139,57 @@ test('"Read the card" fills the same window with the picture; a tap on it or bes
   // The picture was kept on this phone.
   expect(await page.evaluate(async () => (await (await caches.open('deck-atlas-planes')).keys()).length)).toBe(1)
 })
+
+/** A plane with a long text, which doesn't fit the window, after Alpha Realm's three short lines. */
+const LONG = card('Long Expanse', 'Plane — Elsewhere', Array.from({ length: 8 }, (_, i) =>
+  `At the beginning of upkeep ${i + 1}, each player puts a scroll counter on each creature they control, then draws a card for each creature with three or more.`).join('\n'))
+
+for (const count of [2, 4]) {
+  test(`the window keeps its size for a short plane, a long one and Read the card; Read the card is with the die and Planeswalk (et-39, ${count} players)`, async ({ page }) => {
+    await scryfall(page, true, [CARDS[0], LONG])
+    await planechaseGame(page, count)
+    await page.getByRole('button', { name: 'Planechase' }).click()
+    await expect(window_(page).getByRole('heading', { name: 'Alpha Realm' })).toBeVisible()
+    const box = (await page.locator('.pc').boundingBox())!
+    // Measured in the window's own frame (offsets), which it turns as a whole: standing (2 players) or on a long side (4).
+    const layout = () => page.locator('.pc').evaluate(pc => {
+      const [text, body, actions] = ['.text', '.body', '.actions'].map(selector => pc.querySelector<HTMLElement>(selector)!)
+      const side = pc.classList.contains('side')
+      const buttons = [...actions.querySelectorAll('button')].map(button => [button.textContent!.trim(), button.offsetLeft, button.offsetTop])
+      // The room left under the text's box: to the window's end beside the buttons, or to the buttons under it.
+      const free = (side ? body.offsetTop + body.offsetHeight : actions.offsetTop) - (text.offsetTop + text.offsetHeight)
+      return { side, free, scrolls: text.scrollHeight > text.clientHeight + 1, buttons }
+    })
+    // A short text: its box ends with it, the window stays as it is.
+    const short = await layout()
+    expect(short.free).toBeGreaterThan(40)
+    expect(short.scrolls).toBe(false)
+    expect(short.side).toBe(count === 4)
+    // Roll, Planeswalk and Read the card in one row, standing; in one column, on a long side.
+    expect(short.buttons.map(([words]) => words)).toEqual(['Roll · free', 'Planeswalk', 'Read the card'])
+    for (const [, left, top] of short.buttons) short.side ? expect(left).toBe(short.buttons[0][1]) : expect(top).toBe(short.buttons[0][2])
+
+    await window_(page).getByRole('button', { name: 'Read the card' }).click()
+    await expect(page.locator('.pc img[alt="Alpha Realm"]')).toBeVisible()
+    expect(await page.locator('.pc').boundingBox()).toEqual(box)
+    // A tap on the picture's empty room goes one layer back, to the text.
+    const picture = (await window_(page).getByRole('button', { name: 'Back to the text' }).boundingBox())!
+    const image = (await page.locator('.pc img').boundingBox())!
+    expect(Math.max(image.x - picture.x, image.y - picture.y)).toBeGreaterThan(8)
+    if (image.y - picture.y > 8) await page.mouse.click(picture.x + picture.width / 2, picture.y + 4)
+    else await page.mouse.click(picture.x + 4, picture.y + picture.height / 2)
+    await expect(die(page)).toBeVisible()
+
+    await window_(page).getByRole('button', { name: 'Planeswalk' }).click()
+    await expect(window_(page).getByRole('heading', { name: 'Long Expanse' })).toBeVisible()
+    expect(await page.locator('.pc').boundingBox()).toEqual(box)
+    // A long text fills the room there is and scrolls; the buttons stay where they were.
+    const long = await layout()
+    expect(long.free).toBeLessThanOrEqual(10)
+    expect(long.scrolls).toBe(true)
+    expect(long.buttons).toEqual(short.buttons)
+  })
+}
 
 test('offline with nothing kept: the window says so, and the die still rolls', async ({ page }) => {
   await scryfall(page, false)

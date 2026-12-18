@@ -212,6 +212,8 @@ test('a deck merges from “Change the deck”, only with decks of the same comm
   await page.getByRole('button', { name: 'Change the deck' }).click()
   await page.getByRole('button', { name: 'Merge with another deck' }).click()
 
+  // Its short name, as elsewhere, not "Yuriko, the Tiger’s Shadow" (P14, et-39).
+  await expect(flow(page).getByRole('heading', { name: 'Merge Yuriko', exact: true })).toBeVisible()
   await expect(flow(page).locator('.pick')).toHaveCount(1)
   await flow(page).locator('.pick').click()
   await expect(flow(page).getByRole('heading', { name: 'Same deck?' })).toBeVisible()

@@ -101,6 +101,7 @@ Designed by Norman on 2026-12-17 from `mockups/merge.html` (M1, with one notice 
   merges, so it was the test's taps).
 - **Whose phone can:** where this phone can merge neither way, the pick list names the phone that can, "Only on Tobin’s phone" (the one who
   uses the app and can't go here: `only`, as on the page for the two), else "Can’t be merged on this phone" (R2-9, et-38).
+- **The pick's heading** names a deck by its short name, "Merge Yuriko" (P14, et-39), up to the comma for a deck that has none.
 - **Final:** there is no unmerge, as players and games can't be deleted.
 - **The notice** (per phone, never shared): the first possible duplicate, two players with exactly the same name or two decks with the same
   owner and commander, never played together (`possibleTwins`), is mentioned once in Atlas (decks) or Chronicle (players), at most one notice

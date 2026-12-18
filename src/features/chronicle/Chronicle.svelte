@@ -21,6 +21,7 @@
   import { readGames } from '../../db/standings'
   import ArtCredit from '../../ui/ArtCredit.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import { edgeFade } from '../../ui/edge-fade'
   import EmptyCard from '../../ui/EmptyCard.svelte'
   import Merging from '../../ui/Merging.svelte'
   import NoGroup from '../../ui/NoGroup.svelte'
@@ -99,14 +100,14 @@
           <!-- Not added to the pages: two fingers on two games open one page. -->
           <GameList bind:open={choice.night} onGame={game => (pages = [{ game }])} />
         {:else if shown}
-          <div class="chips" role="group" aria-label="Table size">
+          <div class="chips" role="group" aria-label="Table size" use:edgeFade>
             {@render chip('All tables', filter.sides === undefined, () => (choice.sides = undefined))}
             {#each $games.sizes as sides (sides)}
               {@render chip(`Table of ${sides}`, filter.sides === sides, () => (choice.sides = sides))}
             {/each}
           </div>
           {#if $games.years.length > 1}
-            <div class="chips" role="group" aria-label="Year">
+            <div class="chips" role="group" aria-label="Year" use:edgeFade>
               {@render chip('All years', filter.year === undefined, () => (choice.year = undefined))}
               {#each $games.years as year (year)}
                 {@render chip(String(year), filter.year === year, () => (choice.year = year))}
@@ -196,8 +197,9 @@
     background: var(--raised);
     color: var(--text);
   }
-  /* The rows run off the screen edge, so it is clear that they scroll. On a computer they wrap. Their padding holds the chips' tap areas,
-     which a scrolling row would cut; the margins take the extra back (with the margins round them, which collapse). */
+  /* The rows run off the screen edge, faded where they go on (edge-fade.ts), so it is clear that they scroll. On a computer they wrap.
+     Their padding holds the chips' tap areas, which a scrolling row would cut; the margins take the extra back (with the margins round
+     them, which collapse). */
   .chips {
     display: flex;
     gap: 6px;

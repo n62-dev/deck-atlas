@@ -239,6 +239,13 @@ From the polish audit (`mockups/polish-audit.html`, P4, P7, P8), with Norman's "
 - **The decks' small squares** without a picture show the deck's style colours and its first letter, as in Atlas (see "Polish, first round
   (et-34)" in [atlas-design.md](atlas-design.md)).
 
+### Polish extras (et-39)
+From the polish audit (`mockups/polish-audit.html`, P10, P11), Norman's picks of 2026-12-18.
+- **The chips for table size and year** fade out at the edge where the row goes on, as Atlas's (see "Polish extras (et-39)" in
+  [atlas-design.md](atlas-design.md)).
+- **Long names in the ranking** (P11): a deck's or player's name takes a second line before it is cut with "…" ("Thrasios + Tymna"); the
+  owner's line stays under it. Below 300 px wide (Chrome's zoom) a deck's name wraps without a limit, as before (et-17).
+
 ## List of games
 
 Agreed

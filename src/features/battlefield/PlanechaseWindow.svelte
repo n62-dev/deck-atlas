@@ -149,7 +149,7 @@
             {/if}
           {/if}
           {#if card && !amoled}
-            <TapButton class="tap-area link" onTap={() => (picture = true)}><Image size={18} aria-hidden="true" />Read the card</TapButton>
+            <TapButton class="pill quiet" onTap={() => (picture = true)}><Image aria-hidden="true" />Read the card</TapButton>
           {/if}
         </div>
       </div>

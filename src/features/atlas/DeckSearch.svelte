@@ -1,6 +1,7 @@
 <script lang="ts">
   import { deckOwners, isFiltered, NO_FILTER, type DeckFilter, type ListedDeck } from '../../core/deck-list'
   import { ARCHETYPES, archetypeName } from '../../core/styles'
+  import { edgeFade } from '../../ui/edge-fade'
 
   /**
    * The search field, the player chips and the style chips, and how many decks were found; list and map show the same. See "Search and
@@ -34,14 +35,14 @@
       </div>
     {/if}
   </div>
-  <div class="chips" role="group" aria-label="Player">
+  <div class="chips" role="group" aria-label="Player" use:edgeFade>
     {#each deckOwners(all) as { id, name } (id)}
       <button type="button" class="chip" aria-pressed={filter.player === id} onclick={() => (filter.player = filter.player === id ? null : id)}
         >{name}</button
       >
     {/each}
   </div>
-  <div class="chips" role="group" aria-label="Style">
+  <div class="chips" role="group" aria-label="Style" use:edgeFade>
     {#each ARCHETYPES as archetype (archetype)}
       <button
         type="button"
@@ -109,8 +110,8 @@
     background: var(--raised);
     color: var(--text);
   }
-  /* The rows run off the screen edge, so it is clear that they scroll. On a computer they wrap. Their padding holds the chips' tap areas,
-     which a scrolling row would cut; the margin takes the extra back. */
+  /* The rows run off the screen edge, faded where they go on (edge-fade.ts), so it is clear that they scroll. On a computer they wrap.
+     Their padding holds the chips' tap areas, which a scrolling row would cut; the margin takes the extra back. */
   .chips {
     display: flex;
     gap: 6px;

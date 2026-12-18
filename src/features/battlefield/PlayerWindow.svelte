@@ -104,12 +104,12 @@
       {:else if panel === 'out'}
         <div class="panel">
           <h3>How is {together} out?</h3>
-          <div class="row">
+          <div class="row outs">
             {#each hows as how (how)}
               <TapButton class="pill" onTap={() => knockOut(how)}>{capital(HOW[how])}</TapButton>
             {/each}
+            <TapButton class="pill quiet" onTap={() => (panel = null)}>Still in</TapButton>
           </div>
-          <TapButton class="pill" onTap={() => (panel = null)}>Still in</TapButton>
         </div>
       {:else if panel === 'win'}
         <div class="panel">

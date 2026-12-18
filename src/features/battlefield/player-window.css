@@ -95,5 +95,9 @@
 .pw .row > b { min-width:120px; font-size:66px; }
 .pw .pill { min-height:50px; padding:0 20px; border-radius:99px; background:var(--raised); font-weight:700; }
 .pw .pill.main { background:var(--strong); color:var(--on-strong); }
+/* "Still in" after the ways out, in their row and quieter (P12, et-39). A little closer, so that the five fit in one row on a long side;
+   where they don't (more ways, standing, Chrome's zoom), the row wraps and "Still in" stays last. */
+.pw .outs { gap:8px; } .pw .outs .pill { padding:0 16px; }
+.pw .pill.quiet { padding:0 14px; background:none; box-shadow:inset 0 0 0 1.5px var(--raised); color:var(--soft); }
 
 [data-reduce-motion] .pw { transition:none !important; }

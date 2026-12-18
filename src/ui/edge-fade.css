@@ -1,0 +1,15 @@
+/* A row that scrolls sideways fades out over its last 28 px where it goes on (edge-fade.ts, P10, et-39). */
+[data-fade] {
+  --fade-start: #000;
+  --fade-end: #000;
+  -webkit-mask-image: linear-gradient(to right, var(--fade-start), #000 28px, #000 calc(100% - 28px), var(--fade-end));
+  mask-image: linear-gradient(to right, var(--fade-start), #000 28px, #000 calc(100% - 28px), var(--fade-end));
+}
+[data-fade='start'],
+[data-fade='both'] {
+  --fade-start: transparent;
+}
+[data-fade='end'],
+[data-fade='both'] {
+  --fade-end: transparent;
+}

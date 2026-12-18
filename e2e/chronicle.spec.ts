@@ -159,6 +159,21 @@ test('decks: only their owner’s games, owner beside the name, and a tap opens 
   await expect(view(page, 'Decks')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('a long deck name takes a second line instead of being cut (P11, et-39)', async ({ browser }) => {
+  const page = await phone(browser)
+  await inChronicle(page, records(FRIDAY_PLAYERS, FRIDAY_DECKS, Array.from({ length: 5 }, (_, i): [string[], number] => [['caspian:6', 'wren:0', 'tobin:3', 'isolde:4'], i < 4 ? 0 : 1])))
+  await view(page, 'Decks').click()
+  const name = page.locator('.rank', { hasText: 'Thrasios' }).locator('.who b')
+  await expect(name).toHaveText('Thrasios + Tymna')
+  const { lines, cut } = await name.evaluate(b => ({
+    lines: Math.round(b.clientHeight / parseFloat(getComputedStyle(b).lineHeight)),
+    cut: b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1,
+  }))
+  expect(cut).toBe(false)
+  expect(lines).toBe(2)
+  await expectNoPageOverflow(page)
+})
+
 test('an empty group has no games yet, and a button to start one', async ({ browser }) => {
   const page = await phone(browser)
   await inChronicle(page, [])

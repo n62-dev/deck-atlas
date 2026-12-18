@@ -306,3 +306,8 @@ your group › Share › Same Wi-Fi.
   Furnace"): one line inside the slim bar, the turn mark's ends soft. A duel at 200 % with a plane: the name ends in "…" inside the
   circle. iPhone: 5 or 6 players before anyone starts: "Who starts?" fits the bar. A merge's pick list: a locked player says "Only on
   X's phone". Commander art on at 150 %: the artist's line between − and +.
+- **Polish extras (et-39),** Fairphone and iPhone: Atlas with 6 players: the player chips fade at the right edge, at both while scrolled,
+  at the left at the end; Chronicle › Decks: "Thrasios + Tymna" on two lines, the table-size chips fade where cut. A K.O. on a long side:
+  "Still in" last in the row of four (one row on the iPhone too?). Planechase on a long side and standing (a duel): a short plane leaves the
+  window its size with the text's box short; Read the card, Planeswalk and the die together; Read the card fills the same window. Merge a
+  deck without a short name: "Merge Yuriko".

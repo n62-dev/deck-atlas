@@ -294,6 +294,11 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     150 %; the pick list of a merge names whose phone can; Merge for good merges with a touch-only tap; Update at 200 % was already free
     (et-35). 412x915 unchanged with 2 to 4 players; with 5 and 6 only the slim bar. Tried in Chromium; left: Norman tries it on a phone.
     Details in "Tester round 2 (et-38)" in [docs/battlefield-design.md](docs/battlefield-design.md).
+  - [x] **Polish extras** (et-39, 2026-12-18, Norman's picks P10 to P14 from the audit): chip rows that scroll fade out at the edge where they
+    go on (Atlas, Chronicle); a long deck name in Chronicle takes two lines; "Still in" is the last, quiet button in the row of ways out;
+    the Planechase window keeps its size while the text's box ends with the text, and "Read the card" is a quiet pill with the die and
+    Planeswalk; merging a deck says "Merge Yuriko". 412x915 unchanged elsewhere. Tried in Chromium; left: Norman tries it on a phone.
+    Details in "Polish extras (et-39)" in [docs/battlefield-design.md](docs/battlefield-design.md) and the Atlas and Chronicle docs.
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

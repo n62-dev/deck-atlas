@@ -901,7 +901,8 @@ Norman's pick from `mockups/planechase.html` (2026-12-17, 23:55): P2 with the pl
 - **"Back to …"** takes back the latest planeswalk until the next roll. The menu's Undo takes back neither rolls nor planeswalks.
 - **"Read the card"** shows the real card's picture from Scryfall in the same window, which keeps its size; the picture is turned upright
   and fills what room there is. A tap on it, beside the window or Back goes one layer back, to the text. The credit under it names the
-  artist ("Art by …, from Scryfall. ™ & © Wizards of the Coast"); under the text it is "From Scryfall. …".
+  artist ("Art by …, from Scryfall. ™ & © Wizards of the Coast"); under the text it is "From Scryfall. …". Since et-39 the text's box ends
+  with the text and "Read the card" is a quiet pill with the die and Planeswalk ("Polish extras (et-39)" below).
 - **O3:** the plane's name, small, under "End turn", facing the active player. With burn-in protection it shows only while the controls are
   awake.
 - **Burn-in protection:** the window is black, text only (no "Read the card"), wanders by a few pixels and closes itself after a minute
@@ -1065,6 +1066,26 @@ mark's round ends, a smaller "Who starts?"), and on a 360 px phone a smaller "Tu
 - **Test:** `e2e/zoom.spec.ts` (turn order balance at 150 and 200 % now fits wholly, names of two letters or more, with 3 to 6 players and
   whoever goes first; the table with commander art at 150 and 200 %, 2 to 6 players, whoever goes first), `e2e/fit.ts` (the big button's
   words), `e2e/pwa.spec.ts` (Update at 200 %), `e2e/merge.spec.ts` (Merge for good by touch only), `src/core/merging.test.ts`.
+
+### Polish extras (et-39)
+
+Norman's picks from the polish audit (`mockups/polish-audit.html`, 2026-12-18 morning), built while he tested, each choice by the app's
+existing look. P10, P11 and P14 are in atlas-design.md, chronicle-design.md and data-and-sync.md.
+- **"How is Isolde out?"** (P12): "Still in" is the last button in the row of ways out, a quiet pill (no fill, a thin outline, grey words),
+  instead of a pill of its own under the row. The ways out stand 8 px apart and are 4 px narrower on each side, so that the four and "Still
+  in" fit in one row in a window on a long side (545 of 582 px at 412x915 in the tests' font). Where they don't (more ways after a limit,
+  a standing window, Chrome's zoom, maybe WebKit's wider font) the row wraps, and "Still in" stays last. "Out?" with Still in / Out is
+  unchanged.
+- **The Planechase window** (P13; Norman's rule stays: the window keeps its size, also with "Read the card"). The text's box ends with the
+  text, up to the room there is, where a long text scrolls as before; the buttons stay where they were, at the window's end (standing) or
+  beside the text (on a long side). The rest of the window is its plain background; a tap there does nothing (only a tap beside the window
+  goes a layer back, so that a finger at the table doesn't close it by chance). "Read the card" is a quiet pill (as "Still in") with the die
+  and Planeswalk: on a long side the last of their column, as high as a pill; standing, the three are tiles in one row as high as the die,
+  each with its icon above the words, which is how they fit side by side (they wrap where they can't, at Chrome's zoom). With "Read the
+  card" open a tap on the picture or its empty room goes back to the text, as before.
+- **Test:** `e2e/planechase.spec.ts` (the window's box is the same for a short plane, a long one and with "Read the card", with 2 and 4
+  players; the short text's box leaves room, the long one fills it and scrolls; the three buttons in one row or column; a tap on the
+  picture's empty room goes back), `e2e/player-window.spec.ts` ("Still in" last in the row, one row on a long side in Chromium).
 
 ## Game table
 

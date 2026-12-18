@@ -280,6 +280,16 @@ From the polish audit (`mockups/polish-audit.html`, P4 and P8), with Norman's "u
 (`src/ui/Confirm.svelte`): the safe choice first as the focused main button, the action beside it; see "Polish, second round (et-36)" in
 [battlefield-design.md](battlefield-design.md). Restore's question has a line now: "It goes back into the lists."
 
+### Polish extras (et-39)
+
+From the polish audit (`mockups/polish-audit.html`, P10, P14), Norman's picks of 2026-12-18.
+- **Chip rows that scroll** (P10): the player chips (and the style chips, where they don't fit) fade out over 28 px at the edge where the row
+  goes on: at the end at first, at both edges in the middle, at the start once scrolled to the end; no fade where everything fits or on a
+  computer, where the chips wrap (`src/ui/edge-fade.ts`, `edge-fade.css`; Chronicle's table sizes and years too). The cut chip reads as "more
+  this way".
+- **Merging a deck** (P14): the heading uses the deck's short name, "Merge Yuriko", not "Merge Yuriko, the Tiger’s Shadow" for a deck without
+  a short name: the name up to the comma (`firstNameOf`), as a new deck's short name starts.
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text (tx-1)" in

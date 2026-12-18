@@ -109,8 +109,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* A long name ("Thrasios + Tymna") takes a second line before it is cut (P11, et-39). */
   b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     font-weight: 600;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
   small {
     color: var(--soft);
@@ -200,6 +207,7 @@
     }
     .art-row b,
     .art-row small {
+      display: block;
       overflow-wrap: break-word;
       white-space: normal;
     }

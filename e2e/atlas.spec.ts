@@ -152,6 +152,15 @@ test('a group of 60 decks: every one listed, the chip rows scroll, nothing stick
   await expect(page.getByText('60 decks')).toBeVisible()
   await expect(rows(page)).toHaveCount(50)
   await expect(unstyled(page).locator('summary')).toHaveText('No style yet 10')
+  // The players' row fades out at the edge where it goes on (P10, et-39): the end, both, the start.
+  const playerRow = page.getByRole('group', { name: 'Player' })
+  await expect(playerRow).toHaveAttribute('data-fade', 'end')
+  expect(await playerRow.evaluate(row => getComputedStyle(row).maskImage)).toMatch(/gradient/)
+  await playerRow.evaluate(row => (row.scrollLeft = 40))
+  await expect(playerRow).toHaveAttribute('data-fade', 'both')
+  await playerRow.evaluate(row => (row.scrollLeft = row.scrollWidth))
+  await expect(playerRow).toHaveAttribute('data-fade', 'start')
+  await playerRow.evaluate(row => (row.scrollLeft = 0))
   await chip(page, 'Style', 'Aggro').click()
   // Aggro alone, and the ties of aggro and control.
   await expect(found(page)).toHaveText('20 of 60 decks Clear')

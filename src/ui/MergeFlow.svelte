@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight } from '@lucide/svelte'
+  import { firstNameOf } from '../core/deck-names'
   import type { Candidate, MergeAccess, MergePair, Side } from '../core/merging'
   import { closeOnBack } from './close-on-back'
   import Confirm from './Confirm.svelte'
@@ -74,7 +75,7 @@
   <div class="inner">
     <div class="top">
       <button type="button" class="back" onclick={back}><ChevronLeft size={22} aria-hidden="true" />Back</button>
-      {#if pair}<h2>Same {noun}?</h2>{:else if choices}<h2>Merge {choices.self.name}</h2>{/if}
+      {#if pair}<h2>Same {noun}?</h2>{:else if choices}<h2>Merge {noun === 'deck' ? firstNameOf(choices.self.name) : choices.self.name}</h2>{/if}
     </div>
 
     {#if pair}
