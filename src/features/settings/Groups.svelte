@@ -9,9 +9,9 @@
 
   /**
    * The groups on this phone, first on Settings' first page (Norman, et-26): a row per group. The open one opens its page (`onOpen`), with
-   * your alias and the phones connected under its name; with several, it has a ✓, and a tap on another switches to it: the app starts anew
-   * with that one open (et-28), never during a game. Without a group, a placeholder that only points at the "+" (Norman: people learn the
-   * "+"), so it is text, not a button.
+   * its name in bold (fb-7), your alias and the phones connected under it; with several, it has a ✓, and a tap on another switches to it:
+   * the app starts anew with that one open (et-28), never during a game. Without a group, a placeholder that only points at the "+"
+   * (Norman: people learn the "+"), so it is text, not a button.
    */
   const { nearby, gameRunning, onOpen }: { nearby: Nearby; gameRunning: boolean; onOpen: () => void } = $props()
 
@@ -34,7 +34,7 @@
     {@const several = all.length > 1}
     {#each several ? all : [null] as other (other?.database ?? 'open')}
       {#if other === null || other.open}
-        <PageRow label={open.name ?? 'New group'} note={[aliasOf(open.alias), phones].filter(Boolean).join(' · ')} marked={several ? true : undefined} {onOpen} />
+        <PageRow label={open.name ?? 'New group'} note={[aliasOf(open.alias), phones].filter(Boolean).join(' · ')} marked={several ? true : undefined} bold {onOpen} />
       {:else}
         <PageRow
           label={other.name ?? 'New group'}

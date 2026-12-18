@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
 import { filterButton, filterChip, filterWindow } from './filters.js'
@@ -197,6 +197,11 @@ test('two groups on one phone stay apart, and switching starts the app anew with
   await expect(row(page, 'Tuesday pod').getByLabel('Open')).toBeVisible()
   await expect(row(page, 'Friday table')).toContainText('Alias: Mira')
   await expect(row(page, 'Friday table')).toContainText('Switch')
+  // Only the open group's name is bold, not its alias nor the other group's row (fb-7).
+  const weight = (where: Locator) => where.evaluate(el => getComputedStyle(el).fontWeight)
+  expect(await weight(row(page, 'Tuesday pod').getByText('Tuesday pod', { exact: true }))).toBe('700')
+  expect(await weight(row(page, 'Tuesday pod').getByText('Alias: Sorrel'))).toBe('400')
+  expect(await weight(row(page, 'Friday table').getByText('Friday table', { exact: true }))).toBe('400')
   await row(page, 'Friday table').click()
   await expect(row(page, 'Friday table').getByLabel('Open')).toBeVisible()
   await expect(row(page, 'Tuesday pod')).toContainText('Switch')
