@@ -50,7 +50,7 @@ Scryfall's pages) is still Norman's.
 
 Fits:
 - **The name** is "Deck Atlas" (`index.html`, `public/manifest.webmanifest`). No "Magic" or "MTG" anywhere in the app's texts.
-- **Free and open.** No paywall, no ads, no accounts, no sign-up. The code is MIT (`LICENSE`), so anyone may use it, Wizards included.
+- **Free and open.** No paywall, no ads, no accounts, no sign-up. The code is free software under the AGPL-3.0-or-later (`LICENSE`), so anyone may use and change it, Wizards included, as long as changed versions stay open.
 - **No logos or symbols.** No mana symbols, set symbols, planeswalker or guild symbols, no symbol font. The app icon (`public/icons/icon.svg`)
   is our own triangle with four dots. Colour identity was dropped from Atlas on 2026-12-16 (atlas-design.md, step 6f).
 - **Card art** is Scryfall's art crop (`src/ui/card-art.ts`, `src/ui/scryfall.ts`), fetched at run time and never committed. Card names

@@ -35,7 +35,7 @@ Decided with Norman on 2026-12-15: the first game night with the app is Free-for
 
 Stack: TypeScript, Svelte 5, Vite, IndexedDB through Dexie, Trystero for the connection between phones. No React, no
 SvelteKit, no Rust. The life counter started from [forty-life](https://github.com/slicedearth/forty-life) (MIT, keep its
-notice in `LICENSE`).
+notice in `LICENSE`). Deck Atlas itself is AGPL-3.0-or-later since 2026-12-18 (Norman).
 
 **Keep it simple:** build what the current step needs, nothing for "maybe later" and nothing "because the old page had it". Every
 feature needs a situation that really happens in the group.
