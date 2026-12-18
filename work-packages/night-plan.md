@@ -422,3 +422,10 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   12 fast switches, switch refused in a game, reload/Back/force-stop after Switch, sharing in all group combinations, opposite merges
   converging, Planechase state over reload and offline. Round 2 started (E3 two windows, several fingers on merge/Planechase/− +,
   et-33's table at 100/150/200 %, round 1's leftovers), stops by 06:00.
+- 04:55 et-35 several groups hardened (d301a3c → afb1540): Start acts once, empty group databases removed at the app's start (never
+  `deck-atlas`, the open group, or one with any row: reviewed); a broken link opens Join with "Key incomplete or mistyped"; a window
+  whose group another window switched away from starts anew; the joining page names the cause; a phone's own earlier answers (before
+  leaving or an alias change) no longer count as another phone (taken back as a join, nobody else's answer lost: reviewed); the list
+  kept through a switch; focus on Start's field; the update bar above the orb. Agent's calls: reload the old window rather than a
+  message; a broken link opens Join. 953 unit, check, build, 342/342 Chromium. wifi.spec gets 90 s (several 20 s waits in a 30 s test
+  failed under load, also on an untouched main). Pushed. et-36 polish second round reported; picked next.

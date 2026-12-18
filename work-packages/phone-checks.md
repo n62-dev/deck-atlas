@@ -287,3 +287,8 @@ your group › Share › Same Wi-Fi.
   ends it. The faint sun/moon behind End turn (dimmer in AMOLED). The turn mark covers exactly the active tile's quarter with 4 players
   (other sizes: the tile's angle). − and + in the middle of each half; several fingers at once; at 150/200 % with turn-order balance
   clear of scry and mana.
+- **Several groups, hardened (et-35),** Fairphone (iPhone: the join link and the focus): tap Start in "Start a new group" fast several
+  times: one group only. A join link with one wrong character: Join opens with "Key incomplete or mistyped". Scan another group's QR with
+  the camera while the app is open: the old tab follows the new group (the other phone's old group shows "None found"). Leave and rejoin
+  a group: your own old alias isn't "on 1 other phone". "Start a new group": the keyboard comes up. Switching groups: the rows don't
+  blink. With "New version" showing, the bar sits above the orb. The joining page says "The other phone must have this group open."

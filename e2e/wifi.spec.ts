@@ -3,6 +3,9 @@ import { FakeRelay } from './fake-relay.js'
 import { addPlayersWithDecks, chooseGame, knockOut, savedGames, seat } from './helpers.js'
 import { join, nameInList, newAlias, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
+// Several phones meet over the (fake) relay, each wait up to 20 s: on a busy machine the whole test passes 30 s.
+test.describe.configure({ timeout: 90_000 })
+
 test('phones on the same Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   const relay = new FakeRelay()
