@@ -132,6 +132,10 @@ changes a decision of 8a, so it is his to make.
 
 ## 4. Open questions for Norman
 
+Norman, 2026-12-18: close only story 2, "Delete for good" only on your own decks (et-49); owner changes stay as they are; the rest of
+the gap stays.
+
+
 1. Keep the gap as it is, with no code? (Recommended.)
 2. "Delete for good" only on your own decks, so that a phone that is behind can't wipe someone's deck? Guests' deleted decks would then stay
    in "Deleted decks" until the guest uses the app.

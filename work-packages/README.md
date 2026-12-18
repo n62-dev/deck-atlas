@@ -114,6 +114,8 @@ To look for bugs on an Android emulator instead of building a package, follow [d
 | 67 | et-43 (agent): done; the table's orbs and End turn, looks only (`mockups/table-orbs.html`): the four orbs' rings stand still at random angles and spin for 1 s to a new one when tapped (none with Reduce motion); End turn with R3's inner shadow and a ring of its brightest blue (grey with "Who starts?"), also on the slim bar; open: is the turn mark still easy to see on the lighter ring; see "Table orbs (et-43)" in docs/battlefield-design.md; left: Norman tries it on a phone | 66 |
 | 68 | et-44-design-kit.md: one design kit (C1-C10, folds with chevrons) and the scroll leftovers; after et-40 | 64 |
 | 69 | et-45-filters.md: the filter window, design A, Atlas and Chronicle; after et-44 | 68 |
+| 71 | et-48-chronicle-swipe.md: swipe between Players, Decks and Games, following the finger; now | 66 |
+| 72 | et-49-delete-for-good.md: "Delete for good" only on your own decks (owner gap, story 2); after et-40 | 64 |
 
 Atlas (6) and Chronicle (7b to 7d) touch different folders, but both change `src/App.svelte` for their inner screens and the back button.
 One at a time is safer.
