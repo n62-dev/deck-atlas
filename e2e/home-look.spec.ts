@@ -142,7 +142,7 @@ test('"Deck Atlas" is in STIX Two Math, from the app itself', async ({ page }) =
   await page.goto('/')
   await expect(title(page)).toBeVisible()
   expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('28px "STIX Two Math"')))).toBe(true)
-  expect(await title(page).evaluate(h1 => getComputedStyle(h1).fontFamily)).toMatch(/^"STIX Two Math"/)
+  expect(await title(page).evaluate(h1 => getComputedStyle(h1).fontFamily)).toMatch(/^"?STIX Two Math\b/)
   expect(outside).toEqual([])
 })
 

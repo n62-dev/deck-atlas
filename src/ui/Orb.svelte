@@ -86,6 +86,11 @@
     position: absolute;
     inset: 0;
   }
+  /* The rings' box is square and turns, so its corners reach past the round orb: they mustn't take a finger meant for the life beside it
+     (et-43's random angles showed it). The round disc under them takes the orb's taps. */
+  .turn {
+    pointer-events: none;
+  }
   .disc {
     border-radius: 50%;
     background: var(--tile);
