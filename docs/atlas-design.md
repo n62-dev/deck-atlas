@@ -36,6 +36,7 @@ Agreed
 | Style | aggro, control, combo, midrange; adds up to 100; may stay empty |
 | Bracket | 1 to 5, optional |
 | Link | to the list on Moxfield, Archidekt or similar, optional. Everything else about the deck is there |
+| Description | a few lines, optional, up to 300 characters, shown on the deck's page (et-40) |
 
 - The picture and its artist come from Scryfall by themselves, later if the phone was offline. Every phone looks them up for itself; they
   aren't stored with the deck or shared. No uploads, and no colours (dropped with Norman on 2026-12-16, see "Built in step 6f").
@@ -319,6 +320,16 @@ The map tab:
 - **Filters:** Norman finds the chip rows bad; they should be more robust and scale to more players and kinds of filter. A mockup with 2 or 3
   designs comes first (`mockups/filters.html`), Norman picks, then it is built; it also decides the round chips (BACKLOG, "Atlas: the
   filter rework").
+
+The deck page:
+- **Change the deck is a pen** right of the deck's name in the top line (as the group's name in Settings), only for whoever may change it;
+  label "Change the deck". The "Change the deck" button goes.
+- **The deck list is a blue link** at the end of the owner line: "Wren’s deck · Bracket 4 · Deck list ↗" (the line wraps before the
+  link, not inside it). The "Deck list ↗" button goes.
+- **A description,** optional: a text field "Description" on New deck and Change the deck (below Link, several lines, up to 300
+  characters). The deck page shows it under the owner line in normal text, whole. Not in the list, the map or the search. Shared with
+  the group like the other fields (`docs/data-and-sync.md`); Norman, 2026-12-18: safe to build before the trial, only his phone has
+  data, and an older version drops it at worst.
 
 Every page that scrolls inside itself (Norman on the FP6: "the content would fit, or barely, and then you are allowed to scroll, but
 scrolling makes it worse, elements at the top and bottom vanish"):

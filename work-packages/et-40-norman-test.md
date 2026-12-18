@@ -17,6 +17,11 @@ together. Read `every-agent.md` first. Made-up names only.
 3. **The map tab** (same section): no "not on the map" line; a greyed-out example card for "Tap a dot"; "Select" for "Which one?"; "18
    decks" right of the title. Tests: the example card and its words, "Select", the count beside the title (also at 200 %). The filter
    rework is not in this package: its mockup comes first.
+4. **The deck page and a description** (same section): a pen beside the name for Change the deck; "Deck list ↗" a blue link ending the
+   owner line; an optional description (deck field `description`, up to 300 characters, trimmed, empty stored as none) on both forms and
+   on the deck page. Data: the field in the deck's type, saving, sharing and backups, merge (the kept deck keeps its own, or the other's
+   when it has none), `docs/data-and-sync.md`; a deck without it as before. Tests: unit for saving, sharing and merge; e2e for adding a
+   deck with a description, seeing it, changing it, and the pen only for whoever may.
 
 ## Done when
 
