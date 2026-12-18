@@ -1,8 +1,8 @@
 # Night plan and log
 
 For the coordinator: Norman's standing rules for nights and days without him, and a short log, newest last. The log of 2026-12-16 to
-2026-12-18 is in git history (`git log -- work-packages/night-plan.md`; the last commit with all of it before this cleanup is 8ac93c9,
-`git show 8ac93c9:work-packages/night-plan.md`). Its decisions are in the design docs, PLAN.md, BACKLOG.md and work-packages/README.md.
+2026-12-18 is in git history (`git log -- work-packages/night-plan.md`; the last commit with all of it is e796047,
+`git show e796047:work-packages/night-plan.md`). Its decisions are in the design docs, PLAN.md, BACKLOG.md and work-packages/README.md.
 The order of packages is in [README.md](README.md), what Norman tries on a phone in [phone-checks.md](phone-checks.md).
 
 ## Standing rules (Norman), besides README.md's "Rules for the coordinator" and CLAUDE.md
