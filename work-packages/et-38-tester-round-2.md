@@ -17,3 +17,6 @@ section first and don't redo it; some of these may be gone after it.
 R2-5/R2-6 (three-digit life near − and +) belong to et-37. R2-8 ("Merge for good" with synthesised touch did nothing 3 of 3; a real
 finger merged) is likely a test artefact: check that a touch-only tap (no mouse events after it) merges, add a test, fix if it doesn't.
 Done: npm test, check, build, mobile-chromium e2e; one commit; README row marked; this file deleted; a phone check line.
+
+**Added (et-37 found it, now in BACKLOG):** with commander art on, at 150 % the artist's line overlaps − and + on 4-player tiles and the
+5-player end tile; the zoom tests run without art. Fix it and add art to a zoom test; remove the BACKLOG line.
