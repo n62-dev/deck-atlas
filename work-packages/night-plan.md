@@ -438,3 +438,7 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
 - 05:05 et-35 live (04:31) and et-36 live (05:05). CI's WebKit cut "Experience" to "Experie…" at 100 % in et-36's new partners test (the
   grid is the same as with one commander, which nothing checked at 100 % in WebKit) and drew the partners' Tax cell oddly: the 100 %
   label check is Chromium-only for now (2f8f4cd); both fixes went to et-37, which puts the check back for WebKit.
+- 05:15 Tester round 2 done: 0 S1, 0 S2, 4 S3 (zoom with 6 players and Planechase, a long plane name in the 5-player bar, the duel's End
+  turn at 200 %, the update bar's button at 200 %), 5 S4. Held: Update and Display across the installed app and a tab, a running game
+  shared live between windows and saved once, reload and airplane mode mid-game, a game from the old build surviving the update,
+  several fingers on Roll/Planeswalk/− +/merge, E2-1 already gone. → et-38 (after et-37). Emulators atlas-1/2 stopped.
