@@ -7,11 +7,16 @@
    * are in Settings › About). A tap, Back or the end closes it. With Reduce motion it doesn't roll: a still list.
    */
   const { onClose }: { onClose: () => void } = $props()
+
+  /** Taps in the first second don't close it: one too many of the ten fast ones would close it at once (Norman). */
+  const GRACE = 1000
+  const opened = performance.now()
+  const tap = () => performance.now() - opened > GRACE && onClose()
 </script>
 
 <Overlay {onClose}>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-  <div class="roll" role="dialog" aria-modal="true" aria-label="Credits" tabindex="-1" onclick={onClose}>
+  <div class="roll" role="dialog" aria-modal="true" aria-label="Credits" tabindex="-1" onclick={tap}>
     <div class="film" onanimationend={onClose}>
       <h2>Deck Atlas</h2>
       {#each CREDITS as { name, by, what } (name)}

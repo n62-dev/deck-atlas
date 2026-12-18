@@ -480,3 +480,5 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   itself up only 12 of the page's 24 px), so a group's page scrolled on WebKit's shorter iPhone; fixed, as before et-40 again. Two test
   races: the swipe read the view's place before Chromium's next frame (now polled), the brackets were counted before the form drew them.
   WebKit now runs here in the Playwright image with podman: Settings specs 11/11. 969 unit, check, build, 412/412 Chromium.
+- Norman: a fast eleventh tap on the title closed the credits at once. They take no tap in their first second now (Back still closes
+  them); home-look's credits test fails without it, 18/18 with it.

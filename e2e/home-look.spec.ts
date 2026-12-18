@@ -146,7 +146,7 @@ test('"Deck Atlas" is in STIX Two Math, from the app itself', async ({ page }) =
   expect(outside).toEqual([])
 })
 
-test('ten taps on "Deck Atlas" roll the credits; Back, a tap or the end closes them; with Reduce motion they stand still', async ({ page, browserName }) => {
+test('ten taps on "Deck Atlas" roll the credits; Back, a tap after the first second or the end closes them; with Reduce motion they stand still', async ({ page, browserName }) => {
   await page.goto('/')
   const tap = async (times: number) => {
     for (let i = 0; i < times; i++) await title(page).click()
@@ -165,8 +165,13 @@ test('ten taps on "Deck Atlas" roll the credits; Back, a tap or the end closes t
   await expect(credits(page)).toBeHidden()
   await expect(title(page)).toBeVisible()
 
-  // The count starts again: ten more taps, and a tap on the credits closes them.
+  // The count starts again: ten more taps. An eleventh right after keeps them (a fast tapper often taps once too often); a tap a second
+  // later closes them.
   await tap(10)
+  await credits(page).click()
+  await page.waitForTimeout(300)
+  await expect(credits(page)).toBeVisible()
+  await page.waitForTimeout(800)
   await credits(page).click()
   await expect(credits(page)).toBeHidden()
   await expect(title(page)).toBeVisible()
