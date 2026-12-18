@@ -72,10 +72,11 @@ test('Reduce motion: no spin, the ring is at its new angle at once', async ({ pa
   expect((await angleOf(page, 'Mana')) - angles[3]).toBeGreaterThanOrEqual(90)
 })
 
-test('the big button has an inner shadow and a ring of its brightest blue; grey before anyone starts', async ({ page }) => {
+test('the big button is plain blue with a dark grey ring, also before anyone starts: no inner light or shade (Norman took et-43\'s back)', async ({ page }) => {
   await startGame(page, 4)
   const middle = page.locator('.strip .middle')
-  await expect(middle).toHaveCSS('box-shadow', /^rgb\(97, 102, 107\) 0px 0px 0px 3px, .* inset, .* inset$/)
+  await expect(middle).toHaveCSS('box-shadow', 'rgb(58, 62, 69) 0px 0px 0px 3px')
   await page.locator('[data-player-id="0"] .name').click()
-  await expect(middle).toHaveCSS('box-shadow', /^rgb\(157, 212, 235\) 0px 0px 0px 3px, rgba\(255, 255, 255, 0\.3\) 0px 4px 7px 0px inset, rgba\(8, 40, 60, 0\.35\) 0px -6px 14px 0px inset$/)
+  await expect(middle).toHaveCSS('box-shadow', 'rgb(58, 62, 69) 0px 0px 0px 3px')
+  await expect(middle).toHaveCSS('background-color', 'rgb(134, 208, 238)')
 })
