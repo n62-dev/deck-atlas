@@ -271,6 +271,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     scrolls (on the Fairphone in Brave 100dvh was taller than the window: home scrolled a little, and the screen opened from it opened scrolled
     as far); each screen scrolls inside itself, as before. Tried in Chromium with a 100dvh 56 px taller than the window
     (`e2e/no-stray-scroll.spec.ts`); left: Norman tries it on a phone.
+  - [x] **Chrome's zoom, the re-check's leftovers** (et-32, 2026-12-18): at 200 % the tiles on the long sides show the small field at half
+    size with the life total and − and + clear of it and of the orbs, and the names keep two letters (4 and 6 players fit); the start screen's
+    seats show their names at 200 % (upright where they are too low) and keep clear of "first?" at 150 %; the "same as last game" mark no
+    longer looks like a button; the player window's labels are whole at 150 %, and at 200 % it shows that it scrolls. Normal size unchanged
+    (412x915, pixel for pixel). Tried in Chromium (`e2e/zoom.spec.ts`); left: Norman tries it on the Fairphone at 200 %. Details in "Large
+    text" in [docs/battlefield-design.md](docs/battlefield-design.md).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

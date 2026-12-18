@@ -42,15 +42,28 @@
 .start .arrow { width:46px; height:46px; border-radius:50%; background:var(--strong); color:var(--on-strong); }
 .start .draw { left:50%; width:60px; height:60px; border-radius:50%; background:var(--bg); border:2px solid var(--line); justify-items:center; font-size:11px; font-weight:700; }
 
+/* Chrome's zoom (et-32). At 150 % the seats on the long sides are narrow, and "first?" or the arrow to the second player reach into their
+   faces: names and decks stand further out. At 200 % the seats are too low for a name turned sideways: their faces stand upright, the name
+   smaller and first, the deck beside or under it where there is room, and "first?" is smaller; names keep clear of it on the inner side. */
+@container (max-width:150px) and (min-height:61px) { .start .seat:is(.left, .right) .face { padding:28px 8px 4px; } }
+@container (max-height:60px) {
+  .start .seat .face { flex-flow:row wrap; align-content:flex-start; gap:0 6px; padding:2px 6px; overflow:hidden; }
+  .start .seat:is(.left, .right) .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%); }
+  .start .seat.left .face { padding-right:18px; } .start .seat.right .face { padding-left:18px; }
+  .start .seat:is(.top, .bottom) .face { padding-top:18px; }
+  .start .seat .name { font-size:15px; }
+}
+@media (max-width:250px) { .start .draw { width:44px; height:44px; } }
+
 .start .actions { display:flex; gap:8px; }
 /* With the way back (App.svelte sets data-way-back) it stands between the two buttons at the bottom. */
 [data-way-back] .start .actions { display:grid; grid-template-columns:1fr 104px 1fr; grid-template-areas:'again . go'; }
-[data-way-back] .start .again { grid-area:again; } [data-way-back] .start .go { grid-area:go; }
+[data-way-back] .start .actions .again { grid-area:again; } [data-way-back] .start .go { grid-area:go; }
 /* Too narrow for both beside it (Chrome's zoom at 200 %, et-13): both stand above it. */
 @media (max-width:250px) { [data-way-back] .start .actions { grid-template-columns:1fr 1fr; grid-template-areas:'again go'; margin-bottom:48px; } }
 .start .go { flex:1; min-height:54px; border-radius:14px; background:var(--strong); color:var(--on-strong); font-size:18px; font-weight:800; }
 .start .go:disabled { background:var(--raised); color:var(--soft); }
-.start .again { min-height:54px; border-radius:14px; background:var(--raised); padding:0 16px; font-weight:600; }
+.start .actions .again { min-height:54px; border-radius:14px; background:var(--raised); padding:0 16px; font-weight:600; }
 
 /* Sheets: they sit at the bottom, and the lists for one seat face the player who sits there. Typing stays upright, like the phone's keyboard. */
 .start .sheet { align-self:flex-end; width:100%; max-width:520px; margin:0 auto env(safe-area-inset-bottom); max-height:86dvh; overflow-y:auto; overscroll-behavior:contain;

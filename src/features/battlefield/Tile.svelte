@@ -13,6 +13,7 @@
   import { gridArea, miniArea, type Place } from './table-layout'
   import TapButton from './TapButton.svelte'
   import { waitAtFirst } from './waiting.svelte'
+  import './narrow-tile.css'
   import HoldButton from '../../ui/HoldButton.svelte'
 
   interface Props {

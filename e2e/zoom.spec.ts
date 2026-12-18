@@ -18,12 +18,23 @@ function cutNames(page: Page, selector: string): Promise<string[]> {
   )
 }
 
+/** The − and + of the tiles whose middle lies under something else, such as the small field. */
+const coveredSigns = (page: Page) => page.locator('.table .half span').evaluateAll(signs => signs.filter(sign => {
+  const r = sign.getBoundingClientRect()
+  return !sign.parentElement!.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+}).map(sign => sign.parentElement!.getAttribute('aria-label')))
+
+/** The labels in the player window, of the counters and of the places in its table, that are cut short. */
+const cutLabels = (page: Page) => page.locator('.pw .body small').evaluateAll(labels => labels.filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent))
+
 /** A made-up plane with a long text and a counter, for Planechase's window. */
 const PLANE = {
   id: 'test-plane', name: 'Realm of Many Words', type_line: 'Plane — Somewhere', artist: 'Some Artist', set: 'opca',
   image_uris: { normal: 'https://cards.scryfall.io/normal/front/a/b/test.jpg' },
   oracle_text: 'When you planeswalk to Realm of Many Words or at the beginning of your upkeep, put a word counter on Realm of Many Words, then you gain life equal to the number of word counters on it.\nWhen Realm of Many Words has ten or more word counters on it, planeswalk.\nWhenever chaos ensues, put a word counter on Realm of Many Words, then draw cards equal to the number of word counters on it.',
 }
+
+const NORMAL = { width: 412, height: 783 }
 
 /** Where the life totals are too small to read. */
 const lifeSizes = (page: Page) => page.locator('[data-life-total]').evaluateAll(totals => totals.map(total => parseFloat(getComputedStyle(total).fontSize)))
@@ -40,6 +51,13 @@ for (const count of [2, 3, 4, 5, 6]) {
       expect(Math.min(...(await lifeSizes(page))), `${count} players at 200 %, ${state}`).toBeGreaterThanOrEqual(18)
       // The halves of a tile are − and +: the whole half takes the tap, so its middle may lie under the life total or the small field.
       expect((await unreachable(page, '.table')).filter(problem => !/^(Increase|Decrease) /.test(problem)), `${count} players at 200 %, ${state}`).toEqual([])
+      // With 4 and 6 players it fits there too (A2-2, A2-3, et-32): names of two letters or more, nothing on the life total, − and + not
+      // covered, no orb on a small field. The tiles at the ends (2, 3 and 5 players) aren't there yet.
+      if (count === 4 || count === 6) {
+        await expectFits(page, `${count} players at 200 %, ${state}`)
+        expect(await cutNames(page, '.table [data-player-name]'), `${count} players at 200 %, ${state}`).toEqual([])
+        expect(await coveredSigns(page), `${count} players at 200 %, ${state}`).toEqual([])
+      }
       await resize(page, { width: 412, height: 783 })
     }
     await look('nobody chosen yet')
@@ -55,7 +73,7 @@ for (const count of [2, 3, 4, 5, 6]) {
   })
 }
 
-for (const count of [4, 6]) {
+for (const count of [2, 4, 6]) {
   test(`${count} players: the player window, the menu, who won, Planechase and the end screen can be used at 150 % and 200 %`, async ({ page }) => {
     await wideFont(page)
     await page.route('https://api.scryfall.com/cards/search?**', route => route.fulfill({ json: { has_more: false, data: [PLANE] } }))
@@ -71,6 +89,12 @@ for (const count of [4, 6]) {
       for (const seat of [0, count - 1]) {
         await page.locator(`[data-player-id="${seat}"]`).getByRole('button', { name: /^Commander damage, poison and counters/ }).click()
         expect(await unreachable(page, '.pw'), `${label}, the window of seat ${seat}`).toEqual([])
+        // Its labels are whole (look-5), and where it scrolls, a fade at the end shows that there is more and a finger on a button scrolls it
+        // too (et-32).
+        expect(await cutLabels(page), `${label}, the window of seat ${seat}`).toEqual([])
+        expect(await page.locator('.pw .body').evaluate(body => body.scrollHeight <= body.clientHeight ||
+          (getComputedStyle(body, '::after').position === 'sticky' && getComputedStyle(body.querySelector('button')!).touchAction === 'manipulation')),
+          `${label}, the window of seat ${seat}`).toBe(true)
         await page.locator('.pw').getByRole('button', { name: 'Close' }).click()
       }
       await page.getByRole('button', { name: 'Menu' }).click()
@@ -78,8 +102,8 @@ for (const count of [4, 6]) {
       expect(await unreachable(page, '.menu-box'), `${label}, the menu`).toEqual([])
       await menu.getByRole('button', { name: 'End game' }).click()
       expect(await unreachable(page, '.menu-box'), `${label}, who won`).toEqual([])
-      // A low menu scrolls, also with a finger that slides on a button.
-      if (size === ZOOM_200) expect(await menu.getByRole('button', { name: 'Keep playing' }).evaluate(button => getComputedStyle(button).touchAction)).toBe('manipulation')
+      // A low menu scrolls, also with a finger that slides on a button. A duel's menu isn't low.
+      if (size === ZOOM_200 && count > 2) expect(await menu.getByRole('button', { name: 'Keep playing' }).evaluate(button => getComputedStyle(button).touchAction)).toBe('manipulation')
       await menu.getByRole('button', { name: 'Keep playing' }).click()
       await menu.getByRole('button', { name: 'Close' }).click()
       // Planechase's window, with a plane's text (made-up cards), facing a long side and an end.
@@ -101,18 +125,53 @@ for (const count of [4, 6]) {
   })
 }
 
-for (const count of [4, 6]) {
+/** The seats' names that lie partly under the round "first?" button or the arrow to the second player: what shows of a name, against the circle. */
+const namesUnderTheDraw = (page: Page) => page.evaluate(() => {
+  const discs = [...document.querySelectorAll('.start :is(.draw, .arrow)')].map(disc => {
+    const r = disc.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }
+  })
+  return [...document.querySelectorAll('.start .seat .name')].filter(name => {
+    const range = document.createRange()
+    range.selectNodeContents(name)
+    const [a, b] = [range.getBoundingClientRect(), name.getBoundingClientRect()]
+    const [left, top, right, bottom] = [Math.max(a.left, b.left), Math.max(a.top, b.top), Math.min(a.right, b.right), Math.min(a.bottom, b.bottom)]
+    return discs.some(({ x, y, r }) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom)) < r - 1)
+  }).map(name => name.textContent)
+})
+
+for (const count of [2, 4, 6]) {
   test(`${count} players: the start screen can be used at 150 % and 200 %`, async ({ page }) => {
     await wideFont(page)
     await openStart(page, count)
     await seatEveryone(page, count)
     await resize(page, ZOOM_150)
     expect(await unreachable(page, '.start'), 'at 150 %').toEqual([])
-    // The type of game and the seats' names aren't cut short.
+    // The type of game and the seats' names aren't cut short, nor under "first?" (A2-4).
     expect(await page.locator('.start .what').evaluate(what => what.scrollWidth <= what.clientWidth)).toBe(true)
     expect(await cutNames(page, '.start .seat .name')).toEqual([])
+    expect(await namesUnderTheDraw(page), 'at 150 %').toEqual([])
     await resize(page, ZOOM_200)
     expect(await unreachable(page, '.start'), 'at 200 %').toEqual([])
+    // Each seat shows who sits there (A2-1).
+    expect(await cutNames(page, '.start .seat .name'), 'at 200 %').toEqual([])
+    expect(await namesUnderTheDraw(page), 'at 200 %').toEqual([])
+    // The table of the last game (a mark for "same as last game" on each seat) with the first player chosen, which also shows each seat's
+    // place in the turn order: the most a seat shows.
+    await resize(page, NORMAL)
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'End game' }).click()
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Player 1', exact: true }).click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(page.locator('.start .seat .again')).toHaveCount(count)
+    await page.locator('.start [data-seat="0"]').click()
+    await page.getByRole('dialog', { name: 'Player 1' }).getByRole('button', { name: 'Goes first' }).click()
+    for (const size of [ZOOM_150, ZOOM_200]) {
+      await resize(page, size)
+      expect(await namesUnderTheDraw(page), `${size.width}x${size.height}, first chosen`).toEqual([])
+      expect(await unreachable(page, '.start'), `${size.width}x${size.height}, first chosen`).toEqual([])
+    }
   })
 }
 
@@ -127,8 +186,6 @@ test('the Chronicle ranking shows the names at 150 % and 200 %', async ({ browse
     expect(await cutNames(page, '.rank b'), `${size.width}x${size.height}`).toEqual([])
   }
 })
-
-const NORMAL = { width: 412, height: 783 }
 
 /** At 150 % nothing in `scope` is cut or lies on something else; at 200 % every button there can be pressed, and the `names` in it show. */
 async function usable(page: Page, scope: string, label: string, names?: string) {

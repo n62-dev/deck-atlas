@@ -813,6 +813,28 @@ show and every button can be reached, even if cramped. Rules that hold at any si
     screen, cut with "…", a hint too long for its field, running out of its box, or lying on something else (only chip rows scroll
     sideways); on the map the corner names stay clear of the card's place; home as in `e2e/home.spec.ts`. At 200 % every button there can be
     pressed and the names show.
+- **The re-check's leftovers (et-32, 2026-12-18)** (A2-1 to A2-4 and look-5 of the emulator re-check, and the player window at 200 %), each
+  only below a size no phone has at normal zoom, so 412x915 looks the same, pixel for pixel:
+  - **Tiles on the long sides narrower than 120 px** (200 %; `narrow-tile.css`, imported by `Tile.svelte`): the small field is half its size
+    (CSS `zoom`; at 200 % that is about its normal size on the screen), the life total stands between the name and it, and with 5 and 6 players
+    the name gets the face's width less the orbs at its ends (two letters and "s…" before anyone starts), − and + (20 px) stand beside the small field
+    at the outer edge, 8 px from the ends, clear of the orbs and the field. With 4 and 6 players the tiles at 200 % fit as at every phone size (A2-2, A2-3).
+  - **Start screen:** at 150 % the seats on the long sides are narrow, and "first?" or the arrow to the second player reach 24 px into them:
+    their faces keep 28 px on that side (A2-4). Seats lower than 60 px (200 %) are too low for a name turned sideways: their faces stand upright,
+    the name at 15 px first, the deck beside it or under it where there is room, 18 px kept free on the side of "first?", which is 44 px
+    instead of 60 below 250 px wide (A2-1).
+  - **A bug at every size:** the mark "same as last game" on a seat shared its class with the Clear table / Last table button and was drawn as an
+    empty grey button 54 px high under the deck; that made the seat's lines reach "first?" at 150 %. Now only the button has the look.
+  - **Player window:** counters four to a row where a quarter is at least 54 px, fewer where narrower (a window at an end at 150 and 200 %); a
+    window as low as at 150 % sideways keeps the counters at least 236 px wide and its labels at 8.75 px (at 150 % still larger on the screen than 11.5 px at normal size), so "Experience" and the names in its table
+    are whole (look-5). A window narrower or lower than 200 px (200 %) scrolls: there what lies beyond the end fades out over 24 px, and a finger
+    on a button pans it.
+  - **Test:** `e2e/zoom.spec.ts`: the table fits at 200 % with 4 and 6 players (`expectFits`, names of two letters or more, − and + not under
+    anything); the start screen with 2, 4 and 6 players at 150 and 200 % shows names that aren't cut to fewer than two letters nor under "first?"
+    or the arrow, also after a game with a first player chosen; the player window's labels are whole and a scrolling one fades and pans.
+    `expectFits` counts only what shows of a name cut with "…".
+  - **Not done:** the tiles at the ends at 200 % (2, 3 and 5 players: a pill or the small field still meets the life total), and turn order
+    balance at 150 and 200 % (scry and mana meet − and +, with 6 players at 200 % also the name or the life total).
 - **Left for later:** landscape (et-14).
 
 ### The table sideways (et-14)

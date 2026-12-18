@@ -1,0 +1,12 @@
+/* A tile on a long side narrower than 120px (Chrome's zoom at 200 %, et-32): its face is too low for the name, the life total and the small
+   field one under the other at their size. There the small field is half its size (at that zoom about its normal size on the screen) and the
+   life total stands between it and the name. Beside the slim bar (5 and 6 players) the name gets the face's width less the orbs at its ends,
+   and − and + stand beside the small field at the outer edge, clear of the orbs. Nothing changes on a wider tile. */
+@container (max-width: 120px) {
+  .table .seat:is(.left, .right) .field { zoom:.5; }
+  .table .seat:is(.left, .right) .life { bottom:29px; }
+  .table.slim .seat:is(.left, .right) .life { bottom:40px; }
+  .table.slim .seat:is(.left, .right) .name { max-width:calc(100% - 40px); padding:0 4px; }
+  .table.slim .seat:is(.left, .right) .half span { top:auto; bottom:0; transform:none; font-size:20px; }
+  .table.slim .seat:is(.left, .right) .minus span { left:8px; } .table.slim .seat:is(.left, .right) .plus span { right:8px; }
+}

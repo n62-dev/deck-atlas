@@ -45,6 +45,10 @@ async function measure(page: Page) {
       range.selectNodeContents(element)
       return box(range.getBoundingClientRect())
     }
+    const shown = (a: Box, b: Box): Box => {
+      const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y)
+      return { x, y, width: Math.max(0, Math.min(a.x + a.width, b.x + b.width) - x), height: Math.max(0, Math.min(a.y + a.height, b.y + b.height) - y) }
+    }
     /** Digits are about .72 of the height of the line that holds them, in the middle of it, along the tile's own up and down. */
     const digits = (element: Element, sideways: boolean): Box => {
       const { x, y, width, height } = text(element)
@@ -53,7 +57,8 @@ async function measure(page: Page) {
     const tiles = [...document.querySelectorAll('.table .seat')].map(tile => ({
       tile: box(tile.getBoundingClientRect()),
       things: [
-        ...[...tile.querySelectorAll('[data-player-name]')].map(el => ({ what: 'name', box: text(el) })),
+        // A name cut short with "…" shows only what is inside its box.
+        ...[...tile.querySelectorAll('[data-player-name]')].map(el => ({ what: 'name', box: shown(text(el), box(el.getBoundingClientRect())) })),
         ...[...tile.querySelectorAll('.name i')].map(el => ({ what: 'name pill', box: box(el.getBoundingClientRect()) })),
         ...[...tile.querySelectorAll('[data-life-total]')].map(el => ({ what: 'life', box: digits(el, tile.matches('.left, .right')) })),
         ...[...tile.querySelectorAll('.field')].map(el => ({ what: 'field', box: box(el.getBoundingClientRect()) })),
