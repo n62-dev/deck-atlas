@@ -53,6 +53,26 @@ damage, which is fine for flavour.
 
 Not wanted for now (Norman, 2026-12-18): the next view is drawn only once it slides in. Showing it during the drag is about 1 to 1½ hours.
 
+## Favourite decks (Norman, 2026-12-18)
+
+Mark decks as favourites, so they are easy to find in Atlas. Norman's wish from the train test; how it looks and where it is kept is to
+be decided.
+
+## Chronicle: Games tab and head to head (Norman's picks, 2026-12-18)
+
+From `mockups/games-tab.html` (29d5d4d), picked on the train test: **Games A** and **Head A**. Games A is being built tonight (fb-10); Head A waits, Norman isn't sure he wants it.
+- **Games A:** an evening's head shows the day, "N games · N players" and "Wins tonight" chips ("Wren 2"); opened, each game has the
+  winner's art, "Wren won / with <deck>", everyone who played as chips with their art (the winner blue with a trophy, a draw "="), Two-Headed
+  Giant as "Wren Tobin vs Isolde Caspian", and a last line with players, turns and minutes.
+- **Head A** replaces "Against" on a player's page: "When Wren and this player sit at the same table, who wins?"; per opponent "N games
+  together", a three-colour bar and "Wren won 8 · Tobin won 3 · someone else 17". Teammates in Two-Headed Giant don't count.
+
+## Kit guard (Norman, 2026-12-18)
+
+A unit test in `npm test` that reads every `.svelte` and `.css` under `src/` and fails on a colour, corner or font size outside
+`docs/ui-kit.md`; the table and home's device are listed exceptions. Reuse a kit piece first; only if nothing really fits, a new piece
+may be proposed with its rules, and is built after Norman's approval (also in `work-packages/every-agent.md`). Its first run will flag older one-off values to sort.
+
 ## Looks for later
 
 - **The QR scanner's viewfinder** (P15 of the polish audit, et-23, "later"): four soft-blue corner marks over the camera picture so it reads as a viewfinder, and Close as a quiet text button; today it is a grey box with an outlined Close.

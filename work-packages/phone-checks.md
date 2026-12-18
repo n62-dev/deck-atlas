@@ -346,3 +346,69 @@ your group › Share › Same Wi-Fi.
   the big chosen orb at the top: no overlap. Back: the glow fades and both rings turn as one again, no jump. The rings' spin when the
   window opens or a type is chosen ends where it got to, no jump back. Also sideways, at 360 px wide, in AMOLED (black rims), and with
   Reduce motion (nothing turns, lights and glow just there). Smooth on the Fairphone while choosing?
+
+## Norman's train test (2026-12-18, live b9edc71)
+
+**Chronicle**
+- Fix (package fb-7): in "Other" (fewer than 5 games), decks and players get a dot where the place number stands; the line "Fewer than 5
+  games, no place yet" goes.
+- Fix (fb-7): opening a deck flickers, as if its page opens, closes and opens again.
+- Fix (fb-7): Edit deck: the orb at the bottom has a big black bar under it that covers a lot of the screen (the Save button glued to
+  the bottom edge?).
+- Fix (fb-7): Description: a faint "optional" in the empty field, gone once you type.
+- To decide: the style editor's top bar: with a long deck name, "?" and Reset wrap, and Back takes the left side.
+- To decide: column headings over the ranking (at least for the win rate); the "?" row takes a whole row (none on Games).
+- To decide: more filters (only 3 and 4 players) and sorting, in Players and Decks; Games has no filter or sorting.
+- To decide: the Games tab: how players are listed feels thin, and what the numbers mean is unclear.
+- To decide: a player's "Against": what it is for, and how it is shown.
+
+**Atlas**
+- Fix (fb-7): the deck page cuts the commander's art too narrow (128 px high); show more of it.
+- To decide: the filter's chips (player, style) and the chosen filters are fully round ("oval pills"); Norman doesn't like them.
+- To decide: sorting besides the filters (also Chronicle).
+- To decide: swipe between List and Map, as Chronicle swipes between its views.
+- To decide: your own decks marked in the list (blue ring round the picture, a glow, a star?).
+- Backlog: favourite decks (BACKLOG.md).
+- To decide: a long deck name pushes the pen (Edit) to a line of its own (Urabrask), as "?" and Reset in the style editor.
+- To decide: tapping Record on a deck page opens Chronicle's games with that deck.
+- To decide: "Played by others" on a deck page: Norman doesn't care who else played his deck; what could go there instead?
+
+**Settings**
+- Fix (fb-7): the group's name in bold.
+- To decide: Display's choices (Atlas, the 4 tabs) are oval chips, as in Atlas.
+- To decide: Battlefield's starting life field is a 48 px kit field among 40 px chips and looks too big.
+- Asked: is Settings clean and consistent now; why the QR scanner?
+
+**Home**
+- Fix (fb-7): tapping "Last game" opens that game, not only Chronicle.
+
+**Battlefield**
+- Asked: when do the new game modes come (Archenemy, Emperor, Star: "later" in PLAN.md)?
+
+**Norman's decisions on the train list (2026-12-18), all built tonight:**
+- fb-7: the above fixes, plus a narrow heading line over the rankings ("Win rate", "Won", the "?" in it; no separate "?" row).
+- fb-8: top bar: icons at the right end of the Back line, a long title on its own line under it; word chips rounded rectangles
+  (corners 14), circles stay; Atlas swipes List ↔ Map from anywhere (the triangle only takes taps), the map card gets an ×, a tap on
+  empty map does nothing, leaving the map lets go of the deck; a thin blue ring round your own decks' pictures; starting life field 40 px.
+- fb-9: Sort in the filter window (Atlas: name, newest, most played; Chronicle: win rate, games played); several table sizes; Games
+  gets the filter (player, deck, table size, year); Record on a deck page opens Games filtered to it; "Played by others" becomes
+  "Last games" with "All games".
+- Mockup (mockups/games-tab.html): Games tab in two versions, and head-to-head instead of "Against" in two versions; Norman picks.
+- Stays in the backlog: favourite decks, game modes (Archenemy, Emperor, Star), gravestone detection, QR viewfinder.
+
+## Tonight's build (fb-7 to fb-10, the hexagon), once live
+
+Fairphone and iPhone:
+- **Chronicle:** a dot instead of a place in "Other"; the narrow "Win rate · Won" line with the "?" at its end, no "?" row. Filter window:
+  Sort (Win rate, Games played), table sizes 3 and 4 together; Games has its own filter (Player, Deck, Table size, Year). **Games A:** each
+  evening a tile with "Wins tonight"; opened, each game the winner's art, "Wren won / with …", everyone's chips (the winner blue with a
+  trophy, a draw "="), a 2-vs-2 game, an old-page game without turns or minutes. Are 40 px seat chips too big at 5–6 players?
+- **Deck page:** opens once from Chronicle's Decks (no flicker); taller art (16:9); a long name keeps the pen at the right of Back's line;
+  Record (›) opens Games with the deck chosen, Back returns; "Last games" (5) and "All games"; each opens its game, Back returns.
+- **Deck form:** no black band round the orb; Save clear of the orb, also with the keyboard; "optional" in an empty description.
+- **Style editor:** "?" and Clear at the right of Back's line with a long name.
+- **Chips:** rounded rectangles (corners 14) everywhere; numbers stay circles. Settings › Battlefield › Starting life 40 px high.
+- **Atlas:** swipe List ↔ Map both ways, also from the triangle; a swipe never picks a dot; the map card's ×; a tap beside the dots keeps the
+  card; leaving the map lets go. Blue ring round your own decks' pictures. Sort: Name, Newest (old-page decks tie, in name order), Most played.
+- **Home:** the hexagon on the band, sockets on its corners. "Last game" opens that game (no flicker), Back to Games, Back home.
+- **Settings:** the open group's name in bold.
