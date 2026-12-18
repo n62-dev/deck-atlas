@@ -352,6 +352,9 @@ test('gravestones, the player window and the end screen work in AMOLED mode', as
   const end = page.locator('.end')
   await expect(end).toBeVisible()
   await expect(end).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  // Its chips stand out from the black in the raised grey (they were black on black, tester 2026-12-18).
+  const chip = end.locator('.kit-chip:not([aria-pressed="true"])').first()
+  await expect(chip).toHaveCSS('background-color', 'rgb(27, 27, 29)')
 })
 
 test('AMOLED mode off: everything stays in its place', async ({ page }) => {

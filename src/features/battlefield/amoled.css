@@ -1,6 +1,8 @@
 /* AMOLED mode, from mockups/looks.css: set on <html> by App.svelte unless Settings says the phone has no OLED screen. Full black, and what
    nobody needs is hidden until a touch brings it back for a while (.awake, a warning: .fresh). wander.ts moves what stays lit. */
 [data-amoled] :is(.table, .pw, .end) { --bg:#000; --tile:#000; --raised:#1b1b1d; --line:#2a2a2d; }
+/* Chips and fields on black stand out in the raised grey, as on a card (the end screen's chips were black on black, tester 2026-12-18). */
+[data-amoled] :is(.pw, .end) { --kit-fill:#1b1b1d; }
 [data-amoled] .menu-box { background:#000; }
 [data-amoled] .menu-box :is(.round, .item:not(.main), .ask-panel .row button:not(.main)) { background:#1b1b1d; }
 
