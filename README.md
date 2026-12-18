@@ -51,7 +51,7 @@ Every push to `main` runs all tests in CI; a green run is published to GitHub Pa
 AGPL-3.0-or-later ([LICENSE](LICENSE)); versions up to 2026-12-18 were MIT. The life counter started from
 [forty-life](https://github.com/slicedearth/forty-life) by slicedearth; QR codes use [qr](https://github.com/paulmillr/qr) by Paul Miller;
 both MIT, with their notices in [LICENSE](LICENSE). Card data and art: [Scryfall](https://scryfall.com), fetched at run time, never stored
-in this repository. Title font: [STIX Two Math](https://github.com/stipub/stixfonts), SIL Open Font License 1.1.
+in this repository. Title font: [STIX Two Math](https://github.com/stipub/stixfonts), SIL Open Font License 1.1. Logo: drawn by Norman in Affinity.
 
 Deck Atlas is unofficial Fan Content permitted under the [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). Not
 approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
