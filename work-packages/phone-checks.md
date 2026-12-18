@@ -325,8 +325,8 @@ your group › Share › Same Wi-Fi.
   at the top. Chips are round, grey, blue when chosen; brackets and Players 3 to 6 circles. Chronicle: no "All tables" / "All years"; tap
   "Table of 4", tap it again: back to all. Scroll the Decks ranking: the title and Players | Decks | Games stay. In "Other" the pictures
   line up with the ranked ones. "Other", "Deleted decks" and the nights show › closed, ⌄ open. Battlefield: the New game window says
-  "Enter"; on the seating screen "‹ Back" opens the New game window again, the orb still goes home; no Back on the running table. At
-  Chrome's 200 % the seating screen scrolls a little: still usable? The search's × clears it. Does anything look out of place, or too big?
+  "Enter"; the seating screen has no top bar again (Norman took "‹ Back" and "Seats" back): the type box opens the New game window. At
+  Chrome's 200 % the seating screen fits as before? The search's × clears it. Does anything look out of place, or too big?
 - **Delete for good, only your own (et-49),** Fairphone and iPhone: delete one of your own decks, open it under "Deleted decks": Restore
   and the red "Delete for good" side by side, as before. Delete a guest's deck (someone who doesn't use the app): its page has only
   Restore, full width, and under it "Only <name> can permanently delete it." in grey (Norman's words).

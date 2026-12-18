@@ -6,8 +6,6 @@
 :where(.start button) { color:inherit; touch-action:manipulation; }
 .start button:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
 
-/* The shared top bar (TopBar.svelte, et-44) with Back to the window for a new game, in the screen's padding. */
-.start { --page-pad:10px; --top-bar-top:0px; --top-bar-gap:0px; }
 /* On a narrow screen (Chrome's zoom, et-13) the three buttons at the top go on two or three lines rather than cut the type of game. */
 .start .row { display:flex; flex-wrap:wrap; gap:8px; }
 .start .box { min-height:46px; border-radius:12px; background:var(--raised); display:flex; align-items:center; gap:8px; padding:0 14px; font-weight:600; white-space:nowrap; }
@@ -48,8 +46,6 @@
    faces: names and decks stand further out. At 200 % the seats are too low for a name turned sideways: their faces stand upright, the name
    smaller and first, the deck beside or under it where there is room, and "first?" is smaller; names keep clear of it on the inner side. */
 @container (max-width:150px) and (min-height:61px) { .start .seat:is(.left, .right) .face { padding:28px 8px 4px; } }
-/* With the top bar (et-44) a duel's seats at 150 % are lower: their faces keep clear of "first?" on the inner side. */
-@container (min-height:61px) and (max-height:200px) { .start .duel .seat .face { padding-top:34px; } }
 @container (max-height:60px) {
   .start .seat .face { flex-flow:row wrap; align-content:flex-start; gap:0 6px; padding:2px 6px; overflow:hidden; }
   .start .seat:is(.left, .right) .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%); }
@@ -114,6 +110,3 @@
 .start .deck-form { display:flex; flex-direction:column; gap:2px; }
 .start .deck-form .go { flex:none; margin-top:16px; }
 [data-reduce-motion] .start * { transition:none !important; }
-
-/* On a low window (Chrome's 200 %) the screen scrolls, top bar and all, rather than squeeze the seats under the buttons. */
-@media (max-height:440px) { .start { overflow-y:auto; } .start .board { flex:1 0 120px; } }

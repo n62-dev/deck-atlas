@@ -1331,17 +1331,14 @@ game. They must still survive a reload while it runs.
 ### Norman's test, 2026-12-18 (et-44, built)
 
 - The New game window's "To the table" is **"Enter"**.
-- The seating screen gets the shared top bar (et-44, C3) with **"‹ Back"** to the New game window; the orb at the bottom still goes home.
+- The seating screen got the shared top bar (et-44, C3) with **"‹ Back"** to the New game window and the title "Seats". **Taken back the
+  same day** (Norman): the type box already goes to the window, and the title didn't fit; the orb at the bottom still goes home.
   The running game's table gets no Back: its menu orb is the way out, and a button at the edge would be hit mid-game.
 
 **Built** on 2026-12-18 with the design kit (`docs/ui-kit.md`). Tried in Chromium at 412x915, 390x844, 360x640 and Chrome's 150 and
 200 %, Back also with a second finger on a seat (`e2e/kit.spec.ts`).
 - **"Enter"** is the window's button; its look is unchanged.
-- **The top bar** (`TopBar.svelte`) on the start screen: "‹ Back" and the title "Seats" above the type of game, in the screen's 10 px
-  padding. Back does what Android's back button does there: the window for a new game opens (with the tab bar on, over the table as before).
-  The table, its sheets and the end screen have none.
-- **Decided while building:** the title says "Seats" (Norman kept it, 2026-12-18; short, so Back and it stay on one line at 200 %; the page's hidden heading still says
-  "Set up your game"). The bar costs about 60 px of the seats' height: on a window lower than 440 px (Chrome's 200 %) the screen scrolls, the
-  board at least 120 px high, rather than squeeze the seats; at 150 % a duel's seats keep their names 12 px further from "first?".
+- **The top bar** on the start screen ("‹ Back" and "Seats", which cost the seats about 60 px and made the screen scroll at 200 %) was taken
+  back the same day (Norman): the type box goes to the window, as Android's back button does.
 - **The kit at the end of a game:** who won and the winning move's type are the kit's chips, the fields the kit's, "Change result" and
   Close quiet pills. The table's own buttons (54 px), tiles and windows keep their scale.

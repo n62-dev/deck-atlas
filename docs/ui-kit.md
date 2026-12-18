@@ -57,8 +57,8 @@ drops what was typed (New deck, Change the deck); everywhere else "Back", also i
 (sticky, on windows at least 440 px high). The title goes under Back where its longest word doesn't fit beside it. `--page-pad` (18 px) is
 the page's side padding it reaches over, `--top-bar-top` (12 px) the room above Back, `--top-bar-gap` (8 px) the room below.
 
-Used by: a deck's page, New deck and Change the deck, the style, merging, Chronicle's pages (a game, a player), every Settings page, and
-the start screen (Back to the New game window, et-44). The running game's table has none: its menu orb is the way out.
+Used by: a deck's page, New deck and Change the deck, the style, merging, Chronicle's pages (a game, a player) and every Settings page. The start screen has none (et-44 gave it one, Norman took it back: its
+type box goes to the New game window). The running game's table has none either: its menu orb is the way out.
 
 ## Folds
 

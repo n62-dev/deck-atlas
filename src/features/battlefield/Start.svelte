@@ -6,7 +6,6 @@
   import { damageOf, type Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import { planeCards } from '../../ui/planes.svelte'
-  import TopBar from '../../ui/TopBar.svelte'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
@@ -26,11 +25,9 @@
     table: StartSetup
     /** Opens the window for a new game, for the type and the number of players. */
     onChooseGame: () => void
-    /** The top bar's Back: to the window for a new game, as Android's back button (et-44). */
-    onBack: () => void
   }
 
-  const { game, players, decks, prefs, table, onChooseGame, onBack }: Props = $props()
+  const { game, players, decks, prefs, table, onChooseGame }: Props = $props()
 
   const nameOf = (id: string | null) => players.find(player => player.id === id)?.name ?? ''
   const deckOf = (id: string | null) => decks.find(deck => deck.id === id)
@@ -129,7 +126,6 @@
 
 <div class="start">
   <h1 class="sr-only">Set up your game</h1>
-  <TopBar title="Seats" {onBack} />
   <div class="row">
     <button type="button" class="tap-area box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {MODES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
       <span class="what">{MODES[setup.type].label}<small>{count} players</small></span>

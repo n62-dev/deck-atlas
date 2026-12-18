@@ -213,7 +213,6 @@
         table={startSetup}
         onOpenSettings={() => openGroups()}
         onChooseGame={() => chooseGame('table')}
-        onBack={() => chooseGame(tabs ? 'table' : 'home')}
       />
     </div>
     {#if area === 'atlas'}

@@ -137,20 +137,20 @@ test('the kit measures the same on every screen', async ({ browser }) => {
   expect(problems).toEqual([])
 })
 
-test('the start screen has the top bar, with Back to the New game window; the window says Enter', async ({ browser }) => {
+test('the start screen has no top bar (Norman took it back): its type box goes to the New game window, which says Enter', async ({ browser }) => {
   const page = await phone(browser)
   await openStart(page, 4, null)
   const start = page.locator('.start')
-  await expect(start.locator('.top-bar .back')).toHaveText('Back')
+  await expect(start.locator('.top-bar')).toHaveCount(0)
   expect(await offKit(page)).toEqual([])
-  await start.getByRole('button', { name: 'Back', exact: true }).click()
+  await start.locator('.game').click()
   const window = page.getByRole('dialog', { name: 'New game' })
   await expect(window).toBeVisible()
   await window.getByRole('button', { name: 'Enter', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
 })
 
-test('Back on the start screen with another finger on a seat: at most one window, and the next taps work', async ({ browser, browserName }) => {
+test('the type box on the start screen with another finger on a seat: at most one window, and the next taps work', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   const page = await phone(browser)
   await openStart(page, 4, null)
@@ -160,7 +160,7 @@ test('Back on the start screen with another finger on a seat: at most one window
     const box = (await page.locator(selector).first().boundingBox())!
     return { x: box.x + box.width / 2, y: box.y + box.height / 2, id }
   }
-  const fingers = [await middle('.start .top-bar .back', 1), await middle('.start [data-seat="0"]', 2)]
+  const fingers = [await middle('.start .game', 1), await middle('.start [data-seat="0"]', 2)]
   for (let down = 1; down <= fingers.length; down++) await touch('touchStart', fingers.slice(0, down))
   for (const lifted of fingers) await touch('touchEnd', [lifted])
   await page.waitForTimeout(300)
@@ -169,7 +169,7 @@ test('Back on the start screen with another finger on a seat: at most one window
   const window = page.getByRole('dialog', { name: 'New game' })
   if (await page.getByRole('dialog').count()) await page.goBack()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.locator('.start .top-bar .back').click()
+  await page.locator('.start .game').click()
   await expect(window).toBeVisible()
   await window.getByRole('button', { name: 'Enter', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
