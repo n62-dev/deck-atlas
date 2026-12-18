@@ -22,7 +22,79 @@ About 10 lines per cause would be great. Fewer is fine; even 3 each is enough to
 | Card effect | a card said so | Read the card. It explained everything. |
 | Other | anything else | Nobody is quite sure what happened. |
 
-## Lines
+## Lore lines (second try, preferred)
+
+Norman (2026-12-18): about Magic's lore, not banter; 4 to 10 per cause is enough. Short like the friend's poison lines. The banter
+draft below stays as the fallback.
+
+### Life
+- Spark extinguished
+- Returned to the Blind Eternities
+- Faded from the Multiverse
+- Sent to the Underworld
+- Claimed by Erebos
+- Became a geist of Innistrad
+- Laid to rest in Thraben
+- Embalmed in Naktamun
+
+### Commander damage
+- Felled in single combat
+- Fell before the Dragonlord
+- Conquered by a khan of Tarkir
+- Judged by the Legion
+- Fell before the Guildmaster
+- Slain in the Brothers' War
+
+### Empty library
+- Memories stolen by House Dimir
+- Thoughts scattered to the Aether
+- Lost in the halls of Tolaria
+- Every secret spent
+- Erased from memory
+
+### Gave up
+- Planeswalked away
+- Left for another plane
+- Fled into the Blind Eternities
+- Took an Omenpath home
+- Yielded with honour
+
+### Card effect
+- Claimed by a demonic pact
+- Bound by an Orzhov contract
+- Petrified by a gorgon's gaze
+- Doomed by the gods of Theros
+- Unmade by a single spell
+- Fate rewritten
+
+### Other
+- Consumed by the Eldrazi
+- Swallowed by the Roil
+- Lost to the time rifts of Dominaria
+- Fate unknown
+
+### Burned (later)
+- Burned
+- Scorched by dragonfire
+- Turned to ashes on Shiv
+- Fed to the Firemind
+- Lost in an Izzet experiment
+
+### Drained (later)
+- Drained
+- Bled dry by the Legion of Dusk
+- Fed to the Markov line
+- Debt collected by the Orzhov
+- Soul taken by Ob Nixilis
+
+### Trampled (later)
+- Trampled
+- Overrun by the Gruul clans
+- Crushed by the gargantuans of Naya
+- Flattened by an Eldrazi titan
+- Run down by a Tarkir horde
+
+## Banter lines (first draft, fallback)
 
 Drafted by Claude for Norman to approve (2026-12-18), except poison: a friend's. The first lines of Life to Other are the ones in the app
 already. Strike or change any line; at most 60 characters each.
