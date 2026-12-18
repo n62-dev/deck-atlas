@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { groupWith, records } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
 import { addPlayersWithDecks, chooseGame, drawnOnTop, expectNoPageOverflow, knockOut, savedGames, seat } from './helpers.js'
+import { chosenFilters, filterButton, filterWindow, pickFilter } from './filters.js'
 import { join, openTab, phone, startGroup, test } from './phones.js'
 
 /* Chronicle's Games: the list by night, a game's page, changing the winning move and the note, and the way back. A made-up group. */
@@ -100,6 +101,34 @@ test('one line per night, a night runs until 6 in the morning, a tap opens its g
   await expect(lines(page)).toHaveCount(1)
   await nights(page).nth(3).click()
   await expect(lines(page)).toHaveCount(0)
+})
+
+test('the filter: a game shows if it matches every kind chosen, any of the chosen table sizes; a night without one is hidden (fb-9)', async ({ browser }) => {
+  const page = await phone(browser)
+  await inGames(page)
+  const shown = () => texts(page.locator('.nights > h3, .night-head'))
+  await filterButton(page).click()
+  await expect(filterWindow(page).getByRole('heading')).toHaveText(['Filter', 'Player', 'Deck', 'Table size', 'Year'])
+  await expect(filterWindow(page).getByRole('group', { name: 'Table size' }).getByRole('button')).toHaveText(['2', '3', '4'])
+  await filterWindow(page).getByRole('button', { name: 'Close', exact: true }).click()
+
+  // Krenko's games, the draw too; the night of 3 December had none.
+  await pickFilter(page, 'Deck', 'Krenko')
+  await expect(chosenFilters(page)).toContainText('5 of 7')
+  await expect.poll(shown).toEqual(['2027', 'Fri 8 Jan 1 game Tobin 1', '2026', 'Thu 31 Dec 1 game Isolde 1', 'Fri 11 Dec 3 games Caspian 1 Isolde 1 Wren 1 1 draw'])
+  await pickFilter(page, 'Table size', 'Table of 3')
+  await expect.poll(shown).toEqual(['2027', 'Fri 8 Jan 1 game Tobin 1', '2026', 'Thu 31 Dec 1 game Isolde 1', 'Fri 11 Dec 1 game Wren 1'])
+  await pickFilter(page, 'Table size', 'Table of 2')
+  await expect(chosenFilters(page).getByRole('button')).toHaveText(['Krenko', 'Table of 2', 'Table of 3', ''])
+  await expect(chosenFilters(page)).toContainText('5 of 7')
+  await pickFilter(page, 'Year', '2027')
+  await expect.poll(shown).toEqual(['Fri 8 Jan 1 game Tobin 1'])
+  await pickFilter(page, 'Player', 'Fenn')
+  await expect(chosenFilters(page)).toContainText('0 of 7')
+  await expect(nights(page)).toHaveCount(0)
+  await chosenFilters(page).getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect(nights(page)).toHaveCount(4)
+  await expectNoPageOverflow(page)
 })
 
 test('a night’s chevron is › closed and ⌄ open; its games are indented, joined to it by faint L lines, with no box round them', async ({ browser }) => {

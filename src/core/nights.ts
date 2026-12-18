@@ -30,17 +30,34 @@ export interface Night {
 }
 
 /**
- * The games that aren't deleted, by night, newest night first. A night runs until 6 in the morning by the phone's clock (`eveningOf`), so
+ * The filter of Games (fb-9): a game shows if it matches every kind chosen, any of the chosen table sizes. A player or deck is the one
+ * merges lead to; a table size counts sides, as in the ranking (2 in Two-Headed Giant); a year is that of the evening.
+ */
+export interface GameFilter {
+  player?: string
+  deck?: string
+  sides?: number[]
+  year?: number
+}
+
+/**
+ * The games that aren't deleted and match `filter`, by night, newest night first; a night without such games isn't there. A night runs until 6 in the morning by the phone's clock (`eveningOf`), so
  * a game at 00:20 belongs to the evening before. Merged players and decks go by the one they joined, deleted ones still count.
  */
-export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: DeckRecord[]): Night[] {
+export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: DeckRecord[], filter: GameFilter = {}): Night[] {
   const [personOf, deckOf] = [mergeFinder(players), mergeFinder(decks)]
   const names = new Map(players.map(player => [player.id, player.name]))
   const nameOf = (id: string) => names.get(personOf(id)) ?? ''
   const deckNames = new Map(decks.map(deck => [deck.id, deckName(deck)]))
 
   const byNight = new Map<number, GameRecord[]>()
-  const kept = games.filter(game => game.deletedAt === null).sort((a, b) => a.playedAt - b.playedAt || a.id.localeCompare(b.id))
+  const { player, deck, sides, year } = filter
+  const matches = ({ playedAt, result: { seats } }: GameRecord) =>
+    (player === undefined || seats.some(seat => personOf(seat.player) === player)) &&
+    (deck === undefined || seats.some(seat => deckOf(seat.deck) === deck)) &&
+    (!sides?.length || sides.includes(new Set(seats.map(seat => seat.side)).size)) &&
+    (year === undefined || eveningOf(playedAt).getFullYear() === year)
+  const kept = games.filter(game => game.deletedAt === null && matches(game)).sort((a, b) => a.playedAt - b.playedAt || a.id.localeCompare(b.id))
   for (const game of kept) {
     const night = eveningOf(game.playedAt).getTime()
     byNight.set(night, [...(byNight.get(night) ?? []), game])

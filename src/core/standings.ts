@@ -50,13 +50,18 @@ export function gamesOf(me: string | null, players: PlayerRecord[], decks: DeckR
   }
 }
 
+/** The ranking's order (fb-9): by win rate, as the places go, or the most games first. */
+export type RankingSort = 'rate' | 'games'
+
 /**
- * The ranking for one view and choice of chips: the rows with a place, best first, and below the line those with fewer than 5 games. With a
- * table size chosen, the win rate is the plain one at that size; otherwise at a table of 4. A deck counts only its owner's games with it.
+ * The ranking for one view and choice of chips: the rows with a place, best first, and below the line those with fewer than 5 games. With
+ * table sizes chosen, the win rate is the plain one over the games at those sizes (one size or several, fb-9); otherwise at a table of 4. A
+ * deck counts only its owner's games with it. Sorted by games, the rows with a place keep their places but come most games first, as the
+ * others always do.
  */
-export function standings(games: Games, view: RankingView, filter: Filter): { ranked: Standing[]; few: Standing[] } {
+export function standings(games: Games, view: RankingView, filter: Filter, sort: RankingSort = 'rate'): { ranked: Standing[]; few: Standing[] } {
   const chosen = pick(games.results, filter)
-  const table = filter.sides ?? 4
+  const table = filter.sides?.length === 1 ? filter.sides[0] : filter.sides?.length ? null : 4
   const nameOf = (id: string) => games.names.get(id) ?? ''
   const rows: Standing[] =
     view === 'players'
@@ -66,5 +71,7 @@ export function standings(games: Games, view: RankingView, filter: Filter): { ra
           const deck = games.decks.get(row.id) ?? null
           return { ...row, name: deck ? deckName(deck) : '', owner: nameOf(owner), mine: owner === games.me, deck }
         })
-  return { ranked: rows.filter(row => row.place !== null), few: rows.filter(row => row.place === null) }
+  const ranked = rows.filter(row => row.place !== null)
+  if (sort === 'games') ranked.sort((a, b) => b.games - a.games || a.place! - b.place!)
+  return { ranked, few: rows.filter(row => row.place === null) }
 }

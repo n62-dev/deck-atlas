@@ -43,9 +43,23 @@ it('gives the plain win rate at a chosen table size', () => {
   const games = gamesOf(null, players, decks, [
     ...Array.from({ length: 5 }, (_, i) => game(three, [i < 2 ? 0 : 1])), ...Array.from({ length: 5 }, () => game(four, [0])),
   ])
-  const ada = (sides?: number) => standings(games, 'players', { sides }).ranked.find(row => row.id === 'ada')!
+  const ada = (...sides: number[]) => standings(games, 'players', { sides }).ranked.find(row => row.id === 'ada')!
   expect([ada(3).games, ada(3).wins, ada(3).rate]).toEqual([5, 2, 0.4])
   expect(ada().games).toBe(10)
+  // Several sizes (fb-9): the plain win rate over the games at any of them, 7 of 10, not the rate worked out for a table of 4.
+  expect([ada(3, 4).games, ada(3, 4).wins, ada(3, 4).rate]).toEqual([10, 7, 0.7])
+  expect(ada().rate).not.toBe(0.7)
+})
+
+it('sorts the rows with a place by games, keeping their places, and leaves "Other" as it is', () => {
+  const games = gamesOf(null, players, decks, [
+    ...Array.from({ length: 5 }, () => game(three, [0])), ...Array.from({ length: 3 }, () => game(['brik:tide', 'dora:vale'], [1])),
+  ])
+  const byRate = standings(games, 'players', {})
+  const byGames = standings(games, 'players', {}, 'games')
+  expect(byRate.ranked.map(row => [row.place, row.id])).toEqual([[1, 'ada'], [2, 'cleo'], [3, 'brik']])
+  expect(byGames.ranked.map(row => [row.place, row.id])).toEqual([[3, 'brik'], [1, 'ada'], [2, 'cleo']])
+  expect(byGames.few).toEqual(byRate.few)
 })
 
 it('offers the table sizes and years that occurred, a year being that of the evening', () => {
@@ -82,7 +96,7 @@ it('gives "Other" (fewer than 5 games) its rows without a place, most games firs
   expect(ranked.map(row => row.name).sort()).toEqual(['moth, the Made Up', 'regent, the Made Up', 'tide, the Made Up'])
   expect(rows(few)).toEqual([[null, 'vale, the Made Up', 'Dora', true, '3 of 3']])
   // With a table size chosen, those below 5 games there move to "Other".
-  const atFour = standings(games, 'players', { sides: 4 })
+  const atFour = standings(games, 'players', { sides: [4] })
   expect(atFour.ranked).toEqual([])
   expect(rows(atFour.few)).toEqual([
     [null, 'Dora', '', true, '2 of 2'], [null, 'Ada', '', false, '0 of 2'], [null, 'Brik', '', false, '0 of 2'], [null, 'Cleo', '', false, '0 of 2'],

@@ -55,7 +55,7 @@ describe('the list of decks', () => {
 
   it('has the deleted decks apart, for "Deleted decks": not those deleted for good or merged into another', () => {
     const deleted = deletedDecks(players, decks, [game(['ada:gone', 'brik:tide'], 0)])
-    expect(deleted).toEqual([{ deck: decks[4], owner: 'ada', ownerName: 'Ada', games: 1, wins: 1 }])
+    expect(deleted).toEqual([{ deck: decks[4], owner: 'ada', ownerName: 'Ada', games: 1, wins: 1, added: 0 }])
     expect(names(findDecks(deleted, { ...NO_FILTER, text: 'tide' }))).toEqual([])
   })
 
@@ -136,4 +136,21 @@ describe('search and chips', () => {
     expect(find({ text: 'wolf style' })).toEqual([])
     for (const style of ['aggro', 'control', 'combo', 'midrange'] as const) expect(find({ style })).not.toContain('Lone Wolf')
   })
+
+  it('sorts by name, the newest first (its oldest stored edit) or the most played first, by name on a tie, with any filter (fb-9)', () => {
+    const edited = (time: number) => ({ edits: { commander: { time, byOwner: true }, label: { time: time + 9, byOwner: true } } })
+    const stored = decks.map((one, index) => ({ ...one, ...edited([30, 10, 20, 40][index] ?? 0) }))
+    const listedStored = listDecks(players, stored, games)
+    const sorted = (sort: DeckFilter['sort'], rest: Partial<DeckFilter> = {}) => names(findDecks(listedStored, { ...NO_FILTER, ...rest, sort }))
+    expect(sorted('name')).toEqual(['Lone Wolf', 'Regent', 'Thrasia + Vorn', 'Tide Warden'])
+    // Added at 40, 30, 20 and 10.
+    expect(sorted('newest')).toEqual(['Lone Wolf', 'Regent', 'Thrasia + Vorn', 'Tide Warden'])
+    // Thrasia + Vorn and Tide Warden (with the copy merged into it) 3 games by their owner, by name; Regent 2; Lone Wolf none.
+    expect(sorted('played')).toEqual(['Thrasia + Vorn', 'Tide Warden', 'Regent', 'Lone Wolf'])
+    expect(sorted('played', { player: 'ada' })).toEqual(['Regent', 'Lone Wolf'])
+    expect(isFiltered({ ...NO_FILTER, sort: 'newest' })).toBe(false)
+    // A deck without stored edits (made in a test) counts as the oldest.
+    expect(list.every(({ added }) => added === 0)).toBe(true)
+  })
 })
+

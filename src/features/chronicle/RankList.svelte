@@ -45,7 +45,7 @@
       The win rate is how often a {view === 'decks' ? 'deck' : 'player'} wins, worked out for a table of 4 so that games at other table sizes
       count fairly.
     </p>
-    <p>With a table size chosen, it is the plain win rate there.</p>
+    <p>With table sizes chosen, it is the plain win rate over the games at those sizes.</p>
     <p>A dot instead of a place means fewer than 5 games, no place yet.</p>
   </Help></span>
 </div>

@@ -26,7 +26,7 @@ test('Atlas: every kind in the window, the count on its main button, a second ta
 
   await filterButton(page).click()
   await expect(filterButton(page)).toHaveAttribute('aria-expanded', 'true')
-  await expect(filterWindow(page).getByRole('heading')).toHaveText(['Filter', 'Player', 'Style', 'Bracket'])
+  await expect(filterWindow(page).getByRole('heading')).toHaveText(['Filter', 'Player', 'Style', 'Bracket', 'Sort'])
   // The players who own a deck, by name; the brackets the decks have, as circles.
   await expect(filterWindow(page).getByRole('group', { name: 'Player' }).getByRole('button')).toHaveText(['Caspian', 'Fenn', 'Isolde', 'Tobin', 'Wren'])
   await expect(filterWindow(page).getByRole('group', { name: 'Bracket' }).getByRole('button')).toHaveText(['2', '3', '4'])
@@ -50,7 +50,8 @@ test('Atlas: every kind in the window, the count on its main button, a second ta
   await expect(showButton(page)).toHaveText('No decks match')
   await expect(showButton(page)).toBeDisabled()
   await filterWindow(page).getByRole('button', { name: 'Clear', exact: true }).click()
-  await expect(filterWindow(page).locator('[aria-pressed=true]')).toHaveCount(0)
+  // Only the default order is left chosen.
+  await expect(filterWindow(page).locator('[aria-pressed=true]')).toHaveText(['Name'])
   await expect(showButton(page)).toHaveText('Show 9 decks')
   await filterWindow(page).getByRole('button', { name: 'Close', exact: true }).click()
   await expect(filterWindow(page)).toBeHidden()
@@ -181,7 +182,8 @@ test('the window’s buttons pressed with several fingers at once: at most one a
   if (closed) await filterButton(page).tap()
   const tobinLetGo = (await filterChip(page, 'Player', 'Tobin').getAttribute('aria-pressed')) === 'false'
   expect(Number(closed) + Number(tobinLetGo)).toBeLessThanOrEqual(1)
-  expect(await filterWindow(page).locator('[aria-pressed=true]').count()).toBeLessThanOrEqual(1)
+  // Besides the default order (Name), which is always chosen while no other is.
+  expect(await filterWindow(page).locator('[aria-pressed=true]').count()).toBeLessThanOrEqual(2)
 
   // The next taps work.
   const clear = filterWindow(page).getByRole('button', { name: 'Clear', exact: true })
@@ -193,7 +195,7 @@ test('the window’s buttons pressed with several fingers at once: at most one a
   await expect(names(page)).toHaveText(['Krenko'])
 })
 
-test('Chronicle: table size as circles under its heading, the year with a second year, the chosen ones on the page; none in Games', async ({ browser }) => {
+test('Chronicle: table size as circles under its heading, the year with a second year, the chosen ones on the page; Games its own', async ({ browser }) => {
   const page = await phone(browser)
   const group = FRIDAY.map(record =>
     record.id === 'games/3' ? { ...record, playedAt: Date.UTC(2025, 10, 1) } : record)
@@ -201,7 +203,7 @@ test('Chronicle: table size as circles under its heading, the year with a second
   await openTab(page, 'Chronicle')
   await expect(chosenFilters(page)).toHaveCount(0)
   await filterButton(page).click()
-  await expect(filterWindow(page).getByRole('heading')).toHaveText(['Filter', 'Table size', 'Year'])
+  await expect(filterWindow(page).getByRole('heading')).toHaveText(['Filter', 'Table size', 'Year', 'Sort'])
   await expect(filterWindow(page).getByRole('group', { name: 'Table size' }).getByRole('button')).toHaveText(['3', '4'])
   await expect(filterWindow(page).getByRole('group', { name: 'Year' }).getByRole('button')).toHaveText(['2026', '2025'])
   await expect(showButton(page)).toHaveText('Show 5 players')
@@ -228,8 +230,10 @@ test('Chronicle: table size as circles under its heading, the year with a second
   await clearOnPage(page).click()
   await expect(chosenFilters(page)).toHaveCount(0)
 
-  // The list of games always shows all: no filter button there.
+  // Games has its own filters (fb-9).
   await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Games' }).click()
-  await expect(filterButton(page)).toHaveCount(0)
+  await filterButton(page).click()
+  await expect(filterWindow(page).getByRole('heading')).toHaveText(['Filter', 'Player', 'Deck', 'Table size', 'Year'])
+  await filterWindow(page).getByRole('button', { name: 'Close', exact: true }).click()
   await expectNoPageOverflow(page)
 })

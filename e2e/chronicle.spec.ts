@@ -63,7 +63,7 @@ test('players: places, the count beside the title, the "?" by the ranking, and t
   await page.getByRole('button', { name: 'About the win rate' }).click()
   const help = page.getByRole('dialog', { name: 'About the win rate' })
   await expect(help).toContainText('how often a player wins, worked out for a table of 4')
-  await expect(help).toContainText('With a table size chosen, it is the plain win rate there.')
+  await expect(help).toContainText('With table sizes chosen, it is the plain win rate over the games at those sizes.')
   await expect(help).toContainText('A dot instead of a place means fewer than 5 games, no place yet.')
   await page.mouse.click(2, 2)
   await expect(help).toBeHidden()
@@ -88,7 +88,7 @@ test('players: places, the count beside the title, the "?" by the ranking, and t
   await expectNoPageOverflow(page)
 })
 
-test('table size chips give the plain win rate there; the year chips come with a second year, which goes by the evening', async ({ browser }) => {
+test('table size chips give the plain win rate there, also over several sizes; the year chips come with a second year, which goes by the evening', async ({ browser }) => {
   const page = await phone(browser)
   const group = records(FRIDAY_PLAYERS, FRIDAY_DECKS, [
     ...Array.from({ length: 5 }, (_, i): [string[], number] => [['wren:0', 'tobin:3', 'isolde:4'], i < 2 ? 0 : 1]),
@@ -102,7 +102,11 @@ test('table size chips give the plain win rate there; the year chips come with a
   await filterChip(page, 'Table size', 'Table of 3').click()
   await showButton(page).click()
   await expect.poll(() => texts(ranked(page))).toEqual(['1 | Tobin | 60% | 3 of 5', '2 | Wren | 40% | 2 of 5', '3 | Isolde | 0% | 0 of 5'])
+  // Both sizes (fb-9): the plain win rate over the 7 games, 3 of 7 for Wren and Tobin, who share the place.
   await pickFilter(page, 'Table size', 'Table of 4')
+  await expect(chosenFilters(page).getByRole('button')).toHaveText(['Table of 3', 'Table of 4', ''])
+  await expect.poll(async () => (await texts(ranked(page))).sort()).toEqual(['1 | Tobin | 43% | 3 of 7', '1 | Wren | 43% | 3 of 7', '3 | Isolde | 0% | 0 of 7'])
+  await pickFilter(page, 'Table size', 'Table of 3')
   await expect(page.getByText('Nobody has 5 games with this choice.')).toBeVisible()
   await filterButton(page).click()
   await filterChip(page, 'Table size', 'Table of 4').click()

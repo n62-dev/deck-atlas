@@ -1,4 +1,5 @@
 import { deckName } from './deck-names'
+import type { Stored } from './merge'
 import { listed, mergeFinder } from './merged-into'
 import { plain } from './names'
 import { deckRanking, resultsOf } from './ranking'
@@ -15,17 +16,23 @@ export interface ListedDeck {
   /** The games its owner played with it, and how many of them they won: the deck's row in the deck ranking. */
   games: number
   wins: number
+  /** When it was added: its oldest stored edit (a new owner renews them all); 0 without any. For "Newest". */
+  added: number
 }
 
-/** The search field and the filter window's kinds (et-45), at most one of each. */
+/** The search field and the filter window's kinds (et-45), at most one of each, and the order (fb-9). */
 export interface DeckFilter {
   text: string
   player: string | null
   style: Archetype | null
   bracket: number | null
+  sort: DeckSort
 }
 
-export const NO_FILTER: DeckFilter = { text: '', player: null, style: null, bracket: null }
+/** By name, the newest first, or the most played first (the owner's games, as the row's record). */
+export type DeckSort = 'name' | 'newest' | 'played'
+
+export const NO_FILTER: DeckFilter = { text: '', player: null, style: null, bracket: null, sort: 'name' }
 
 /** Every deck to show, by name. */
 export function listDecks(players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): ListedDeck[] {
@@ -45,7 +52,9 @@ function rowsOf(shown: DeckRecord[], players: PlayerRecord[], decks: DeckRecord[
   return shown
     .map(deck => {
       const owner = ownerOf(deck.player)
-      return { deck, owner, ownerName: names.get(owner) ?? '', games: records.get(deck.id)?.games ?? 0, wins: records.get(deck.id)?.wins ?? 0 }
+      const added = Math.min(...Object.values((deck as Partial<Stored>).edits ?? {}).map(edit => edit.time))
+      return { deck, owner, ownerName: names.get(owner) ?? '', games: records.get(deck.id)?.games ?? 0, wins: records.get(deck.id)?.wins ?? 0,
+        added: Number.isFinite(added) ? added : 0 }
     })
     .sort((a, b) => deckName(a.deck).localeCompare(deckName(b.deck)))
 }
@@ -71,12 +80,12 @@ export const isFiltered = ({ text, player, style, bracket }: DeckFilter): boolea
   text.trim() !== '' || player !== null || style !== null || bracket !== null
 
 /**
- * The decks that match. Every word of the search must be found, in any order, in the short name, either commander, the owner or the main
+ * The decks that match, in the chosen order (by name on a tie). Every word of the search must be found, in any order, in the short name, either commander, the owner or the main
  * style. A style chip finds the decks whose largest share is that style, both of them on an exact tie.
  */
-export function findDecks(decks: ListedDeck[], { text, player, style, bracket }: DeckFilter): ListedDeck[] {
+export function findDecks(decks: ListedDeck[], { text, player, style, bracket, sort }: DeckFilter): ListedDeck[] {
   const words = plain(text).split(/\s+/).filter(Boolean)
-  return decks.filter(({ deck, owner, ownerName }) => {
+  return sortDecks(decks, sort).filter(({ deck, owner, ownerName }) => {
     if (player !== null && owner !== player) return false
     if (bracket !== null && deck.bracket !== bracket) return false
     const styles = mainStyles(deck.mix)
@@ -85,4 +94,11 @@ export function findDecks(decks: ListedDeck[], { text, player, style, bracket }:
     const searched = plain([deckName(deck), deck.commander, deck.secondCommander, ownerName, ...styles].join('\n'))
     return words.every(word => searched.includes(word))
   })
+}
+
+/** The decks in this order; they come by name, which a sort keeps on a tie. */
+export function sortDecks(decks: ListedDeck[], sort: DeckSort): ListedDeck[] {
+  if (sort === 'newest') return [...decks].sort((a, b) => b.added - a.added)
+  if (sort === 'played') return [...decks].sort((a, b) => b.games - a.games)
+  return decks
 }

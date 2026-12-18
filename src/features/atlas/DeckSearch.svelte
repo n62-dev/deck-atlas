@@ -1,10 +1,10 @@
 <script lang="ts">
   import { X } from '@lucide/svelte'
-  import { deckBrackets, deckOwners, type DeckFilter, type ListedDeck } from '../../core/deck-list'
+  import { deckBrackets, deckOwners, type DeckFilter, type DeckSort, type ListedDeck } from '../../core/deck-list'
   import { ARCHETYPES, archetypeName, type Archetype } from '../../core/styles'
   import FilterButton from '../../ui/FilterButton.svelte'
   import FilterChips from '../../ui/FilterChips.svelte'
-  import { offered } from '../../ui/filters'
+  import { keysOf, offered } from '../../ui/filters'
 
   /**
    * The search field, the filter button and, under them, the chosen filters with how many decks were found; list and map show the same.
@@ -23,21 +23,28 @@
     {
       label: 'Player',
       values: deckOwners(all).map(({ id, name }) => ({ key: id, name })),
-      chosen: filter.player,
-      choose: key => (filter.player = key),
+      chosen: keysOf(filter.player),
+      choose: ([key]) => (filter.player = key ?? null),
     },
     {
       label: 'Style',
       values: ARCHETYPES.map(archetype => ({ key: archetype, name: archetypeName(archetype) })),
-      chosen: filter.style,
-      choose: key => (filter.style = key as Archetype | null),
+      chosen: keysOf(filter.style),
+      choose: ([key]) => (filter.style = (key ?? null) as Archetype | null),
     },
     {
       label: 'Bracket',
       circle: true,
       values: deckBrackets(all).map(n => ({ key: String(n), name: String(n), chip: `Bracket ${n}` })),
-      chosen: filter.bracket === null ? null : String(filter.bracket),
-      choose: key => (filter.bracket = key === null ? null : Number(key)),
+      chosen: keysOf(filter.bracket),
+      choose: ([key]) => (filter.bracket = key === undefined ? null : Number(key)),
+    },
+    {
+      label: 'Sort',
+      sort: 'name',
+      values: [{ key: 'name', name: 'Name' }, { key: 'newest', name: 'Newest', chip: 'Newest first' }, { key: 'played', name: 'Most played' }],
+      chosen: keysOf(filter.sort === 'name' ? null : filter.sort),
+      choose: ([key]) => (filter.sort = (key ?? 'name') as DeckSort),
     },
   ]))
 </script>

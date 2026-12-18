@@ -1,12 +1,18 @@
 <script module lang="ts">
-  import type { Filter } from '../../core/ranking'
-  import type { RankingView } from '../../core/standings'
+  import { firstChoice } from './chronicle-filters'
 
   /**
-   * Kept while the app runs, so that the view, the filters, the open night and the "Other" group are as they were when back comes from a
-   * deck's page in Atlas. `night` is the evening of the night whose games are open in Games; `other` whether "Other" is open.
+   * Kept while the app runs, so that the view, the filters, the sort, the open night and the "Other" group are as they were when back comes
+   * from a deck's page in Atlas. `night` is the evening of the night whose games are open in Games; `other` whether "Other" is open.
    */
-  const choice = $state<{ view: RankingView | 'games'; night: number | null; other: boolean } & Filter>({ view: 'players', night: null, other: false })
+  const choice = $state(firstChoice())
+
+  /** Games with only this deck chosen, from a deck's page in Atlas (fb-9). */
+  export function showDeckGames(deck: string) {
+    choice.view = 'games'
+    choice.games = { deck }
+    choice.night = null
+  }
 
   /** One of Chronicle's pages above its first screen: a player's or a game's. */
   export type ChroniclePage = { player: string } | { game: string }
@@ -22,23 +28,23 @@
   import { db, live } from '../../db/database'
   import { readGroup } from '../../db/group'
   import { mergeAccess } from '../../db/merging'
-  import { readGames } from '../../db/standings'
+  import { readGames, readNights } from '../../db/standings'
   import { deckArt } from '../../ui/deck-art.svelte'
   import EmptyCard from '../../ui/EmptyCard.svelte'
   import FilterButton from '../../ui/FilterButton.svelte'
   import FilterChips from '../../ui/FilterChips.svelte'
-  import { offered } from '../../ui/filters'
   import Merging from '../../ui/Merging.svelte'
   import NoGroup from '../../ui/NoGroup.svelte'
   import GameList from './GameList.svelte'
   import GamePage from './GamePage.svelte'
   import PlayerPage from './PlayerPage.svelte'
   import RankList from './RankList.svelte'
+  import { gameFilter, gameKinds, rankingFilter, rankingKinds } from './chronicle-filters'
   import { swipe } from './swipe'
 
   /**
-   * Chronicle's first screen: the switch Players | Decks | Games and the filter button (table size and year, et-45) with the ranking, or
-   * the list of games. See "Ranking" and "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `pages` lie above it,
+   * Chronicle's first screen: the switch Players | Decks | Games and the filter button (et-45, fb-9; chronicle-filters.ts) with the ranking,
+   * or the list of games. See "Ranking" and "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `pages` lie above it,
    * newest last and the only one shown; the first screen keeps its place underneath. `onDeck` opens a deck's page in Atlas. Merging a
    * player, and the notice about two players that may be the same (et-30), need this phone's `prefs`. Without games it offers
    * `onStartGame`, without a group the card that points to Settings (`onOpenSettings`, et-34).
@@ -57,31 +63,15 @@
   // undefined until it has been read; the group null without one.
   const games = live(() => readGames(db))
   const group = live(() => readGroup(db))
-  // A chip that no longer occurs (another group, a deleted game) counts as not chosen.
-  const filter = $derived<Filter>({
-    sides: $games?.sizes.includes(choice.sides!) ? choice.sides : undefined,
-    year: $games && $games.years.length > 1 && $games.years.includes(choice.year!) ? choice.year : undefined,
-  })
-  const shown = $derived($games && choice.view !== 'games' ? standings($games, choice.view, filter) : null)
+  const nightsFor = live(() => readNights(db))
+  const filter = $derived($games ? rankingFilter($games, choice) : {})
+  const shown = $derived($games && choice.view !== 'games' ? standings($games, choice.view, filter, choice.sort) : null)
+  const nights = $derived($games && $nightsFor && choice.view === 'games' ? $nightsFor(gameFilter($games, choice)) : null)
   const count = (rows: { ranked: unknown[]; few: unknown[] } | null) => (rows ? rows.ranked.length + rows.few.length : 0)
-  const total = $derived($games && choice.view !== 'games' ? count(standings($games, choice.view, {})) : 0)
-  // The filter window's kinds (et-45): the table sizes that occurred, and the years once there are two.
-  const kinds = $derived(offered([
-    {
-      label: 'Table size',
-      circle: true,
-      values: ($games?.sizes ?? []).map(sides => ({ key: String(sides), name: String(sides), chip: `Table of ${sides}` })),
-      chosen: filter.sides === undefined ? null : String(filter.sides),
-      choose: key => (choice.sides = key === null ? undefined : Number(key)),
-    },
-    {
-      label: 'Year',
-      values: $games && $games.years.length > 1 ? $games.years.map(year => ({ key: String(year), name: String(year) })) : [],
-      chosen: filter.year === undefined ? null : String(filter.year),
-      choose: key => (choice.year = key === null ? undefined : Number(key)),
-    },
-  ]))
-  const unit = $derived<[string, string]>(choice.view === 'decks' ? ['deck', 'decks'] : ['player', 'players'])
+  const counted = $derived(nights ? nights.reduce((sum, night) => sum + night.games.length, 0) : count(shown))
+  const total = $derived(!$games ? 0 : choice.view === 'games' ? $games.count : count(standings($games, choice.view, {})))
+  const kinds = $derived(!$games ? [] : choice.view === 'games' ? gameKinds($games, choice) : rankingKinds($games, choice))
+  const unit = $derived<[string, string]>(choice.view === 'games' ? ['game', 'games'] : choice.view === 'decks' ? ['deck', 'decks'] : ['player', 'players'])
   const artOf = deckArt(() => ($games ? [...$games.decks.values()] : []))
 
   // A sideways swipe moves between the views in the switch's order (et-48); each view keeps its own scroll position.
@@ -109,14 +99,13 @@
           {/if}
         </div>
         {#if $group && $games?.count}
-          <!-- The filter button only where the filters apply: the list of games always shows all. -->
           <div class="switch-row">
             <div class="kit-switch views" role="group" aria-label="Show">
               <button type="button" class="tap-area" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
               <button type="button" class="tap-area" aria-pressed={choice.view === 'decks'} onclick={() => (choice.view = 'decks')}>Decks</button>
               <button type="button" class="tap-area" aria-pressed={choice.view === 'games'} onclick={() => (choice.view = 'games')}>Games</button>
             </div>
-            {#if shown && kinds.length}<FilterButton {kinds} shown={count(shown)} {unit} />{/if}
+            {#if kinds.length}<FilterButton {kinds} shown={counted} {unit} />{/if}
           </div>
         {/if}
       </div>
@@ -127,14 +116,14 @@
         <EmptyCard title="No games yet" line="Games show up here once they’re finished at the table." action="Start a game" onAction={onStartGame} />
       {:else if $games}
         <div bind:this={slider}>
+          <div class="chosen"><FilterChips {kinds} shown={counted} {total} /></div>
           {#if choice.view === 'games'}
             <!-- Not added to the pages: two fingers on two games open one page. -->
-            <GameList bind:open={choice.night} onGame={game => (pages = [{ game }])} />
+            <GameList nights={nights ?? []} bind:open={choice.night} onGame={game => (pages = [{ game }])} />
           {:else if shown}
-            <div class="chosen"><FilterChips {kinds} shown={count(shown)} {total} /></div>
 
             <!-- Players not added to the pages: two fingers on two rows open one page. -->
-            <RankList view={choice.view} ranked={shown.ranked} few={shown.few} chosen={Boolean(filter.sides || filter.year)} bind:other={choice.other}
+            <RankList view={choice.view} ranked={shown.ranked} few={shown.few} chosen={Boolean(filter.sides?.length || filter.year)} bind:other={choice.other}
               {artOf} {onDeck} onPlayer={player => (pages = [{ player }])} />
           {/if}
         </div>

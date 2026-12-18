@@ -1,5 +1,5 @@
 import { gamePage, type GamePage } from '../core/game-page'
-import { nightsOf, type Night } from '../core/nights'
+import { nightsOf, type GameFilter, type Night } from '../core/nights'
 import { playerPage, type PlayerPage } from '../core/player-page'
 import { gamesOf, type Games } from '../core/standings'
 import type { Database } from './database'
@@ -21,9 +21,10 @@ export async function readPlayerPage(db: Database, id: string): Promise<PlayerPa
   return playerPage(id, players, decks, games)
 }
 
-/** The list of games, by night. */
-export async function readNights(db: Database): Promise<Night[]> {
-  return nightsOf(await db.games.toArray(), await db.players.toArray(), await db.decks.toArray())
+/** What the list of games is made of: `nightsOf` makes it for every choice of filters. */
+export async function readNights(db: Database): Promise<(filter: GameFilter) => Night[]> {
+  const [games, players, decks] = [await db.games.toArray(), await db.players.toArray(), await db.decks.toArray()]
+  return filter => nightsOf(games, players, decks, filter)
 }
 
 /** A game's page; null if this phone doesn't have the game. */

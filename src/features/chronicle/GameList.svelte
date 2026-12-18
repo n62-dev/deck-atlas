@@ -1,7 +1,6 @@
 <script lang="ts">
   import { ChevronRight } from '@lucide/svelte'
-  import { db, live } from '../../db/database'
-  import { readNights } from '../../db/standings'
+  import type { Night } from '../../core/nights'
   import { listOf } from '../../ui/game-words'
   import { dayOf } from './when'
 
@@ -9,19 +8,18 @@
    * Games in Chronicle's switch: one line per night with its date, the number of games, the wins per player and the draws, and a chevron
    * that turns down when it is open. A tap opens the night's games below it, one at a time, indented and joined to the night by faint "L"
    * lines; a tap on a game opens its page. See "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `open` is the evening
-   * of the open night, kept by Chronicle while the app runs.
+   * of the open night, kept by Chronicle while the app runs. `nights` are those with a game that matches the filters (fb-9).
    */
-  let { open = $bindable(null), onGame }: { open?: number | null; onGame: (id: string) => void } = $props()
+  let { nights, open = $bindable(null), onGame }: { nights: Night[]; open?: number | null; onGame: (id: string) => void } = $props()
 
-  const nights = live(() => readNights(db))
-  const years = $derived(new Set($nights?.map(night => night.evening.getFullYear())).size > 1)
+  const years = $derived(new Set(nights.map(night => night.evening.getFullYear())).size > 1)
 </script>
 
 <div class="nights">
-  {#each $nights ?? [] as night, index (night.evening.getTime())}
+  {#each nights as night, index (night.evening.getTime())}
     {@const key = night.evening.getTime()}
     {@const year = night.evening.getFullYear()}
-    {#if years && (index === 0 || $nights![index - 1].evening.getFullYear() !== year)}<h3>{year}</h3>{/if}
+    {#if years && (index === 0 || nights[index - 1].evening.getFullYear() !== year)}<h3>{year}</h3>{/if}
     <div class="night" class:open={open === key}>
       <button type="button" class="night-head" aria-expanded={open === key} onclick={() => (open = open === key ? null : key)}>
         <span class="when"><b>{dayOf(night.evening)}</b><small>{night.games.length} {night.games.length === 1 ? 'game' : 'games'}</small></span>

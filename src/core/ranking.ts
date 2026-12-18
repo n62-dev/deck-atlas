@@ -19,7 +19,8 @@ export interface Result {
 }
 
 export interface Filter {
-  sides?: number
+  /** The table sizes chosen, any of them (fb-9); none or empty for all. */
+  sides?: number[]
   year?: number
 }
 
@@ -72,20 +73,21 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
 /** The only place that filters. A game counts for the year of its evening, so one after midnight on New Year's Day for the old year. */
 export function pick(results: Result[], { sides, year }: Filter): Result[] {
   return results.filter(result =>
-    (sides === undefined || result.sides === sides) &&
+    (!sides?.length || sides.includes(result.sides)) &&
     (year === undefined || eveningOf(result.playedAt).getFullYear() === year)
   )
 }
 
 /**
- * The win rate that these results stand for at a table with this many sides. Someone `s` times as strong as an average
+ * The win rate that these results stand for at a table with this many sides; with null the plain one, wins of games. Someone `s` times as strong as an average
  * opponent beats `n - 1` of them with a chance of `s / (s + n - 1)`. This finds the rate whose chances, added up over all
  * games, give the number of wins.
  */
-export function winRate(results: Result[], table = 4): number {
+export function winRate(results: Result[], table: number | null = 4): number {
   const wins = results.filter(result => result.won).length
   if (wins === 0) return 0
   if (wins === results.length) return 1
+  if (table === null) return Math.round((wins / results.length) * 1e6) / 1e6
 
   let low = 0
   let high = 1
@@ -104,7 +106,7 @@ export function winRate(results: Result[], table = 4): number {
  * One row for each key, best first, then those with too few games. Best is the higher percentage as shown, and at the same percentage
  * fewer games. Only the same percentage and the same games share a place, and the next one is skipped: 1, 1, 3.
  */
-export function ranking(results: Result[], keyOf: (result: Result) => string, table = 4): Row[] {
+export function ranking(results: Result[], keyOf: (result: Result) => string, table: number | null = 4): Row[] {
   const groups = new Map<string, Result[]>()
   for (const result of results) {
     const key = keyOf(result)
@@ -125,7 +127,7 @@ export function ranking(results: Result[], keyOf: (result: Result) => string, ta
 }
 
 /** Decks in their owners' hands: games others played with a deck count for them, not for the deck. Also every deck's own record. */
-export function deckRanking(results: Result[], table = 4): Row[] {
+export function deckRanking(results: Result[], table: number | null = 4): Row[] {
   return ranking(results.filter(result => result.owner === result.player), result => result.deck, table)
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nightsOf } from './nights'
+import { nightsOf, type GameFilter } from './nights'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
 // The tests run in the group's time zone, Europe/Berlin (vite.config.ts).
@@ -87,5 +87,21 @@ describe('nights', () => {
   it('count a player who sat at one table twice, as two records merged later, once', () => {
     const [night] = nightsOf([game('2026-12-11T20:00', ['brik:tide', 'old-brik:copy', 'cleo:moth'], [0], [0, 0, 1])], players, decks)
     expect(night.wins).toEqual([{ name: 'Brik', wins: 1 }])
+  })
+
+  it('show only the games that match every kind chosen, any of the chosen table sizes, and leave out a night without any (fb-9)', () => {
+    const four = [...three, 'dora:vale']
+    const played = [
+      game('2026-12-11T20:00', three, [0]), game('2026-12-11T21:00', four, [3]), game('2026-12-12T20:00', ['old-brik:copy', 'dora:vale'], [0]),
+      game('2027-01-08T20:00', four, [1]),
+    ]
+    const ids = (filter: GameFilter) => nightsOf(played, players, decks, filter).map(night => night.games.map(line => line.id.slice(6)))
+    expect(ids({ player: 'dora', sides: [2, 3] })).toEqual([['2026-12-12T20:00']])
+    // A merged deck and player count as the one they joined.
+    expect(ids({ deck: 'tide', year: 2026 })).toEqual([['2026-12-12T20:00'], ['2026-12-11T20:00', '2026-12-11T21:00']])
+    expect(ids({ sides: [3, 4] })).toEqual([['2027-01-08T20:00'], ['2026-12-11T20:00', '2026-12-11T21:00']])
+    expect(ids({ player: 'ada', sides: [2] })).toEqual([])
+    // The night's wins count only the games shown.
+    expect(nightsOf(played, players, decks, { sides: [4] }).at(-1)!.wins).toEqual([{ name: 'Dora', wins: 1 }])
   })
 })

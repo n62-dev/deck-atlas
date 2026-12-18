@@ -10,6 +10,7 @@ const listed = (id: string, label: string, style: ArchetypeMix | null = null): L
   ownerName: 'Ada',
   games: 0,
   wins: 0,
+  added: 0,
 })
 const dot = (x: number, y: number, ...decks: ListedDeck[]): Dot => ({ x, y, decks: decks.length ? decks : [listed(`${x} ${y}`, 'Deck')] })
 const SIZE = { width: 300, height: 300 }
