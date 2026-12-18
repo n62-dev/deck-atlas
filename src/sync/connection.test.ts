@@ -194,4 +194,6 @@ it('logs the join, the lists and the records, and never the key, the room, names
   expect(log).toContain('error peer-connect-failed')
   const secrets = [key, room, room.slice(0, 8), 'Moonlit', 'Bartholomew', 'Philippa', 'Anastasia', 'Krenko', 'Goblin', id, b.peer.id]
   for (const secret of [...secrets, '192.168', '51234']) expect(log).not.toContain(secret)
+  // No IPv4 or IPv6 address, no port after a colon and no `.local` name, the time at the start aside.
+  for (const line of readLog()) expect(line.slice(13)).not.toMatch(/\d{1,3}(\.\d{1,3}){3}|[0-9a-f]{0,4}:[0-9a-f]{0,4}:|:\d|\.local\b/i)
 })

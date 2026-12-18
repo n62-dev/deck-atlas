@@ -1,4 +1,5 @@
 import { getRelaySockets } from 'trystero'
+import { Candidates } from './candidates'
 
 /**
  * A log of what happens between this phone and the others, for the hotspot tests (et-18): one line per event, the newest `KEEP` kept on this
@@ -7,7 +8,7 @@ import { getRelaySockets } from 'trystero'
  */
 
 const KEY = 'connection-log'
-export const KEEP = 500
+export const KEEP = 2000
 
 /** The commit the app was built from; set by `vite.config.ts`. */
 declare const __BUILD__: string
@@ -45,11 +46,21 @@ export function logStart(): void {
   const net = (navigator as { connection?: { type?: string } }).connection?.type ?? '-'
   const online = navigator.onLine ? 'online' : 'offline'
   note('start', `${new Date().toLocaleDateString('sv')} build ${__BUILD__}, ${installed}, ${online}, net ${net}, ${navigator.userAgent}`)
+  void cameraPermission().then(state => note('camera', state))
   addEventListener('online', () => note('online'))
   addEventListener('offline', () => note('offline'))
   document.addEventListener('visibilitychange', () => note(document.visibilityState === 'visible' ? 'shown' : 'hidden'))
   // Often, so that a socket's state is seen near when it changed.
   setInterval(watchRelays, 250)
+}
+
+/** Without the camera allowed, browsers hide this phone's address in the Wi-Fi behind a `.local` name. */
+async function cameraPermission(): Promise<string> {
+  try {
+    return (await navigator.permissions.query({ name: 'camera' as PermissionName })).state
+  } catch {
+    return 'unknown'
+  }
 }
 
 const seen = new WeakSet<WebSocket>()
@@ -72,7 +83,8 @@ let made = 0
 
 /**
  * For Trystero's `rtcPolyfill`: a browser connection that notes its ICE states, and when connected, failed or still checking after 5 s the
- * types of the candidates (host, mdns, srflx, prflx, relay), never their addresses. Undefined where there is none (unit tests).
+ * types of the candidates (host, mdns, srflx, prflx, relay) and the shapes of those sent and got (`candidates.ts`), never their addresses.
+ * Undefined where there is none (unit tests).
  */
 export function loggedPeerConnection(): typeof RTCPeerConnection | undefined {
   if (typeof RTCPeerConnection === 'undefined') return undefined
@@ -81,7 +93,12 @@ export function loggedPeerConnection(): typeof RTCPeerConnection | undefined {
       super(config)
       // Numbered at its first change: Trystero makes offers ahead that are mostly never used.
       let number = 0
-      const withTypes = async (state: string) => note('ice', `#${number} ${state}, ${await candidateTypes(this).catch(kindOf)}`)
+      const withTypes = async (state: string) => {
+        note('ice', `#${number} ${state}, ${await candidateTypes(this, state !== 'connected').catch(kindOf)}`)
+        note('ice', `#${number} ${this.#candidates.summary()}`)
+      }
+      this.addEventListener('icecandidate', ({ candidate }) => this.#candidates.add('sent', candidate?.candidate))
+      this.addEventListener('icecandidateerror', event => this.#candidates.error(String((event as RTCPeerConnectionIceErrorEvent).errorCode)))
       this.addEventListener('iceconnectionstatechange', () => {
         number ||= ++made
         const state = this.iceConnectionState
@@ -92,12 +109,33 @@ export function loggedPeerConnection(): typeof RTCPeerConnection | undefined {
         if (state === 'checking') setTimeout(stillChecking, 5000)
       })
     }
+
+    #candidates = new Candidates()
+
+    // The other phone's candidates come one by one, and some in its description.
+    override async addIceCandidate(candidate?: RTCIceCandidateInit | null): Promise<void> {
+      this.#candidates.add('got', candidate?.candidate)
+      try {
+        await super.addIceCandidate(candidate)
+      } catch (error) {
+        this.#candidates.error(`addIceCandidate ${(error as Error | undefined)?.name ?? 'unknown'}`)
+        throw error
+      }
+    }
+
+    override async setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
+      for (const line of description.sdp?.split(/\r?\n/) ?? []) if (line.startsWith('a=candidate:')) this.#candidates.add('got', line)
+      return super.setRemoteDescription(description)
+    }
   }
   return LoggedPeerConnection
 }
 
-/** "pair host/srflx, offered host 2 srflx 1 / mdns 1": the pair in use, then what this phone and the other offered. */
-async function candidateTypes(connection: RTCPeerConnection): Promise<string> {
+/**
+ * "pair host/srflx, offered host 2 srflx 1 / mdns 1": the pair in use, then what this phone and the other offered. When it `failing`, also how
+ * many pairs were tried, and the checks sent on them and answered.
+ */
+async function candidateTypes(connection: RTCPeerConnection, failing: boolean): Promise<string> {
   const stats = [...(await connection.getStats()).values()]
   const typeOf = (id?: string) => {
     const candidate = stats.find(stat => stat.id === id)
@@ -111,5 +149,8 @@ async function candidateTypes(connection: RTCPeerConnection): Promise<string> {
   const pairId = stats.find(stat => stat.type === 'transport')?.selectedCandidatePairId
   const pair = stats.find(stat => stat.type === 'candidate-pair' && (stat.id === pairId || stat.selected))
   const used = pair ? `pair ${typeOf(pair.localCandidateId)}/${typeOf(pair.remoteCandidateId)}, ` : ''
-  return `${used}offered ${counted('local-candidate')} / ${counted('remote-candidate')}`
+  const pairs = stats.filter(stat => stat.type === 'candidate-pair')
+  const sum = (field: string) => pairs.reduce((total, stat) => total + (Number(stat[field]) || 0), 0)
+  const tried = failing ? `, pairs ${pairs.length}, requests ${sum('requestsSent')}, responses ${sum('responsesReceived')}` : ''
+  return `${used}offered ${counted('local-candidate')} / ${counted('remote-candidate')}${tried}`
 }

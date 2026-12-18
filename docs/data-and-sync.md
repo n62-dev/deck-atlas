@@ -430,26 +430,46 @@ What the app does (Norman, et-26): a hint, no camera step. The "?" beside "Local
 hotspot: turn on the hotspot and mobile data first, then open the app; if it was already open, close the app or browser completely and open
 it again.
 
+**After the trial of 2026-12-18** (the same failure in the real app: the hotspot went off and on while the browsers ran, and the phones
+found each other through the relays but never connected again, ICE stuck checking for 15 s, even after closing the app and Search again).
+The likely cause: without the camera allowed, Chrome and Safari hide the phone's address in the Wi-Fi behind an mDNS `.local` name, and
+Chromium's mDNS responder binds its sockets once, when the browser starts, and doesn't follow a network change. The phone then can't answer
+for its own names, and only the outside (`srflx`) addresses are left, which fail on one hotspot (the phones share the carrier's IPv4).
+Closing an installed web app doesn't end Chrome's process; only Force stop does (Android: Settings → Apps → Chrome → Force stop; iPhone:
+swipe away the app and Safari). Allowing the camera makes the browser offer its real address instead. So the "?" now says (Norman,
+2026-12-19), under "Found but not connecting?": on the hotspot phone Settings → + Group → Scan a QR code, allow the camera and close it,
+then Search again; if still not, force quit the app and the browser (Android: Settings → Apps → Chrome → Force stop). Not proven yet: the
+log below now tells the cases apart.
+
 ### Connection log (et-18)
 Built on 2026-12-17 for the hotspot tests and the trial move (Norman): each phone keeps a log of what happened between it and the others, so
-the coordinator can see it. One per phone, never shared, kept across reloads and browser restarts (localStorage, the newest 500 lines). Each
-line is `HH:MM:SS.mmm event details`.
+the coordinator can see it. One per phone, never shared, kept across reloads and browser restarts (localStorage, the newest 2000 lines). Each
+line is `HH:MM:SS.mmm event details`. It kept 500 lines until 2026-12-19, 2000 since.
 - **What it records:** the app's start (date, build: the commit's first 7 characters, `local` for a build on a computer; installed or in a tab;
   online or offline; `navigator.connection.type` where the browser has it, else `-`; the user agent), `online` / `offline`, the page `hidden` /
   `shown`, `join` and `leave`, each relay's socket (`relay <host> connecting|open|failed|closed <code>`, looked at every 0.25 s), each WebRTC
   connection's ICE state (`ice #n checking|connected|disconnected|failed`; when connected, failed or still checking after 5 s, the candidate
   pair in use and the candidate types each side offered, such as `pair host/prflx, offered host 4 srflx 2 / prflx 2`; `mdns` is a hidden
-  `.local` host address), a phone joining and leaving (its peer id cut to 4 characters), the number of phones, the lists sent and received
-  (number of ids), the records sent and received per message, the total sent on connecting, `no list in time` (`WAIT_FOR_LIST`), unreadable
+  `.local` host address; when failed or still checking, also the number of candidate pairs and the checks sent and answered on them, such as
+  `pairs 4, requests 20, responses 0`), at the same moments one line with the shape of each candidate sent and got (the other's come by
+  themselves and in its description; repeats counted once): type, kind of address (`mdns`, `v4-private`, `v4-cgnat` for 100.64/10,
+  `v4-link-local`, `v4-public`, `v6-global`, `v6-link-local`, `v6-ula`, else `v4-other`, `v6-other` or `other`) and `udp`/`tcp`, whether
+  both phones' public IPv4 from STUN are the same (`yes`, `no` or `unknown`; compared in memory, only the word logged), and the
+  `icecandidateerror` codes and failed `addIceCandidate` calls by their name, such as `ice #2 sent host mdns udp ×2, srflx v4-public udp; got
+  srflx v4-public udp; same public v4 yes; errors 701` (`src/sync/candidates.ts`). This tells apart "the other sent no address in the Wi-Fi",
+  "it sent a `.local` name that didn't resolve" (sent, but no pair for it) and "it is on another network". At the start, the camera
+  permission (`camera granted|prompt|denied|unknown`), since without it the browser hides its address. Then a phone joining and leaving
+  (its peer id cut to 4 characters), the number of phones, the lists sent and received (number of ids), the records sent and received per message, the total sent on connecting, `no list in time` (`WAIT_FOR_LIST`), unreadable
   lists or records, a send that failed (its kind) and every error Trystero reports (its code, such as `peer-connect-failed`).
 - **What it never records:** the key, the room name or anything made from it, names, decks, games or any record's content, error messages
-  (they can hold the room), IP addresses or ports. Only counts, states, codes and candidate types. A unit test in `connection.test.ts` syncs
-  a made-up group and checks the log holds none of them; `e2e/connection-log.spec.ts` checks the same on two simulated phones.
+  (they can hold the room), IP addresses, ports or `.local` names. Only counts, states, codes and candidate types and shapes. A unit test in
+  `connection.test.ts` syncs a made-up group and checks the log holds none of them; `log.test.ts` feeds a stand-in connection made-up
+  candidates and checks the lines; `e2e/connection-log.spec.ts` checks the same on two simulated phones.
 - **Passing it on:** Settings → the group → Share, the row "Connection log" with its line count (updated every second) and one button, **Send**:
   the share menu with `connection-log-<date>.txt`; a phone without a share menu copies the log instead and says so (et-26). No Copy and no
   Clear since et-26: every start of the app writes a line with the time, so a test is found by its time.
-- **How to remove it:** delete `src/sync/log.ts`, `src/sync/log.test.ts`, `src/features/settings/ConnectionLog.svelte`,
-  `e2e/connection-log.spec.ts` and the test "logs the join…" in `connection.test.ts` (with `getRelaySockets` and `onError` in its mock);
+- **How to remove it:** delete `src/sync/log.ts`, `src/sync/log.test.ts`, `src/sync/candidates.ts`, `src/sync/candidates.test.ts`,
+  `src/features/settings/ConnectionLog.svelte`, `e2e/connection-log.spec.ts` and the test "logs the join…" in `connection.test.ts` (with `getRelaySockets` and `onError` in its mock);
   then the `note(…)` calls and `rtcPolyfill` in `connection.ts`, `logStart()` in `main.ts`, `<ConnectionLog />` in `Group.svelte`, and
   `define` in `vite.config.ts`. `sendFile`'s `name` may stay. Phones keep a `connection-log` item in localStorage; it is small and harmless.
 
