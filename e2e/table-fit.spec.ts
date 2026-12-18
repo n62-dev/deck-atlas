@@ -12,6 +12,8 @@ test.beforeEach(async ({ page }) => {
 
 for (const count of [2, 3, 4, 5, 6]) {
   test(`${count} players: nothing is cut off or covered, from a small phone to a big one`, async ({ page }) => {
+    // Every phone size with many tiles: about 22 s in WebKit on CI, so a slow runner went past the 30 s limit.
+    test.slow(count >= 5)
     await startGame(page, count)
     await expect(page.locator('.table .seat .artist')).toHaveCount(count)
     for (const size of SIZES) {
