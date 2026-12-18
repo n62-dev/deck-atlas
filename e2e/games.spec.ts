@@ -375,7 +375,7 @@ test('the winning move and the note written on one phone reach the other', async
   }
   await expect.poll(() => texts(gamePage(anna).locator('.seat'))).toEqual([
     // Nobody was chosen to go first, so there were no turns.
-    '1st Ben Deck 1 won', '2nd Player 3 Deck 3 out Other', '3rd Player 2 Deck 2 out Gave up',
+    '1st Ben Deck 1 won', '2nd Player 3 Deck 3 out on turn 1 Other', '3rd Player 2 Deck 2 out on turn 1 Gave up',
   ])
 
   const move = (page: Page) => gamePage(page).locator('[data-part=move]')
