@@ -124,9 +124,10 @@ export class TableGame {
     this.quick = { seat, total: last.delta }
     clearTimeout(this.quickTimer)
     this.quickTimer = setTimeout(() => (this.quick = null), QUICK_TAPS)
-    // What really changed, which near 0 can be less than what was asked; with Two-Headed Giant the team's life.
+    // The whole run of quick taps or a hold, as the tile shows it (the tester heard "lost 1 life" after holding down to 0): what really
+    // changed, which near 0 can be less than what was asked; with Two-Headed Giant the team's life.
     const after = shownLife(this.current.table.seats[seat])
-    this.announcement = `${this.teamName(seat)} ${after > before ? 'gained' : 'lost'} ${Math.abs(after - before)} life. ${after} life remaining.`
+    this.announcement = `${this.teamName(seat)} ${last.delta > 0 ? 'gained' : 'lost'} ${Math.abs(last.delta)} life. ${after} life remaining.`
   }
 
   endTurn(): void {

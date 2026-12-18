@@ -115,7 +115,7 @@ test('0 life asks "Out?", and whoever is out can come back in', async ({ page })
   // The buttons ignore taps for a moment, because someone may still be tapping.
   await page.waitForTimeout(700)
   await tile.getByRole('button', { name: 'Out', exact: true }).click()
-  await expect(tile.getByRole('group', { name: /out in turn 0, 0 life/ })).toBeVisible()
+  await expect(tile.getByRole('group', { name: /out in turn 1, 0 life/ })).toBeVisible()
 
   await tile.getByRole('button', { name: 'Back in' }).click()
   await expect(life(page, 0)).toHaveText('0')
@@ -200,6 +200,10 @@ test('life changes are announced for assistive technology', async ({ page }) => 
   await startGame(page, 4)
   await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
   await expect(page.locator('[data-game-announcement]')).toHaveText('Player 1 lost 1 life. 39 life remaining.')
+  // Quick taps in a row are said as the tile sums them up, not only the last one.
+  await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
+  await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
+  await expect(page.locator('[data-game-announcement]')).toHaveText('Player 1 lost 3 life. 37 life remaining.')
 })
 
 for (const count of [2, 4, 6]) {

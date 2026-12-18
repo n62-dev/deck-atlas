@@ -159,7 +159,7 @@ test('10 poison asks "Out?" in the window too, and K.O. asks how', async ({ page
   await expect(dialogOf(page, 'Player 3').getByRole('button', { name: 'Poison', exact: true })).toBeVisible()
   await dialogOf(page, 'Player 3').getByRole('button', { name: 'Card effect' }).click()
   await expect(dialogOf(page, 'Player 3')).toBeHidden()
-  await expect(tile(page, 2).getByRole('group', { name: /out in turn 0, card effect/ })).toBeVisible()
+  await expect(tile(page, 2).getByRole('group', { name: /out in turn 1, card effect/ })).toBeVisible()
 })
 
 test('“How is … out?”: “Still in” comes after the ways out, in their row; on a long side the five fit in one (P12, et-39)', async ({ page }) => {

@@ -274,8 +274,8 @@ export function apply(table: Table, entry: Entry): Table {
     case 'next-turn':
       return nextTurn(table)
     case 'knock-out': {
-      // Out on their own turn passes it on, but only while more than one side is left: otherwise the game ended in this turn.
-      const after = changeTeam(table, entry.seat, seat => ({ ...seat, out: { turn: table.turn, how: entry.how } }))
+      // Out on their own turn passes it on while more than one side is left (else the game ended in this turn); out before a start: turn 1.
+      const after = changeTeam(table, entry.seat, seat => ({ ...seat, out: { turn: Math.max(table.turn, 1), how: entry.how } }))
       const left = new Set(after.sides.filter((_, seat) => !after.seats[seat].out))
       return table.active !== null && sameSide(table, table.active, entry.seat) && left.size > 1 ? nextTurn(after) : after
     }

@@ -186,6 +186,12 @@ describe('turns', () => {
     expect(g.running.table.seats[3].out?.turn).toBe(1)
   })
 
+  it('out before anyone was chosen to start: turn 1, never "turn 0" (the tester saw it on the end screen)', () => {
+    const g = game()
+    g.do({ kind: 'knock-out', seat: 3, how: 'life' })
+    expect(g.running.table.seats[3].out?.turn).toBe(1)
+  })
+
   it('stay in the turn in which the last but one side went out, also on its own turn', () => {
     // A duel: the second player goes out on their own turn 2.
     const duel = game([1, 1])

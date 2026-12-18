@@ -284,7 +284,7 @@ test('the tap that ends the game does not land on the end screen', async ({ page
 test('a player who is out gets a gravestone with the symbol of what did it, and can come back in', async ({ page }) => {
   await startGame(page, 4)
   await knockOut(page, 2, 'Empty library')
-  const grave = tile(page, 2).getByRole('group', { name: /Player 3, out in turn 0, empty library/ })
+  const grave = tile(page, 2).getByRole('group', { name: /Player 3, out in turn 1, empty library/ })
   await expect(grave).toBeVisible()
   await expect(grave.locator('.stone svg')).toBeVisible()
   await expect(grave.locator('.epitaph p')).not.toBeEmpty()
