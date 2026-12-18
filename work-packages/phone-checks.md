@@ -301,3 +301,8 @@ your group › Share › Same Wi-Fi.
   it. Sideways: Settings and the group page use the full height, Leave reachable by scrolling. Merge on a player's page and tap twice
   quickly: you land on the kept player's page, no deck opens. iPhone: a sideways player window shows "Experience" whole; partners' Tax
   reads as one cell with two halves.
+- **Tester round 2's fixes (et-38),** Fairphone at 150 % and 200 %: 6 players, 120 life, Planechase on, turn order balance: the eye and
+  mana buttons beside the totals without covering names, the bar's words inside the bar. 5 players with a long plane name ("Stronghold
+  Furnace"): one line inside the slim bar, the turn mark's ends soft. A duel at 200 % with a plane: the name ends in "…" inside the
+  circle. iPhone: 5 or 6 players before anyone starts: "Who starts?" fits the bar. A merge's pick list: a locked player says "Only on
+  X's phone". Commander art on at 150 %: the artist's line between − and +.

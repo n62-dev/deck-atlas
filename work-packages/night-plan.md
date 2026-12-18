@@ -447,3 +447,9 @@ until designed. Type orbs: fly back in. Against: draws left out. Pages: stack. R
   shrink to their cell (WebKit's "Experience" cut, also at 360 px in Chromium), partners' Tax cell as two halves; the 100 % label check
   back for WebKit. Agent's call: Settings sideways scrolls under the orb as Atlas/Chronicle do (upright still ends above it, et-26).
   954 unit, check, build, 368/368 Chromium. Pushed. et-38 (tester round 2's fixes + the art line at 150 %) started.
+- 06:15 et-38 tester round 2's fixes (6a4d355, picked): the big button's words shrink with it and the plane's name takes one line with
+  "…" (5-player bar, the duel at 200 %); at 200 % scry and mana half size in the life total's row (et-32's last "Not done"); "Only on
+  Tobin's phone" in the merge list; the slim bar's mark with round ends; commander art's line between − and + at 150 %; R2-4 and R2-8
+  needed no code (et-35 had fixed the bar; the merge works with a touch-only tap): a test each. Visible at 100 %: only the slim bar
+  (5/6 players: "Who starts?" capped, it stuck out 4 px in the tests' font). 954 unit, check, build, 379/379 Chromium. Pushed.
+  Night's end: all packages landed; emulators stopped; no agents running.
