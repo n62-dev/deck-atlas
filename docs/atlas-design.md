@@ -266,7 +266,7 @@ Norman, 2026-12-17, from `mockups/merge.html`; the rules are "Merging duplicates
 
 ### Polish, first round (et-34)
 
-From the polish audit (`mockups/polish-audit.html`, P4 and P8), with Norman's "use good default decisions" (2026-12-18).
+From the polish audit (et-23, P4 and P8), with Norman's "use good default decisions" (2026-12-18).
 - **Without a picture** (offline, not looked up yet, a name Scryfall doesn't know, a picture that can't load) a deck's square in the list,
   on the map's card, in "Which one?" and in Chronicle's deck ranking shows the deck's style colours as a soft diagonal gradient (each
   colour in the middle of its share of the style bar, mixed 55 % with the tile's grey) and the deck's first letter; a deck without a style
@@ -284,7 +284,7 @@ From the polish audit (`mockups/polish-audit.html`, P4 and P8), with Norman's "u
 
 ### Polish extras (et-39)
 
-From the polish audit (`mockups/polish-audit.html`, P10, P14), Norman's picks of 2026-12-18.
+From the polish audit (et-23, P10, P14), Norman's picks of 2026-12-18.
 - **Chip rows that scroll** (P10): the player chips (and the style chips, where they don't fit) fade out over 28 px at the edge where the row
   goes on: at the end at first, at both edges in the middle, at the start once scrolled to the end; no fade where everything fits or on a
   computer, where the chips wrap (`src/ui/edge-fade.ts`, `edge-fade.css`; Chronicle's table sizes and years too). The cut chip reads as "more

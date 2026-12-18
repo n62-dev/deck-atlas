@@ -12,7 +12,7 @@ describe('the settle curve (E3 with an overshoot per motion)', () => {
   })
 
   it('is the mockup’s E3 with 2 %', () => {
-    // mockups/home-frame.js, SETTLE
+    // E3's points as the home-look mockup had them (SETTLE in home-frame.js, in git before 2026-12-18's cleanup)
     const e3 = [0, 0.0098, 0.0388, 0.086, 0.1494, 0.2267, 0.3148, 0.4105, 0.51, 0.6095, 0.7052, 0.7933, 0.8706, 0.934, 0.9812, 1.0102, 1.02, 1.0171, 1.01, 1.0029, 1]
     e3.forEach((y, i) => expect(settleAt(i / 20, 2)).toBeCloseTo(y, 4))
   })

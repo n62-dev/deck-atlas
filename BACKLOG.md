@@ -41,6 +41,10 @@ for now: Interplanar Tunnel, Spatial Merging, Pools of Becoming and Stairs to In
 has 82 cards without them). Taking them in needs the Planechase window to show several cards to choose from, or two planes at once.
 Start when Norman says so.
 
+## Looks for later
+
+- **The QR scanner's viewfinder** (P15 of the polish audit, et-23, "later"): four soft-blue corner marks over the camera picture so it reads as a viewfinder, and Close as a quiet text button; today it is a grey box with an outlined Close.
+
 ## From the architecture pass
 
 Findings of the pass of 2026-12-16 that wait for a later change. The reports lie next to the repo, in
