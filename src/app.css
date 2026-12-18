@@ -51,6 +51,12 @@ html {
   --midrange: #9aa1ab;
 }
 
+/* No pull-down reload: Chrome and Brave look for this on the outermost element, not only the body. A reload in the middle of a game or a
+   form threw everyone back home (Norman). */
+html {
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   background-color: var(--color-bg);
