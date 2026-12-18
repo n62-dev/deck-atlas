@@ -211,7 +211,7 @@ const withChanges = (records: { id: string }[], usesApp: string[], links: Record
     ...(links[record.id] && { deckUrl: links[record.id] }),
   }))
 
-test('a deck’s page: commanders, owner and bracket, style, record, and who else played it', async ({ browser }) => {
+test('a deck’s page: commanders, owner and bracket, style, record, and its last games', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, withChanges(FRIDAY, [], { 'decks/0': 'https://moxfield.com/decks/example' }))
   await openDeck(page, 'Krenko')
@@ -231,8 +231,8 @@ test('a deck’s page: commanders, owner and bracket, style, record, and who els
   expect(Math.abs(penBox.y + penBox.height / 2 - (name.y + name.height / 2))).toBeLessThan(4)
   await expect(deckPage(page).locator('.legend li')).toHaveText(['Aggro 60', 'Control 0', 'Combo 0', 'Midrange 40'])
   await expect(deckPage(page).locator('.record')).toHaveText(/1 of 2\s*games/)
-  // Tobin's win with Wren's deck is his own.
-  await expect(deckPage(page).locator('.other')).toHaveText(['Tobin1 of 1'])
+  // Its last games, whoever played it, newest first (fb-9): Tobin's win with Wren's deck is there, though it counts for him.
+  await expect(deckPage(page).locator('.row .what b')).toHaveText(['Tobin won', 'Isolde won', 'Wren won', 'All games'])
   await expectNoPageOverflow(page)
 
   await deckPage(page).getByRole('button', { name: 'Back' }).click()
@@ -240,14 +240,14 @@ test('a deck’s page: commanders, owner and bracket, style, record, and who els
   await expect(deckPage(page)).toContainText('Thrasios, Triton Hero + Tymna the Weaver')
   await expect(deckPage(page).getByRole('link')).toHaveCount(0)
   await expect(deckPage(page).locator('.owner')).toHaveText('Caspian’s deck · Bracket 4')
-  await expect(deckPage(page).locator('.other')).toHaveCount(0)
-  await expect(deckPage(page)).toContainText('Nobody yet.')
+  await expect(deckPage(page).locator('.row .what b')).toHaveText(['Wren won', 'All games'])
 
   await deckPage(page).getByRole('button', { name: 'Back' }).click()
   await unstyled(page).locator('summary').click()
   await openDeck(page, 'Lathril')
   await expect(deckPage(page)).toContainText('No style yet.')
   await expect(deckPage(page)).toContainText('No games yet.')
+  await expect(deckPage(page).getByRole('heading', { name: 'Last games' })).toHaveCount(0)
 })
 
 test('"Change the deck" only for its owner, or for everyone if the owner doesn’t use the app', async ({ browser }) => {
@@ -359,7 +359,7 @@ test('a deck page with long names fits a phone and a computer', async ({ browser
     ['Wren', 'Krenko, Mob Boss', '', null, null],
   ], [[['wren:0', 'bartholomew-maximilian the very patient:1'], 0]]))
   await openDeck(page, 'A short name')
-  await expect(deckPage(page).locator('.other')).toHaveText(['Wren1 of 1'])
+  await expect(deckPage(page).locator('.row .what b')).toHaveText(['Wren won', 'All games'])
   const fits = () => deckPage(page).evaluate(element => element.scrollWidth <= element.clientWidth)
   expect(await fits()).toBe(true)
   await expectNoPageOverflow(page)

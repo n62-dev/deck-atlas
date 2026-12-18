@@ -29,9 +29,9 @@
    * and the notice about two decks that may be the same (et-30), which needs this phone's `prefs`. Without a group, the card that points to
    * Settings (`onOpenSettings`, et-34) instead of "No decks yet".
    */
-  let { openDeck = $bindable(null), editing = $bindable(false), styling = $bindable(false), prefs, onPrefs, onOpenSettings }: {
+  let { openDeck = $bindable(null), editing = $bindable(false), styling = $bindable(false), prefs, onPrefs, onOpenSettings, onChronicle }: {
     openDeck?: string | null; editing?: boolean; styling?: boolean; prefs: Preferences; onPrefs: (change: Partial<Preferences>) => void
-    onOpenSettings: () => void
+    onOpenSettings: () => void; onChronicle: (deck: string, game?: string) => void
   } = $props()
   let merging = $state<string | null>(null)
 
@@ -139,7 +139,7 @@
     <div inert={editing}>
       {#key openDeck}
         <DeckPage
-          id={openDeck}
+          id={openDeck} {onChronicle}
           onBack={() => (openDeck = null)}
           onChange={style => { editing = true; styling = style }}
           onRestored={() => done('Restored')}

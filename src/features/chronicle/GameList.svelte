@@ -2,7 +2,7 @@
   import { ChevronRight } from '@lucide/svelte'
   import type { Night } from '../../core/nights'
   import { listOf } from '../../ui/game-words'
-  import { dayOf } from './when'
+  import { dayOf } from '../../ui/when'
 
   /**
    * Games in Chronicle's switch: one line per night with its date, the number of games, the wins per player and the draws, and a chevron

@@ -130,8 +130,3 @@ export function ranking(results: Result[], keyOf: (result: Result) => string, ta
 export function deckRanking(results: Result[], table: number | null = 4): Row[] {
   return ranking(results.filter(result => result.owner === result.player), result => result.deck, table)
 }
-
-/** Who else played a deck: its results in the hands of others than its owner, a row for each player. */
-export function playedByOthers(results: Result[], deck: string): Row[] {
-  return ranking(results.filter(result => result.deck === deck && result.owner !== result.player), result => result.player)
-}

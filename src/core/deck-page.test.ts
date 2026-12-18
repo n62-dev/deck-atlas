@@ -45,29 +45,35 @@ describe('a deck’s page', () => {
   })
 
   it('has no record when its owner never played it, and nobody else either', () => {
-    expect(page('regent', 'ada')).toMatchObject({ record: null, others: [] })
+    expect(page('regent', 'ada')).toMatchObject({ record: null, lastGames: [], games: 0 })
   })
 
-  it('counts the games others played with it under their names, not for the deck', () => {
+  it('lists its last 5 games, whoever played it, draws too, newest first, and counts them all (fb-9)', () => {
+    const at = (day: number) => ({ playedAt: new Date(2026, 11, day, 20).getTime() })
     const played = [
-      ...games(2, 1, ['ada:regent', 'brik:tide', 'cleo:pair']),
-      ...games(3, 1, ['brik:regent', 'cleo:pair', 'ada:tide']),
-      ...games(1, 1, ['cleo:regent', 'ada:tide']),
+      ...[1, 2, 3, 4].map(day => game(['ada:regent', 'brik:tide', 'cleo:pair'], 0, at(day))),
+      game(['brik:regent', 'cleo:pair', 'ada:tide'], 1, at(5)),
+      { ...game(['cleo:copy', 'ada:tide'], 0, at(6)), result: { ...game(['cleo:copy', 'ada:tide'], 0).result, winners: [0, 1] } } as GameRecord,
+      game(['cleo:regent', 'ada:tide'], 0, { ...at(7), deletedAt: 9 }),
+      game(['brik:tide', 'cleo:pair'], 0, at(8)),
     ]
-    const { record, others } = page('regent', 'ada', played)!
-    expect(record).toMatchObject({ games: 2, wins: 1 })
-    expect(others.map(({ name, games, wins }) => [name, games, wins])).toEqual([['Brik', 3, 1], ['Cleo', 1, 1]])
+    const { record, lastGames, games: count } = page('regent', 'ada', played)!
+    expect(record).toMatchObject({ games: 4, wins: 4 })
+    expect(count).toBe(6)
+    expect(lastGames.map(({ evening, winners, drew, seats }) => [evening.getDate(), winners.map(winner => winner.player), drew, seats])).toEqual([
+      [6, [], ['Cleo', 'Ada'], 2], [5, ['Cleo'], [], 3], [4, ['Ada'], [], 3], [3, ['Ada'], [], 3], [2, ['Ada'], [], 3],
+    ])
   })
 
   it('counts a player merged into another as that one, also as the owner', () => {
-    const { ownerName, record, others } = page('stray', null, [
+    const { ownerName, record, games } = page('stray', null, [
       game(['old-brik:stray', 'ada:regent'], 0),
       game(['brik:stray', 'ada:regent'], 1),
       game(['ada:stray', 'brik:tide'], 0),
     ])!
     expect(ownerName).toBe('Brik')
     expect(record).toMatchObject({ games: 2, wins: 1 })
-    expect(others.map(({ name, games, wins }) => [name, games, wins])).toEqual([['Ada', 1, 1]])
+    expect(games).toBe(3)
   })
 
   it('of a merged deck is the page of the deck it was merged into, with the games of both', () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Pencil } from '@lucide/svelte'
+  import { ChevronRight, Pencil } from '@lucide/svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
   import { percent } from '../../core/ranking'
   import { db, live } from '../../db/database'
@@ -7,17 +7,20 @@
   import CommanderArt from '../../ui/CommanderArt.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
   import TopBar from '../../ui/TopBar.svelte'
+  import DeckLastGames from './DeckLastGames.svelte'
   import DeletedDeckActions from './DeletedDeckActions.svelte'
   import DeckPageStyle from './DeckPageStyle.svelte'
 
   /**
-   * A deck's page, over the list: style, bracket, the link, the description, record, who else played it. See "Deck page" in
+   * A deck's page, over the list: style, bracket, the link, the description, record, its last games. See "Deck page" in
    * docs/atlas-design.md. The pen beside the name (`onChange(false)`) opens the form, `onChange(true)` with the style first. A deleted deck offers Restore, and to its owner "Delete for good", which both ask first.
+   * The record and "All games" open Chronicle's Games with the deck chosen (`onChronicle(deck)`), a last game its page (`onChronicle(deck, game)`, fb-9).
    */
-  const { id, onBack, onChange, onRestored, onGone }: {
+  const { id, onBack, onChange, onChronicle, onRestored, onGone }: {
     id: string
     onBack: () => void
     onChange: (style: boolean) => void
+    onChronicle: (deck: string, game?: string) => void
     onRestored: () => void
     onGone: () => void
   } = $props()
@@ -42,7 +45,7 @@
     {#if $page === null}
       <p class="soft">This deck isn’t on this phone.</p>
     {:else if $page}
-      {@const { deck, description, ownerName, record, others, mayChange, mayRestore, mayDeleteForGood } = $page}
+      {@const { deck, description, ownerName, record, lastGames, games, mayChange, mayRestore, mayDeleteForGood } = $page}
       {@const commanders = commanderNamesOf(deck).join(' + ')}
       {@const pictures = artOf(deck)}
       {@const artists = [...new Set(pictures.map(picture => picture.artist))].join(' and ')}
@@ -62,7 +65,7 @@
       {#if description}<p class="description">{description}</p>{/if}
       {#if deck.deletedAt !== null}<p class="soft deleted">Deleted. Its games still count.</p>{/if}
       {#if mayRestore}
-        <DeletedDeckActions {deck} {ownerName} forGood={mayDeleteForGood} played={!!record || others.length > 0} {onRestored} {onGone} />
+        <DeletedDeckActions {deck} {ownerName} forGood={mayDeleteForGood} played={games > 0} {onRestored} {onGone} />
       {/if}
 
       <h3>Style</h3>
@@ -71,9 +74,17 @@
       </div>
 
       <h3>Record</h3>
-      <div class="card record">
+      {#if games}
+        <!-- A card that opens Games with the deck chosen, the chevron at its end (fb-9). -->
+        <button type="button" class="card record opens" onclick={() => onChronicle(deck.id)}>
+          <span>{@render recordOf()}</span><ChevronRight aria-hidden="true" />
+        </button>
+      {:else}
+        <div class="card record">{@render recordOf()}</div>
+      {/if}
+      {#snippet recordOf()}
         {#if !record}
-          <p class="soft">{others.length ? `${ownerName} hasn’t played it yet.` : 'No games yet.'}</p>
+          <p class="soft">{games ? `${ownerName} hasn’t played it yet.` : 'No games yet.'}</p>
         {:else if record.place !== null}
           <p class="big">{percent(record.rate)}%</p>
           <p class="soft small">{record.wins} of {record.games} games</p>
@@ -81,16 +92,11 @@
           <p class="big">{record.wins} of {record.games}</p>
           <p class="soft small">games</p>
         {/if}
-      </div>
+      {/snippet}
 
-      <h3>Played by others</h3>
-      <div class="card">
-        {#each others as other (other.id)}
-          <p class="other"><span>{other.name}</span><b>{other.wins} of {other.games}</b></p>
-        {:else}
-          <p class="soft">Nobody yet.</p>
-        {/each}
-      </div>
+      {#if games}
+        <DeckLastGames {lastGames} {games} onGame={game => onChronicle(deck.id, game)} onAll={() => onChronicle(deck.id)} />
+      {/if}
     {/if}
   </div>
 </section>
@@ -182,29 +188,27 @@
     margin-top: 2px;
     font-size: 13px;
   }
-  .big,
-  .other b {
-    font-variant-numeric: tabular-nums;
-  }
   .big {
+    font-variant-numeric: tabular-nums;
     font-size: 38px;
     font-weight: 800;
   }
-  .other {
+  /* The record as a button: the whole card, the chevron at its end. */
+  .opens {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 2px;
+    width: 100%;
+    border: 0;
+    color: var(--text);
+    text-align: left;
   }
-  .other + .other {
-    border-top: 1px solid var(--line);
+  .opens:active {
+    background: var(--raised);
   }
-  .other span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .other b {
-    white-space: nowrap;
+  .opens > :global(svg) {
+    flex: none;
+    color: var(--soft);
   }
 </style>

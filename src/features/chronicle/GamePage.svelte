@@ -6,7 +6,7 @@
   import { HOW, listOf } from '../../ui/game-words'
   import GameNotes from './GameNotes.svelte'
   import Page from './Page.svelte'
-  import { dayOf, timeOf } from './when'
+  import { dayOf, timeOf } from '../../ui/when'
 
   /**
    * A game's page, over the list of games: who won, the type, players, turns and times, the seats (by place in a live game), then the

@@ -1,4 +1,4 @@
-/** Dates and times in Chronicle, as the mockups write them, by the phone's clock. */
+/** Dates and times in Chronicle and on a deck's page, as the mockups write them, by the phone's clock. */
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

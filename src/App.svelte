@@ -9,7 +9,7 @@
   import { RunningGame } from './features/battlefield/running-game.svelte'
   import { retype } from './features/battlefield/start'
   import { StartSetup } from './features/battlefield/start-setup.svelte'
-  import Chronicle, { showGames } from './features/chronicle/Chronicle.svelte'
+  import Chronicle, { showDeckGames, showGames } from './features/chronicle/Chronicle.svelte'
   import { openedToJoin } from './features/settings/join-link'
   import OledQuestion from './features/settings/OledQuestion.svelte'
   import Settings, { pageBelow, type SettingsPage } from './features/settings/Settings.svelte'
@@ -139,7 +139,7 @@
   // Android's back button. Home is the atlas device (with the tab bar, the Battlefield tab), and a running game, whose end is a screen above
   // the table. From the start table back goes to the window for a new game, and from there home. A deck's style goes back to its form,
   // the form to the deck's page or the list, and a deck's page to the list, or to Chronicle if it was opened there. A page in Chronicle
-  // (a player's or a game's) goes to the one below it, the last to the first screen. A page in Settings goes one level down: the list of modes
+  // (a player's or a game's) goes to the one below it, the last to the first screen, or to the deck's page Chronicle was opened from. A page in Settings goes one level down: the list of modes
   // to Battlefield, any other page to Settings' first page.
   let exitHint = $state(false)
   const backButton = guardBack({
@@ -216,9 +216,10 @@
       />
     </div>
     {#if area === 'atlas'}
-      <div class="area" class:from-chronicle={chronicle.deckOpen}><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} /></div>
+      <div class="area" class:from-chronicle={chronicle.deckOpen}><Atlas bind:openDeck bind:editing={editingDeck} bind:styling={stylingDeck} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()}
+        onChronicle={(deck, game) => { if (!game) showDeckGames(deck); chronicle.openFromDeck(deck, game) }} /></div>
     {:else if area === 'chronicle'}
-      <div class="area"><Chronicle bind:pages={chronicle.pages} onDeck={id => chronicle.openDeck(id)} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} onStartGame={() => go('battlefield')} /></div>
+      <div class="area"><Chronicle bind:pages={chronicle.pages} onBack={() => chronicle.back()} onDeck={id => chronicle.openDeck(id)} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} onStartGame={() => go('battlefield')} /></div>
     {:else if area === 'settings'}
       <div class="area">
         {#key joinLinks}

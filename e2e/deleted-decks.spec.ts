@@ -39,8 +39,8 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
   await expect(page.locator('.found-decks > details').last()).toHaveClass(/deleted/)
   await openDeleted(page, 'Edgar')
   await expect(deckPage(page)).toContainText('Deleted. Its games still count.')
-  // Isolde played it before it became Mira's.
-  await expect(deckPage(page).locator('.other')).toHaveText('Isolde0 of 1')
+  // Isolde played it before it became Mira's: its game is in "Last games".
+  await expect(deckPage(page).locator('.row .what b')).toHaveText(['Fenn won', 'All games'])
   await expect(button(page, 'Change the deck')).toHaveCount(0)
   await expectNoPageOverflow(page)
 
@@ -104,7 +104,8 @@ test('an owner who uses the app: others see their deleted deck without buttons; 
   await openDeleted(page, 'Kess')
   await expect(deckPage(page)).toContainText('Tobin’s deck · Bracket 4')
   await expect(deckPage(page)).toContainText('Deleted. Its games still count.')
-  await expect(deckPage(page).getByRole('button')).toHaveText(['Back'])
+  // Back, and the record and last games that open Chronicle (fb-9).
+  await expect(deckPage(page).getByRole('button').filter({ hasNotText: /won|games/ })).toHaveText(['Back'])
   await button(page, 'Back').click()
   await deleted(page).locator('.deck', { hasText: 'Edgar' }).click()
   await expect(button(page, 'Restore')).toBeVisible()

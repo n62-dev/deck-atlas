@@ -45,12 +45,14 @@
   /**
    * Chronicle's first screen: the switch Players | Decks | Games and the filter button (et-45, fb-9; chronicle-filters.ts) with the ranking,
    * or the list of games. See "Ranking" and "List of games" in docs/chronicle-design.md and mockups/chronicle.js. `pages` lie above it,
-   * newest last and the only one shown; the first screen keeps its place underneath. `onDeck` opens a deck's page in Atlas. Merging a
+   * newest last and the only one shown; the first screen keeps its place underneath, and `onBack` closes the newest (or returns to the
+   * deck's page Chronicle was opened from). `onDeck` opens a deck's page in Atlas. Merging a
    * player, and the notice about two players that may be the same (et-30), need this phone's `prefs`. Without games it offers
    * `onStartGame`, without a group the card that points to Settings (`onOpenSettings`, et-34).
    */
-  let { pages = $bindable([]), onDeck, prefs, onPrefs, onOpenSettings, onStartGame }: {
+  let { pages = $bindable([]), onBack, onDeck, prefs, onPrefs, onOpenSettings, onStartGame }: {
     pages?: ChroniclePage[]
+    onBack: () => void
     onDeck: (id: string) => void
     prefs: Preferences
     onPrefs: (change: Partial<Preferences>) => void
@@ -131,7 +133,6 @@
     </div>
   </div>
   {#if top}
-    {@const onBack = () => (pages = pages.slice(0, -1))}
     {@const onPlayer = (player: string) => (pages = [...pages, { player }])}
     {#key top}
       {#if 'game' in top}

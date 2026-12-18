@@ -14,8 +14,11 @@ export interface Shown {
   /** The window for a new game, and where it was opened from. */
   choosing: 'home' | 'table' | null
   area: Area | null
-  /** Chronicle's pages above its first screen, and whether the deck's page in Atlas was opened from there. */
-  chronicle: { pages: unknown[]; deckOpen: boolean }
+  /**
+   * Chronicle's pages above its first screen, and whether the deck's page in Atlas was opened from there; or whether Chronicle was opened from
+   * a deck's page, with what was below that page and the pages it opened with.
+   */
+  chronicle: { pages: unknown[]; deckOpen: boolean; fromDeck?: { pages: unknown[]; deckOpen: boolean; base: number } | null }
   openDeck: string | null
   editingDeck: boolean
   stylingDeck: boolean
@@ -36,6 +39,9 @@ export function screenLevels(shown: Shown): number {
   if (shown.committing) return table
   if (shown.choosing) return shown.choosing === 'table' ? table + 1 : 1
   if (area === 'battlefield') return table
+  const from = chronicle.fromDeck
+  // A deck's page lies above Atlas, or above Chronicle and its pages; Chronicle opened from it above that.
+  if (area === 'chronicle' && from) return (from.deckOpen ? 1 + from.pages.length : 1) + 1 + 1 + chronicle.pages.length - from.base
   if (area === 'chronicle') return 1 + chronicle.pages.length
   if (area === 'atlas') {
     const below = chronicle.deckOpen ? 1 + chronicle.pages.length : 1

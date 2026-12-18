@@ -45,6 +45,10 @@ it('counts a deck\'s page, its form and its style, also above Chronicle\'s pages
   expect(levels({ area: 'atlas', editingDeck: true })).toBe(2)
   expect(levels({ area: 'chronicle', chronicle: { pages: [{}, {}], deckOpen: false } })).toBe(3)
   expect(levels({ area: 'atlas', openDeck: 'decks/1', chronicle: { pages: [{}, {}], deckOpen: true } })).toBe(4)
+  // Chronicle opened from a deck's page (fb-9): one above it, Games or the game's page it opened with, and its pages above that.
+  expect(levels({ area: 'chronicle', chronicle: { pages: [], deckOpen: false, fromDeck: { pages: [], deckOpen: false, base: 0 } } })).toBe(3)
+  expect(levels({ area: 'chronicle', chronicle: { pages: [{}, {}], deckOpen: false, fromDeck: { pages: [], deckOpen: false, base: 1 } } })).toBe(4)
+  expect(levels({ area: 'chronicle', chronicle: { pages: [{}], deckOpen: false, fromDeck: { pages: [{}, {}], deckOpen: true, base: 1 } } })).toBe(5)
 })
 
 it('counts Settings\' pages one level each', () => {
