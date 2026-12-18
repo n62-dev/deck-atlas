@@ -30,6 +30,9 @@ export async function resize(page: Page, size: { width: number; height: number }
   })
   await page.setViewportSize(size)
   await page.evaluate(() => (window as unknown as { resized: Promise<unknown> }).resized)
+  // And a frame drawn: what measures itself on a resize (the top bar's title, by a ResizeObserver) settles before the screen is painted,
+  // but after the resize event; a slow machine (CI) checked the layout in between.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
 }
 
 interface Box { x: number; y: number; width: number; height: number }
