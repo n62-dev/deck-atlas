@@ -33,6 +33,10 @@ Decided with Norman on 2026-12-15: the first game night with the app is Free-for
 | [docs/chronicle-design.md](docs/chronicle-design.md) | ranking, list of games, adding a game |
 | [docs/data-and-sync.md](docs/data-and-sync.md) | stored data, sharing, moving over from the old page |
 
+**The mockups** were cleared on 2026-12-18 once their designs were built; every mockup the docs and comments name is in git at commit
+945d17a (`git show 945d17a:mockups/<file>`). Only `mockups/games-tab.html` stays, for Head A. How home's device and the new-game screen
+evolved is in a picture outside the repo (`~/Pictures/deck-atlas/design-progression.png`).
+
 Stack: TypeScript, Svelte 5, Vite, IndexedDB through Dexie, Trystero for the connection between phones. No React, no
 SvelteKit, no Rust. The life counter started from [forty-life](https://github.com/slicedearth/forty-life) (MIT, keep its
 notice in `LICENSE`). Deck Atlas itself is AGPL-3.0-or-later since 2026-12-18 (Norman).

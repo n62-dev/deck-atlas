@@ -14,9 +14,9 @@ Mockups are in [`mockups/`](../mockups/); all names in them are made up.
 
 ## How to use the mockups
 
-- Opened on the computer: `mockups/3-atlas.html` and the Atlas portal (`?home=tabs` gives the tab bar instead). The purple **mockup** tab
-  switches the example group. Mockups are not served over the network (Norman, 2026-12-18).
-- `node mockups/check-areas.mjs [folder for pictures]` tries every Atlas screen in Chromium at phone size and on a computer, also holding + with real touches.
+They were cleared on 2026-12-18, once built: `git show 945d17a:mockups/<file>`, or `git archive 945d17a mockups | tar -x -C <folder>` and
+open `3-atlas.html` there on the computer (never served over the network). The purple **mockup** tab switches the example group;
+`node mockups/check-areas.mjs` tried every Atlas screen.
 
 ## Decks
 
