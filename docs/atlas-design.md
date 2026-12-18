@@ -318,8 +318,8 @@ The map tab:
 - **The deck count** sits right of the title on its line, smaller and grey: "Atlas  18 decks". It stays the total while a filter is on
   ("3 of 18 decks · Clear" stays where it is).
 - **Filters:** Norman finds the chip rows bad; they should be more robust and scale to more players and kinds of filter. A mockup with 2 or 3
-  designs comes first (`mockups/filters.html`), Norman picks, then it is built; it also decides the round chips (BACKLOG, "Atlas: the
-  filter rework").
+  designs comes first (`mockups/filters.html`); Norman picked **design A, a filter window** (et-45); chips round, one or two characters a
+  circle (et-44, C4).
 
 The deck page:
 - **Change the deck is a pen** right of the deck's name in the top line (as the group's name in Settings), only for whoever may change it;
