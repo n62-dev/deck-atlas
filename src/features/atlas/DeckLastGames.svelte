@@ -61,7 +61,7 @@
     min-height: 56px;
     padding: 8px 8px 8px 10px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 0; /* square, so the line between rows runs straight to its ends (tester, 2026-12-18) */
     background: none;
     color: var(--text);
     text-align: left;
