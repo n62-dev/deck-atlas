@@ -6,7 +6,7 @@ import type { DeckRecord, PlayerRecord } from './records'
 const player = (id: string, rest: Partial<PlayerRecord> = {}) =>
   ({ id, name: id, phones: { phone: true }, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
 const deck = (id: string, owner: string, commander: string, rest: Partial<DeckRecord> = {}) =>
-  ({ id, player: owner, commander, secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
+  ({ id, player: owner, commander, secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '', deletedAt: null, mergedInto: null, ...rest }) as DeckRecord
 
 const players = [player('players/wren'), player('players/tobin'), player('players/old-wren', { mergedInto: 'players/wren' })]
 
@@ -71,19 +71,34 @@ describe('the link', () => {
 })
 
 describe('what is saved', () => {
-  const form = { player: 'players/wren', commander: ' Thrasios, Triton Hero ', secondCommander: ' Tymna the Weaver ', label: ' Pod ', bracket: 4, mix: null, link: 'moxfield.com/x' }
+  const form = { player: 'players/wren', commander: ' Thrasios, Triton Hero ', secondCommander: ' Tymna the Weaver ', label: ' Pod ', bracket: 4, mix: null, link: 'moxfield.com/x',
+    description: '  Wins with a big Pod turn.\n ' }
 
   it('is trimmed, and the link starts with https://', () => {
     expect(deckValues(form)).toEqual({
       player: 'players/wren', commander: 'Thrasios, Triton Hero', secondCommander: 'Tymna the Weaver', label: 'Pod', bracket: 4, mix: null, deckUrl: 'https://moxfield.com/x',
+      description: 'Wins with a big Pod turn.',
     })
+  })
+
+  it('keeps a description of only spaces as none, and changes it only when it differs', () => {
+    const before = deck('decks/krenko', 'players/wren', 'Krenko, Mob Boss', { description: 'Goblins.' })
+    const typed = { player: 'players/wren', commander: 'Krenko, Mob Boss', secondCommander: '', label: '', bracket: null, mix: null, link: '' }
+    expect(deckValues({ ...typed, description: ' \n ' }).description).toBe('')
+    expect(changes(before, deckValues({ ...typed, description: ' Goblins. ' }))).toEqual({})
+    expect(changes(before, deckValues({ ...typed, description: 'More goblins.' }))).toEqual({ description: 'More goblins.' })
+    expect(changes(before, deckValues({ ...typed, description: '' }))).toEqual({ description: '' })
+    // Up to 300 characters; the field stops there, and a phone refuses a longer one.
+    expect(allows('decks', 'description', 'x'.repeat(300))).toBe(true)
+    expect(allows('decks', 'description', 'x'.repeat(301))).toBe(false)
+    expect(allows('decks', 'description', null)).toBe(false)
   })
 
   it('changes only the fields that differ, so a new commander keeps the rest of the deck', () => {
     const before = deck('decks/krenko', 'players/wren', 'Krenko, Mob Boss', { label: 'Krenko', bracket: 3, mix: { aggro: 60, control: 0, combo: 0, midrange: 40 } })
     const typed = {
       player: 'players/wren', commander: 'Krenko, Tin Street Kingpin', secondCommander: '', label: 'Krenko', bracket: 3,
-      mix: { aggro: 60, control: 0, combo: 0, midrange: 40 }, link: '',
+      mix: { aggro: 60, control: 0, combo: 0, midrange: 40 }, link: '', description: '',
     }
     expect(changes(before, deckValues(typed))).toEqual({ commander: 'Krenko, Tin Street Kingpin' })
     expect(changes(before, deckValues({ ...typed, commander: 'Krenko, Mob Boss' }))).toEqual({})
@@ -91,7 +106,7 @@ describe('what is saved', () => {
 
   it('changes the style only when a share differs, and may empty it', () => {
     const before = deck('decks/krenko', 'players/wren', 'Krenko, Mob Boss', { mix: { aggro: 60, control: 0, combo: 0, midrange: 40 } })
-    const typed = { player: 'players/wren', commander: 'Krenko, Mob Boss', secondCommander: '', label: '', bracket: null, link: '' }
+    const typed = { player: 'players/wren', commander: 'Krenko, Mob Boss', secondCommander: '', label: '', bracket: null, link: '', description: '' }
     expect(changes(before, deckValues({ ...typed, mix: { aggro: 60, control: 0, combo: 0, midrange: 40 } }))).toEqual({})
     expect(changes(before, deckValues({ ...typed, mix: { aggro: 55, control: 0, combo: 0, midrange: 45 } }))).toEqual({
       mix: { aggro: 55, control: 0, combo: 0, midrange: 45 },

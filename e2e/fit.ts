@@ -257,7 +257,8 @@ export function unreachable(page: Page, scope: string): Promise<string[]> {
 /**
  * What is cut or lies on something else in `scope`, a screen other than the table (et-17): words or controls off the screen's sides, words
  * cut short with "…", a field too narrow for its hint, a box whose content runs out of it or scrolls sideways, and words or controls on
- * each other. Words inside a control count as the control. Only the rows of chips (`.chips`) scroll sideways, by design.
+ * each other, but for what scrolls under a part that stays (`position: sticky`). Words inside a control count as the control. Only the rows
+ * of chips (`.chips`) scroll sideways, by design.
  */
 export function layoutProblems(page: Page, scope: string): Promise<string[]> {
   return page.evaluate(scope => {
@@ -296,10 +297,16 @@ export function layoutProblems(page: Page, scope: string): Promise<string[]> {
       }
     }
     const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+    // What stays at the top or the bottom while a page scrolls (et-40: Back and the title, the main button) lies over what scrolls under it.
+    const stuck = (element: Element) => {
+      for (let at: Element | null = element; at && at !== root.parentElement; at = at.parentElement) if (getComputedStyle(at).position === 'sticky') return at
+      return null
+    }
     items.forEach((a, i) => items.slice(i + 1).forEach(b => {
       // A drawing (the triangle) places its own words, some turned, whose boxes are bigger than they are.
       const drawn = a.element.closest('svg') !== null && a.element.closest('svg') === b.element.closest('svg')
-      if (!drawn && !a.element.contains(b.element) && !b.element.contains(a.element) && overlap(a.box, b.box)) problems.push(`${a.what} and ${b.what} overlap`)
+      const under = stuck(a.element) !== stuck(b.element)
+      if (!drawn && !under && !a.element.contains(b.element) && !b.element.contains(a.element) && overlap(a.box, b.box)) problems.push(`${a.what} and ${b.what} overlap`)
     }))
     return [...new Set(problems)]
   }, scope)

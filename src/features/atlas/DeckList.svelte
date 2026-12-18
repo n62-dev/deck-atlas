@@ -4,7 +4,7 @@
   import DeckRow from './DeckRow.svelte'
 
   /**
-   * The decks found, by name; those without a style folded at the end in "No style yet". It opens when tapped, or by itself when a search
+   * The decks found, by name; those without a style folded at the end in "Other" (et-40). It opens when tapped, or by itself when a search
    * or chip (`filtered`) found only such decks; without a filter it stays folded, also when no deck has a style. `artOf` gives a deck's commander art. `onRow` gets a tapped deck. On a computer `onPoint` gets the deck the mouse points at, and `chosen` and `pointed` are lit.
    */
   const {
@@ -15,7 +15,6 @@
     pointed,
     onRow,
     onPoint,
-    onClear,
   }: {
     found: ListedDeck[]
     filtered: boolean
@@ -24,7 +23,6 @@
     pointed: string | null
     onRow: (id: string) => void
     onPoint?: (id: string | null) => void
-    onClear: () => void
   } = $props()
 
   const styled = $derived(found.filter(({ deck }) => deck.mix))
@@ -48,13 +46,13 @@
 {/snippet}
 
 {#if !found.length}
-  <p class="none">No match. <button type="button" class="tap-area link" onclick={onClear}>Clear search</button></p>
+  <p class="none">No decks match</p>
 {:else}
   {@render rows(styled)}
   {#if unstyled.length}
     <!-- Folded, unless a search or chip found only these. -->
     <details class="unstyled" open={filtered && !styled.length}>
-      <summary>No style yet <span>{unstyled.length}</span></summary>
+      <summary>Other <span>{unstyled.length}</span></summary>
       {@render rows(unstyled)}
     </details>
   {/if}
@@ -93,13 +91,5 @@
   .none {
     padding: 18px 8px;
     color: var(--soft);
-  }
-  .link {
-    min-height: 36px;
-    padding: 0 6px;
-    border: 0;
-    background: none;
-    color: var(--portal);
-    font-weight: 600;
   }
 </style>

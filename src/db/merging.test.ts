@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { standings } from '../core/standings'
 import { readDeckForm } from './deck-form'
 import { readDeckPage } from './deck-list'
-import { create } from './edit'
+import { create, edit } from './edit'
 import { mergeInto, readCandidates, readMergePair, readPossibleTwins } from './merging'
 import { readGames, readPlayerPage } from './standings'
 import { joinGroup } from './group'
@@ -87,4 +87,22 @@ it('opens the kept deck’s form from the page of a merged deck (screens-2)', as
   expect((await readDeckPage(ben, guestsCopy))?.deck.id).toBe(guestsGale)
   expect((await readDeckForm(ben, guestsCopy)).deck?.id).toBe(guestsGale)
   expect(await readPossibleTwins(ben)).toHaveLength(1)
+})
+
+it('shows the kept deck’s description, or the other’s while it has none, on every phone, without changing the kept deck (et-40)', async () => {
+  const { ben, anna, guestsGale, guestsCopy, tide } = await twins()
+  await edit(ben, guestsCopy, { description: 'Flyers and tricks.' })
+  const keptBefore = await ben.decks.get(guestsGale)
+  await mergeInto(ben, guestsCopy, guestsGale)
+  await exchange(ben, anna)
+  for (const phone of [ben, anna]) expect((await readDeckPage(phone, guestsGale))?.description).toBe('Flyers and tricks.')
+  // Only the merged-away deck was edited.
+  expect(await ben.decks.get(guestsGale)).toEqual(keptBefore)
+
+  // Once the kept deck has its own, that one shows.
+  await edit(anna, guestsGale, { description: 'Tempo with flyers.' })
+  await exchange(anna, ben)
+  expect((await readDeckPage(ben, guestsCopy))?.description).toBe('Tempo with flyers.')
+  expect((await readDeckPage(ben, tide))?.description).toBe('')
+  await expectSame(ben, anna)
 })

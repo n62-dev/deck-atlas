@@ -5,7 +5,7 @@ import { merge, readStored, type Edit, type Stored } from './merge'
 function deck(bracket: number, time: number, byOwner: boolean, since?: number): Stored<'decks'> {
   const edit: Edit = { time, byOwner, ...(since !== undefined && { since }) }
   return {
-    id: 'decks/x', player: 'players/anna', commander: 'Tide', secondCommander: '', label: '', bracket, mix: null, deckUrl: '',
+    id: 'decks/x', player: 'players/anna', commander: 'Tide', secondCommander: '', label: '', bracket, mix: null, deckUrl: '', description: '',
     deletedAt: null, goneAt: null, mergedInto: null, edits: { bracket: edit },
   }
 }

@@ -4,7 +4,7 @@ import { fingerprint, fingerprintOfSent, listOf, readList } from './list'
 
 const edit = { time: 1000, byOwner: false }
 const deck = {
-  id: 'decks/a', player: 'players/a', commander: 'Krenko, Mob Boss', secondCommander: '', label: '', bracket: 3, mix: null, deckUrl: '',
+  id: 'decks/a', player: 'players/a', commander: 'Krenko, Mob Boss', secondCommander: '', label: '', bracket: 3, mix: null, deckUrl: '', description: '',
   deletedAt: null, mergedInto: null,
   edits: { player: edit, commander: edit, bracket: edit },
 } as unknown as Stored

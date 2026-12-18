@@ -89,7 +89,8 @@ Designed by Norman on 2026-12-17 from `mockups/merge.html` (M1, with one notice 
   (stats-10). Should two such records still come together (two phones, an old file), a game counts the player once there: `resultsOf` keeps the
   first seat.
 - **Decks only with the same commander** (compared as names are), since a commander comes from the card search and a deck added twice has the
-  same one. The kept deck stays as it is; nothing is copied from the other.
+  same one. The kept deck stays as it is; nothing is copied from the other. Only its description (et-40) shows the other's while it has
+  none of its own (`descriptionOf` in `src/core/deck-page.ts`, on its page and in its form); saving the form makes it the kept deck's own.
 - **What follows:** the one that goes leaves every list and its page shows the one that stays; its games, a player's decks and borrowed decks,
   records and Against count for the kept one, in Chronicle and in Atlas. A deck's form opened from a merged deck changes the kept one
   (screens-2). A player merged either way keeps "uses the app" (`usesApp` follows every merged record, data-6), and a phone whose "Who are you?"
@@ -124,7 +125,7 @@ The functions are `restoreDeck` and `deleteDeckForGood` in `src/db/deck-form.ts`
   change to such a deck, so nothing can set `goneAt` back.
 - **With games** the deck keeps its name, commanders and the rest, which the games show; they still count. It leaves "Deleted decks" and has
   no buttons any more; its page can still be reached from its games.
-- **Without games** it is wiped: commander, second commander, short name, bracket, style and link are emptied in the same edit. What is left
+- **Without games** it is wiped: commander, second commander, short name, bracket, style, link and description are emptied in the same edit. What is left
   is what sync needs: the id, the owner (every deck must have one, so a file can be read), `deletedAt`, `goneAt`, `mergedInto` and the edits.
   For that the commander may be empty (`fields.ts`); the forms still ask for one. "Without games" means no game on this phone has a seat with
   it, also a deleted game.
@@ -264,6 +265,12 @@ have (since 2026-12-16, below), because sending everything to every phone at eve
   such a game only through an older one, it arrives without those two fields and reads as an old game (the old rule, damage per player) until a phone that
   has them shares again; they win then, being newer than nothing. A game of a mode this version doesn't have (Archenemy, Emperor or Star once they are built),
   or with a bonus it doesn't know, is left out with "update", as before.
+- **A deck's description** (et-40, 2026-12-18) came the same way, with `FORMAT` still 1 (Norman: safe before the trial, only his phone
+  has data). `description` is an ordinary field of a deck: text up to 300 characters, trimmed when saved, empty when there is none (also
+  for a deck stored or sent before then, which reads as having none). It is edited, shared, kept in the file and merged like the bracket or
+  the link. An older phone ignores it and keeps the rest of the deck; a deck it passes on arrives without it, which loses to the
+  description a newer phone has (that edit is newer than none), so at worst a phone that only ever hears of the deck through older phones
+  shows none until it meets a newer one. Tested in `src/db/deck-form.test.ts` and `src/db/merging.test.ts`.
 - **Scryfall data isn't shared.** Every phone looks up the picture and the artist by the commander's name. Otherwise a phone that still has the
   old commander could fill in the wrong picture for everyone.
 

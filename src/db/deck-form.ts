@@ -64,7 +64,7 @@ export async function deleteDeckForGood(db: Database, id: string): Promise<void>
     if (deck?.deletedAt === null) throw new Error('Only a deleted deck can be deleted for good.')
     const of = mergeFinder(await db.decks.toArray())
     const played = (await db.games.toArray()).some(game => game.result.seats.some(seat => of(seat.deck) === id))
-    const wiped = { commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '' }
+    const wiped = { commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '' }
     await edit(db, id, { goneAt: Date.now(), ...(!played && wiped) })
   })
 }

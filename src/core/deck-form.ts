@@ -6,7 +6,7 @@ import { ARCHETYPES } from './styles'
 /** The form for adding and changing a deck. See "Adding a deck" in docs/atlas-design.md. */
 
 /** What the form saves. */
-export type DeckValues = Pick<DeckRecord, 'player' | 'commander' | 'secondCommander' | 'label' | 'bracket' | 'mix' | 'deckUrl'>
+export type DeckValues = Pick<DeckRecord, 'player' | 'commander' | 'secondCommander' | 'label' | 'bracket' | 'mix' | 'deckUrl' | 'description'>
 
 /** What was typed and chosen. `link` may lack the https:// in front. */
 export interface DeckForm {
@@ -18,6 +18,7 @@ export interface DeckForm {
   /** All 100 points given, or null for no style. */
   mix: ArchetypeMix | null
   link: string
+  description: string
 }
 
 /**
@@ -58,6 +59,7 @@ export function deckValues(form: DeckForm): DeckValues {
     bracket: form.bracket,
     mix: form.mix,
     deckUrl: deckLink(form.link) ?? '',
+    description: form.description.trim(),
   }
 }
 

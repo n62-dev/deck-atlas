@@ -2,13 +2,20 @@
    back: it ends above it (the border), so no part of a field or button lies under the orb, scrolled or not. */
 .atlas-deck-form { position:absolute; inset:0; z-index:2; overflow-y:auto; overscroll-behavior:contain; border-bottom:var(--way-room) solid var(--color-bg); background:var(--color-bg); color:var(--text); animation:atlas-deck-form-in .22s ease-out; }
 @keyframes atlas-deck-form-in { from { opacity:0; translate:0 18px; } }
-.atlas-deck-form .inner { max-width:620px; margin:0 auto; padding:16px 18px 32px; }
-/* The title goes under Back where its longest word doesn't fit beside it (Chrome's zoom, et-17). */
-.atlas-deck-form .top { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:0 0 6px; }
+.atlas-deck-form .inner { max-width:620px; margin:0 auto; padding:0 18px 8px; }
+/* The title goes under Back where its longest word doesn't fit beside it (Chrome's zoom, et-17). Where the page scrolls, Back and the title
+   stay at the top and the main button (Add the deck, Save, Set) at the bottom; only what is between them scrolls (et-40). Not on a window
+   lower than 440 px (Chrome's 200 %, a phone held sideways), where they would leave too little between them: there all of it scrolls. */
+.atlas-deck-form .top { z-index:3; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:0 -18px 2px; padding:12px 18px 4px; background:var(--color-bg); }
+.atlas-deck-form .foot { z-index:2; display:grid; margin:0 -18px; padding:16px 18px 10px; background:linear-gradient(transparent, var(--color-bg) 12px); }
+@media (min-height: 440px) {
+  .atlas-deck-form .top { position:sticky; top:0; }
+  .atlas-deck-form .foot { position:sticky; bottom:0; }
+}
 .atlas-deck-form .back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; margin-left:-10px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal); font-weight:600; }
 .atlas-deck-form h2 { flex:1 1 0; max-width:100%; margin:0; font-size:20px; font-weight:700; overflow-wrap:break-word; }
 .atlas-deck-form form { display:flex; flex-direction:column; align-items:stretch; }
-.atlas-deck-form .label { display:block; margin:18px 2px 7px; color:var(--soft); font-size:14px; font-weight:600; }
+.atlas-deck-form .label { display:block; margin:12px 2px 6px; color:var(--soft); font-size:14px; font-weight:600; }
 .atlas-deck-form .label small { font-weight:400; }
 /* The commander fields (CardSearch) look like the others. */
 .atlas-deck-form .field, .atlas-deck-form .search input { display:block; width:100%; min-height:48px; padding:0 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); font-size:16px; }
@@ -16,15 +23,20 @@
 /* Narrower than 300 px (Chrome's zoom, et-17) a little less room inside, so that "Commander or deck name" still fits. */
 @media (max-width: 300px) { .atlas-deck-form .field, .atlas-deck-form .search input { padding:0 10px; } }
 .atlas-deck-form .field:focus-visible, .atlas-deck-form .search input:focus-visible { outline:2px solid var(--portal); }
-.atlas-deck-form .new-name { margin-top:8px; }
-.atlas-deck-form .link { align-self:flex-start; min-height:44px; margin-top:6px; padding:0 4px; border:0; background:none; color:var(--portal); font-size:15px; font-weight:600; }
+.atlas-deck-form .new-name { margin-top:6px; }
+.atlas-deck-form p.owner-problem { margin:0 2px 6px; text-align:right; }
+.atlas-deck-form .link { align-self:flex-start; min-height:40px; margin-top:2px; padding:0 4px; border:0; background:none; color:var(--portal); font-size:15px; font-weight:600; }
 /* Chips are drawn 40 px high and at least 44 wide; a clear border makes their tap area 48 (et-12) and the margin takes it back. Wrapped rows
    stand 8px apart, so the tap areas don't overlap. Not with .tap-area, as the ellipsis needs overflow: hidden, which would cut that box. */
 .atlas-deck-form .chips { display:flex; flex-wrap:wrap; gap:8px 6px; }
 .atlas-deck-form .chip { min-width:48px; max-width:calc(100% + 4px); min-height:48px; margin:-4px -2px; padding:0 14px; overflow:hidden; border:solid transparent; border-width:4px 2px; border-radius:99px; background:var(--tile) padding-box; color:var(--soft); font-size:15px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 .atlas-deck-form .chip[aria-pressed='true'] { background-color:var(--strong); color:var(--on-strong); }
+/* Brackets 1 to 5 are circles of 40 px (et-40), each in a 48 px tap area; 10 px apart, so that the areas stay 2 px apart. */
+.atlas-deck-form .brackets { column-gap:10px; }
+.atlas-deck-form .brackets .chip { width:48px; height:48px; margin:-4px; padding:0; border-width:4px; border-radius:50%; }
+.atlas-deck-form .description { min-height:0; padding:12px 14px; line-height:1.4; resize:none; }
 .atlas-deck-form .dup { display:flex; flex-direction:column; gap:8px; margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:18px; background:var(--tile); }
-.atlas-deck-form .asking { margin-top:26px; }
+.atlas-deck-form .asking { margin-top:14px; }
 .atlas-deck-form .dup b { overflow-wrap:anywhere; }
 .atlas-deck-form .dup p { margin:0; color:var(--soft); }
 .atlas-deck-form .anyway { min-height:44px; border:0; background:none; color:var(--soft); font-size:15px; font-weight:500; }
@@ -33,10 +45,9 @@
 .atlas-deck-form .primary { background:var(--strong); color:var(--on-strong); font-weight:700; }
 .atlas-deck-form .danger { background:none; color:#ff7b72; }
 .atlas-deck-form .quiet { background:none; color:var(--soft); }
-.atlas-deck-form .save { margin-top:26px; }
-.atlas-deck-form .delete { width:100%; margin-top:26px; }
+.atlas-deck-form .delete { width:100%; margin-top:14px; }
 /* Merging (et-30) and Delete, the two rare, final actions, together at the end. */
-.atlas-deck-form .merge { width:100%; margin-top:26px; }
+.atlas-deck-form .merge { width:100%; margin-top:14px; }
 .atlas-deck-form .merge + .delete { margin-top:8px; }
 .atlas-deck-form .style-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:8px 10px; width:100%; min-height:62px; padding:10px 14px; border:0; border-radius:14px; background:var(--tile); color:var(--text); font-size:15px; text-align:left; }
 .atlas-deck-form .style-row .bar { display:flex; grid-column:1 / 3; gap:2px; height:6px; border-radius:3px; overflow:hidden; }
@@ -46,4 +57,4 @@
 .atlas-deck-form .style-row .go { color:var(--portal); font-weight:600; }
 .atlas-deck-form .problem { margin:8px 2px 0; color:#ff7b72; font-size:14px; }
 /* A needed field that is empty after a tap on Add or Save, and a link that isn't one: a red ring inside it, the colour of the line that says why. */
-.atlas-deck-form .field[aria-invalid='true'], .atlas-deck-form .search input[aria-invalid='true'], .atlas-deck-form .chips.missing .chip { box-shadow:inset 0 0 0 2px #ff7b72; }
+.atlas-deck-form .field[aria-invalid='true'], .atlas-deck-form .search input[aria-invalid='true'] { box-shadow:inset 0 0 0 2px #ff7b72; }

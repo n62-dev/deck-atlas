@@ -8,8 +8,9 @@
   import StyleBar from './StyleBar.svelte'
 
   /**
-   * Under the map: the card of the chosen deck in one row (a tap opens its page), "Which one?" when a tap was close to several, or the
-   * hint. Its place keeps its height whatever it shows, and "Which one?" grows upwards over the map, so that a tap never moves the page.
+   * Under the map: the card of the chosen deck in one row (a tap opens its page), "Select" when a tap was close to several, or a greyed
+   * example card that shows what a tap brings (et-40). Its place keeps its height whatever it shows, and "Select" grows upwards over the
+   * map, so that a tap never moves the page.
    * `artOf` gives a deck's commander art. The line about the art stands under it.
    */
   const {
@@ -29,8 +30,8 @@
 
 <div class="place">
   {#if which}
-    <div class="card which" role="group" aria-label="Which one?">
-      <p>Which one?</p>
+    <div class="card which" role="group" aria-label="Select">
+      <p>Select</p>
       {#each which as { deck, ownerName } (deck.id)}
         <button type="button" class="row" onclick={() => onPick(deck.id)}>
           <span class="art" aria-hidden="true"><CommanderArt pictures={artOf(deck)} {deck} /></span>
@@ -55,7 +56,10 @@
       {#if deck.mix}<span class="bar"><StyleBar mix={deck.mix} /></span>{/if}
     </div>
   {:else}
-    <p class="card hint">Tap a dot</p>
+    <div class="card example" role="note" aria-label="Tap a dot to see its deck here">
+      <span class="art" aria-hidden="true"></span>
+      <span class="what"><b>Commander name</b><small>Owner · Style</small></span>
+    </div>
   {/if}
 </div>
 <ArtCredit />
@@ -76,13 +80,24 @@
     background: var(--tile);
     box-shadow: 0 -6px 18px #0009;
   }
-  .hint {
-    display: flex;
+  /* The chosen deck's card greyed out, with words in place of a deck: an empty square and two grey lines. */
+  .example {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
     align-items: center;
-    justify-content: center;
-    color: var(--soft);
-    font-size: 14px;
+    gap: 12px;
+    padding: 10px 12px 14px 10px;
     box-shadow: none;
+    opacity: 0.55;
+  }
+  /* Its words are no names: they break where they don't fit (Chrome's zoom) rather than being cut. */
+  .example b,
+  .example small {
+    white-space: normal;
+  }
+  .example b {
+    color: var(--soft);
+    font-size: 17px;
   }
   .chosen {
     display: grid;

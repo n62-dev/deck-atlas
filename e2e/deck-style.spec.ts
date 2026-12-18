@@ -11,8 +11,11 @@ const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact:
 const more = (page: Page, archetype: string) => style(page).getByRole('button', { name: `More ${archetype}` })
 const less = (page: Page, archetype: string) => style(page).getByRole('button', { name: `Less ${archetype}` })
 const share = (page: Page, archetype: string) => style(page).getByRole('status', { name: archetype, exact: true })
-const left = (page: Page) => style(page).locator('.left')
-const use = (page: Page) => style(page).getByRole('button', { name: /^(Use this style|Leave the style empty)$/ })
+/** The page's one button (et-40): grey with what is left, blue "Set" once all 100 are given. */
+const use = (page: Page) => style(page).getByRole('button', { name: /^(Set|\d+ left)$/ })
+const left = use
+const clear = (page: Page) => style(page).getByRole('button', { name: 'Clear', exact: true })
+const background = (page: Page) => use(page).evaluate(button => getComputedStyle(button).backgroundColor)
 const offline = (page: Page) => page.route('https://api.scryfall.com/**', route => route.abort('internetdisconnected'))
 
 test('a new deck gets a style: 100 points in steps of 5, the dot hollow until all are given', async ({ browser }) => {
@@ -29,23 +32,31 @@ test('a new deck gets a style: 100 points in steps of 5, the dot hollow until al
   await expect(page.getByRole('dialog', { name: 'About the style' })).toContainText('Aggro wins by attacking.')
   await page.mouse.click(5, 5)
   await expect(page.getByRole('dialog', { name: 'About the style' })).toBeHidden()
+  // One button, grey and not tappable while points are left, with the number on it.
   await expect(left(page)).toHaveText('100 left')
-  // All four empty may be used: no style.
-  await expect(use(page)).toHaveText('Leave the style empty')
-  await expect(use(page)).toBeEnabled()
+  await expect(use(page)).toBeDisabled()
+  const grey = await background(page)
+  await expect(style(page).getByText(/Leave the style empty|Use this style/)).toHaveCount(0)
   await expect(less(page, 'aggro')).toBeDisabled()
   await expect(style(page).locator('.dot')).toHaveCount(0)
 
   for (const archetype of ['aggro', 'aggro', 'aggro', 'combo']) await more(page, archetype).click()
   await expect(left(page)).toHaveText('80 left')
   await expect(share(page, 'Aggro')).toHaveText('15')
-  await expect(use(page)).toHaveText('Use this style')
   await expect(use(page)).toBeDisabled()
   await expect(style(page).locator('.dot')).toHaveClass(/hollow/)
 
   for (let i = 0; i < 16; i++) await more(page, 'midrange').click()
-  await expect(left(page)).toHaveText('All 100 given')
+  // All 100 given: the usual blue "Set".
+  await expect(use(page)).toHaveText('Set')
+  await expect(use(page)).toBeEnabled()
+  expect(await background(page)).not.toBe(grey)
   await expect(more(page, 'aggro')).toBeDisabled()
+  await less(page, 'midrange').click()
+  await expect(use(page)).toHaveText('5 left')
+  await expect(use(page)).toBeDisabled()
+  expect(await background(page)).toBe(grey)
+  await more(page, 'midrange').click()
   await expect(style(page).locator('.dot')).not.toHaveClass(/hollow/)
   await expectNoPageOverflow(page)
   await use(page).click()
@@ -90,11 +101,19 @@ test('the deck page shows the small map; "Add the style" opens it first, and bac
   await expect(deckPage(page).locator('.legend')).toContainText('Control 50')
   await expect(deckPage(page).getByRole('img', { name: 'The style on the triangle map' })).toBeVisible()
 
-  // Changed back to no style: "Clear", then leave it empty.
+  // Changed back to no style: Clear, the undo arrow beside the "?", applies at once; the page stays, and Back returns without a style.
   await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
   await form(page).getByRole('button', { name: 'Change the style: Aggro / Control' }).click()
-  await style(page).getByRole('button', { name: 'Clear', exact: true }).click()
-  await use(page).click()
+  const [help, arrow] = [(await style(page).getByRole('button', { name: 'About the style' }).boundingBox())!, (await clear(page).boundingBox())!]
+  expect(arrow.x).toBeGreaterThanOrEqual(help.x + help.width - 1)
+  expect(Math.abs(arrow.y - help.y)).toBeLessThan(2)
+  await clear(page).click()
+  await expect(style(page)).toBeVisible()
+  await expect(use(page)).toHaveText('100 left')
+  await expect(clear(page)).toBeDisabled()
+  await style(page).getByRole('button', { name: 'Deck', exact: true }).click()
+  await expect(style(page)).toBeHidden()
+  await expect(form(page).getByRole('button', { name: 'Add the style' })).toContainText('Not set')
   await form(page).getByRole('button', { name: 'Save' }).click()
   await expect(form(page)).toBeHidden()
   await expect(deckPage(page)).toContainText('No style yet.')
@@ -160,7 +179,7 @@ test('holding + keeps counting, one finger at a time; it stops when lifted, slid
 
   // Held long enough, it stops at 100 given; the next + can't count.
   await touch('touchStart', [{ ...aggro, id: 6 }])
-  await expect(left(page)).toHaveText('All 100 given', { timeout: 10_000 })
+  await expect(left(page)).toHaveText('Set', { timeout: 10_000 })
   await touch('touchEnd', [{ ...aggro, id: 6 }])
   expect((await value('Aggro')) + (await value('Midrange')) + (await value('Control')) + (await value('Combo'))).toBe(100)
   // And a − held to 0 stops there.

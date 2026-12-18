@@ -44,6 +44,8 @@ export interface DeckRecord {
   mix: ArchetypeMix | null
   /** Link to the list on Moxfield, Archidekt or similar; empty if there is none. */
   deckUrl: string
+  /** A few lines about the deck, up to 300 characters, trimmed; empty if there is none (et-40). */
+  description: string
   deletedAt: number | null
   /**
    * When it was deleted for good: it can't be restored, and this version wins whole over one that isn't (merge.ts). A deck without games

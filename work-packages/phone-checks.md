@@ -327,3 +327,11 @@ your group › Share › Same Wi-Fi.
   whole, standing (a duel) and on a long side (4 players), also on a 360 px phone and at Chrome's 150 %; "Show card" a blue link under the
   text, opens the picture, a tap on it goes back; a tap on the table beside the window closes it and changes no life total, also with a
   quick or slightly moving finger.
+- **Norman's test of Atlas (et-40),** Fairphone (Brave) and iPhone: + Deck: your name and the switch right of "New deck"; the list
+  under it, pick someone, tap beside it, Back closes only the list; "+ Someone new" and a name that exists ("Pick …" then Add works).
+  The brackets are round. A description of a few lines grows the field; the deck's page shows it under the owner line. Change the deck
+  opens from the pen; "Deck list ↗" ends the owner line and opens the list. The style: grey "35 left" until all are given, then blue
+  "Set"; the undo arrow clears at once and Back leaves the deck without a style. On the FP6 (Brave's bars): does New deck fit without
+  scrolling? Where a page scrolls (Change the deck, a long deck page), Back and the title stay at the top and Save at the bottom, clear
+  of the orb. Chrome's 200 %: the pages scroll whole (sticky only from 440 px high), is that fine? The map tab: the greyed example card,
+  "Select" for close dots, "9 decks" beside "Atlas". The list: "Other" at the end, "No decks match" for a search that finds nothing.

@@ -46,10 +46,9 @@
   const deleted = $derived($decks?.deleted ?? [])
   const found = $derived(findDecks(all, filter))
   const foundIds = $derived(isFiltered(filter) ? new Set(found.map(({ deck }) => deck.id)) : null)
-  const offMap = $derived(found.filter(({ deck }) => !deck.mix).length)
   const artOf = deckArt(() => [...all, ...deleted].map(({ deck }) => deck))
 
-  /** The deck of the card under the map; the decks of "Which one?"; the deck a mouse points at, in the list or on the map. */
+  /** The deck of the card under the map; the decks of "Select"; the deck a mouse points at, in the list or on the map. */
   let chosen = $state<string | null>(null)
   let which = $state<string[] | null>(null)
   let pointed = $state<string | null>(null)
@@ -71,7 +70,8 @@
   <div class="list" inert={openDeck !== null || editing}>
     <div class="page" class:map-view={view === 'map' && !wide.current}>
       <div class="head">
-        <div>
+        <!-- The count right of the title, smaller and grey (et-40); the total, also while a filter is on. -->
+        <div class="title">
           <h1>Atlas</h1>
           {#if all.length}<p class="count">{all.length} {all.length === 1 ? 'deck' : 'decks'}</p>{/if}
         </div>
@@ -101,9 +101,6 @@
                   onPoint={id => (pointed = id)}
                 />
               </div>
-              <p class="off-map">
-                {#if offMap}{offMap} without style, not on the map{/if}
-              </p>
               <div class="card-place" class:stick={chosenDeck !== null || whichDecks !== null}>
                 <MapCard chosen={chosenDeck} which={whichDecks} {artOf} onOpen={id => (openDeck = id)} onPick={choose} />
               </div>
@@ -119,7 +116,6 @@
                 {pointed}
                 onRow={id => (wide.current ? choose(id) : (openDeck = id))}
                 onPoint={wide.current ? id => (pointed = id) : undefined}
-                onClear={() => (filter = { ...NO_FILTER })}
               />
               <!-- Not on the map, so a tap opens the page also on a computer. -->
               <DeletedDecks decks={findDecks(deleted, filter)} {artOf} onRow={id => (openDeck = id)} />
@@ -196,13 +192,20 @@
     font-size: 15px;
     font-weight: 700;
   }
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    margin-bottom: 12px;
+  }
   h1 {
     margin: 0;
     font-size: 1.875rem;
     font-weight: 700;
   }
   .count {
-    margin: 2px 0 12px;
+    margin: 0;
     color: var(--soft);
     font-size: 14px;
   }
@@ -230,18 +233,10 @@
   .map {
     flex: 1 1 0;
     min-height: 250px;
+    margin-bottom: 10px;
   }
-  /* One line kept even when empty, so that a chip doesn't change the map's size. */
-  .off-map {
-    min-height: 1.4em;
-    margin: 4px 0 6px;
-    color: var(--soft);
-    font-size: 14px;
-    line-height: 1.4;
-    text-align: center;
-  }
-  /* The card stays just above the bottom edge when the map pushes it off the screen, so a tap never scrolls the page. "Tap a dot" stays in its
-     place, so that on a short screen it doesn't lie over the triangle (et-17). */
+  /* The card stays just above the bottom edge when the map pushes it off the screen, so a tap never scrolls the page. The example card stays
+     in its place, so that on a short screen it doesn't lie over the triangle (et-17). */
   .card-place {
     position: relative;
     z-index: 1;

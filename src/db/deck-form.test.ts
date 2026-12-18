@@ -5,6 +5,11 @@ import type { Database } from './database'
 import { readDeckList } from './deck-list'
 import { deleteDeck, notSaved, readDeckForm, saveDeck } from './deck-form'
 import { create } from './edit'
+import { pack, unpack } from '../sync/file'
+import { newKey } from '../sync/group-key'
+import { readDeckPage } from './deck-list'
+import { everything, receive } from './receive'
+import { joinGroup } from './group'
 import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
 
 /* Atlas's form for a deck, on the simulated phones of Ben, Anna and Gorge: what it saves reaches the others like everything else. */
@@ -12,7 +17,7 @@ import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-pho
 afterEach(() => vi.useRealTimers())
 
 const typed = (player: string, rest: Partial<DeckForm> = {}): DeckForm =>
-  ({ player, commander: 'Krenko, Mob Boss', secondCommander: '', label: 'Krenko', bracket: null, mix: null, link: '', ...rest })
+  ({ player, commander: 'Krenko, Mob Boss', secondCommander: '', label: 'Krenko', bracket: null, mix: null, link: '', description: '', ...rest })
 
 async function gamesOf(db: Database, deck: string) {
   const results = resultsOf(await db.games.toArray(), await db.players.toArray(), await db.decks.toArray())
@@ -113,6 +118,45 @@ it('deletes a deck on every phone, keeps its games, and a phone that was away ca
   const { decks, players } = await readDeckForm(ben, null)
   expect(sameDeck(decks, players, ids.ben, 'Krenko, Mob Boss')).toBeNull()
   await expectSame(ben, anna, gorge)
+})
+
+it('saves a description, shares it like the other fields, keeps it in the file, and reads a deck from before it as having none', async () => {
+  const { ben, anna } = await group()
+  const guest = await create(ben, 'players', { name: 'Finn' })
+  at('18:00')
+  const id = await saveDeck(ben, deckValues(typed(guest, { description: '  Goblins, then\nmore goblins.  ' })), null)
+  expect((await ben.decks.get(id))?.description).toBe('Goblins, then\nmore goblins.')
+  await exchange(ben, anna)
+  // Finn doesn't use the app: Anna changes the description, Ben the bracket, and both arrive.
+  at('19:00')
+  await saveDeck(anna, deckValues(typed(guest, { description: 'Goblins.' })), (await readDeckForm(anna, id)).deck)
+  at('20:00')
+  await saveDeck(ben, deckValues(typed(guest, { bracket: 2, description: 'Goblins, then\nmore goblins.' })), (await readDeckForm(ben, id)).deck)
+  await exchange(ben, anna)
+  expect(await anna.decks.get(id)).toMatchObject({ bracket: 2, description: 'Goblins.' })
+  expect((await readDeckPage(ben, id))?.description).toBe('Goblins.')
+  await expectSame(ben, anna)
+
+  // The file, which is also the backup, keeps it.
+  const key = await newKey()
+  const restored = aPhone()
+  await joinGroup(restored, 'key')
+  await receive(restored, await unpack(await pack(await everything(ben), key), key))
+  expect((await restored.decks.get(id))?.description).toBe('Goblins.')
+
+  // A phone from before et-40 sends its decks without the field: they read as having none, and the field arrives later.
+  const older = (await everything(ben)).map(record => {
+    if (record.id !== id) return record
+    const { description: _, edits: { description: __, ...edits }, ...rest } = record as typeof record & { description: string; edits: Record<string, unknown> }
+    return { ...rest, edits }
+  })
+  const fresh = aPhone()
+  await joinGroup(fresh, 'key')
+  expect(await receive(fresh, JSON.parse(JSON.stringify(older)))).toMatchObject({ unreadable: 0 })
+  expect((await fresh.decks.get(id))?.description).toBe('')
+  expect((await readDeckPage(fresh, id))?.description).toBe('')
+  await send(ben, fresh)
+  expect((await fresh.decks.get(id))?.description).toBe('Goblins.')
 })
 
 it('starts the form with whose phone it is and everyone to choose from', async () => {

@@ -10,8 +10,9 @@ const showMap = (page: Page) => page.getByRole('group', { name: 'View' }).getByR
 const dots = (page: Page) => page.locator('.deck-map .dot')
 const names = (page: Page) => page.locator('.deck-map .name')
 const card = (page: Page) => page.getByRole('group', { name: 'Chosen deck' })
-const which = (page: Page) => page.getByRole('group', { name: 'Which one?' })
-const hint = (page: Page) => page.getByText('Tap a dot', { exact: true })
+const which = (page: Page) => page.getByRole('group', { name: 'Select' })
+/** The greyed example card in the chosen deck's place, before a tap (et-40). */
+const hint = (page: Page) => page.locator('.card-place .example')
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 
 /** The middle of the dot of these decks ("decks/3"), on the screen. */
@@ -26,21 +27,27 @@ const scrolled = (page: Page) => page.evaluate(() => [scrollX, scrollY, document
 
 const withLink = FRIDAY.map(record => (record.id === 'decks/0' ? { ...record, deckUrl: 'https://moxfield.com/decks/example' } : record))
 
-test('the map shows what the search and chips found, with names only then, and a line for decks without a style', async ({ browser }) => {
+test('the map shows what the search and chips found, with names only then; a greyed example card until a tap, and no line for decks without a style', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
   await showMap(page)
   await expect(dots(page)).toHaveCount(7)
   await expect(page.locator('.found-decks')).toHaveCount(0)
-  await expect(page.locator('.off-map')).toHaveText('2 without style, not on the map')
+  // The decks without a style are only in the list's "Other" (et-40).
+  await expect(page.getByText(/not on the map/)).toHaveCount(0)
   await expect(names(page)).toHaveCount(0)
+  // The example card shows what a tap brings: an empty square and two grey lines, greyed out.
   await expect(hint(page)).toBeVisible()
+  await expect(hint(page).locator('b')).toHaveText('Commander name')
+  await expect(hint(page).locator('small')).toHaveText('Owner · Style')
+  await expect(hint(page).locator('.art')).toBeVisible()
+  expect(Number(await hint(page).evaluate(card => getComputedStyle(card).opacity))).toBeLessThan(1)
+  await expect(page.getByText('Tap a dot', { exact: true })).toHaveCount(0)
   await expectNoPageOverflow(page)
 
   await chip(page, 'Player', 'Wren').click()
   await expect(page.locator('.deck-map .dot.faded')).toHaveCount(5)
   await expect(names(page)).toHaveText(['Atraxa', 'Krenko'])
-  await expect(page.locator('.off-map')).toHaveText('1 without style, not on the map')
 
   await page.getByRole('button', { name: 'Clear', exact: true }).click()
   await expect(names(page)).toHaveCount(0)
@@ -51,7 +58,7 @@ test('the map shows what the search and chips found, with names only then, and a
   await expect(page.locator('.deck:visible b')).toHaveText(['Kess'])
 })
 
-test('a tap picks the dot within 24 pixels, close ones ask "Which one?", and the card opens the deck page', async ({ browser }) => {
+test('a tap picks the dot within 24 pixels, close ones ask "Select", and the card opens the deck page', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, withLink)
   await showMap(page)

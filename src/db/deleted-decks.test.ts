@@ -116,7 +116,7 @@ it('wipes a deck without games, and neither an old backup nor a phone that was a
   await exchange(anna, ben)
 
   expect(await anna.decks.get(deck)).toMatchObject({
-    player: finn, commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', deletedAt: expect.any(Number),
+    player: finn, commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '', deletedAt: expect.any(Number),
     goneAt: expect.any(Number), mergedInto: null,
   })
   expect(await receive(anna, backup)).toMatchObject({ changed: { decks: 0 } })

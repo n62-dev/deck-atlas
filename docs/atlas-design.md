@@ -32,7 +32,7 @@ Agreed
 |---|---|
 | Owner | the player who sits there, unless changed |
 | Commander, and a second one | Scryfall suggests names; free text works offline |
-| Short name | filled in from the commander, can be changed |
+| Deck name | filled in from the commander, can be changed (stored as `label`; "Short name" until et-40) |
 | Style | aggro, control, combo, midrange; adds up to 100; may stay empty |
 | Bracket | 1 to 5, optional |
 | Link | to the list on Moxfield, Archidekt or similar, optional. Everything else about the deck is there |
@@ -291,7 +291,7 @@ From the polish audit (`mockups/polish-audit.html`, P10, P14), Norman's picks of
 - **Merging a deck** (P14): the heading uses the deck's short name, "Merge Yuriko", not "Merge Yuriko, the Tiger’s Shadow" for a deck without
   a short name: the name up to the comma (`firstNameOf`), as a new deck's short name starts.
 
-### Norman's test, 2026-12-18 (et-40, to build)
+### Norman's test, 2026-12-18 (et-40, built)
 
 The New deck and Change the deck pages:
 - **Whose deck:** right of the title the owner's name in plain text and a square button with a switch icon. It opens a small list below
@@ -348,6 +348,50 @@ scrolling makes it worse, elements at the top and bottom vanish"):
   deck, Save) **stays at the bottom**, clear of the orb; only what is between them scrolls.
 - As home in et-27: the app itself never scrolls; the check covers the New deck, Change the deck, style, deck, merge, Chronicle's and
   Settings' pages.
+
+#### Built (et-40, 2026-12-18)
+
+All of the above but the filter rework (et-45; the chip rows and "3 of 18 decks · Clear" are as they were). Tried in
+Chromium with the made-up group, in CI's wide font.
+- **Whose deck** (`src/features/atlas/OwnerSwitch.svelte`): the owner's name, then a 48 px square button with the switch icon (spoken
+  "Whose deck is it?"); its list opens below it from its right edge: the players by name, the owner marked blue, then "+ Someone new". A
+  tap beside the list, Escape and Back close it, the form stays. A phone that hasn't said who it is shows a grey "Whose?"; Add then rings
+  the button red, says "Pick an owner" under the title and opens the list. "+ Someone new" puts "Someone new" beside the title, then the
+  name as it is typed, and opens the name field at the top of the form (above Commander), with "Already in the list" and "Pick Isolde" as
+  before. While the list is open a clear layer lies under it, so a tap beside it only closes it. Where title and owner don't fit one line (Chrome's zoom, a long name) the owner goes to the next line; a long name breaks rather
+  than being cut. Also fixed: after "Pick Isolde" Add did nothing (the typed name still counted as a name in the list).
+- **Circles:** the brackets are 40 px circles in 48 px tap areas, 10 px apart (so the tap areas stay 2 px apart). "Deck name", "Link".
+- **The description:** a field "Description" below Link, two lines high, growing with its text up to the 300 characters, trimmed when saved,
+  empty kept as none. The deck's page shows it whole under the owner line, line breaks kept. Not in the list, the map, the card or the
+  search. Data: "A deck's description" in [data-and-sync.md](data-and-sync.md#sharing); after a merge the kept deck shows the other's while
+  it has none.
+- **The style page:** the one button is grey with "35 left" (not tappable) and the usual blue "Set" once all 100 are given; the "35 left"
+  line under the map is gone. "?" and Clear (an undo arrow, spoken "Clear") stand together at the end of the title's line; Clear is grey
+  while all four are 0, empties the rows and the form's style at once, and the page stays open. Back then shows "Not set" in the form.
+- **Pages that barely scroll:** Back and the title (with the owner, the "?" and Clear) stay at the top, and the page's main button (Add the
+  deck, Save, Set) at the bottom, above the way back, with a short fade above it; only what is between them scrolls. The deck's page,
+  merging, Chronicle's pages (`src/features/chronicle/Page.svelte`) and Settings' pages (`src/features/settings/Page.svelte`) keep Back and
+  the title at the top. **Not on a window lower than 440 px** (Chrome's 200 %, a phone held sideways): Back, a title on two lines, the
+  owner and the button left about 70 px between them, so there the whole page scrolls as before (Norman to confirm). Tighter: the fields'
+  labels 12 px above and 6 below, Merge and Delete 14 px below Save, less room above and below the page; the style page's map shrinks with
+  the window's height (240 px wide from about 740 px high, 140 at 640, at least 130), and its rows are 4 px lower.
+- **Measured** (CI's wide font, `e2e/page-scroll.spec.ts`; what a page scrolls by, 0 when it fits): New deck 0 at 412 x 915 (92 px to
+  spare) and at 390 x 844 (21 to spare), 183 at 360 x 640; the style 0 at all three (18 to spare at 360 x 640); merging 0; Change the deck
+  52, 123, 327 (Merge and Delete below Save, which stays); a deck's page with a description, no picture, 80, 151, 377 (its end runs under
+  the way back). A page never scrolls by less than 40 px. Settings › About scrolls by 44 at 390 x 844 and the group's page by 29 at
+  360 x 640 in that font: left as they are (the consistency audit, et-41, looks at Settings' layout), with Back and the title kept. Neither
+  the app itself nor these pages scroll otherwise. `layoutProblems` (`e2e/fit.ts`) no longer counts what scrolls under a part that stays as
+  overlapping it.
+- **The map tab:** no "… without style, not on the map"; before a tap, the chosen deck's card greyed out (55 %) with an empty art square,
+  "Commander name" and "Owner · Style" (which break onto a second line rather than being cut at Chrome's zoom); "Select" over decks close
+  together. The count sits right of "Atlas" on its line, 14 px and grey,
+  the total also while filtered; on a narrow screen "+ Deck" goes under them.
+- **The deck page:** the pen (spoken "Change the deck") right after the name's last word, drawn within the name's line with a 48 px tap
+  area, only for whoever may change the deck; the
+  "Change the deck" button is gone, "Add the style" stays. The owner line ends with the blue "Deck list ↗" link, which never breaks inside;
+  a deleted deck has it there too instead of beside Restore. The style card moved to `DeckPageStyle.svelte` (the page had grown past 300
+  lines).
+- **The Atlas page:** "Other" for the folded group; with no match only "No decks match".
 
 ### Less text (tx-1)
 

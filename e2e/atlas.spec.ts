@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records, type Mix } from './atlas-group.js'
+import { ZOOM_200 } from './fit.js'
 import { expectNoPageOverflow } from './helpers.js'
 import { openTab, phone, startGroup, test } from './phones.js'
 
@@ -12,14 +13,14 @@ const search = (page: Page) => page.getByRole('searchbox', { name: 'Search decks
 const chip = (page: Page, row: 'Player' | 'Style', name: string) => page.getByRole('group', { name: row }).getByRole('button', { name, exact: true })
 const found = (page: Page) => page.locator('.found')
 
-test('every deck with owner, style, bracket and record; those without a style folded at the end', async ({ browser }) => {
+test('every deck with owner, style, bracket and record; those without a style folded at the end in "Other"', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
   await expect(page.getByText('9 decks')).toBeVisible()
   await expect(rows(page)).toHaveCount(7)
   await expect(names(page)).toHaveText(['Atraxa', 'Atraxa', 'Edgar', 'Kess', 'Korvold', 'Krenko', 'Thrasios + Tymna'])
   await expect(unstyled(page)).not.toHaveAttribute('open')
-  await expect(unstyled(page).locator('summary')).toHaveText('No style yet 2')
+  await expect(unstyled(page).locator('summary')).toHaveText('Other 2')
 
   const krenko = page.locator('.deck', { hasText: 'Krenko' })
   await expect(krenko).toContainText('Wren · Aggro · B3')
@@ -34,6 +35,31 @@ test('every deck with owner, style, bracket and record; those without a style fo
   await expect(lathril).toContainText('Wren · No style yet · B2')
   await expect(lathril.locator('.record')).toHaveText('No games')
   await expect(lathril.locator('.bar')).toHaveCount(0)
+  await expectNoPageOverflow(page)
+})
+
+test('the count stands right of the title on its line, smaller and grey, the total also with a filter and at 200 %', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  const title = page.getByRole('heading', { name: 'Atlas', level: 1 })
+  const count = page.locator('.atlas .head .count')
+  const beside = async () => {
+    const [t, c] = [(await title.boundingBox())!, (await count.boundingBox())!]
+    // Right of the title, on its line (the same baseline: the count's bottom within the title's lower part).
+    expect(c.x).toBeGreaterThan(t.x + t.width)
+    expect(c.y + c.height).toBeLessThanOrEqual(t.y + t.height + 1)
+    expect(c.y + c.height).toBeGreaterThan(t.y + t.height / 2)
+  }
+  await expect(count).toHaveText('9 decks')
+  await beside()
+  const [titleSize, countSize] = await Promise.all([title, count].map(element => element.evaluate(e => parseFloat(getComputedStyle(e).fontSize))))
+  expect(countSize).toBeLessThan(titleSize)
+  expect(await count.evaluate(e => getComputedStyle(e).color)).not.toBe(await title.evaluate(e => getComputedStyle(e).color))
+  // The total, while "3 of 18 decks" says what was found.
+  await chip(page, 'Player', 'Tobin').click()
+  await expect(count).toHaveText('9 decks')
+  await page.setViewportSize(ZOOM_200)
+  await beside()
   await expectNoPageOverflow(page)
 })
 
@@ -72,7 +98,7 @@ test('a deck is found by player and by style, with the search, the chips or both
   await expect(search(page)).toHaveValue('')
 })
 
-test('the folded group opens by itself when it holds all that was found; nothing found offers to clear', async ({ browser }) => {
+test('the folded group opens by itself when it holds all that was found; nothing found says only "No decks match"', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
   await chip(page, 'Player', 'Fenn').click()
@@ -81,8 +107,9 @@ test('the folded group opens by itself when it holds all that was found; nothing
   await expect(names(page)).toHaveText(['Yuriko'])
 
   await chip(page, 'Style', 'Aggro').click()
-  await expect(page.getByText('No match.')).toBeVisible()
-  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.locator('.found-decks .none')).toHaveText('No decks match')
+  await expect(page.locator('.found-decks .none').getByRole('button')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Clear', exact: true }).click()
   await expect(rows(page)).toHaveCount(7)
   await expect(unstyled(page)).not.toHaveAttribute('open')
 })
@@ -90,7 +117,7 @@ test('the folded group opens by itself when it holds all that was found; nothing
 test('without a search the folded group stays folded, also when no deck has a style; a tap opens it', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, records(['Wren', 'Fenn'], [['Wren', 'Krenko, Mob Boss', 'Krenko', null, 3], ['Fenn', 'Yuriko, the Tiger’s Shadow', 'Yuriko', null, null]], []))
-  await expect(unstyled(page).locator('summary')).toHaveText('No style yet 2')
+  await expect(unstyled(page).locator('summary')).toHaveText('Other 2')
   await expect(unstyled(page)).not.toHaveAttribute('open')
   await expect(names(page)).toHaveCount(0)
 
@@ -151,7 +178,7 @@ test('a group of 60 decks: every one listed, the chip rows scroll, nothing stick
 
   await expect(page.getByText('60 decks')).toBeVisible()
   await expect(rows(page)).toHaveCount(50)
-  await expect(unstyled(page).locator('summary')).toHaveText('No style yet 10')
+  await expect(unstyled(page).locator('summary')).toHaveText('Other 10')
   // The players' row fades out at the edge where it goes on (P10, et-39): the end, both, the start.
   const playerRow = page.getByRole('group', { name: 'Player' })
   await expect(playerRow).toHaveAttribute('data-fade', 'end')
@@ -188,10 +215,15 @@ test('a deck’s page: commanders, owner and bracket, style, record, and who els
 
   await expect(deckPage(page).getByRole('heading', { name: 'Krenko' })).toBeVisible()
   await expect(deckPage(page)).toContainText('Krenko, Mob Boss')
-  await expect(deckPage(page)).toContainText('Wren’s deck · Bracket 3')
-  // Wren doesn't use the app, so everyone may change the deck.
-  await expect(deckPage(page).getByRole('button', { name: 'Change the deck' })).toBeEnabled()
-  await expect(deckPage(page).getByRole('link', { name: 'Deck list ↗' })).toHaveAttribute('href', 'https://moxfield.com/decks/example')
+  // The deck list is a link that ends the owner line (et-40).
+  await expect(deckPage(page).locator('.owner')).toHaveText('Wren’s deck · Bracket 3 · Deck list ↗')
+  await expect(deckPage(page).locator('.owner').getByRole('link', { name: 'Deck list ↗' })).toHaveAttribute('href', 'https://moxfield.com/decks/example')
+  // Wren doesn't use the app, so everyone may change the deck: the pen right after its name.
+  const pen = deckPage(page).getByRole('button', { name: 'Change the deck' })
+  await expect(pen).toBeEnabled()
+  const [name, penBox] = [(await deckPage(page).getByRole('heading', { name: 'Krenko' }).boundingBox())!, (await pen.boundingBox())!]
+  expect(Math.abs(penBox.x - (name.x + name.width))).toBeLessThan(8)
+  expect(Math.abs(penBox.y + penBox.height / 2 - (name.y + name.height / 2))).toBeLessThan(4)
   await expect(deckPage(page).locator('.legend li')).toHaveText(['Aggro 60', 'Control 0', 'Combo 0', 'Midrange 40'])
   await expect(deckPage(page).locator('.record')).toHaveText(/1 of 2\s*games/)
   // Tobin's win with Wren's deck is his own.
@@ -202,6 +234,7 @@ test('a deck’s page: commanders, owner and bracket, style, record, and who els
   await openDeck(page, 'Thrasios')
   await expect(deckPage(page)).toContainText('Thrasios, Triton Hero + Tymna the Weaver')
   await expect(deckPage(page).getByRole('link')).toHaveCount(0)
+  await expect(deckPage(page).locator('.owner')).toHaveText('Caspian’s deck · Bracket 4')
   await expect(deckPage(page).locator('.other')).toHaveCount(0)
   await expect(deckPage(page)).toContainText('Nobody yet.')
 

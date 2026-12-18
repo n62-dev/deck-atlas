@@ -87,9 +87,9 @@ test('online: art in the list, on the deck page with its artist, and on the mapâ
   await deckPage(page).getByRole('button', { name: 'Back' }).click()
 
   await showMap(page)
-  // Krenko and Edgar lie close together: "Which one?" shows both pictures, and the card the one picked.
+  // Krenko and Edgar lie close together: "Select" shows both pictures, and the card the one picked.
   await tapDot(page, 'decks/0')
-  const which = page.getByRole('group', { name: 'Which one?' })
+  const which = page.getByRole('group', { name: 'Select' })
   await expect(loaded(which)).toHaveCount(2)
   await which.getByRole('button', { name: /Krenko/ }).click()
   await expect(loaded(card(page))).toHaveCount(1)

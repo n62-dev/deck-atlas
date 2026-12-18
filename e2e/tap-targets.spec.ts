@@ -189,8 +189,8 @@ test('home, Atlas, Chronicle and Settings', async ({ browser }) => {
   await page.reload()
   await openTab(page, 'Atlas')
   await page.getByRole('button', { name: '+ Deck' }).click()
-  await page.getByRole('button', { name: 'Someone else’s?' }).click()
-  await look('new deck, someone else’s')
+  await page.getByRole('button', { name: 'Whose deck is it?' }).click()
+  await look('new deck, the list of owners')
 
   await page.reload()
   await openTab(page, 'Chronicle')

@@ -6,7 +6,8 @@
   import Confirm from '../../ui/Confirm.svelte'
 
   /**
-   * The buttons on a deleted deck's page, for whoever may change it: Restore and "Delete for good", which both ask first, and the link.
+   * The buttons on a deleted deck's page, for whoever may change it: Restore and "Delete for good", which both ask first. The link is in
+   * the page's owner line (et-40).
    * `played` says whether it has games, which still count. See "Built in 8a" in docs/atlas-design.md.
    */
   const { deck, played, onRestored, onGone }: { deck: DeckRecord; played: boolean; onRestored: () => void; onGone: () => void } = $props()
@@ -47,7 +48,6 @@
 {:else}
   <div class="actions">
     <button type="button" class="btn" onclick={() => (asking = 'restore')}>Restore</button>
-    {#if deck.deckUrl}<a class="btn" href={deck.deckUrl} target="_blank" rel="noreferrer">Deck list ↗</a>{/if}
     <button type="button" class="btn danger" onclick={() => (asking = 'delete')}>Delete for good</button>
   </div>
 {/if}
@@ -74,7 +74,6 @@
     color: var(--text);
     font-size: 15px;
     font-weight: 600;
-    text-decoration: none;
   }
   .danger {
     background: none;

@@ -6,7 +6,7 @@ import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 const player = (id: string, name: string, rest: Partial<PlayerRecord> = {}) =>
   ({ id: `players/${id}`, name, createdAt: 0, phones: {}, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
 const deck = (id: string, owner: string, commander: string, rest: Partial<DeckRecord> = {}) =>
-  ({ id: `decks/${id}`, player: `players/${owner}`, commander, secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '',
+  ({ id: `decks/${id}`, player: `players/${owner}`, commander, secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '',
     deletedAt: null, goneAt: null, mergedInto: null, ...rest }) as DeckRecord
 /** Seats as "player:deck", the first one wins. */
 const game = (playedAt: number, ...seats: string[]) =>

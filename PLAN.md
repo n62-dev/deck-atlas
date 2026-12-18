@@ -299,6 +299,12 @@ Each step ends with something to try on a phone. Tick it here when its "done" is
     the Planechase window keeps its size while the text's box ends with the text, and "Read the card" is a quiet pill with the die and
     Planeswalk; merging a deck says "Merge Yuriko". 412x915 unchanged elsewhere. Tried in Chromium; left: Norman tries it on a phone.
     Details in "Polish extras (et-39)" in [docs/battlefield-design.md](docs/battlefield-design.md) and the Atlas and Chronicle docs.
+  - [x] **Norman's test of Atlas** (et-40, 2026-12-18, blocks 1 to 5, all but the filters, which are et-45): whose deck as a name and
+    a switch beside the title of New deck and Change the deck, "Deck name", "Link", round brackets; the style page's one button ("35 left",
+    then "Set") and Clear beside "?"; Back and the title at the top and the main button at the bottom of a page that scrolls, tighter so that
+    New deck and the style fit at 412 x 915; the map tab's example card, "Select" and the count beside the title; the deck page's pen and
+    link, and a deck's description, shared like its other fields; "Other", "No decks match". Tried in Chromium; left: Norman tries it on a
+    phone. Details in "Norman's test, 2026-12-18" in [docs/atlas-design.md](docs/atlas-design.md).
 
   Done: a whole game night is recorded without Lifetap.
 - [x] **6. Atlas.** List of decks, deck page, adding a deck, triangle map, from [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16).

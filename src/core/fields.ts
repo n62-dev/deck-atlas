@@ -11,6 +11,8 @@ import {
 
 /** The most turns a game can record. */
 export const MAX_TURNS = 999
+/** The longest description of a deck. */
+export const MAX_DESCRIPTION = 300
 
 export interface Records {
   players: PlayerRecord
@@ -53,6 +55,8 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     bracket: { allows: nothingOr(wholeWithin(1, 5)), empty: null },
     mix: { allows: nothingOr(isMix), empty: null },
     deckUrl: { allows: isWebLinkOrEmpty, empty: '' },
+    // Decks stored or shared before et-40 have none.
+    description: { allows: textUpTo(MAX_DESCRIPTION), empty: '' },
     deletedAt: { allows: nothingOr(isTime), empty: null },
     goneAt: { allows: nothingOr(isTime), empty: null },
     mergedInto: { allows: nothingOr(idOf('decks')), empty: null },

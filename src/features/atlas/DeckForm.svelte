@@ -4,6 +4,8 @@
   import { ChevronLeft } from '@lucide/svelte'
   import { deckLink, deckValues, sameDeck } from '../../core/deck-form'
   import { deckName, shortNameOf } from '../../core/deck-names'
+  import { descriptionOf } from '../../core/deck-page'
+  import { MAX_DESCRIPTION } from '../../core/fields'
   import { ARCHETYPES, styleName } from '../../core/styles'
   import { db } from '../../db/database'
   import { deleteDeck, notSaved, saveDeck, type DeckFormData } from '../../db/deck-form'
@@ -14,6 +16,7 @@
   import { focusFirst, intoView } from '../../ui/focus'
   import './deck-form.css'
   import DeckStyle from './DeckStyle.svelte'
+  import OwnerSwitch from './OwnerSwitch.svelte'
 
   /**
    * Adding a deck, or changing `data.deck`. Only the commander and the owner are needed; the rest can follow. See "Adding a deck" in
@@ -37,7 +40,8 @@
   let second = $state(deck?.secondCommander ?? '')
   let wantsSecond = $state(!!deck?.secondCommander)
   let owner = $state<string | null>(deck?.player ?? me)
-  let pickOwner = $state(false)
+  /** The list of owners under the switch beside the title. */
+  let picking = $state(false)
   let newPlayer = $state(false)
   let newName = $state('')
   // A new deck's short name follows the commanders until it is typed over.
@@ -45,6 +49,8 @@
   let labelTouched = $state(deck !== null)
   let bracket = $state(deck?.bracket ?? null)
   let link = $state(deck?.deckUrl ?? '')
+  // After a merge the kept deck shows the other's while it has none; saving makes it its own.
+  let description = $state(deck ? descriptionOf(deck, decks) : '')
   // Raw: a proxy could not be stored. A new style replaces the whole.
   let mix = $state.raw(deck?.mix ?? null)
   /** The deck that was confirmed to be a different one: "add it anyway". */
@@ -60,13 +66,14 @@
 
   const secondName = $derived(wantsSecond ? second.trim() : '')
   const shownLabel = $derived(labelTouched ? label : shortNameOf(commander.trim(), secondName))
-  const asked = $derived(pickOwner || newPlayer || owner === null || owner !== me)
   // The name typed is in the list already: it can be the owner instead (et-30).
   const existing = $derived(players.find(player => sameName(player.name, newName)) ?? null)
-  const known = $derived(existing !== null)
+  const known = $derived(newPlayer && existing !== null)
   const found = $derived(deck || newPlayer || owner === null ? null : sameDeck(decks, players, owner, commander))
   const duplicate = $derived(found && found.id !== anyway ? found : null)
   const ownerName = $derived(players.find(player => player.id === owner)?.name ?? '')
+  /** Beside the title: the owner, or someone new by the name typed so far. */
+  const shownOwner = $derived(newPlayer ? newName.trim() || 'Someone new' : ownerName)
   const linkOk = $derived(deckLink(link) !== null)
   const noCommander = $derived(commander.trim() === '')
   const noOwner = $derived(!newPlayer && owner === null)
@@ -76,17 +83,28 @@
   let tried = $state(false)
   let form: HTMLFormElement
 
+  /** The description grows with its text, so that none of it hides inside the field. */
+  function grow(node: HTMLTextAreaElement) {
+    const fit = () => {
+      node.style.height = 'auto'
+      node.style.height = `${node.scrollHeight}px`
+    }
+    fit()
+    node.addEventListener('input', fit)
+    return { destroy: () => node.removeEventListener('input', fit) }
+  }
+
   const focusIfNew = (node: HTMLElement) => {
     if (!deck) focusFirst(node)
   }
 
-  /** Marks what is missing and goes to the first of it: a field gets the keyboard, the owners come into view. */
+  /** Marks what is missing and goes to the first of it: a field gets the keyboard; without an owner the list of owners opens. */
   async function showMissing() {
     tried = true
+    if (noOwner) picking = true
     await tick()
-    const first = form.querySelector<HTMLElement>('[aria-invalid="true"], .chips.missing')
-    if (first instanceof HTMLInputElement) first.focus()
-    else if (first) intoView(first)
+    const first = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (!noOwner && first instanceof HTMLInputElement) first.focus()
   }
 
   async function save() {
@@ -96,7 +114,7 @@
     problem = ''
     try {
       const player = newPlayer ? (added ??= await addPlayer(db, newName.trim())) : owner!
-      const values = deckValues({ player, commander, secondCommander: secondName, label: shownLabel, bracket, mix, link })
+      const values = deckValues({ player, commander, secondCommander: secondName, label: shownLabel, bracket, mix, link, description })
       const id = await saveDeck(db, values, deck)
       onSaved(deck ? 'Saved' : `Added ${deckName(values)}`, id)
     } catch (error) {
@@ -124,42 +142,32 @@
     <div class="top">
       <button type="button" class="back" onclick={onClose}><ChevronLeft size={22} aria-hidden="true" />{deck ? 'Deck' : 'Cancel'}</button>
       <h2>{deck ? 'Change the deck' : 'New deck'}</h2>
+      <OwnerSwitch {players} bind:owner bind:newPlayer bind:open={picking} name={shownOwner} missing={tried && noOwner} />
     </div>
 
     <!-- novalidate: the browser would refuse a link without https://, which the form adds itself. -->
     <form bind:this={form} novalidate use:focusIfNew onsubmit={event => { event.preventDefault(); void save() }}>
-      <CommanderFields bind:commander bind:second bind:wantsSecond missing={tried && noCommander ? 'Name the commander' : ''} />
-
-      {#if asked}
-        <span class="label">Whose deck is it?</span>
-        <div class="chips" class:missing={tried && noOwner} role="group" aria-label="Whose deck is it?">
-          {#each players as player (player.id)}
-            <button type="button" class="chip" aria-pressed={!newPlayer && owner === player.id} onclick={() => { newPlayer = false; owner = player.id }}>{player.name}</button>
-          {/each}
-          <button type="button" class="chip" aria-pressed={newPlayer} onclick={() => (newPlayer = true)}>+ Someone new</button>
-        </div>
-        {#if tried && noOwner}<p class="problem" role="alert">Pick an owner</p>{/if}
-        {#if newPlayer}
-          <!-- svelte-ignore a11y_autofocus -->
-          <input
-            class="field new-name"
-            bind:value={newName}
-            maxlength="40"
-            autocomplete="off"
-            placeholder="Their name"
-            aria-label="Their name"
-            aria-invalid={(tried && noName) || known || undefined}
-            autofocus
-          />
-          {#if existing}
-            <p class="problem" role="alert">Already in the list</p>
-            <button type="button" class="tap-area link" onclick={() => ((owner = existing.id), (newPlayer = false))}>Pick {existing.name}</button>
-          {/if}
-          {#if tried && noName}<p class="problem" role="alert">Type their name</p>{/if}
+      {#if tried && noOwner}<p class="problem owner-problem" role="alert">Pick an owner</p>{/if}
+      {#if newPlayer}
+        <!-- svelte-ignore a11y_autofocus -->
+        <input
+          class="field new-name"
+          bind:value={newName}
+          maxlength="40"
+          autocomplete="off"
+          placeholder="Their name"
+          aria-label="Their name"
+          aria-invalid={(tried && noName) || known || undefined}
+          autofocus
+        />
+        {#if existing}
+          <p class="problem" role="alert">Already in the list</p>
+          <button type="button" class="tap-area link" onclick={() => ((owner = existing.id), (newPlayer = false))}>Pick {existing.name}</button>
         {/if}
-      {:else}
-        <button type="button" class="tap-area link" onclick={() => (pickOwner = true)}>Someone else’s?</button>
+        {#if tried && noName}<p class="problem" role="alert">Type their name</p>{/if}
       {/if}
+
+      <CommanderFields bind:commander bind:second bind:wantsSecond missing={tried && noCommander ? 'Name the commander' : ''} />
 
       {#if duplicate}
         {@const yours = owner === me}
@@ -170,7 +178,7 @@
         </div>
       {/if}
 
-      <label class="label" for="deck-label">Short name</label>
+      <label class="label" for="deck-label">Deck name</label>
       <input
         id="deck-label"
         class="field"
@@ -181,13 +189,13 @@
       />
 
       <span class="label">Bracket</span>
-      <div class="chips" role="group" aria-label="Bracket">
+      <div class="chips brackets" role="group" aria-label="Bracket">
         {#each [1, 2, 3, 4, 5] as n (n)}
           <button type="button" class="chip" aria-pressed={bracket === n} onclick={() => (bracket = bracket === n ? null : n)}>{n}</button>
         {/each}
       </div>
 
-      <label class="label" for="deck-link">Link to the deck list</label>
+      <label class="label" for="deck-link">Link</label>
       <input
         id="deck-link"
         class="field"
@@ -201,6 +209,9 @@
         bind:value={link}
       />
       {#if !linkOk}<p class="problem" role="alert">Not a web address</p>{/if}
+
+      <label class="label" for="deck-description">Description</label>
+      <textarea id="deck-description" class="field description" rows="2" maxlength={MAX_DESCRIPTION} use:grow bind:value={description}></textarea>
 
       <span class="label">Style</span>
       <button type="button" class="style-row" aria-label={mix ? `Change the style: ${styleName(mix)}` : 'Add the style'} onclick={() => (styling = true)}>
@@ -223,7 +234,7 @@
       </button>
 
       {#if !duplicate}
-        <button class="btn primary save" disabled={saving}>{deck ? 'Save' : 'Add the deck'}</button>
+        <div class="foot"><button class="btn primary save" disabled={saving}>{deck ? 'Save' : 'Add the deck'}</button></div>
       {/if}
       {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     </form>
@@ -247,5 +258,6 @@
     {mix}
     onBack={() => (styling = false)}
     onUse={chosen => { mix = chosen; styling = false }}
+    onClear={() => (mix = null)}
   />
 {/if}

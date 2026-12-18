@@ -40,15 +40,26 @@
   .inner {
     max-width: 620px;
     margin: 0 auto;
-    padding: 16px 18px max(24px, var(--way-room));
+    padding: 0 18px max(24px, var(--way-room));
   }
-  /* The title goes under Back where its longest word doesn't fit beside it (Chrome's zoom, et-17). */
+  /* The title goes under Back where its longest word doesn't fit beside it (Chrome's zoom, et-17). Back and the title stay at the top
+     while the page scrolls (et-40), on a window of at least 440 px as Atlas's pages. */
   .top {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0 8px;
-    margin: 0 0 14px;
+    margin: 0 -18px 10px;
+    padding: 12px 18px 4px;
+    background: var(--color-bg);
+  }
+  @media (min-height: 440px) {
+    .top {
+      position: sticky;
+      top: 0;
+    }
   }
   .back {
     display: inline-flex;

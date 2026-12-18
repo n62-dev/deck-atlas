@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { ChevronLeft } from '@lucide/svelte'
+  import { ChevronLeft, Undo2 } from '@lucide/svelte'
   import type { ArchetypeMix } from '../../core/records'
   import { ARCHETYPES, archetypeName, leftToGive, NO_SHARES, stepShare, styleToSave, type Archetype } from '../../core/styles'
   import Help from '../../ui/Help.svelte'
@@ -10,19 +10,27 @@
 
   /**
    * Entering a deck's style, an inner screen above its form: 100 points over the four archetypes in steps of 5, and the dot on the
-   * small map. See "Entering the style" in docs/atlas-design.md. `onUse` gets the style, or null for none.
+   * small map. See "Entering the style" in docs/atlas-design.md. `onUse` gets the style once all 100 are given ("Set"); `onClear` is
+   * Clear, which empties the style at once while the page stays open (et-40).
    */
   interface Props {
     name: string
     mix: ArchetypeMix | null
-    onUse: (mix: ArchetypeMix | null) => void
+    onUse: (mix: ArchetypeMix) => void
+    onClear: () => void
     onBack: () => void
   }
-  const { name, mix, onUse, onBack }: Props = $props()
+  const { name, mix, onUse, onClear, onBack }: Props = $props()
 
   let shares = $state.raw(untrack(() => mix) ?? NO_SHARES)
   const left = $derived(leftToGive(shares))
   const saved = $derived(styleToSave(shares))
+
+  function clear() {
+    presses.cancelAll()
+    shares = NO_SHARES
+    onClear()
+  }
 
   // Only one finger counts at a time on the − and + buttons; a count stops where nothing can change any more.
   const presses = new PressTracker()
@@ -38,15 +46,17 @@
     <div class="top">
       <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />Deck</button>
       <h2 class="title">Style of {name}</h2>
-      <Help label="About the style">
-        <p>Share out 100 points, in steps of 5, by how the deck wins.</p>
-        <p>Aggro wins by attacking. Control answers threats and wins late. Combo has cards that win on the spot. Midrange is a bit of everything.</p>
-      </Help>
+      <span class="tools">
+        <Help label="About the style">
+          <p>Share out 100 points, in steps of 5, by how the deck wins.</p>
+          <p>Aggro wins by attacking. Control answers threats and wins late. Combo has cards that win on the spot. Midrange is a bit of everything.</p>
+        </Help>
+        <button type="button" class="clear" aria-label="Clear" disabled={left === 100} onclick={clear}><Undo2 size={20} aria-hidden="true" /></button>
+      </span>
     </div>
 
     <div class="card">
       <StyleMap mix={shares} hollow={left > 0} />
-      <p class="left" class:done={left === 0} aria-live="polite">{left ? `${left} left` : 'All 100 given'}</p>
       {#each ARCHETYPES as archetype (archetype)}
         <div class="share">
           <i style:background="var(--{archetype})"></i>
@@ -68,10 +78,12 @@
       {/each}
     </div>
 
-    <button type="button" class="btn primary use" disabled={saved === undefined} onclick={() => saved !== undefined && onUse(saved)}>
-      {left === 100 ? 'Leave the style empty' : 'Use this style'}
-    </button>
-    <button type="button" class="btn quiet clear" disabled={left === 100} onclick={() => (shares = NO_SHARES)}>Clear</button>
+    <!-- Grey with what is left until all 100 are given, then the usual blue "Set". -->
+    <div class="foot">
+      <button type="button" class="btn primary use" disabled={!saved} aria-live="polite" onclick={() => saved && onUse(saved)}>
+        {saved ? 'Set' : `${left} left`}
+      </button>
+    </div>
   </div>
 </section>
 
@@ -79,27 +91,38 @@
   .deck-style {
     z-index: 3;
   }
-  /* "?" right after the title, not at the end of the line. */
-  .title {
-    max-width: max-content;
+  /* "?" and Clear at the end of the title's line. */
+  .tools {
+    display: flex;
+    flex: none;
+    margin-left: auto;
+  }
+  .clear {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--soft);
+  }
+  .clear:active {
+    background: var(--raised);
+  }
+  .clear:disabled {
+    opacity: 0.3;
   }
   .card {
-    margin-top: 6px;
-    padding: 14px;
+    margin-top: 4px;
+    padding: 10px 14px;
     border-radius: 18px;
     background: var(--tile);
   }
+  /* Smaller on a short screen, so that the page fits without scrolling (et-40). */
   .card :global(.style-map) {
-    max-width: 240px;
-  }
-  .left {
-    margin: 4px 0 6px;
-    color: #ff7b72;
-    font-weight: 700;
-    text-align: center;
-  }
-  .left.done {
-    color: #4ade80;
+    max-width: clamp(130px, calc(100dvh - 500px), 240px);
   }
   /* − and + go under the name where both don't fit side by side (Chrome's zoom, et-17). */
   .share {
@@ -107,7 +130,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 8px 0;
+    padding: 6px 0;
   }
   .share + .share {
     border-top: 1px solid var(--line);
@@ -153,10 +176,11 @@
   }
   .use {
     width: 100%;
-    margin-top: 18px;
   }
-  .clear {
-    width: 100%;
-    margin-top: 6px;
+  /* Not tappable while points are left: grey, the number readable. */
+  .use:disabled {
+    background: var(--raised);
+    color: var(--soft);
+    opacity: 1;
   }
 </style>

@@ -1,8 +1,10 @@
 /* The merge's page (MergeFlow.svelte), an inner screen like a deck's form: above the page it was opened on, ending above the way back. */
 .merge-flow { position:absolute; inset:0; z-index:3; overflow-y:auto; overscroll-behavior:contain; border-bottom:var(--way-room) solid var(--color-bg); background:var(--color-bg); color:var(--text); animation:merge-in 0.22s ease-out; }
 @keyframes merge-in { from { opacity:0; translate:0 18px; } }
-.merge-flow .inner { max-width:620px; margin:0 auto; padding:16px 18px 32px; }
-.merge-flow .top { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:0 0 14px; }
+.merge-flow .inner { max-width:620px; margin:0 auto; padding:0 18px 32px; }
+/* Back and the title stay at the top while the page scrolls (et-40), on a window of at least 440 px as the deck's form. */
+.merge-flow .top { z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:0 -18px 10px; padding:12px 18px 4px; background:var(--color-bg); }
+@media (min-height: 440px) { .merge-flow .top { position:sticky; top:0; } }
 .merge-flow .back { display:inline-flex; flex:none; align-items:center; gap:4px; min-height:48px; margin-left:-10px; padding:0 12px; border:0; border-radius:14px; background:none; color:var(--portal); font-weight:600; }
 .merge-flow h2 { flex:1 1 0; max-width:100%; margin:0; font-size:20px; font-weight:700; overflow-wrap:break-word; }
 .merge-flow h3 { margin:22px 2px 8px; color:var(--soft); font-size:14px; font-weight:600; }

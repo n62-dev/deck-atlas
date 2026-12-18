@@ -18,18 +18,35 @@
   const { title, below, onBack, action, children }: Props = $props()
 </script>
 
-<button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />{below}</button>
-{#if action}
-  <div class="title">
+<div class="page-top">
+  <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />{below}</button>
+  {#if action}
+    <div class="title">
+      <h1>{title}</h1>
+      {@render action()}
+    </div>
+  {:else}
     <h1>{title}</h1>
-    {@render action()}
-  </div>
-{:else}
-  <h1>{title}</h1>
-{/if}
+  {/if}
+</div>
 {@render children()}
 
 <style>
+  /* Back and the title stay at the top while a long page scrolls (et-40), on a window of at least 440 px as Atlas's pages. */
+  .page-top {
+    position: relative;
+    z-index: 2;
+    margin: -12px -1rem 0;
+    padding: 12px 1rem 0;
+    background: var(--color-bg);
+  }
+  @media (min-height: 440px) {
+    .page-top {
+      position: sticky;
+      top: 0;
+    }
+  }
+
   /* On its own line, a little into the page's padding above it; the title's letters reach a few pixels above its line, so they keep clear. */
   .back {
     display: flex;
@@ -37,7 +54,7 @@
     align-items: center;
     gap: 4px;
     min-height: 48px;
-    margin: -12px 0 6px -10px;
+    margin: 0 0 6px -10px;
     padding: 0 12px;
     border: 0;
     border-radius: 14px;
