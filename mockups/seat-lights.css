@@ -54,6 +54,9 @@ header.top p { margin:4px 0; color:var(--soft); }
 .gear { fill:none; stroke:#5b6069; stroke-width:1.8; }
 .gear .groove { stroke:#3f434a; stroke-width:1.2; }
 .gear .stud { fill:var(--portal); stroke:none; }
+/* J: the inner ring glows a little blue while choosing. */
+.glow-inner .gear, .glow-inner .gear * { transition:stroke .4s, filter .4s; }
+.choosing .glow-inner .gear :is(path, .groove, .detail) { stroke:rgb(127 208 240 / .6); filter:drop-shadow(0 0 2px rgb(127 208 240 / .7)); }
 .detail { fill:none; stroke:rgb(232 238 244 / 0.34); stroke-width:1.1; }
 .star-layer.fade { transition:opacity .4s; }
 .choosing .star-layer.fade { opacity:var(--fade); }
@@ -77,6 +80,8 @@ header.top p { margin:4px 0; color:var(--soft); }
 .light { display:grid; place-items:center; border:var(--rim) solid var(--bg); background:var(--portal); opacity:0;
   transform:rotate(var(--a)) translateY(0) scale(.2); transition:transform .5s var(--ease), opacity .25s; }
 .light.fixed { transform:rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(.3); transition:transform .35s var(--ease), opacity .25s; }
+/* J: a light only fades in or out in its socket. */
+.light.fade-only { transform:rotate(var(--a)) translateY(calc(var(--r) * -1)); transition:opacity .25s; }
 .choosing .light.on { opacity:1; transform:rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1); }
 .light b { font:800 10px/1 system-ui; color:var(--on-strong); transform:rotate(calc(-1 * (var(--a) + var(--g, 0deg)))); }
 .no-numbers .light b, .light.tiny b { display:none; }

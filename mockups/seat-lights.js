@@ -74,7 +74,22 @@ const shiftNote = n => {
 // it moves), the lights (sliding to table angles as today, or fixed sockets that only light up), the tips that light (G), and a note.
 // Layers: turn (with the clock), dock (to the card's pose while the window is open), ride (with the clock from the moment it opened), still.
 const LIGHT = { r: 100, size: 30, rim: 6 }
+/** Norman's pick (J): which of the six sockets light up for each count, from the top clockwise in the ring's own frame. */
+const BALANCED = { 2: [0, 3], 3: [0, 2, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] }
+const FOUR = { a: [0, 1, 3, 4], b: [0, 2, 3, 5], c: [1, 2, 4, 5] }
 const OPTIONS = [
+  {
+    id: 'J', name: 'Norman\u2019s pick', pick: true,
+    what: 'A 6-point star with a socket on each tip, always there. Closed, both rings turn together. Open, the inner ring glows blue and turns the other way, a little faster; the outer ring keeps turning, its sockets filled in balanced patterns, and the lights ride in them.',
+    variants: [['four', '4 players', [['a', 'open 120° + 300°'], ['b', 'open 60° + 240°'], ['c', 'open top + bottom']]]],
+    pros: ['The lights move with the device and never touch the star: each sits on a tip.', 'A new count never moves a light: it fades in or out in its own socket (0.25 s).', 'Balanced patterns: 2 opposite, 3 a triangle, 4 two pairs, 5 all but one, 6 all.'],
+    cons: ['The lights no longer say where the seats are at the table.', 'A light passing under the chosen type orb (1.32×, at the top) is overlapped by about 4 px; the other orbs stay clear.'],
+    model: (v, n) => ({
+      gear: 'inner', star: { points: 6, mode: 'turn' },
+      lights: { kind: 'sockets', layer: 'turn', sockets: [0, 60, 120, 180, 240, 300], seatOf: n === 4 ? FOUR[v.four] : BALANCED[n], holes: 'always', fadeOnly: true, ...LIGHT },
+      note: `Open: the inner ring turns the other way at ${INNER_OPEN}× the outer ring\u2019s speed (once in ${TURN / INNER_OPEN / 1000} s, the outer once in ${TURN / 1000} s). Closed: both as one.`,
+    }),
+  },
   {
     id: 'A', name: 'Today, as built',
     what: 'Lights stand at the seats’ table angles (AROUND); the ring and its star turn under them.',
@@ -189,7 +204,7 @@ const cards = OPTIONS.map(opt => ({ opt, v: Object.fromEntries((opt.variants || 
 for (const card of cards) for (const [key, value] of params) if (key.startsWith(card.opt.id + '.') && key.slice(2) in card.v) card.v[key.slice(2)] = value
 
 const layer = (mode, inner, extra = '', at = 0) => `<div class="layer ${extra}" data-mode="${mode}" data-at="${at}">${inner}</div>`
-const lightHtml = ({ size, rim, r }, fixed, a = 0) => `<i class="light${fixed ? ' fixed' : ''}${size < 16 ? ' tiny' : ''}" style="--size:${size}px;--rim:${rim}px;--r:${r / unit()}px;--a:${a}deg"><b></b></i>`
+const lightHtml = ({ size, rim, r, fadeOnly }, fixed, a = 0) => `<i class="light${fixed ? ' fixed' : ''}${fadeOnly ? ' fade-only' : ''}${size < 16 ? ' tiny' : ''}" style="--size:${size}px;--rim:${rim}px;--r:${r / unit()}px;--a:${a}deg"><b></b></i>`
 
 function build(card) {
   const m = card.opt.model(card.v, S.players)
@@ -209,7 +224,7 @@ function build(card) {
     : `<path class="line" data-p="${p}" d="${tipPath(p, 14)}"/>${tips.look === 'jewel' ? jewel(p) : ''}`).join('')}</svg>`) : ''
   card.stage.innerHTML = `<div class="map">
     <i class="disc"></i>
-    ${layer(m.gear, gearSvg())}
+    ${layer(m.gear, gearSvg(), m.gear === 'inner' ? 'glow-inner' : '')}
     ${starSvg ? layer(star.mode, starSvg, `star-layer${star.fade != null ? ' fade' : ''}`, star.dockTo ?? 0) : ''}
     ${TYPES.map(a => `<span class="beam" style="--a:${a}deg;--or:${orbR}px"></span>`).join('')}
     ${tipLayer}${lightLayer}<div class="layer lost-layer" data-mode="still" data-at="0"></div>
@@ -263,6 +278,10 @@ let openedAt = clock()
 let mix = S.open ? 1 : 0
 let mixFrom = mix
 let mixSince = -1e9
+/** J's inner ring: with the outer one, as one, while closed; while open the other way and 1.25 times as fast (eased with the window). */
+const INNER_OPEN = 1.25
+let inner = clock()
+let previous = inner
 
 /** The pose a docking star turns to: the next one ahead in its turn (anticlockwise), a whole number of periods from dockTo. */
 function dockTarget(card) {
@@ -278,9 +297,11 @@ function frame(now) {
   last = now
   const c = clock()
   mix = mixFrom + ((S.open ? 1 : 0) - mixFrom) * ease((now - mixSince) / 700)
+  inner += (c - previous) * (1 - (1 + INNER_OPEN) * mix)
+  previous = c
   for (const card of cards) {
     for (const { el, mode, at } of card.layers) {
-      const angle = mode === 'turn' ? c : mode === 'dock' ? c + mix * (card.target - c) : mode === 'ride' ? c - openedAt : at
+      const angle = mode === 'turn' ? c : mode === 'inner' ? inner : mode === 'dock' ? c + mix * (card.target - c) : mode === 'ride' ? c - openedAt : at
       el.style.transform = `rotate(${angle}deg)`
       el.style.setProperty('--g', `${angle}deg`)
     }
@@ -289,9 +310,9 @@ function frame(now) {
 }
 
 // ---------- The page ----------
-function cardHtml({ id, name, what, variants = [], pros, cons, best }) {
-  return `<article class="card${best ? ' best' : ''}" data-id="${id}">
-    <h2><i>${id}</i> · ${name}${best ? '<em>recommended</em>' : ''}</h2>
+function cardHtml({ id, name, what, variants = [], pros, cons, best, pick }) {
+  return `<article class="card${best || pick ? ' best' : ''}" data-id="${id}">
+    <h2><i>${id}</i> · ${name}${best ? '<em>recommended</em>' : ''}${pick ? '<em>chosen 2026-12-18</em>' : ''}</h2>
     <p class="what">${what}</p>
     ${variants.map(([key, label, choices]) => `<div class="variant"><span class="label">${label}</span><div class="chips">${choices.map(([value, text]) =>
       `<button data-key="${key}" data-value="${value}">${text}</button>`).join('')}</div></div>`).join('')}
