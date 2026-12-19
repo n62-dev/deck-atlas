@@ -48,6 +48,27 @@ export async function startWith(page: Page, first: number): Promise<void> {
   await expect(page.getByRole('button', { name: /^End turn/ })).toBeVisible()
 }
 
+/**
+ * On the start screen: "first?" with the draw's random numbers fixed, so that `seat` goes first and the turn goes `direction`. There is
+ * no other way to set who starts there (Norman, 2026-12-19: "Goes first" left the seat's sheet).
+ */
+export async function drawFirstAs(page: Page, seat: number, direction: 'clockwise' | 'counterclockwise' = 'clockwise'): Promise<void> {
+  await page.evaluate(([seat, way]) => {
+    // drawFirst takes the seat, then the direction; the light's first seat comes after.
+    const queue = [seat, way === 'clockwise' ? 0 : 1, 0]
+    const real = crypto.getRandomValues.bind(crypto)
+    crypto.getRandomValues = (<T extends ArrayBufferView | null>(array: T): T => {
+      if (queue.length && array instanceof Uint32Array && array.length === 1) {
+        array[0] = queue.shift()!
+        return array
+      }
+      return real(array as never) as T
+    }) as typeof crypto.getRandomValues
+  }, [seat, direction] as const)
+  await page.getByRole('button', { name: 'Draw who goes first' }).click()
+  await expect(page.locator(`.start [data-seat="${seat}"] .pill`)).toHaveText(/^1st/)
+}
+
 /** Players 2 to `count`, and a deck for every player. */
 export async function addPlayersWithDecks(page: Page, count: number): Promise<void> {
   await page.evaluate(async count => {

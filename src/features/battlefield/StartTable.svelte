@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import { BONUSES, ordinal, turnPosition, type Balance } from '../../core/turn-order'
   import type { Seat, Setup } from './start'
-  import { gridArea, placesFor, rowsFor } from './table-layout'
+  import { arrowSpot, gridArea, placesFor, rowsFor } from './table-layout'
 
   interface Props {
     setup: Setup
@@ -38,18 +38,6 @@
   let drawTop = $state(0)
   let arrow = $state({ x: 0, y: 0, turn: 0 })
 
-  /** The middle of the line where two tiles meet (a wide tile at the bottom meets a side tile only along part of its top). */
-  function border(one: HTMLElement, two: HTMLElement) {
-    const box = (tile: HTMLElement) => ({ l: tile.offsetLeft, t: tile.offsetTop, r: tile.offsetLeft + tile.offsetWidth, b: tile.offsetTop + tile.offsetHeight })
-    const [p, q] = [box(one), box(two)]
-    const across = (from: number, to: number, from2: number, to2: number) => ({ low: Math.max(from, from2), high: Math.min(to, to2) })
-    const xs = across(p.l, p.r, q.l, q.r)
-    const ys = across(p.t, p.b, q.t, q.b)
-    if (xs.high > xs.low) return { x: (xs.low + xs.high) / 2, y: p.t < q.t ? (p.b + q.t) / 2 : (q.b + p.t) / 2 }
-    if (ys.high > ys.low) return { x: p.l < q.l ? (p.r + q.l) / 2 : (q.r + p.l) / 2, y: (ys.low + ys.high) / 2 }
-    return { x: (p.l + p.r + q.l + q.r) / 4, y: (p.t + p.b + q.t + q.b) / 4 }
-  }
-
   /** The draw button sits in the middle of the table. The arrow lies between the first and the second player and points at the second. */
   function place() {
     const seat = (index: number) => table.querySelector<HTMLElement>(`[data-seat="${index}"]`)!
@@ -63,15 +51,21 @@
     drawTop = top
     if (setup.first === null || second === null || count < 3 || teams) return
 
-    const middle = (tile: HTMLElement) => ({ x: tile.offsetLeft + tile.offsetWidth / 2, y: tile.offsetTop + tile.offsetHeight / 2 })
-    const [one, two] = [seat(setup.first), seat(second)]
-    const [a, b] = [middle(one), middle(two)]
-    let { x, y } = border(one, two)
-    if (Math.hypot(x - table.offsetWidth / 2, y - top) < 56) y = top - 62
-    // A table too low for it above "first?" (Chrome’s zoom at 200 %, et-37): at the right end of the row above, beside "40 life" (its
-    // middle 33 px above the table: the 10 px gap and half the 46 px row).
-    const [atX, atY] = y < 23 ? [table.offsetWidth - 23, -33] : [x, y]
-    arrow = { x: atX, y: atY, turn: Math.atan2(b.y - a.y, b.x - a.x) }
+    // On the line between the two tiles, clear of every name, deck and "first?", as on the battlefield (arrowSpot; BACKLOG, 2026-12-19).
+    const origin = table.getBoundingClientRect()
+    const rect = (r: DOMRect) => ({ x: r.left - origin.left, y: r.top - origin.top, width: r.width, height: r.height })
+    // A name's and a deck's own text, not their boxes, which reach across the tile.
+    const text = (el: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return rect(range.getBoundingClientRect())
+    }
+    const clear = [...[...table.querySelectorAll('.name, .deck')].map(text), ...[...table.querySelectorAll('.draw')].map(el => rect(el.getBoundingClientRect()))]
+    const spot = arrowSpot(rect(seat(setup.first).getBoundingClientRect()), rect(seat(second).getBoundingClientRect()), { x: table.offsetWidth / 2, y: top }, clear)
+    // A table too low for it above "first?", or names that fill their tiles (Chrome’s zoom at 200 %, et-37): at the right end of the row
+    // above, beside "40 life" (its middle 33 px above the table: the 10 px gap and half the 46 px row).
+    const covers = clear.some(r => spot.x + 23 > r.x && spot.x - 23 < r.x + r.width && spot.y + 23 > r.y && spot.y - 23 < r.y + r.height)
+    arrow = spot.y < 23 || covers ? { ...spot, x: table.offsetWidth - 23, y: -33 } : spot
   }
   onMount(() => {
     const watch = new ResizeObserver(place)

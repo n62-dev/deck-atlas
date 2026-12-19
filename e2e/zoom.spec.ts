@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { expectApart, expectFits, fitProblems, gameOn, homeBoxes, layoutProblems, resize, SIZES, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
-import { openStart, passTurn, pick, pickByHand, seatEveryone, startGame, startingLife, startWith } from './helpers.js'
+import { drawFirstAs, openStart, passTurn, pick, pickByHand, seatEveryone, startGame, startingLife, startWith } from './helpers.js'
 import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
@@ -246,15 +246,14 @@ for (const count of [2, 4, 6]) {
     await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Player 1', exact: true }).click()
     await page.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(page.locator('.start .seat .again')).toHaveCount(count)
-    await page.locator('.start [data-seat="0"]').click()
-    await page.getByRole('dialog', { name: 'Player 1' }).getByRole('button', { name: 'Goes first' }).click()
-    // The direction is drawn with it: clockwise, as this test has always checked (the other way round: BACKLOG.md, "The start screen's arrow").
-    const arrow = page.locator('.start .arrow')
-    if (count > 2 && (await arrow.getAttribute('aria-label'))?.startsWith(`Player ${count} is second`)) await arrow.click()
-    for (const size of [ZOOM_150, ZOOM_200]) {
-      await resize(page, size)
-      expect(await namesUnderTheDraw(page), `${size.width}x${size.height}, first chosen`).toEqual([])
-      expect(await unreachable(page, '.start'), `${size.width}x${size.height}, first chosen`).toEqual([])
+    // Both ways round: counterclockwise the arrow once lay over two names (BACKLOG, 2026-12-19).
+    for (const way of ['clockwise', 'counterclockwise'] as const) {
+      await drawFirstAs(page, 0, way)
+      for (const size of [ZOOM_150, ZOOM_200]) {
+        await resize(page, size)
+        expect(await namesUnderTheDraw(page), `${size.width}x${size.height}, first chosen, ${way}`).toEqual([])
+        expect(await unreachable(page, '.start'), `${size.width}x${size.height}, first chosen, ${way}`).toEqual([])
+      }
     }
   })
 }

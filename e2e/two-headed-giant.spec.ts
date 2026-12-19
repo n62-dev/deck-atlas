@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, knockOut, openStart, passTurn, pick, pickByHand, savedGames, seatEveryone, settled } from './helpers.js'
+import { chooseGame, drawFirstAs, knockOut, openStart, passTurn, pick, pickByHand, savedGames, seatEveryone, settled } from './helpers.js'
 import { openSettingsTopic, openTab, pickGameType } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -31,8 +31,7 @@ test('the start screen: four players in two teams, 60 life, and a whole team goe
   await expect(seatTile(page, 1)).toContainText('Team B')
   await expect(seatTile(page, 2)).toContainText('Team B')
 
-  await seatTile(page, 1).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Goes first' }).click()
+  await drawFirstAs(page, 1)
   await expect(seatTile(page, 1).locator('.pill')).toHaveText('1st')
   await expect(seatTile(page, 2).locator('.pill')).toHaveText('1st')
   await expect(page.locator('[data-seat="0"] .pill, [data-seat="3"] .pill')).toHaveCount(0)
@@ -48,8 +47,7 @@ test('the start screen: four players in two teams, 60 life, and a whole team goe
 
 test('teams share life and poison, take their turn together, go out together and are saved as sides', async ({ page }) => {
   await startGiants(page)
-  await seatTile(page, 1).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Goes first' }).click()
+  await drawFirstAs(page, 1)
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()

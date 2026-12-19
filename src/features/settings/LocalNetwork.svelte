@@ -26,7 +26,7 @@
     <Help label="About the local network">
       <p>The same Wi-Fi, or a phone’s hotspot that the others join. Phones on it find each other and share by themselves.</p>
       <p>Hotspot phone: turn on the hotspot and mobile data first, then open the app.</p>
-      <p>Found but not connecting?</p>
+      <p>Found but not connecting:</p>
       <p>Hotspot phone: Settings → + Group → Scan a QR code → allow camera → Close. Then Search again.</p>
       <p>Still not: force quit the app and the browser, open again. Android: Settings → Apps → Chrome → Force stop.</p>
       <p>Only the open group shares. In several groups: open the same group on both phones.</p>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, knockOut, openStart, passTurn, pickByHand, savedGames, seatEveryone, startWith } from './helpers.js'
+import { chooseGame, drawFirstAs, knockOut, openStart, passTurn, pickByHand, savedGames, seatEveryone, startWith } from './helpers.js'
 import { openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -39,11 +39,8 @@ test('the switch is in Settings and in the window for a new game, off at first, 
   await openTab(page, 'Battlefield')
   await seatEveryone(page, 4)
 
-  // Set the first seat (the direction is rolled with it: here clockwise, turned round if need be), then the pills say who gets what.
-  await page.locator('[data-seat="0"]').click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Goes first' }).click()
-  const reversed = page.getByRole('button', { name: /^Player 4 is second/ })
-  if (await reversed.count()) await reversed.click()
+  // The first seat drawn, clockwise; then the pills say who gets what.
+  await drawFirstAs(page, 0)
   await expect(page.locator('[data-seat="0"] .pill')).toHaveText('1st')
   await expect(page.locator('[data-seat="2"] .pill')).toHaveText('3rd · scry 2')
   await expect(page.locator('[data-seat="3"] .pill')).toHaveText('4th · 1 mana')

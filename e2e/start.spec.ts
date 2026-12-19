@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, expectNoPageOverflow, openStart, seat, seatEveryone, startGame } from './helpers.js'
+import { chooseGame, drawFirstAs, expectNoPageOverflow, openStart, seat, seatEveryone, startGame } from './helpers.js'
 import { openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -129,11 +129,7 @@ test('who goes first and which way: chosen here, so the table does not ask again
   await openStart(page, 4)
   await seatEveryone(page, 4)
 
-  await tile(page, 1).click()
-  await page.getByRole('dialog', { name: 'Player 2' }).getByRole('button', { name: 'Goes first' }).click()
-  // The direction is rolled with it (Settings: Roll turn direction); the arrow turns it round.
-  const reversed = page.getByRole('button', { name: /^Player 1 is second/ })
-  if (await reversed.count()) await reversed.click()
+  await drawFirstAs(page, 1)
   await expect(tile(page, 1).locator('.pill')).toHaveText('1st')
   await expect(tile(page, 2)).toContainText('2nd')
   await expect(tile(page, 0)).toContainText('4th')
@@ -157,11 +153,10 @@ test('the draw picks a first player and the direction; taken back, Start rolls t
   await expect(page.getByText('1st', { exact: true })).toHaveCount(1)
   await expect(page.getByRole('button', { name: /is second/ })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Draw who goes first' }).click()
+  // The seat's sheet no longer sets who goes first (Norman, 2026-12-19).
   await page.getByText('1st', { exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Doesn’t go first' }).click()
-  await expect(page.getByText('1st', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /is second/ })).toHaveCount(0)
+  await expect(page.getByRole('dialog').getByRole('button', { name: /go first|Goes first/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await startButton(page).click()
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
   await expect(page.locator('.table .seat.turn')).toHaveCount(1)

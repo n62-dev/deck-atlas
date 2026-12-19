@@ -12,7 +12,6 @@ Everything that still needs Norman's answer. Remove a line once its answer is in
 | What "how games are won" shows | step 7 | decide once there are live games to look at |
 | What the mana button does | nothing yet, the button is for later | |
 | Is monarch recorded after all? So far it is only an aid during the game | nothing, it can be added to the timeline later | no |
-| Does "Goes first" stay on a seat of the start screen, now that picking by hand happens on the table? It rolls the direction with it (Roll turn direction) | nothing | keep it: a quick way to set who starts before the game |
 
 ## Sharing while one phone provides the hotspot
 
@@ -40,12 +39,6 @@ because files work everywhere.
 Signal on iOS pastes a shared `.txt` into the chat as text (its share extension loads `public.plain-text` as a string; over 64 KiB it
 attaches it). `.json` would go as a file there, but Chrome on Android refuses `.json` and `.zip` in the share menu, and Norman wants one
 ending for everyone (2026-12-19): `.txt` stays. On an iPhone: Share → Save to Files, then attach it. Open: what WhatsApp on iOS does.
-
-## The start screen's arrow over two names (found 2026-12-19)
-
-Six players, Chrome's zoom at 150 % or 200 %, seat 1 first and the direction counterclockwise: the arrow between seat 1 and seat 6 lies
-over both names (`e2e/zoom.spec.ts`, "the start screen can be used", checks only clockwise). Since the direction is drawn, this shows
-half the time. The battlefield's arrow already keeps clear of names (`arrowSpot` in `table-layout.ts`); the start screen could use it.
 
 ## Turn order balance, changed by the players
 
