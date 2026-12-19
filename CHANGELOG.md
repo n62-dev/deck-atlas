@@ -4,7 +4,7 @@ What changed for people using Deck Atlas at [atlas.n62.dev](https://atlas.n62.de
 an entry is a day, not a version; the build in Settings › About names the exact one. Short and plain: what someone at the table
 notices. Fixes that could have changed a saved game or lost data come first, marked **Important**.
 
-## Not yet live
+## 2026-12-20
 
 - The description at the end of a game, a game's note and a deck's description grow with their text.
 
