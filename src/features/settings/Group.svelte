@@ -115,7 +115,7 @@
 
 {#if leaving}
   <ConfirmDialog
-    title="Leave the group?"
+    title="Leave group"
     message={leaving}
     confirmLabel="Leave"
     destructive

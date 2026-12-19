@@ -35,7 +35,19 @@
   let drawTop = $state(0)
   let arrow = $state({ x: 0, y: 0, turn: 0 })
 
-  /** The draw button sits where tiles meet, so it never covers a name. The arrow lies between the first and the second player and points at the second. */
+  /** The middle of the line where two tiles meet (a wide tile at the bottom meets a side tile only along part of its top). */
+  function border(one: HTMLElement, two: HTMLElement) {
+    const box = (tile: HTMLElement) => ({ l: tile.offsetLeft, t: tile.offsetTop, r: tile.offsetLeft + tile.offsetWidth, b: tile.offsetTop + tile.offsetHeight })
+    const [p, q] = [box(one), box(two)]
+    const across = (from: number, to: number, from2: number, to2: number) => ({ low: Math.max(from, from2), high: Math.min(to, to2) })
+    const xs = across(p.l, p.r, q.l, q.r)
+    const ys = across(p.t, p.b, q.t, q.b)
+    if (xs.high > xs.low) return { x: (xs.low + xs.high) / 2, y: p.t < q.t ? (p.b + q.t) / 2 : (q.b + p.t) / 2 }
+    if (ys.high > ys.low) return { x: p.l < q.l ? (p.r + q.l) / 2 : (q.r + p.l) / 2, y: (ys.low + ys.high) / 2 }
+    return { x: (p.l + p.r + q.l + q.r) / 4, y: (p.t + p.b + q.t + q.b) / 4 }
+  }
+
+  /** The draw button sits in the middle of the table. The arrow lies between the first and the second player and points at the second. */
   function place() {
     const seat = (index: number) => table.querySelector<HTMLElement>(`[data-seat="${index}"]`)!
     if (count === 2) {
@@ -43,17 +55,15 @@
       drawTop = upper.offsetTop + upper.offsetHeight + 3
       return
     }
-    const sideTiles = [...table.querySelectorAll<HTMLElement>('.left')]
-    const bottom = Math.max(...sideTiles.map(tile => tile.offsetTop + tile.offsetHeight))
-    const perSide = Math.floor(count / 2)
-    const top = count !== 3 && perSide === 2 ? sideTiles[0].offsetHeight + 3 : bottom / 2
+    // In the middle of the table, also with a tile across the bottom (Norman, 2026-12-19).
+    const top = table.offsetHeight / 2
     drawTop = top
     if (setup.first === null || second === null || count < 3 || teams) return
 
     const middle = (tile: HTMLElement) => ({ x: tile.offsetLeft + tile.offsetWidth / 2, y: tile.offsetTop + tile.offsetHeight / 2 })
-    const [a, b] = [middle(seat(setup.first)), middle(seat(second))]
-    const x = (a.x + b.x) / 2
-    let y = (a.y + b.y) / 2
+    const [one, two] = [seat(setup.first), seat(second)]
+    const [a, b] = [middle(one), middle(two)]
+    let { x, y } = border(one, two)
     if (Math.hypot(x - table.offsetWidth / 2, y - top) < 56) y = top - 62
     // A table too low for it above "first?" (Chrome’s zoom at 200 %, et-37): at the right end of the row above, beside "40 life" (its
     // middle 33 px above the table: the 10 px gap and half the 46 px row).

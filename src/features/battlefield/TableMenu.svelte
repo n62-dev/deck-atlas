@@ -77,7 +77,7 @@
       </div>
     {:else if page === 'end'}
       <div class="ask-panel">
-        <h2>Who won?</h2>
+        <h2>Winner</h2>
         <div class="row">
           {#each sidesIn as seat (seat)}
             <TapButton class="tap-area" onTap={() => { game.endGame(teamOf(running.table, seat).filter(mate => stillIn.includes(mate))); onClose() }}>{game.teamName(seat)}</TapButton>
@@ -94,7 +94,7 @@
       <!-- As every question (confirm.css, et-36), with the table's own buttons. Keep playing is the main button and has the focus, so a hurried
            tap or Enter loses nothing. -->
       <div class="confirm" role="group" aria-labelledby="menu-question">
-        <h2 id="menu-question" class="confirm-title">{page === 'start-over' ? 'Start over?' : 'Discard this game?'}</h2>
+        <h2 id="menu-question" class="confirm-title">{page === 'start-over' ? 'Start over' : 'Discard game'}</h2>
         <p class="confirm-line">{page === 'start-over' ? 'Everything counted is lost. Nothing is saved.' : 'Nothing is saved.'}</p>
         <div class="confirm-buttons">
           <TapButton class="kit-button primary" autofocus onTap={() => (page = 'menu')}>Keep playing</TapButton>

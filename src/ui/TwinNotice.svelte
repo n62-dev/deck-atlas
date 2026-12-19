@@ -23,7 +23,7 @@
 <Overlay {onClose}>
   <div class="notice" role="dialog" aria-modal="true" aria-labelledby="twin-title">
     <h2 id="twin-title">{title}</h2>
-    <p>If they are the same, they can be merged. Every player and deck has merge options on its page.</p>
+    <p>If they are the same, merge them from their page.</p>
     <div class="buttons">
       <button type="button" class="kit-button" onclick={onClose}>Close</button>
       <button type="button" class="kit-button primary" onclick={onCheck}>Check</button>

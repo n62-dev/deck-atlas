@@ -30,11 +30,11 @@
 <svelte:window onkeydown={event => open && event.key === 'Escape' && (open = false)} />
 
 <div class="whose">
-  <span class="name" class:none={!name}>{name || 'Whose?'}</span>
+  <span class="name" class:none={!name}>{name || 'No owner yet'}</span>
   <button
     type="button"
     class="switch"
-    aria-label="Whose deck is it?"
+    aria-label="Owner"
     aria-expanded={open}
     class:missing
     onclick={() => (open = !open)}

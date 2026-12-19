@@ -128,25 +128,25 @@ test('the light on the team whose turn it is reaches twice as far as on a single
 test('15 poison asks "Out?" on both tiles of the team, and a team can win by saying so', async ({ page }) => {
   await startGiants(page)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await tile(page, 0).getByRole('button', { name: /starts/ }).click()
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible() // no question about who is second
 
   await field(page, 2).click()
   const poison = page.getByRole('button', { name: /^Poison/ })
   for (let i = 0; i < 14; i++) await poison.click()
-  await expect(page.getByText(/Out\?/)).toHaveCount(0)
+  await expect(page.getByText(/Out or still in/)).toHaveCount(0)
   await poison.click()
-  await expect(page.getByRole('dialog').getByText('15 poison. Out?')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('15 poison. Out or still in')).toBeVisible()
   await page.waitForTimeout(700) // the question ignores taps for a moment
   await page.getByRole('dialog').getByRole('button', { name: 'Still in' }).click()
   await page.getByRole('button', { name: 'Close' }).click()
-  await expect(tile(page, 1).getByText('15 poison. Out?')).toHaveCount(0)
+  await expect(tile(page, 1).getByText('15 poison. Out or still in')).toHaveCount(0)
 
   // "We win" in the window of either player ends the game for the team.
   await field(page, 3).click()
   await page.getByRole('button', { name: 'We win' }).click()
-  await expect(page.getByText('Player 1 + Player 4 win the game?')).toBeVisible()
+  await expect(page.getByText('Player 1 + Player 4 win the game')).toBeVisible()
   await page.getByRole('button', { name: 'Yes, we won' }).click()
   await expect(end(page).getByRole('heading', { name: 'Player 1 and Player 4 win' })).toBeVisible()
   // Change result: the teams are one choice each; both is a draw.
@@ -176,7 +176,7 @@ test('Settings keeps its own starting life and commander damage for Two-Headed G
   await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
   await seatEveryone(page, 4)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await tile(page, 0).getByRole('button', { name: /starts/ }).click()
   // Per player: what Player 2 took stays theirs, the teammate's window shows none of it.
   await field(page, 1).click()

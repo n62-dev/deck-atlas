@@ -95,7 +95,7 @@
   <LifeSheet life={setup.startingLife} {count} onChange={life => onSetup(chooseLife(setup, life, prefs))} onClose={close} />
 {:else if open.kind === 'player'}
   {@const seat = open.seat}
-  <Sheet title="Who sits here?" {seat} {count} onClose={close}>
+  <Sheet title="Pick a player" {seat} {count} onClose={close}>
     {#if players.length === 0}
       <p class="note">Nobody yet</p>
     {/if}
@@ -151,14 +151,14 @@
   {@const at = setup.seats[seat]}
   <Sheet title={nameOf(at.player)} {seat} {count} onClose={close}>
     <div class="list wide">
-      <button type="button" class="item" onclick={() => onOpen({ kind: 'deck', seat })}>
+      <button type="button" class="item strong" onclick={() => onOpen({ kind: 'deck', seat })}>
         {at.deck ? deckText(at.deck) : 'Choose a deck'}{#if at.deck}<small>Change deck</small>{/if}
       </button>
       <button type="button" class="item" onclick={() => onOpen({ kind: 'player', seat })}>{nameOf(at.player)}<small>Change player</small></button>
       <button type="button" class="item" onclick={() => { onSetup(setFirst(setup, seat)); close() }}>
         {setup.first === seat ? 'Doesn’t go first' : 'Goes first'}
       </button>
-      <button type="button" class="item" onclick={() => { onSetup(clearSeat(setup, seat)); close() }}>Empty this seat</button>
+      <button type="button" class="item red" onclick={() => { onSetup(clearSeat(setup, seat)); close() }}>Clear seat</button>
     </div>
     <h3>Swap with</h3>
     <div class="list two">

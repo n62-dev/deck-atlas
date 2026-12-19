@@ -86,7 +86,7 @@
       <h2>{name}</h2>
       <p>{#if artists}<small class="artist">Art by {artists}, from Scryfall. ™ & © Wizards of the Coast</small>{/if}</p>
       {#if panel === null && !asking}
-        <Help label="How to count">A tap on a number adds to it. Hold it to correct it. Commander damage also takes life.</Help>
+        <Help label="How to count">Tap to add. Hold to correct. Commander damage also takes life.</Help>
       {/if}
       <TapButton class="tap-area round" aria-label="Close" onTap={onClose}><X /></TapButton>
     </div>
@@ -95,7 +95,7 @@
       {#if asking}
         <!-- A limit was reached: asked right here too, not only on the tile underneath. -->
         <div class="panel">
-          <h3>{reasonOf(seat)}. Out?</h3>
+          <h3>{reasonOf(seat)}. Out or still in</h3>
           <div class="row" class:early={wait.early}>
             <TapButton class="pill" onTap={wait.unlessEarly(() => game.stillIn(index))}>Still in</TapButton>
             <TapButton class="pill main" onTap={wait.unlessEarly(() => { game.knockOutAtLimit(index); onClose() })}>Out</TapButton>
@@ -103,7 +103,7 @@
         </div>
       {:else if panel === 'out'}
         <div class="panel">
-          <h3>How is {together} out?</h3>
+          <h3>How {together} went out</h3>
           <div class="row outs">
             {#each hows as how (how)}
               <TapButton class="pill" onTap={() => knockOut(how)}>{capital(HOW[how])}</TapButton>
@@ -199,8 +199,8 @@
               </span>
             </div>
           {/if}
-          <TapButton onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
-          <TapButton onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>{teams ? 'We win' : 'I win'}</small></TapButton>
+          <TapButton class="ko" onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
+          <TapButton class="win" onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>{teams ? 'We win' : 'I win'}</small></TapButton>
         </div>
       {/if}
     </div>

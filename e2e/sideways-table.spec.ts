@@ -93,7 +93,7 @@ for (const count of [2, 3, 4, 5, 6]) {
     }
     const last = page.locator(`[data-player-id="${count - 1}"]`)
     for (let i = 0; i < 40; i++) await last.getByRole('button', { name: /^Decrease/ }).click()
-    await expect(last.getByText(/Out\?$/)).toBeVisible()
+    await expect(last.getByText(/Out or still in$/)).toBeVisible()
     const cut = await page.locator('.table .seat').evaluateAll(tiles => tiles.flatMap((tile, i) => {
       const box = tile.getBoundingClientRect()
       return [...tile.querySelectorAll('.gone *, .ask *')].filter(element => {

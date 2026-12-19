@@ -63,7 +63,7 @@ test.describe('the first start', () => {
 
   test('asks once whether to protect the screen from burn-in, and Settings can change the answer', async ({ page }) => {
     await page.goto('/')
-    const question = page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })
+    const question = page.getByRole('dialog', { name: 'Protect from burn-in' })
     await expect(question).toBeVisible()
     await expect(question.getByRole('button').first()).toHaveText('Yes, or not sure')
     expect(await amoled(page)).toBe(true)
@@ -84,11 +84,11 @@ test.describe('the first start', () => {
   test('closing it without an answer protects the screen', async ({ page }) => {
     await page.goto('/')
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Protect from burn-in' })).toBeHidden()
     expect(await amoled(page)).toBe(true)
     await page.reload()
     await expect(page.getByRole('button', { name: 'Battlefield', exact: true })).toBeVisible()
-    await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Protect from burn-in' })).toBeHidden()
   })
 
   test('is not in the way of a QR code link, and asks at the next start', async ({ page }) => {
@@ -96,9 +96,9 @@ test.describe('the first start', () => {
     // Not a key: the link opens joining all the same, which says so (et-35).
     await page.goto('/#join=not-a-key')
     await expect(page.getByRole('heading', { name: 'Join a group', exact: true })).toBeVisible()
-    await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Protect from burn-in' })).toBeHidden()
     await page.goto('/')
-    await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Protect from burn-in' })).toBeVisible()
   })
 })
 
@@ -107,7 +107,7 @@ test('never during a game: a game that runs keeps AMOLED mode on until the quest
   await page.evaluate(() => localStorage.setItem('deck-atlas-preferences', JSON.stringify({ oled: null })))
   await page.reload()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
-  await expect(page.getByRole('dialog', { name: 'Protect this screen from burn-in?' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Protect from burn-in' })).toBeHidden()
   expect(await amoled(page)).toBe(true)
 })
 

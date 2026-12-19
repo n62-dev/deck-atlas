@@ -9,7 +9,7 @@
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
-    cleared, freshFrom, fromLast, isEmpty, isReady, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
+    cleared, drawFirst, fairIndex, freshFrom, fromLast, isEmpty, isReady, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
   } from './start'
   import './start.css'
   import type { StartSetup } from './start-setup.svelte'
@@ -84,10 +84,12 @@
   onDestroy(() => clearTimeout(drawing))
   function draw() {
     clearTimeout(drawing)
-    const winner = Math.floor(Math.random() * count)
+    const { seat: winner, direction } = drawFirst(count)
     const quick = document.documentElement.hasAttribute('data-reduce-motion')
-    let left = quick ? 0 : count * 2 + winner
-    let at = quick ? winner : 0
+    // The light starts on a random seat too, so the run does not always look the same.
+    const from = fairIndex(count)
+    let left = quick ? 0 : count * 2 + (winner - from + count) % count
+    let at = quick ? winner : from
     set({ ...setup, first: null })
     const step = () => {
       lit = at
@@ -97,7 +99,7 @@
       } else {
         drawing = setTimeout(() => {
           lit = null
-          set(setFirst({ ...setup, first: null }, winner))
+          set(setFirst({ ...setup, first: null, direction }, winner))
         }, 350)
       }
     }
@@ -153,7 +155,7 @@
     {#if nobody && last && !isEmpty(last)}
       <button type="button" class="again" onclick={() => set({ ...last!, first: null })}>Last table</button>
     {:else if !nobody}
-      <button type="button" class="again" onclick={clear}>Clear table</button>
+      <button type="button" class="again red" onclick={clear}>Clear table</button>
     {/if}
     <button type="button" class="go" disabled={!ready} onclick={begin}>Start game</button>
   </div>

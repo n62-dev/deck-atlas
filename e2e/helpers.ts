@@ -47,7 +47,7 @@ export async function addPlayersWithDecks(page: Page, count: number): Promise<vo
 /** Seats `player` with `deck` at the table, both from the lists. */
 export async function seat(page: Page, index: number, player: string, deck: string): Promise<void> {
   await page.locator(`[data-seat="${index}"]`).click()
-  await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: player, exact: true }).click()
+  await page.getByRole('dialog', { name: 'Pick a player' }).getByRole('button', { name: player, exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: deck, exact: true }).click()
 }
 

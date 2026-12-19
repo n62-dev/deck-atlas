@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../core/preferences'
 import type { LastTable } from '../../db/running-game'
-import { chooseLife, cleared, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
+import { chooseLife, cleared, drawFirst, fairIndex, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -165,5 +165,28 @@ describe('the table before the game', () => {
       { player: 'c', deck: 'deck-c', again: true },
       { player: 'd', deck: null, again: false },
     ])
+  })
+})
+
+describe('the draw for who goes first', () => {
+  it('gives every seat and both directions the same chance over many rolls', () => {
+    for (const count of [2, 3, 4, 5, 6]) {
+      const rolls = 30000
+      const seats = Array(count).fill(0)
+      let clockwise = 0
+      for (let i = 0; i < rolls; i++) {
+        const { seat, direction } = drawFirst(count)
+        seats[seat]++
+        if (direction === 'clockwise') clockwise++
+      }
+      // Within 1.5 % of a fair share, five standard deviations at 30,000 rolls; a rigged seat would be off by far more.
+      for (const n of seats) expect(Math.abs(n / rolls - 1 / count)).toBeLessThan(0.015)
+      expect(Math.abs(clockwise / rolls - 0.5)).toBeLessThan(0.015)
+    }
+  }, 30_000)
+
+  it('throws away the words that would favour low seats', () => {
+    const words = [2 ** 32 - 1, 7]
+    expect(fairIndex(3, () => words.shift()!)).toBe(1)
   })
 })

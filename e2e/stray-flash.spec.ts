@@ -51,7 +51,7 @@ test('a tap on turn order balance\'s mana or scry lights no half of the tile; a 
   await openTab(page, 'Battlefield')
   await seatEveryone(page, 4)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await tile(page, 1).getByRole('button', { name: /starts/ }).click()
   await tile(page, 2).getByRole('button', { name: /second/ }).click()
 

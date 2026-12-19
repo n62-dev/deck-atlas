@@ -38,12 +38,12 @@
 
 {#if asking === 'restore'}
   <div class="asking">
-    <Confirm title="Restore this deck?" lines={['It goes back into the lists.']} keep="Cancel" act="Restore" onKeep={() => (asking = null)} onAct={() => run(restoreDeck, onRestored)} />
+    <Confirm title="Restore deck" lines={['It goes back into the lists.']} keep="Cancel" act="Restore" onKeep={() => (asking = null)} onAct={() => run(restoreDeck, onRestored)} />
   </div>
 {:else if asking === 'delete'}
   <div class="asking">
     <Confirm
-      title="Delete this deck for good?"
+      title="Delete deck for good"
       lines={[`It can’t be restored.${played ? ' Its games still count.' : ''}`]}
       keep="Keep it"
       act="Delete for good"

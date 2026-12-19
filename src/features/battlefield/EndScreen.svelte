@@ -79,7 +79,7 @@
       {/if}
     </header>
 
-    <label class="label" for="end-move">{draw ? 'How did it end?' : 'Winning move'}</label>
+    <label class="label" for="end-move">{draw ? 'How it ended' : 'Winning move'}</label>
     <input
       id="end-move"
       class="kit-field"
@@ -138,7 +138,7 @@
       class="kit-field"
       rows="3"
       maxlength={NOTE_LENGTH}
-      placeholder="What made this game worth remembering?"
+      placeholder="Note"
       value={ending.note}
       oninput={event => game.describeEnding({ note: event.currentTarget.value })}
     ></textarea>

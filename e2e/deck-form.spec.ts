@@ -15,7 +15,7 @@ const description = (page: Page) => form(page).getByRole('textbox', { name: 'Des
 const chip = (page: Page, group: string, name: string) => form(page).getByRole('group', { name: group }).getByRole('button', { name, exact: true })
 /** Whose deck: the name right of the title, the switch beside it, and its list (et-40). */
 const ownerName = (page: Page) => form(page).locator('.whose .name')
-const whose = (page: Page) => form(page).getByRole('button', { name: 'Whose deck is it?' })
+const whose = (page: Page) => form(page).getByRole('button', { name: 'Owner' })
 const owners = (page: Page) => form(page).getByRole('group', { name: 'Owners' })
 async function pickOwner(page: Page, name: string) {
   await whose(page).click()
@@ -174,7 +174,7 @@ test('on a phone that hasn’t said who it is, Add without an owner says so and 
   await commander(page).fill('Yuriko, the Tiger’s Shadow')
   await addButton(page).click()
   await expect(form(page).locator('.problem')).toHaveText('Pick an owner')
-  await expect(ownerName(page)).toHaveText('Whose?')
+  await expect(ownerName(page)).toHaveText('No owner yet')
   // The list of owners opens by itself.
   await expect(owners(page)).toBeInViewport()
   await owners(page).getByRole('button', { name: 'Tobin', exact: true }).click()
@@ -233,7 +233,7 @@ test('deleting a deck asks first, takes it out of the list, and its games still 
   await openDeck(page, 'Edgar')
   await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
   await form(page).getByRole('button', { name: 'Delete this deck' }).click()
-  await expect(form(page)).toContainText('Delete this deck?')
+  await expect(form(page)).toContainText('Delete deck')
   await form(page).getByRole('button', { name: 'Keep it' }).click()
   await form(page).getByRole('button', { name: 'Delete this deck' }).click()
   await form(page).getByRole('button', { name: 'Delete', exact: true }).click()
@@ -404,7 +404,7 @@ test('whose deck: the name beside the title and a switch with a small list of th
   expect(name.x).toBeGreaterThan(title.x + title.width)
   expect(button.x).toBeGreaterThanOrEqual(name.x + name.width)
   expect(button.width).toBe(button.height)
-  await expect(form(page).getByText('Someone else’s?')).toHaveCount(0)
+  await expect(form(page).getByText('Someone else’s')).toHaveCount(0)
 
   // The list: every player, the owner marked, and "+ Someone new"; below the switch.
   await whose(page).click()

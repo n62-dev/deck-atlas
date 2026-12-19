@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { chosenFilters, filterButton, filterChip, filterWindow, pickFilter, showButton } from './filters.js'
 import { expectNoPageOverflow } from './helpers.js'
@@ -50,21 +50,17 @@ test('players: places, the count beside the title, the "?" by the ranking, and t
   expect(beside!.y + beside!.height).toBeGreaterThan(title!.y + title!.height / 2)
   expect(beside!.y + beside!.height).toBeLessThanOrEqual(title!.y + title!.height + 1)
   await expect(view(page, 'Players')).toHaveAttribute('aria-pressed', 'true')
-  // No heading and no line about luck. A narrow line "Win rate" over the percentages and "Won" over the records, with the "?" that says
-  // what the number is at its end, in the line's middle (fb-7).
+  // No heading and no line over the rows: the "?" that says what the number is stands beside the title (Norman, 2026-12-19).
   await expect(page.getByRole('heading', { name: /Win rate/ })).toHaveCount(0)
-  const right = (where: Locator) => where.evaluate(el => Math.round(el.getBoundingClientRect().right))
-  const head = page.locator('.rank-head > span')
-  await expect(head).toHaveText(['Win rate', 'Won', ''])
-  expect([await right(head.nth(0)), await right(head.nth(1))]).toEqual([await right(ranked(page).first().locator('.pct')), await right(ranked(page).first().locator('.rec'))])
-  const [line, mark] = [(await page.locator('.rank-head').boundingBox())!, (await page.getByRole('button', { name: 'About the win rate' }).boundingBox())!]
-  expect([Math.round(mark.y + mark.height / 2 - line.y - line.height / 2), mark.width, mark.x > line.x + line.width - 36]).toEqual([0, 48, true])
+  await expect(page.locator('.rank-head')).toHaveCount(0)
+  const mark = (await page.getByRole('button', { name: 'About the win rate' }).boundingBox())!
+  expect(Math.abs(mark.y + mark.height / 2 - title!.y - title!.height / 2)).toBeLessThan(12)
   await expect(page.getByText(/one evening can swap places/)).toHaveCount(0)
   await page.getByRole('button', { name: 'About the win rate' }).click()
   const help = page.getByRole('dialog', { name: 'About the win rate' })
-  await expect(help).toContainText('how often a player wins, worked out for a table of 4')
-  await expect(help).toContainText('With table sizes chosen, it is the plain win rate over the games at those sizes.')
-  await expect(help).toContainText('A dot instead of a place means fewer than 5 games, no place yet.')
+  await expect(help).toContainText('How often a player wins, scaled to a table of 4.')
+  await expect(help).toContainText('With table sizes chosen: the plain win rate at those sizes.')
+  await expect(help).toContainText('A dot: under 5 games, no place yet.')
   await page.mouse.click(2, 2)
   await expect(help).toBeHidden()
   // Wren won 3 of 4 at tables of 3 and 1 of 1 at a table of 4. The same percentage and games share a place.
@@ -211,7 +207,7 @@ test('when nobody has a place yet, "Other" opens by itself', async ({ browser })
   await expect(page.locator('.other')).toHaveAttribute('open')
   await expect(fewer(page).first()).toBeVisible()
   await page.getByRole('button', { name: 'About the win rate' }).click()
-  await expect(page.getByRole('dialog', { name: 'About the win rate' })).toContainText('how often a deck wins')
+  await expect(page.getByRole('dialog', { name: 'About the win rate' })).toContainText('How often a deck wins')
 })
 
 test('a long deck name takes a second line instead of being cut (P11, et-39)', async ({ browser }) => {

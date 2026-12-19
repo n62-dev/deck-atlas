@@ -136,7 +136,7 @@
   {@const player = asking}
   {@const others = phonesOf(player)}
   <ConfirmDialog
-    title={`Are you ${player.name}?`}
+    title={`This is you: ${player.name}`}
     message={`${player.name} already uses ${others === 1 ? 'another phone' : `${others} other phones`}. Go on only if you are ${player.name}: one person may use several phones.`}
     confirmLabel="Yes, that’s me"
     onCancel={() => (asking = null)}

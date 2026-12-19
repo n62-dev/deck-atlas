@@ -41,7 +41,7 @@ test('every seat needs a player and a deck before the game can start', async ({ 
   // Someone new has no deck yet.
   await tile(page, 1).click()
   await page.getByRole('dialog', { name: /Player 2/ }).getByRole('button', { name: 'Change player' }).click()
-  await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Player 4', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Pick a player' }).getByRole('button', { name: 'Player 4', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await expect(tile(page, 1)).toContainText('Choose a deck')
   await expect(startButton(page)).toBeDisabled()
@@ -69,17 +69,17 @@ test('a guest and their new deck are added at the table, and are there for the n
 
   // Somebody else's new deck: ask whose it is. It is Player 2's, borrowed by Player 1.
   await tile(page, 0).click()
-  await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Player 1', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Pick a player' }).getByRole('button', { name: 'Player 1', exact: true }).click()
   await page.getByRole('button', { name: '+ New deck' }).click()
   await page.getByRole('textbox', { name: 'Commander', exact: true }).fill('Krenko, Mob Boss')
-  await page.getByRole('button', { name: 'Someone else’s?' }).click()
-  await page.getByLabel('Whose deck is it?').selectOption({ label: 'Player 2' })
+  await page.getByRole('button', { name: 'Someone else’s' }).click()
+  await page.getByLabel('Owner').selectOption({ label: 'Player 2' })
   await page.getByRole('button', { name: 'Add deck' }).click()
   await expect(tile(page, 0)).toContainText('Krenko (Player 2’s)')
 
   // Gorge's deck can be borrowed, but not while Gorge plays it.
   await tile(page, 1).click()
-  await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Player 2', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Pick a player' }).getByRole('button', { name: 'Player 2', exact: true }).click()
   await expect(page.getByRole('button', { name: /^Edgar Markov/ })).toBeDisabled()
   await expect(page.getByRole('button', { name: /^Edgar Markov/ })).toContainText('played by Gorge')
   await expect(page.getByRole('button', { name: /^Krenko/ })).toContainText('played by Player 1')
@@ -88,7 +88,7 @@ test('a guest and their new deck are added at the table, and are there for the n
   await page.reload()
   await openTab(page, 'Battlefield')
   await tile(page, 0).click()
-  await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Gorge' }).click()
+  await page.getByRole('dialog', { name: 'Pick a player' }).getByRole('button', { name: 'Gorge' }).click()
 })
 
 test('choosing someone who is seated swaps, and so does dragging one tile onto another', async ({ page }) => {
@@ -97,7 +97,7 @@ test('choosing someone who is seated swaps, and so does dragging one tile onto a
 
   await tile(page, 0).click()
   await page.getByRole('dialog', { name: 'Player 1' }).getByRole('button', { name: 'Change player' }).click()
-  await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: /^Player 3/ }).click()
+  await page.getByRole('dialog', { name: 'Pick a player' }).getByRole('button', { name: /^Player 3/ }).click()
   await expect(tile(page, 0)).toContainText('Player 3')
   await expect(tile(page, 0)).toContainText('Deck 3')
   await expect(tile(page, 2)).toContainText('Player 1')
@@ -159,7 +159,7 @@ test('the draw picks a first player, and the table can still be left without one
   await page.getByRole('dialog').getByRole('button', { name: 'Doesn’t go first' }).click()
   await expect(page.getByText('1st', { exact: true })).toHaveCount(0)
   await startButton(page).click()
-  await expect(page.getByRole('button', { name: 'Who starts?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pick first' })).toBeVisible()
 })
 
 test('Clear table empties the seats and Last table brings them back; after a game everyone is still seated', async ({ page }) => {

@@ -6,7 +6,7 @@ test.use({ serviceWorkers: 'block' })
 /** Seat 1 is Player 1's; open the form for a deck that isn't in the Atlas yet. */
 async function openNewDeck(page: Page) {
   await page.locator('[data-seat="0"]').click()
-  await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Player 1', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Pick a player' }).getByRole('button', { name: 'Player 1', exact: true }).click()
   await page.getByRole('button', { name: '+ New deck' }).click()
   await expect(page.getByRole('dialog', { name: /new deck/ })).toBeVisible()
 }

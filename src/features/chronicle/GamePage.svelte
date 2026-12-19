@@ -46,7 +46,8 @@
     <ol class="seats">
       {#each seats as seat, index (index)}
         <li class="seat" class:winner={seat.won && !draw}>
-          <i>{seat.place === null ? '' : seat.won && draw ? '=' : ordinal(seat.place)}</i>
+          <!-- Without places (a game entered afterwards): W or L, as the space is the same. -->
+          <i>{seat.won && draw ? '=' : seat.place !== null ? ordinal(seat.place) : seat.won ? 'W' : 'L'}</i>
           <span class="who">
             <button type="button" data-player={seat.player} onclick={() => onPlayer(seat.player)}>{seat.name}</button>
             <button type="button" class="deck" data-deck={seat.deck} onclick={() => onDeck(seat.deck)}>

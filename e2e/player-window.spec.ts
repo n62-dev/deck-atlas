@@ -147,11 +147,11 @@ test('10 poison asks "Out?" in the window too, and K.O. asks how', async ({ page
   const box = (await more.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
-  await expect(dialogOf(page, 'Player 3').getByText('10 poison. Out?')).toBeVisible({ timeout: 10_000 })
+  await expect(dialogOf(page, 'Player 3').getByText('10 poison. Out or still in')).toBeVisible({ timeout: 10_000 })
   await page.mouse.up()
   await page.waitForTimeout(700)
   await dialogOf(page, 'Player 3').getByRole('button', { name: 'Still in' }).click()
-  await expect(dialogOf(page, 'Player 3').getByText('Out?')).toBeHidden()
+  await expect(dialogOf(page, 'Player 3').getByText(/Out or still in$/)).toBeHidden()
   await close(page)
 
   await field(page, 2).click()
@@ -269,7 +269,7 @@ test('a tap on the room round the window closes it and does nothing else, also w
   await page.waitForTimeout(800)
   expect(await lives()).toEqual(['40', '40', '40', '40'])
   await expect(page.locator('[data-player-id="0"] .marks span')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Who starts?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pick first' })).toBeVisible()
 })
 
 test('with the "?" open, a tap beside the window closes only the panel, the next one the window; Escape too, one at a time', async ({ page }) => {

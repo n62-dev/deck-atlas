@@ -39,6 +39,7 @@
   import GamePage from './GamePage.svelte'
   import PlayerPage from './PlayerPage.svelte'
   import RankList from './RankList.svelte'
+  import Help from '../../ui/Help.svelte'
   import { swipe } from '../../ui/swipe'
   import { gameFilter, gameKinds, rankingFilter, rankingKinds } from './chronicle-filters'
 
@@ -95,7 +96,17 @@
       <!-- The title and the switch stay at the top while a long ranking or list scrolls (et-44, S8). -->
       <div class="top">
         <div class="head">
-          <h1>Chronicle</h1>
+          <div class="title">
+            <h1>Chronicle</h1>
+            {#if $group && $games?.count && choice.view !== 'games'}
+              <!-- What the ranking's number is, beside the title so that no line over the rows is spent on it (Norman, 2026-12-19). -->
+              <span class="about"><Help label="About the win rate">
+                <p>How often a {choice.view === 'decks' ? 'deck' : 'player'} wins, scaled to a table of 4.</p>
+                <p>With table sizes chosen: the plain win rate at those sizes.</p>
+                <p>A dot: under 5 games, no place yet.</p>
+              </Help></span>
+            {/if}
+          </div>
           {#if $games?.count}
             <p class="count">{$games.count} {$games.count === 1 ? 'game' : 'games'} · {$games.nights} {$games.nights === 1 ? 'night' : 'nights'}</p>
           {/if}
@@ -191,6 +202,16 @@
     margin: 0;
     font-size: 1.875rem;
     font-weight: 700;
+  }
+  /* The "?" stays on the title's line, its 48 px tap area reaching into the room above and below. */
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .about {
+    display: flex;
+    margin: -12px 0;
   }
   .count {
     margin: 0;

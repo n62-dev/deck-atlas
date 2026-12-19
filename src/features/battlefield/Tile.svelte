@@ -101,7 +101,7 @@
       <Gravestone {name} out={seat.out} seed={graveSeed + index + seat.out.turn} onBackIn={onBackIn} />
     {:else if asking}
       <div class="ask" class:early={wait.early}>
-        <p>{why}. Out?</p>
+        <p>{why}. Out or still in</p>
         <div>
           <TapButton class="tap-area yes" onTap={wait.unlessEarly(onOut)}>Out</TapButton>
           <TapButton class="tap-area" onTap={wait.unlessEarly(onStillIn)}>Still in</TapButton>

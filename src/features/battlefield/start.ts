@@ -126,6 +126,23 @@ export function clearSeat(setup: Setup, index: number): Setup {
 /** The same seat again turns it off. */
 export const setFirst = (setup: Setup, index: number | null): Setup => ({ ...setup, first: setup.first === index ? null : index })
 
+/** A whole number from 0 to below `below`, every one equally likely: from the browser's crypto source, without modulo bias. */
+export function fairIndex(below: number, random: () => number = cryptoWord): number {
+  const limit = 2 ** 32 - (2 ** 32 % below)
+  let word = random()
+  while (word >= limit) word = random()
+  return word % below
+}
+
+function cryptoWord(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]
+}
+
+/** Draws who goes first and which way the turns go, each equally likely. */
+export function drawFirst(count: number, random: () => number = cryptoWord): { seat: number; direction: Direction } {
+  return { seat: fairIndex(count, random), direction: fairIndex(2, random) === 0 ? 'clockwise' : 'counterclockwise' }
+}
+
 export const reverse = (setup: Setup): Setup => ({ ...setup, direction: setup.direction === 'clockwise' ? 'counterclockwise' : 'clockwise' })
 
 /** The deck is already in use at another seat. */

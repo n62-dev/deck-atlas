@@ -13,7 +13,7 @@
 </script>
 
 <div class="tables">
-  <p>House rule: later places get a scry on their first turn, or one mana of any colour once per game, as buttons on their tile.</p>
+  <p>Later seats get a scry on turn 1, or one mana once per game, as buttons on their tile.</p>
   {#each types as type (type)}
     {@const { counts, rows, notes } = balanceTable(type)}
     <table>

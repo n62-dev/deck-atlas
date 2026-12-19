@@ -43,7 +43,7 @@
   <!-- Its file is gone when another window updated the app (build-4); the new version has it. -->
   <p role="alert" class="settings-problem">Couldn’t show the QR code. Close the app and open it again.</p>
 {/await}
-<p class="scan mt-2!">Scan with the other phone’s camera, or in this app with + at the top of Settings. Hold the key to copy it.</p>
+<p class="scan mt-2!">Scan with the other phone, or with + in Settings. Hold the key to copy it.</p>
 <div class="key">
   <!-- A finger's click is left out (`detail`): the release copied already. Keys' clicks copy. -->
   <button

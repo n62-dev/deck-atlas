@@ -31,8 +31,8 @@ const group = (() => {
   return made
 })()
 
-const notice = (page: Page) => page.getByRole('dialog').filter({ hasText: 'merge options' })
-const flow = (page: Page) => page.getByRole('region', { name: /^(Merge|Same (player|deck)\?)$/ })
+const notice = (page: Page) => page.getByRole('dialog').filter({ hasText: 'merge them from their page' })
+const flow = (page: Page) => page.getByRole('region', { name: /^(Merge|Maybe the same (player|deck))$/ })
 const rankRows = (page: Page) => page.locator('.ranks .rank')
 
 /** Chronicle, after Atlas (where the group opens) mentioned Fenn's two Yurikos. */
@@ -49,7 +49,7 @@ test('the notice mentions the two Tobins once; Check shows them side by side, an
   await expect(notice(page).getByRole('switch', { name: 'Mention possible duplicates' })).toHaveAttribute('aria-checked', 'true')
   await notice(page).getByRole('button', { name: 'Check' }).click()
 
-  await expect(flow(page).getByRole('heading', { name: 'Same player?' })).toBeVisible()
+  await expect(flow(page).getByRole('heading', { name: 'Maybe the same player' })).toBeVisible()
   await expect(flow(page).locator('.side')).toHaveText([/Tobin\s*1 game · 1 deck/, /Tobin\s*2 games · 1 deck/])
   // The one with more games stays at first; either may, since neither uses the app.
   await expect(flow(page).locator('.choose').filter({ hasText: '2 games' })).toHaveAttribute('aria-pressed', 'true')
@@ -100,7 +100,7 @@ test('a player’s page offers the merge: those who played together can’t be p
   await inChronicle(page)
   await notice(page).getByRole('button', { name: 'Close' }).click()
   await page.locator('[data-player="players/tobi"]').click()
-  await page.getByRole('button', { name: 'Merge with another player' }).click()
+  await page.getByRole('button', { name: 'Merge', exact: true }).click()
 
   await expect(flow(page).getByRole('heading', { name: 'Merge Tobin' })).toBeVisible()
   const pick = (name: string) => flow(page).locator('.pick').filter({ has: page.locator('b', { hasText: name }) })
@@ -111,7 +111,7 @@ test('a player’s page offers the merge: those who played together can’t be p
   await expect(pick('Wren')).toBeEnabled()
 
   await pick('Wren').click()
-  await expect(flow(page).getByRole('heading', { name: 'Same player?' })).toBeVisible()
+  await expect(flow(page).getByRole('heading', { name: 'Maybe the same player' })).toBeVisible()
   // Android's back button: to the pick, then closed, on the player's page.
   await page.goBack()
   await expect(flow(page).getByRole('heading', { name: 'Merge Tobin' })).toBeVisible()
@@ -126,7 +126,7 @@ test('after Merge for good on a player’s page, the page of the one that stays;
   await notice(page).getByRole('button', { name: 'Close' }).click()
   // The Tobin with 1 game, merged into the one with 2, which stays.
   await page.locator('[data-player="players/tobi"]').click()
-  await page.getByRole('button', { name: 'Merge with another player' }).click()
+  await page.getByRole('button', { name: 'Merge', exact: true }).click()
   await flow(page).locator('.pick').filter({ has: page.locator('b', { hasText: 'Tobin' }) }).click()
   const merge = flow(page).getByRole('button', { name: 'Merge for good' })
   const { x, y, width, height } = (await merge.boundingBox())!
@@ -150,7 +150,7 @@ test('two fingers on “Merge for good” and “Keep both” at once: at most o
   await inChronicle(page)
   await notice(page).getByRole('button', { name: 'Close' }).click()
   await page.locator('[data-player="players/tobi"]').click()
-  await page.getByRole('button', { name: 'Merge with another player' }).click()
+  await page.getByRole('button', { name: 'Merge', exact: true }).click()
   await flow(page).locator('.pick').filter({ has: page.locator('b', { hasText: 'Tobin' }) }).click()
   const client = await page.context().newCDPSession(page)
   const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
@@ -168,7 +168,7 @@ test('two fingers on “Merge for good” and “Keep both” at once: at most o
   await expect(page.getByRole('region', { name: 'Deck', exact: true })).toHaveCount(0)
   const player = page.getByRole('region', { name: 'Player' })
   if (!(await flow(page).count()) && !(await player.getByText('2 of 3').count())) {
-    await page.getByRole('button', { name: 'Merge with another player' }).tap()
+    await page.getByRole('button', { name: 'Merge', exact: true }).tap()
     await flow(page).locator('.pick').filter({ has: page.locator('b', { hasText: 'Tobin' }) }).tap()
   }
   if (await flow(page).count()) await flow(page).getByRole('button', { name: 'Merge for good' }).tap()
@@ -185,7 +185,7 @@ test('one finger on “Merge for good”, touch only, as soon as the two show: i
   await inChronicle(page)
   await notice(page).getByRole('button', { name: 'Close' }).click()
   await page.locator('[data-player="players/tobi"]').click()
-  await page.getByRole('button', { name: 'Merge with another player' }).click()
+  await page.getByRole('button', { name: 'Merge', exact: true }).click()
   // Touch events only, as the night tester's DevTools taps (Input.dispatchTouchEvent, 60 ms down): the browser makes the click from them,
   // nothing sends mouse events. The finger lands as soon as the two show.
   const client = await page.context().newCDPSession(page)
@@ -210,13 +210,13 @@ test('a deck merges from “Change the deck”, only with decks of the same comm
   await expect(page.getByText('6 decks')).toBeVisible()
   await page.locator('[data-deck="decks/4"]').click()
   await page.getByRole('button', { name: 'Change the deck' }).click()
-  await page.getByRole('button', { name: 'Merge with another deck' }).click()
+  await page.getByRole('button', { name: 'Merge', exact: true }).click()
 
   // Its short name, as elsewhere, not "Yuriko, the Tiger’s Shadow" (P14, et-39).
   await expect(flow(page).getByRole('heading', { name: 'Merge Yuriko', exact: true })).toBeVisible()
   await expect(flow(page).locator('.pick')).toHaveCount(1)
   await flow(page).locator('.pick').click()
-  await expect(flow(page).getByRole('heading', { name: 'Same deck?' })).toBeVisible()
+  await expect(flow(page).getByRole('heading', { name: 'Maybe the same deck' })).toBeVisible()
   await expect(flow(page).getByText('Fenn’s Yuriko with 2 games stays as it is.', { exact: false })).toBeVisible()
   await flow(page).getByRole('button', { name: 'Merge for good' }).click()
 

@@ -49,12 +49,12 @@ function leftovers(page: Page, big: boolean): Inner[] {
       open: async () => {
         await openTab(page, 'Battlefield')
         await page.locator('[data-seat="0"]').click()
-        await page.getByRole('dialog', { name: 'Who sits here?' }).getByRole('button', { name: 'Wren', exact: true }).click()
+        await page.getByRole('dialog', { name: 'Pick a player' }).getByRole('button', { name: 'Wren', exact: true }).click()
       },
       close: async () => {
         await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
         await page.locator('[data-seat="0"]').click()
-        await page.getByRole('dialog').getByRole('button', { name: 'Empty this seat' }).click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Clear seat' }).click()
       },
       scroller: () => page.locator('.start .sheet'),
       keep: () => [],

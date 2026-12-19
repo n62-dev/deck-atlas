@@ -13,7 +13,7 @@ const window = (page: Page, name: string) => page.getByRole('dialog', { name })
 
 /** Player 2 goes first, clockwise, as at a real table. */
 async function chooseFirst(page: Page) {
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await tile(page, 1).getByRole('button', { name: /starts/ }).click()
   await tile(page, 2).getByRole('button', { name: /second/ }).click()
 }
@@ -140,7 +140,7 @@ test('a draw: the menu ends the game for everyone still in', async ({ page }) =>
   await expect(end(page).getByRole('heading', { name: 'Draw' })).toBeVisible()
   await expect(end(page).getByText('Player 1, Player 2 and Player 3')).toBeVisible()
   await expect(end(page).getByRole('listitem')).toHaveText([/^= Player 1.*draw/, /^= Player 2.*draw/, /^= Player 3.*draw/, /^4th Player 4/])
-  await expect(end(page).getByText('How did it end?')).toBeVisible()
+  await expect(end(page).getByText('How it ended')).toBeVisible()
   await done(page).click()
 
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
@@ -154,7 +154,7 @@ test('"I win" asks first, ends the game for everyone and shares second place', a
   await knockOut(page, 3, 'Gave up')
   await field(page, 1).click()
   await page.getByRole('button', { name: 'I win' }).click()
-  await expect(window(page, 'Player 2').getByText('Player 2 wins the game?')).toBeVisible()
+  await expect(window(page, 'Player 2').getByText('Player 2 wins the game')).toBeVisible()
   await window(page, 'Player 2').getByRole('button', { name: 'Not yet' }).click()
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(end(page)).toBeHidden()

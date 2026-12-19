@@ -56,7 +56,7 @@
   /** The deck that was confirmed to be a different one: "add it anyway". */
   let anyway = $state<string | null>(null)
   let deleting = $state(false)
-  // Back closes "Delete this deck?" as Keep it does, and the form stays; with the style open above it, back closes that first.
+  // Back closes "Delete deck" as Keep it does, and the form stays; with the style open above it, back closes that first.
   $effect(() => (deleting && !styling ? closeOnBack(() => (deleting = false)) : undefined))
   let saving = $state(false)
   /** Why the last save or delete failed. */
@@ -243,10 +243,10 @@
     {#if deck}
       {#if deleting}
         <div class="asking" use:intoView>
-          <Confirm title="Delete this deck?" lines={['Its games still count.']} keep="Keep it" act="Delete" tone="loses" onKeep={() => (deleting = false)} onAct={remove} />
+          <Confirm title="Delete deck" lines={['Its games still count.']} keep="Keep it" act="Delete" tone="loses" onKeep={() => (deleting = false)} onAct={remove} />
         </div>
       {:else}
-        <button type="button" class="kit-button merge" onclick={onMerge}>Merge with another deck</button>
+        <button type="button" class="kit-button merge" onclick={onMerge}>Merge</button>
         <button type="button" class="kit-button red delete" onclick={() => (deleting = true)}>Delete this deck</button>
       {/if}
     {/if}

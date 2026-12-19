@@ -70,8 +70,19 @@ Chronicle and "Deleted decks"; Chronicle's nights and About's Licence do the sam
 
 ## Questions
 
-Every "Are you sure?" (`Confirm.svelte`, `confirm.css`): a card with corners 18, the title, a line, then two buttons side by side: the safe
+Every confirmation (`Confirm.svelte`, `confirm.css`): a card with corners 18, the title, a line, then two buttons side by side: the safe
 choice as the main button with the focus, then the action, grey, or red where it loses something or can't be undone.
+
+## Texts
+
+Less is more (Norman, 2026-12-19):
+
+- Titles, buttons and sheet headings: as few words as possible and no "?". "Pick a player", "Clear seat", "Discard game", "Merge",
+  "Winner", not "Who sits here?" or "Discard this game?". The one exception is the draw button's "first?".
+- Help panels (the "?"): one to three short lines of keywords, only what helps; no list of every caveat, no asides.
+- Placeholders: a word or an example ("Note", "Moxfield, Archidekt …"); "…" only there and while something loads ("Saving…").
+- An action that changes a choice reads in blue (Change deck), one that removes reads in red (Clear seat, Clear table, K.O.); the rest
+  stays grey, so they don't blend.
 
 ## Pages that scroll
 

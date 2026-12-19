@@ -73,7 +73,7 @@ test('Norman\'s case: the battlefield, Discard, home, Chronicle; back lands on h
 test('an overlay is a level: back closes it, and so does Escape', async ({ page }) => {
   await openStart(page, 3)
   const table = await level(page)
-  const sheet = page.getByRole('dialog', { name: 'Who sits here?' })
+  const sheet = page.getByRole('dialog', { name: 'Pick a player' })
   await page.locator('[data-seat="0"]').click()
   await expect(sheet).toBeVisible()
   await levelIs(page, table, 1)

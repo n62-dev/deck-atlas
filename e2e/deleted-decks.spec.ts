@@ -46,7 +46,7 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
 
   // Restore asks first, in the same kind of box as "Delete for good".
   await button(page, 'Restore').click()
-  await expect(deckPage(page).locator('.confirm')).toHaveText(/Restore this deck\?/)
+  await expect(deckPage(page).locator('.confirm')).toHaveText(/Restore deck/)
   await button(page, 'Cancel').click()
   await expect(deckPage(page).locator('.confirm')).toHaveCount(0)
   await expect(deckPage(page)).toContainText('Deleted. Its games still count.')
@@ -64,7 +64,7 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
   await deleteDeck(page, 'Edgar')
   await openDeleted(page, 'Edgar')
   await button(page, 'Delete for good').click()
-  await expect(deckPage(page)).toContainText('Delete this deck for good?')
+  await expect(deckPage(page)).toContainText('Delete deck for good')
   await expect(deckPage(page)).toContainText('It can’t be restored. Its games still count.')
   await button(page, 'Keep it').click()
   await expect(button(page, 'Restore')).toBeVisible()
@@ -144,7 +144,7 @@ test('Restore and "Delete for good" pressed with several fingers at once: at mos
   // Two fingers down are no tap: nothing asks, or one of the two; nothing is done before it asks.
   expect(await ask.count()).toBeLessThanOrEqual(1)
   await expect(button(page, 'Change the deck')).toHaveCount(0)
-  if (await ask.count()) await button(page, (await ask.textContent())!.includes('Restore this deck?') ? 'Cancel' : 'Keep it').tap()
+  if (await ask.count()) await button(page, (await ask.textContent())!.includes('Restore deck') ? 'Cancel' : 'Keep it').tap()
 
   await button(page, 'Restore').tap()
   await twoAtOnce('Restore', 'Cancel')

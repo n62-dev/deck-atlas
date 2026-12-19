@@ -40,7 +40,7 @@ test('a duel is played with two tiles, one facing down, and saved as a duel', as
   expect(top!.width).toBeGreaterThan(300)
 
   // Seat 1 starts; the turn goes to seat 0 and back, and the turn number counts up when it passes the first player.
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
   await passTurn(page, 'End turn 1')

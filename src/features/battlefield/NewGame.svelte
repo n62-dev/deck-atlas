@@ -47,8 +47,8 @@
       <i aria-hidden="true"></i><span>Turn order balance<small>{row ? balanceWords(row) : `${withBalance} only`}</small></span>
     </button>
     <Help label="About turn order balance">
-      <p>House rule: the first player draws their extra card only after turn 1; later places get a scry or one mana.</p>
-      <p>All places are in Settings.</p>
+      <p>First player draws after turn 1. Later seats get a scry or a mana.</p>
+      <p>Details in Settings.</p>
     </Help>
   </div>
   <button type="button" class="go" onclick={onTable}>Enter</button>

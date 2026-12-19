@@ -42,7 +42,7 @@ test('short landscape keeps the big button and the menu inside the screen', asyn
   await startGame(page, 4)
   await expectNoPageOverflow(page)
 
-  for (const name of ['Menu', /End turn|Who starts/]) {
+  for (const name of ['Menu', /End turn|Pick first/]) {
     const box = await page.getByRole('toolbar', { name: 'Game controls' }).getByRole('button', { name }).boundingBox()
     expect(box).not.toBeNull()
     expect(box!.x).toBeGreaterThanOrEqual(0)
@@ -54,7 +54,7 @@ test('short landscape keeps the big button and the menu inside the screen', asyn
 
 test('the big button lies where the tiles meet, over no life total and no name', async ({ page }) => {
   await startGame(page, 4)
-  const middle = (await page.getByRole('button', { name: /Who starts/ }).boundingBox())!
+  const middle = (await page.getByRole('button', { name: /Pick first/ }).boundingBox())!
   for (const selector of ['[data-life-total]', '[data-player-name]']) {
     for (const box of await textBoxes(page, selector)) expect(overlap(middle, box)).toBe(false)
   }
@@ -62,7 +62,7 @@ test('the big button lies where the tiles meet, over no life total and no name',
 
 test('the odd player at the short end of a table of 3 has the big button clear of their life total and name', async ({ page }) => {
   await startGame(page, 3)
-  const middle = (await page.getByRole('button', { name: /Who starts/ }).boundingBox())!
+  const middle = (await page.getByRole('button', { name: /Pick first/ }).boundingBox())!
   for (const selector of ['[data-life-total]', '[data-player-name]']) {
     for (const box of await textBoxes(page, selector)) expect(overlap(middle, box)).toBe(false)
   }

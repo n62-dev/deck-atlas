@@ -72,9 +72,9 @@
   }
 </script>
 
-<section class="merge-flow" aria-label={pair ? `Same ${noun}?` : 'Merge'}>
+<section class="merge-flow" aria-label={pair ? `Maybe the same ${noun}` : 'Merge'}>
   <div class="inner">
-    <TopBar title={pair ? `Same ${noun}?` : choices ? `Merge ${noun === 'deck' ? firstNameOf(choices.self.name) : choices.self.name}` : ''} onBack={back} />
+    <TopBar title={pair ? `Maybe the same ${noun}` : choices ? `Merge ${noun === 'deck' ? firstNameOf(choices.self.name) : choices.self.name}` : ''} onBack={back} />
 
     {#if pair}
       <div class="two">
@@ -93,7 +93,7 @@
           {pair.only ? `Only ${pair.only} can merge them, on ${pair.only}’s phone.` : 'They can’t be merged on this phone.'}
         </p>
       {:else}
-        <h3>Which one stays?</h3>
+        <h3>Pick the one that stays</h3>
         <ul class="rows">
           {#each pair.sides as side (side.id)}
             {@const other = pair.sides.find(one => one.id !== side.id)!}
@@ -107,7 +107,7 @@
         </ul>
         <div class="asking">
           <Confirm
-            title="Merge these two {noun}s?"
+            title="Merge these two {noun}s"
             lines={[outcome(pair, stays), 'This can’t be undone, on any phone.']}
             keep="Keep both"
             act="Merge for good"

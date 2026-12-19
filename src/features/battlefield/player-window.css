@@ -67,6 +67,9 @@
 /* A label fits its cell (et-37: "Experience" was cut at 100 % in WebKit, and on a 360 px phone in Chromium too): at most 11.5 px, less where
    the cell is narrower than 5.8 times the size ("Experience" takes 5.6 in the wide font of the tests and CI). */
 .pw .counters > button { container-type:inline-size; }
+/* The two that end something stand out from the counters: K.O. in the kit's red, I win in its blue (Norman, 2026-12-19). */
+.pw .counters button.ko { background:#b4231f; color:#fff; } .pw .counters button.win { background:var(--strong); color:var(--on-strong); }
+.pw .counters :is(.ko, .win) small { color:inherit; }
 .pw .counters small { font-size:min(var(--label-max, 11.5px), 100cqi / 5.8); }
 /* Partners' tax (P2, et-36): two halves, one per commander, under one cell's look, so the grid keeps its rows as with one commander. */
 .pw .counters .pair { position:relative; display:flex; min-width:0; border-radius:12px; overflow:hidden; container-type:inline-size; }

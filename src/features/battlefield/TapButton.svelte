@@ -9,7 +9,7 @@
     /** Called once when the finger stays down; then lifting it is no tap. */
     onHold?: () => void
     /**
-     * End turn (not "Who starts?"): all fingers on it are one press, which acts once, when the first of them lifts; the next press starts
+     * End turn (not "Pick first"): all fingers on it are one press, which acts once, when the first of them lifts; the next press starts
      * when every finger is off. For 0.6 s after it acts, taps do nothing, like "Out?" (a bounce, a quick double tap).
      */
     once?: boolean

@@ -29,8 +29,8 @@
 <Switch label="Burn-in protection" checked={protecting} onChange={oled => onChange({ oled })}>
   {#snippet help()}
     <Help label="About burn-in protection">
-      <p>On OLED screens, which most newer phones have, pixels that stay lit for a long time can leave a lasting shadow: burn-in.</p>
-      <p>With this on, the game table turns black, shows less, and its numbers move slightly.</p>
+      <p>Pixels lit for long can leave a shadow on OLED screens.</p>
+      <p>On: the table turns black, shows less, numbers shift slightly.</p>
     </Help>
   {/snippet}
 </Switch>
@@ -43,7 +43,7 @@
 >
   {#snippet help()}
     <Help label="About commander art">
-      <p>The commander’s picture from Scryfall on each tile of the game table. Its artist is in the player’s window.</p>
+      <p>Each commander’s picture from Scryfall on its tile. The artist is in the player’s window.</p>
     </Help>
   {/snippet}
 </Switch>
@@ -51,8 +51,7 @@
 <Switch label="Mention possible duplicates" checked={prefs.mentionDuplicates} onChange={mentionDuplicates => onChange({ mentionDuplicates })}>
   {#snippet help()}
     <Help label="About possible duplicates">
-      <p>Atlas and Chronicle mention two players with the same name, or two of someone’s decks with the same commander, once each, in case
-        one was added twice. Every player and deck can be merged from its page.</p>
+      <p>Points out players with the same name, or decks with the same commander. Merge them from their page.</p>
     </Help>
   {/snippet}
 </Switch>

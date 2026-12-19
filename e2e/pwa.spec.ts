@@ -43,7 +43,7 @@ test.describe('service worker', () => {
     await page.goto(app.url)
     await page.evaluate(() => navigator.serviceWorker.ready)
     // Another address, so a first start that asks about burn-in.
-    await page.getByRole('dialog', { name: 'Protect this screen from burn-in?' }).getByRole('button', { name: 'No', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Protect from burn-in' }).getByRole('button', { name: 'No', exact: true }).click()
     await startGame(page, 3, null)
 
     app.publishNewVersion()
@@ -83,7 +83,7 @@ test.describe('service worker', () => {
     })
     await page.goto(app.url)
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await page.getByRole('dialog', { name: 'Protect this screen from burn-in?' }).getByRole('button', { name: 'No', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Protect from burn-in' }).getByRole('button', { name: 'No', exact: true }).click()
     const other = await context.newPage()
     await other.goto(app.url)
     for (const window of [page, other]) {
@@ -133,7 +133,7 @@ test('Escape, which browsers treat like the back button, closes the menu and kee
 
   await page.getByRole('button', { name: 'Menu' }).click()
   await menu.getByRole('button', { name: /^Start over/ }).click()
-  await expect(menu.getByRole('heading', { name: 'Start over?' })).toBeVisible()
+  await expect(menu.getByRole('heading', { name: 'Start over' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
@@ -163,7 +163,7 @@ test('a close request from the browser closes the panel', async ({ page, browser
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.getByRole('button', { name: /^Discard game/ }).click()
   await requestClose()
-  await expect(page.getByRole('heading', { name: 'Discard this game?' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Discard game' })).toBeHidden()
   await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
   await requestClose()
   await expect(page.getByRole('dialog')).toBeHidden()

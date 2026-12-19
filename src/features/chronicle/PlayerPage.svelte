@@ -10,7 +10,7 @@
   /**
    * A player's page, over the ranking: the total with the place, a row per table size, their own and borrowed decks, and Against. See
    * "Views" in docs/chronicle-design.md and mockups/chronicle-pages.js. Always all games: the chips don't apply. A deck opens its page in
-   * Atlas, an opponent their own page on top of this one. At the end "Merge with another player" (et-30).
+   * Atlas, an opponent their own page on top of this one. At the end "Merge" (et-30; the line under it went, Norman, 2026-12-19).
    */
   const { id, onBack, onDeck, onPlayer, onMerge }: {
     id: string
@@ -85,8 +85,7 @@
         {/each}
       </div>
     {/if}
-    <button type="button" class="kit-button merge" onclick={() => onMerge(player.id)}>Merge with another player</button>
-    <p class="soft small merge-note">If {player.name} was added twice.</p>
+    <button type="button" class="kit-button merge" onclick={() => onMerge(player.id)}>Merge</button>
   {/if}
 </Page>
 
@@ -95,9 +94,6 @@
   .merge {
     width: 100%;
     margin-top: 28px;
-  }
-  .merge-note {
-    margin: 6px 2px 0;
   }
   .small {
     margin-top: 2px;

@@ -67,7 +67,7 @@ test('a group starts with its name, then yours; home shows the name, and Rename 
   await expect(heading(page, 'New deck')).toBeVisible()
   // Wren's own, unless it is switched to someone else (et-40).
   await expect(page.locator('.atlas-deck-form .whose .name')).toHaveText('Wren')
-  await expect(page.getByRole('button', { name: 'Whose deck is it?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Owner' })).toBeVisible()
 
   await expect(await nameAtHome(page)).toHaveText('Friday table')
   expect(await stored(page)).toEqual({ groups: ['Friday table'], players: ['Wren'] })

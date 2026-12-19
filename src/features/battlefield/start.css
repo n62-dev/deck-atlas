@@ -64,6 +64,8 @@
 .start .go { flex:1; min-height:54px; border-radius:14px; background:var(--strong); color:var(--on-strong); font-size:18px; font-weight:800; }
 .start .go:disabled { background:var(--raised); color:var(--soft); }
 .start .actions .again { min-height:54px; border-radius:14px; background:var(--raised); padding:0 16px; font-weight:600; }
+/* Clearing the table in the kit's red, as Clear seat (Norman, 2026-12-19); "Last table" in the same place stays grey. */
+.start .actions .again.red { background:#b4231f; color:#fff; }
 
 /* Sheets: they sit at the bottom, and the lists for one seat face the player who sits there. Typing stays upright, like the phone's keyboard. */
 .start .sheet { align-self:flex-end; width:100%; max-width:520px; margin:0 auto env(safe-area-inset-bottom); max-height:86dvh; overflow-y:auto; overscroll-behavior:contain;
@@ -87,10 +89,14 @@
 .start .mini .here { background:var(--strong); border-color:var(--strong); }
 .start .list { display:grid; gap:6px; }
 .start .two { grid-template-columns:1fr 1fr; }
+.start .list + .list { margin-top:6px; }
 .start .item { min-height:50px; width:100%; border-radius:12px; background:var(--raised); padding:8px 14px; text-align:left; font-weight:600; }
 .start .item small { display:block; font-weight:400; color:var(--soft); font-size:13px; }
 .start .item:disabled { opacity:.4; }
 .start .item.on { outline:2px solid var(--strong); }
+/* A seat's sheet: the deck in the kit's blue, Clear seat in its red, so they stand out from the rest (Norman, 2026-12-19). */
+.start .item.strong { background:var(--strong); color:var(--on-strong); } .start .item.strong small { color:inherit; opacity:.8; }
+.start .item.red { background:#b4231f; color:#fff; }
 .start h3 { font-size:13px; color:var(--soft); font-weight:600; margin:18px 2px 8px; }
 .start .write { display:flex; gap:6px; }
 /* The fields are the kit's (C8, src/ui/kit.css). */

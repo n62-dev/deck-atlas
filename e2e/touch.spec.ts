@@ -376,7 +376,7 @@ test('the help in a player window opens while another finger is down, and a tap 
   await touch('touchStart', [rest])
   await touch('touchStart', [rest, tap])
   await touch('touchEnd', [tap])
-  await expect(help).toContainText('Hold it to correct it')
+  await expect(help).toContainText('Hold to correct')
   await touch('touchEnd', [rest])
   await expect(help).toBeVisible()
 

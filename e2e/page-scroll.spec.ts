@@ -66,7 +66,7 @@ const ATLAS: Inner[] = [
     open: async page => {
       await page.locator('.deck', { hasText: 'Atraxa' }).first().click()
       await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
-      await form(page).getByRole('button', { name: 'Merge with another deck' }).click()
+      await form(page).getByRole('button', { name: 'Merge', exact: true }).click()
     },
     close: async page => {
       await merge(page).getByRole('button', { name: 'Back' }).click()

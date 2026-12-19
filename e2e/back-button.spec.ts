@@ -105,7 +105,7 @@ test('from the start table back goes to the window for a new game, then home', a
 test('back closes an overlay and nothing else', async ({ page }) => {
   await openStart(page, 3)
   await page.locator('[data-seat="0"]').click()
-  const sheet = page.getByRole('dialog', { name: 'Who sits here?' })
+  const sheet = page.getByRole('dialog', { name: 'Pick a player' })
   await expect(sheet).toBeVisible()
 
   await back(page)
@@ -148,7 +148,7 @@ test('the player window closes on back, and the game stays', async ({ page }) =>
 test('in the table menu back goes from a question to the list, then closes the menu', async ({ page }) => {
   await startGame(page, 3)
   const menu = page.getByRole('dialog', { name: 'Menu' })
-  for (const [item, question] of [['End game', 'Who won?'], ['Start over', 'Start over?']]) {
+  for (const [item, question] of [['End game', 'Winner'], ['Start over', 'Start over']]) {
     await page.getByRole('button', { name: 'Menu' }).click()
     await menu.getByRole('button', { name: new RegExp(`^${item}`) }).click()
     await expect(menu.getByRole('heading', { name: question })).toBeVisible()

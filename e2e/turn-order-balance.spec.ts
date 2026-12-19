@@ -11,7 +11,7 @@ const balanceSwitch = (page: Page) => page.getByRole('switch', { name: /^Turn or
 
 /** Player 2 goes first, clockwise: Player 2, Player 3, Player 4 (scry 2), Player 1 (mana). */
 async function chooseFirst(page: Page) {
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await tile(page, 1).getByRole('button', { name: /starts/ }).click()
   await tile(page, 2).getByRole('button', { name: /second/ }).click()
 }
@@ -31,7 +31,7 @@ test('the switch is in Settings and in the window for a new game, off at first, 
   await expect(balanceSwitch(page)).toHaveAttribute('aria-checked', 'true')
   // What it is, behind the "?" beside it. Escape closes only the panel.
   await page.getByRole('button', { name: 'About turn order balance' }).click()
-  await expect(page.getByRole('dialog', { name: 'About turn order balance' })).toContainText('House rule')
+  await expect(page.getByRole('dialog', { name: 'About turn order balance' })).toContainText('First player draws after turn 1')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'About turn order balance' })).toBeHidden()
   await page.getByRole('button', { name: 'Enter', exact: true }).click()

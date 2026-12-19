@@ -45,7 +45,7 @@ test('a running game is restored after a reload, with its undo', async ({ page }
 
 test('the first player is chosen on a tile, then who is second, and the turn goes round', async ({ page }) => {
   await startGame(page, 4)
-  const middle = page.getByRole('button', { name: 'Who starts?' })
+  const middle = page.getByRole('button', { name: 'Pick first' })
   await expect(middle).toBeVisible()
   await middle.click()
   await expect(page.getByText('Tap whoever starts')).toBeVisible()
@@ -70,7 +70,7 @@ test('the first player is chosen on a tile, then who is second, and the turn goe
 
 test('the open menu keeps facing whoever opened it, so Undo takes turns back with taps on the same spot', async ({ page }) => {
   await startGame(page, 4)
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
   await page.locator('[data-player-id="2"]').getByRole('button', { name: /second/ }).click()
   // Player 2 and 3 sit on the right, player 4 on the left.
@@ -107,11 +107,11 @@ test('0 life asks "Out?", and whoever is out can come back in', async ({ page })
   const box = (await hold.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
   await page.mouse.down()
-  await expect(page.locator('[data-player-id="0"]').getByText('Out?')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('[data-player-id="0"]').getByText(/Out or still in$/)).toBeVisible({ timeout: 15_000 })
   await page.mouse.up()
 
   const tile = page.locator('[data-player-id="0"]')
-  await expect(tile.getByText('0 life. Out?')).toBeVisible()
+  await expect(tile.getByText('0 life. Out or still in')).toBeVisible()
   // The buttons ignore taps for a moment, because someone may still be tapping.
   await page.waitForTimeout(700)
   await tile.getByRole('button', { name: 'Out', exact: true }).click()
@@ -124,7 +124,7 @@ test('0 life asks "Out?", and whoever is out can come back in', async ({ page })
 test('Start over and Discard ask with Keep playing as the main, focused button', async ({ page }) => {
   await startGame(page, 3)
   await page.getByRole('button', { name: "Decrease Player 1's life" }).click()
-  for (const [item, question, button] of [['Start over', 'Start over?', 'Start over'], ['Discard game', 'Discard this game?', 'Discard']]) {
+  for (const [item, question, button] of [['Start over', 'Start over', 'Start over'], ['Discard game', 'Discard game', 'Discard']]) {
     await page.getByRole('button', { name: 'Menu' }).click()
     await menu(page).getByRole('button', { name: new RegExp(`^${item}`) }).click()
     await expect(menu(page).getByRole('heading', { name: question })).toBeVisible()
@@ -145,10 +145,10 @@ test('Start over keeps who goes first and the direction; nothing chosen, it asks
   await page.getByRole('button', { name: 'Menu' }).click()
   await menu(page).getByRole('button', { name: /^Start over/ }).click()
   await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Who starts?' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pick first' })).toBeVisible()
 
   // Player 2 starts, Player 1 is second: the turn goes counterclockwise.
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
   await page.locator('[data-player-id="0"]').getByRole('button', { name: /second/ }).click()
   await passTurn(page, 'End turn 1')
@@ -159,7 +159,7 @@ test('Start over keeps who goes first and the direction; nothing chosen, it asks
   await menu(page).getByRole('button', { name: /^Start over/ }).click()
   await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
   await expect(life(page, 2)).toHaveText('40')
-  await expect(page.getByRole('button', { name: 'Who starts?' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Pick first' })).toBeHidden()
   await expect(page.locator('[data-player-id="1"]')).toHaveClass(/turn/)
   await expect(page.getByRole('button', { name: /second/ })).toHaveCount(0)
   await passTurn(page, 'End turn 1')

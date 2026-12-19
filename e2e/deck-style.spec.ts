@@ -29,7 +29,7 @@ test('a new deck gets a style: 100 points in steps of 5, the dot hollow until al
   await expect(style(page).getByRole('heading', { name: 'Style of Kraum' })).toBeVisible()
   // The four archetypes are explained behind the "?"; a tap beside the panel closes it.
   await style(page).getByRole('button', { name: 'About the style' }).click()
-  await expect(page.getByRole('dialog', { name: 'About the style' })).toContainText('Aggro wins by attacking.')
+  await expect(page.getByRole('dialog', { name: 'About the style' })).toContainText('Aggro: attacks.')
   await page.mouse.click(5, 5)
   await expect(page.getByRole('dialog', { name: 'About the style' })).toBeHidden()
   // One button, grey and not tappable while points are left, with the number on it.

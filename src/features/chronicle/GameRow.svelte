@@ -74,9 +74,8 @@
     color: var(--text);
     text-align: left;
   }
-  .game:active {
-    background: var(--raised);
-  }
+  /* No other colour while pressed: the row turned the chips' grey, they sank into it and came back, a flicker (Norman, 2026-12-19). The
+     game's page opens at once. */
   .who {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) auto;

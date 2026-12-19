@@ -14,10 +14,9 @@
 
 <Overlay onClose={() => onAnswer(true)}>
   <div class="oled" role="dialog" aria-modal="true" aria-labelledby="oled-title" aria-describedby="oled-message">
-    <h2 id="oled-title">Protect this screen from burn-in?</h2>
+    <h2 id="oled-title">Protect from burn-in</h2>
     <p id="oled-message">
-      On OLED screens, which most newer phones have, what stays lit for long can leave a lasting shadow. Protected, the game table turns
-      black and its numbers move slightly.
+      What stays lit can leave a shadow on OLED screens. Protected: the table turns black, numbers shift slightly.
     </p>
     <button type="button" class="kit-button primary" bind:this={yes} onclick={() => onAnswer(true)}>Yes, or not sure</button>
     <button type="button" class="kit-button" onclick={() => onAnswer(false)}>No</button>

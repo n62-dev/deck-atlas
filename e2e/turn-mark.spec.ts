@@ -37,7 +37,7 @@ const near = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
 
 test('4 players: the mark is a quarter of the ring, from line to line, facing whoever\'s turn it is', async ({ page }) => {
   await startGame(page, 4)
-  await page.getByRole('button', { name: 'Who starts?' }).click()
+  await page.getByRole('button', { name: 'Pick first' }).click()
   await page.locator('[data-player-id="0"]').getByRole('button', { name: /starts/ }).click()
   await page.locator('[data-player-id="1"]').getByRole('button', { name: /second/ }).click()
   // Clockwise from the top left: up-left, up-right, down-right, down-left.
@@ -52,7 +52,7 @@ test('4 players: the mark is a quarter of the ring, from line to line, facing wh
 for (const count of [2, 3]) {
   test(`${count} players: the mark covers the angle the tile takes from the middle, whoever\'s turn it is`, async ({ page }) => {
     await startGame(page, count)
-    await page.getByRole('button', { name: 'Who starts?' }).click()
+    await page.getByRole('button', { name: 'Pick first' }).click()
     await page.locator('[data-player-id="0"]').getByRole('button', { name: /starts/ }).click()
     const second = page.locator('.table .name.may-start').first()
     if (await second.count()) await second.click()
@@ -73,7 +73,7 @@ for (const count of [2, 3]) {
 for (const count of [5, 6]) {
   test(`${count} players: the slim bar's mark runs from gap line to gap line, and the seats' pieces meet round the ring`, async ({ page }) => {
     await startGame(page, count)
-    await page.getByRole('button', { name: 'Who starts?' }).click()
+    await page.getByRole('button', { name: 'Pick first' }).click()
     await page.locator('[data-player-id="0"]').getByRole('button', { name: /starts/ }).click()
     const second = page.locator('.table .name.may-start').first()
     if (await second.count()) await second.click()
@@ -108,7 +108,7 @@ for (const count of [5, 6]) {
 
 test('day or night: a big sun or moon behind End turn, faint; none without it', async ({ page }) => {
   await startGame(page, 4)
-  const middle = page.getByRole('button', { name: /^(Who starts\?|End turn)/ })
+  const middle = page.getByRole('button', { name: /^(Pick first|End turn)/ })
   await expect(middle.locator('.sky')).toHaveCount(0)
   const window = async (from: string) => {
     await page.locator('[data-player-id="0"]').getByRole('button', { name: /^Commander damage, poison and counters/ }).click()

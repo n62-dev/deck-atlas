@@ -11,7 +11,7 @@
   /**
    * The winning move with its type, and the note: on a game's page the only parts of a game that can still change, by anyone ("Who may
    * change what" in docs/data-and-sync.md). Each is a card with "Add" or "Change"; Save writes only what changed, with `edit`, so it is
-   * shared like any edit. For a draw the winning move is asked as "How did it end?".
+   * shared like any edit. For a draw the winning move is asked as "How it ended".
    */
   const { game, draw }: { game: GameRecord; draw: boolean } = $props()
   const moveTypes = new Map(MOVE_TYPES)
@@ -63,7 +63,7 @@
   </div>
 {/snippet}
 
-<h3>{draw ? 'How did it end?' : 'Winning move'}</h3>
+<h3>{draw ? 'How it ended' : 'Winning move'}</h3>
 <div class="card" data-part="move">
   {#if move}
     <div use:focusFirst use:intoView>
@@ -71,7 +71,7 @@
         class="kit-field"
         maxlength={MOVE_LENGTH}
         placeholder="10 copies of Lightning Strike"
-        aria-label={draw ? 'How did it end?' : 'Winning move'}
+        aria-label={draw ? 'How it ended' : 'Winning move'}
         bind:value={move.text}
       />
       <div class="chips" role="group" aria-label="Type of the final move, optional">
@@ -83,17 +83,15 @@
     </div>
   {:else}
     <div class="said">
-      <div>
-        {#if game.winningMove || game.winningMoveType}
-          {#if game.winningMove}<p class="text">{game.winningMove}</p>{/if}
-          {#if game.winningMoveType}<span class="tag">{moveTypes.get(game.winningMoveType)}</span>{/if}
-        {:else}
-          <p class="soft">None</p>
-        {/if}
-      </div>
       <button type="button" class="kit-link change" onclick={() => (move = { text: game.winningMove, type: game.winningMoveType })}>
         {game.winningMove || game.winningMoveType ? 'Change' : 'Add'}
       </button>
+      {#if game.winningMove || game.winningMoveType}
+        {#if game.winningMove}<p class="text">{game.winningMove}</p>{/if}
+        {#if game.winningMoveType}<span class="tag">{moveTypes.get(game.winningMoveType)}</span>{/if}
+      {:else}
+        <p class="soft">None</p>
+      {/if}
     </div>
   {/if}
 </div>
@@ -107,8 +105,8 @@
     </div>
   {:else}
     <div class="said">
-      {#if game.note}<p class="text">{game.note}</p>{:else}<p class="soft">No note.</p>{/if}
       <button type="button" class="kit-link change" onclick={() => (note = game.note)}>{game.note ? 'Change' : 'Add'}</button>
+      {#if game.note}<p class="text">{game.note}</p>{:else}<p class="soft">No note.</p>{/if}
     </div>
   {/if}
 </div>
@@ -132,16 +130,16 @@
   .card {
     --kit-fill: var(--raised);
   }
-  /* What was written, and "Change" or "Add" at the end of its first line (et-44, S10: a game's page fits at 412 x 840): the link's tap area
-     reaches into the card's padding. */
-  .said {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 0 8px;
+  /* What was written, and "Change" or "Add" at the end of its first line (et-44, S10: a game's page fits at 412 x 840): the link floats,
+     so the lines below it run the card's whole width; its tap area reaches into the card's padding. */
+  .said::after {
+    content: '';
+    display: block;
+    clear: both;
   }
   .change {
-    margin: -14px -10px -14px 0;
+    float: right;
+    margin: -14px -10px -14px 8px;
   }
   /* Wrapped rows of chips stand apart by the room their tap areas need (et-12). */
   .chips {

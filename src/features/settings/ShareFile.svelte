@@ -76,9 +76,9 @@
     <span class="label">
       By file
       <Help label="About sharing by file">
-        <p>The file holds everything this phone knows, and only your group can open it.</p>
-        <p>Opening one adds what this phone doesn’t have yet; nothing newer is lost.</p>
-        <p>It is also your backup.</p>
+        <p>Everything this phone knows. Only your group can open it.</p>
+        <p>Opening one adds what’s missing; nothing is lost.</p>
+        <p>Also your backup.</p>
       </Help>
     </span>
     <button type="button" class="kit-button" onclick={send}><Send aria-hidden="true" />Send a file</button>

@@ -259,9 +259,9 @@
     <svg class="joins" aria-hidden="true">
       {#each bars as [x1, y1, x2, y2], i (i)}<line {x1} {y1} {x2} {y2} />{/each}
     </svg>
-    <TapButton once={!nobody} class={['middle', { sideways }]} aria-label={nobody ? 'Who starts?' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
+    <TapButton once={!nobody} class={['middle', { sideways }]} aria-label={nobody ? 'Pick first' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
       {#if SkyIcon}<SkyIcon class="sky" aria-hidden="true" />{/if}
-      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Who starts?' : 'End turn'}</b>{#if plane && !nobody}<span class="plane">{plane}</span>{/if}</span>
+      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Pick first' : 'End turn'}</b>{#if plane && !nobody}<span class="plane">{plane}</span>{/if}</span>
     </TapButton>
     <svg class="turnmark" aria-hidden="true" style:stroke-width="{MARK}px" style:rotate={slim ? null : `${turned * 360}deg`}><path d={mark} /></svg>
     <TapButton class="tap-area torb" aria-label="Menu" style={at(0)} onTap={() => (orbs[0]?.spin(), unfolded() && (menu = true))}>

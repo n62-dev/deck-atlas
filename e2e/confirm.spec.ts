@@ -41,7 +41,7 @@ test('a deck: delete, restore and delete for good ask in the one look', async ({
   await page.locator('.deck', { hasText: 'Edgar' }).first().click()
   await deckPage(page).getByRole('button', { name: 'Change the deck' }).click()
   await form(page).getByRole('button', { name: 'Delete this deck' }).click()
-  let buttons = await expectOneLook(form(page), 'Delete this deck?', 'Keep it', 'Delete', 'loses')
+  let buttons = await expectOneLook(form(page), 'Delete deck', 'Keep it', 'Delete', 'loses')
   // Enter on the focused button keeps it.
   await page.keyboard.press('Enter')
   await expect(form(page).locator('.confirm')).toHaveCount(0)
@@ -51,17 +51,17 @@ test('a deck: delete, restore and delete for good ask in the one look', async ({
   await page.locator('details.deleted summary').click()
   await page.locator('details.deleted .deck', { hasText: 'Edgar' }).click()
   await deckPage(page).getByRole('button', { name: 'Restore', exact: true }).click()
-  buttons = await expectOneLook(deckPage(page), 'Restore this deck?', 'Cancel', 'Restore', 'plain')
+  buttons = await expectOneLook(deckPage(page), 'Restore deck', 'Cancel', 'Restore', 'plain')
   await buttons.first().click()
   await deckPage(page).getByRole('button', { name: 'Delete for good', exact: true }).click()
-  await expectOneLook(deckPage(page), 'Delete this deck for good?', 'Keep it', 'Delete for good', 'loses')
+  await expectOneLook(deckPage(page), 'Delete deck for good', 'Keep it', 'Delete for good', 'loses')
 })
 
 test('merging two decks asks in the one look, with the red "Merge for good"', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, records(['Fenn'], [['Fenn', 'Yuriko, the Tiger’s Shadow', 'Yuriko', null, null], ['Fenn', 'Yuriko, the Tiger’s Shadow', 'Yuriko 2', null, null]], []))
   await page.getByRole('button', { name: 'Check' }).click()
-  await expectOneLook(page.locator('.merge-flow'), 'Merge these two decks?', 'Keep both', 'Merge for good', 'final')
+  await expectOneLook(page.locator('.merge-flow'), 'Merge these two decks', 'Keep both', 'Merge for good', 'final')
 })
 
 test('Leave and "Are you …?" ask in the one look: Cancel first and main, Leave red', async ({ browser }) => {
@@ -71,7 +71,7 @@ test('Leave and "Are you …?" ask in the one look: Cancel first and main, Leave
   await page.getByRole('button', { name: 'Leave the group' }).click()
   const dialog = page.getByRole('dialog')
   // The field has the focus, to type the name.
-  const buttons = await expectOneLook(page, 'Leave the group?', 'Cancel', 'Leave', 'final', false)
+  const buttons = await expectOneLook(page, 'Leave group', 'Cancel', 'Leave', 'final', false)
   await expect(dialog.getByRole('textbox')).toBeFocused()
   await expect(buttons.last()).toBeDisabled()
   await buttons.first().click()
@@ -79,7 +79,7 @@ test('Leave and "Are you …?" ask in the one look: Cancel first and main, Leave
   await page.getByRole('button', { name: 'Change your alias' }).click()
   await page.getByRole('list', { name: 'Names' }).getByRole('button').filter({ hasText: 'Tobin' }).click()
   await page.getByRole('button', { name: 'That’s me', exact: true }).click()
-  await expectOneLook(page, 'Are you Tobin?', 'Cancel', 'Yes, that’s me', 'plain')
+  await expectOneLook(page, 'This is you: Tobin', 'Cancel', 'Yes, that’s me', 'plain')
   // Enter on the focused Cancel takes nothing.
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeHidden()
@@ -88,7 +88,7 @@ test('Leave and "Are you …?" ask in the one look: Cancel first and main, Leave
 test('Start over and Discard in the table’s menu ask in the one look', async ({ page }) => {
   await startGame(page, 4)
   const menu = page.getByRole('dialog', { name: 'Menu' })
-  for (const [item, title, action] of [['Start over', 'Start over?', 'Start over'], ['Discard game', 'Discard this game?', 'Discard']]) {
+  for (const [item, title, action] of [['Start over', 'Start over', 'Start over'], ['Discard game', 'Discard game', 'Discard']]) {
     await page.getByRole('button', { name: 'Menu' }).click()
     await menu.getByRole('button', { name: new RegExp(`^${item}`) }).click()
     await expectOneLook(menu, title, 'Keep playing', action, 'loses')

@@ -48,8 +48,8 @@
     <TopBar title="Style of {name}" {onBack}>
       {#snippet icons()}
         <Help label="About the style">
-          <p>Share out 100 points, in steps of 5, by how the deck wins.</p>
-          <p>Aggro wins by attacking. Control answers threats and wins late. Combo has cards that win on the spot. Midrange is a bit of everything.</p>
+          <p>Split 100 points by how the deck wins.</p>
+          <p>Aggro: attacks. Control: answers, wins late. Combo: wins on the spot. Midrange: a bit of all.</p>
         </Help><button type="button" class="kit-icon" aria-label="Clear" disabled={left === 100} onclick={clear}><Undo2 aria-hidden="true" /></button>
       {/snippet}
     </TopBar>

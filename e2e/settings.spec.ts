@@ -166,7 +166,7 @@ test('About: the build, the credits, and Wizards’ fan content notice, its poli
 
 test('what needs explaining is behind a "?": burn-in protection, the local network and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
   await openStart(page, 4)
-  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'lasting shadow'], ['Group', 'About the local network', 'Settings → Apps → Chrome → Force stop'], ['Group', 'About sharing by file', 'nothing newer is lost']]) {
+  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'leave a shadow'], ['Group', 'About the local network', 'Settings → Apps → Chrome → Force stop'], ['Group', 'About sharing by file', 'nothing is lost']]) {
     if (topic === 'Group') await openGroup(page)
     else await openSettingsTopic(page, topic)
     const help = page.getByRole('button', { name })
@@ -214,7 +214,7 @@ test('Invite: the QR code in the middle of the page; a tap or a long press on th
   // Not edge to edge, not tiny.
   expect(box.width).toBeGreaterThan(200)
   expect(box.width).toBeLessThan(page.viewportSize()!.width - 64)
-  await expect(page.getByText('Scan with the other phone’s camera, or in this app with + at the top of Settings.')).toBeVisible()
+  await expect(page.getByText('Scan with the other phone, or with + in Settings.')).toBeVisible()
 
   const key = (await page.locator('code').textContent())!
   expect(key).toMatch(/^[0-9a-f]{4}( [0-9a-f]{4})+$/)
