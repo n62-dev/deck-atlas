@@ -85,6 +85,16 @@ A unit test in `npm test` that reads every `.svelte` and `.css` under `src/` and
 `docs/ui-kit.md`; the table and home's device are listed exceptions. Reuse a kit piece first; only if nothing really fits, a new piece
 may be proposed with its rules, and is built after Norman's approval (also in `work-packages/every-agent.md`). Its first run will flag older one-off values to sort.
 
+## Start screen at 200 % with 6 players (OT2-2, emulator test 2026-12-19)
+
+At Chrome's zoom of 200 % (about 206 x 391 css px) the type box, Planechase and "40 life" take three full-width rows, and the six seat
+tiles shrink to bars of about 90 x 29 px: only the names show. Deck names, "same as last game" and the places ("1st", "2nd", "4th · scry
+1") are cut off, so what "first?" drew can't be seen, and the arrow sits in the "40 life" row. Needs a layout decision from Norman.
+Report: `../deck-atlas-tests/2026-12-19-turn-order-2/findings.md`.
+
+Not covered by the emulator tests yet: a tablet; the battlefield itself at 150 % and 200 % with 6 players (picking, the arrow); sideways
+(landscape) with 6 players; Chrome killed during the "first?" animation.
+
 ## Looks for later
 
 - **The QR scanner's viewfinder** (P15 of the polish audit, et-23, "later"): four soft-blue corner marks over the camera picture so it reads as a viewfinder, and Close as a quiet text button; today it is a grey box with an outlined Close.

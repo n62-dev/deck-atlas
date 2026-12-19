@@ -83,10 +83,13 @@ The table itself, not a list of players, so the seats match the real table befor
 - **Swapping:** drag a tile onto another, or choose someone who is already seated.
 - **Every seat needs a player and a deck** before Start game works, because a saved game is final.
 - **Who goes first** (Norman, 2026-12-19): Settings › Battlefield has **Roll turn order** and **Roll turn direction**, both on at first.
-  With Roll turn order, "first?" where the tiles meet draws one (a light runs round and slows down); it can also be set on a seat. With Roll
-  turn direction the direction is drawn with it: the arrow from the first to the second player shows it, and a tap reverses it. Every seat
-  shows its place ("1st", "2nd" …). Two-Headed Giant lights both teammates and has no direction. What is still open at Start is rolled
-  then, without the light, if Settings says so; the rest is picked on the table.
+  With Roll turn order, "first?" where the tiles meet draws one (a light runs round and slows down). With Roll turn direction the
+  direction is drawn with it: the arrow from the first to the second player shows it, and a tap reverses it. Every seat shows its place
+  ("1st", "2nd" …). Two-Headed Giant lights both teammates and has no direction. What is still open at Start is rolled then, without the
+  light, if Settings says so; the rest is picked on the table.
+  - "first?" draws over all seats, empty ones too; whoever sits there later keeps that place (Norman, 2026-12-19).
+  - A duel and Two-Headed Giant never ask for a second player and set no direction: a duel has only the one other seat; Two-Headed Giant
+    has two teams, and when the first is picked a teammate stands for the team.
 - **Last table and Clear table:** after a game the app returns here with everyone still seated with their deck, marked "same as last game";
   only who goes first is open again (people often switch decks). Clear table empties the seats and keeps type, players, life and Planechase
   (Norman); Last table brings the seats back, so Clear table doesn't ask first.
