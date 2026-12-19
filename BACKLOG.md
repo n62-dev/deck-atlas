@@ -27,6 +27,18 @@ because files work everywhere.
 - Does it fail more often with the app installed on the home screen and open all evening? Repeat the failing state once more with
   an installed app, and with the browser restarted by Android instead of by us.
 - Other Chromium browsers (Chrome) as the provider: is it Brave's setting or Chromium?
+- Seen at the trial (2026-12-18): hotspot switched off and on while the apps were open, then phones found each other but never connected,
+  also after reloads. The help under "Local network" now says: camera on the hotspot phone, else force quit (live 2026-12-19).
+- **"Found a phone, but couldn't connect"** in the Local network row instead of "None found", when a phone was found and
+  `peer-connect-failed` followed, with the two steps of the help beside it (Norman to decide after the game night of 2026-12-19).
+- Does an allowed camera alone help, or must it have run in that session? Test on the hotspot phone.
+- Not wanted (Norman, 2026-12-19): a relay (TURN) server, also not on the Pi.
+
+## Sending the file from an iPhone
+
+Signal on iOS pastes a shared `.txt` into the chat as text (its share extension loads `public.plain-text` as a string; over 64 KiB it
+attaches it). `.json` would go as a file there, but Chrome on Android refuses `.json` and `.zip` in the share menu, and Norman wants one
+ending for everyone (2026-12-19): `.txt` stays. On an iPhone: Share → Save to Files, then attach it. Open: what WhatsApp on iOS does.
 
 ## Turn order balance, changed by the players
 
