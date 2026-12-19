@@ -292,3 +292,40 @@ test('a player who is out gets a gravestone with the symbol of what did it, and 
   await expect(grave).toBeHidden()
   await expect(life(page, 2)).toHaveText('40')
 })
+
+test('the description grows with its text up to 40 % of the screen, then scrolls inside, also after a reload; Done stays on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 840 })
+  const description = () => end(page).getByRole('textbox', { name: /Description/ })
+  const height = () => description().evaluate(field => field.getBoundingClientRect().height)
+  await startGame(page, 3)
+  await knockOut(page, 1, 'Other')
+  await knockOut(page, 2, 'Other')
+  const empty = await height()
+
+  await description().fill('One\nTwo\nThree\nFour\nFive\nSix')
+  const six = await height()
+  expect(six).toBeGreaterThan(empty + 40)
+  expect(await description().evaluate(field => field.scrollHeight <= field.clientHeight + 1)).toBe(true)
+
+  // Typed at the end, a line more doesn't throw the page back up.
+  await description().focus()
+  await end(page).evaluate(box => (box.scrollTop = box.scrollHeight))
+  const top = await end(page).evaluate(box => box.scrollTop)
+  expect(top).toBeGreaterThan(100)
+  await page.keyboard.press('End')
+  await page.keyboard.type('\nSeven')
+  expect(await end(page).evaluate(box => box.scrollTop)).toBeGreaterThanOrEqual(top - 1)
+  expect(await height()).toBeGreaterThan(six)
+
+  const long = Array.from({ length: 40 }, (_, line) => `Line ${line + 1}`).join('\n')
+  await description().fill(long)
+  expect(Math.round(await height())).toBe(Math.round(840 * 0.4))
+  expect(await description().evaluate(field => field.scrollHeight > field.clientHeight)).toBe(true)
+  await expect(done(page)).toBeInViewport()
+
+  await page.reload()
+  await expect(description()).toHaveValue(long)
+  expect(Math.round(await height())).toBe(Math.round(840 * 0.4))
+  await description().fill('Short again')
+  expect(await height()).toBe(empty)
+})

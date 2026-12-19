@@ -220,10 +220,12 @@
   user-select: text;
   -webkit-user-select: text;
 }
+/* A text box grows with its text (src/ui/grow.ts) up to this, then scrolls inside, so that the keyboard leaves room round it. */
 textarea.kit-field {
+  max-height: 40vh;
   padding: 12px 14px;
   line-height: 1.4;
-  resize: vertical;
+  resize: none;
 }
 .kit-field::placeholder {
   color: var(--soft);

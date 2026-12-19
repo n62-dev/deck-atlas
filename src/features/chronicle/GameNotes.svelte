@@ -6,6 +6,7 @@
   import { closeOnBack } from '../../ui/close-on-back'
   import { focusFirst, intoView } from '../../ui/focus'
   import { MOVE_TYPES } from '../../ui/game-words'
+  import { grow } from '../../ui/grow'
   import Message from '../../ui/Message.svelte'
 
   /**
@@ -100,7 +101,7 @@
 <div class="card" data-part="note">
   {#if note !== null}
     <div use:focusFirst use:intoView>
-      <textarea class="kit-field" rows="3" maxlength={NOTE_LENGTH} aria-label="Note" bind:value={note}></textarea>
+      <textarea class="kit-field" rows="3" maxlength={NOTE_LENGTH} aria-label="Note" use:grow={note} bind:value={note}></textarea>
       {@render actions('note', cancelNote)}
     </div>
   {:else}

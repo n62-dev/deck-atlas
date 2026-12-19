@@ -7,6 +7,7 @@
   import { readDeckNames } from '../../db/seating'
   import { closeOnBack } from '../../ui/close-on-back'
   import { HOW, listOf, MOVE_TYPES } from '../../ui/game-words'
+  import { grow } from '../../ui/grow'
   import { duration, ordinal } from './end'
   import './end-screen.css'
   import { GRAVES } from './gravestone'
@@ -140,6 +141,7 @@
       maxlength={NOTE_LENGTH}
       placeholder="Note"
       value={ending.note}
+      use:grow={ending.note}
       oninput={event => game.describeEnding({ note: event.currentTarget.value })}
     ></textarea>
   </div>

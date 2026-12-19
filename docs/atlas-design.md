@@ -313,7 +313,7 @@ New deck and Change the deck:
   fixed: after "Pick Isolde" Add did nothing (the typed name still counted as a name in the list).
 - **Labels:** "Short name" is "Deck name" (the stored field stays `label`); "Link to the deck list" is "Link".
 - **Brackets 1 to 5 are circles,** 40 px in 48 px tap areas, 10 px apart (so the tap areas stay 2 px apart).
-- **A description,** optional: a field "Description" below Link, two lines high, growing with its text up to 300 characters, trimmed when
+- **A description,** optional: a field "Description" below Link, two lines high, growing with its text (up to 40 % of the screen, then it scrolls; `src/ui/grow.ts`) up to 300 characters, trimmed when
   saved, empty kept as none. Empty, it shows a faint placeholder "optional" (fb-7). The deck's page shows it whole under the owner line, line breaks kept. Not in the list, the map, the card or
   the search. Shared with the group like the other fields: "A deck's description" in [data-and-sync.md](data-and-sync.md#sharing); after
   a merge the kept deck shows the other's while it has none. Norman, 2026-12-18: safe to build before the trial, only his phone has data,

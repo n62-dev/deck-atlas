@@ -44,7 +44,7 @@ a circle for icon buttons, circle chips and orbs.
 | Circle chip | `kit-chip circle` | a 40 × 40 circle for a value of one or two characters | brackets 1 to 5, Settings' Players 3 to 6, the filter window's brackets and table sizes |
 | Chosen filter | `kit-chip chosen` | a blue chip (corners 14) with its name and an 18 px × at the end; a tap lets go of it | the chosen filters on Atlas's and Chronicle's pages (et-45) |
 | Switch | `kit-switch` | track `--tile`, 3 px, corners 14; segments 44 px, corners 11, 14 px 600; chosen `--raised` (C5) | only to change what a page shows: List \| Map, Players \| Decks \| Games. Picking a value is chips |
-| Field | `kit-field` | 48 px, corners 14, no border, `--tile` (`--raised` on a card), 16 px, a 2 px blue ring while typing, a red ring when `aria-invalid` (C8) | every text field, also at the start screen and the end of a game |
+| Field | `kit-field` | 48 px, corners 14, no border, `--tile` (`--raised` on a card), 16 px, a 2 px blue ring while typing, a red ring when `aria-invalid` (C8); a text box grows with its text up to 40 % of the screen (`src/ui/grow.ts`) | every text field, also at the start screen and the end of a game |
 | Short field | `kit-field short` | drawn 40 px among chips, corners 14, number centred; a 48 px tap area through a clear border | Settings › Battlefield's Starting life |
 | Section head | `kit-head` | 14 px, `--soft`, 600 (C9) | Settings' sections; Atlas's and Chronicle's pages have the same in their own h3 |
 

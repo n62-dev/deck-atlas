@@ -272,7 +272,8 @@ Norman's pick from `mockups/planechase.html`: the plane's full text, and the pla
   winner, because the keyboard is upright. It takes no taps for its first 0.4 s, so the tap that ended the game can't land on it.
 - **On it:** places (first out is last; per team in Two-Headed Giant), the winning move as text, its type (filled in from the last
   knock-out when that was poison, commander damage, an empty library or giving up; 0 life could be many things, so it stays empty), a
-  description, and facts: length, turns, longest turn, biggest hit, the commander that dealt the most. Only what there is to tell.
+  description, and facts: length, turns, longest turn, biggest hit, the commander that dealt the most. Only what there is to tell. The
+  description grows with its text up to 40 % of the screen, then scrolls inside (`src/ui/grow.ts`, after the first game night, 2026-12-19).
 - **Change result:** tap who won; more than one is a draw.
 - **Back to game** takes the ending back, and the knock-out that caused it if the table ended the game by itself. What was typed comes back
   next time the game ends, as long as the app stays open (Norman).

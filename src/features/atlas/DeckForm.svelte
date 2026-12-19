@@ -13,6 +13,7 @@
   import Confirm from '../../ui/Confirm.svelte'
   import { closeOnBack } from '../../ui/close-on-back'
   import { focusFirst, intoView } from '../../ui/focus'
+  import { grow } from '../../ui/grow'
   import TopBar from '../../ui/TopBar.svelte'
   import './deck-form.css'
   import DeckStyle from './DeckStyle.svelte'
@@ -82,17 +83,6 @@
   /** Add or Save was tapped with something missing: from then on an empty field that is needed is marked and says so. */
   let tried = $state(false)
   let form: HTMLFormElement
-
-  /** The description grows with its text, so that none of it hides inside the field. */
-  function grow(node: HTMLTextAreaElement) {
-    const fit = () => {
-      node.style.height = 'auto'
-      node.style.height = `${node.scrollHeight}px`
-    }
-    fit()
-    node.addEventListener('input', fit)
-    return { destroy: () => node.removeEventListener('input', fit) }
-  }
 
   const focusIfNew = (node: HTMLElement) => {
     if (!deck) focusFirst(node)
@@ -212,7 +202,7 @@
       {#if !linkOk}<p class="problem" role="alert">Not a web address</p>{/if}
 
       <label class="label" for="deck-description">Description</label>
-      <textarea id="deck-description" class="kit-field description" rows="2" placeholder="optional" maxlength={MAX_DESCRIPTION} use:grow bind:value={description}></textarea>
+      <textarea id="deck-description" class="kit-field description" rows="2" placeholder="optional" maxlength={MAX_DESCRIPTION} use:grow={description} bind:value={description}></textarea>
 
       <span class="label">Style</span>
       <button type="button" class="style-row" aria-label={mix ? `Change the style: ${styleName(mix)}` : 'Add the style'} onclick={() => (styling = true)}>

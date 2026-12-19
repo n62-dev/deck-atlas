@@ -272,6 +272,16 @@ test('only the winning move, its type and the note change; they are kept, and Ca
   await lines(page).nth(3).click()
   await expect(move.locator('.text')).toHaveText('Thassa’s Oracle with an empty library')
   await expect(note.locator('.text')).toHaveText('Three of us had lethal.')
+
+  // A longer note opens whole: the field grows with the text it is given, not only with what is typed.
+  const field = note.getByRole('textbox', { name: 'Note' })
+  await note.getByRole('button', { name: 'Change' }).click()
+  const three = (await field.boundingBox())!.height
+  await field.fill('One\nTwo\nThree\nFour\nFive\nSix')
+  await note.getByRole('button', { name: 'Save' }).click()
+  await note.getByRole('button', { name: 'Change' }).click()
+  expect((await field.boundingBox())!.height).toBeGreaterThan(three + 40)
+  expect(await field.evaluate(box => box.scrollHeight <= box.clientHeight + 1)).toBe(true)
 })
 
 test('a card opened for changing comes into view with Save and Cancel above the way back', async ({ browser }) => {
