@@ -3,11 +3,12 @@ import { endedIn, isDraw, moveTypeOf, turnsWithin, wonBy, type Ending } from '..
 import { GAME_TYPES, type GameType } from '../../core/game-types'
 import { back, planeswalk, roll, startDeck, turnKey, withCounters, type PlanarDeck } from '../../core/planar-deck'
 import { BONUSES, type Bonus } from '../../core/turn-order'
-import { canUndo, change, QUICK_TAPS, undo, type Running } from '../../core/running'
+import { canUndo, change, chosenFirst, pickingOf, QUICK_TAPS, secondChoices, undo, type Running } from '../../core/running'
 import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
-import type { Change, Direction, Entry, KnockOutHow } from '../../core/timeline'
+import type { Change, Entry, KnockOutHow } from '../../core/timeline'
 import type { SeatIds } from '../../db/seating'
 import { planeCards } from '../../ui/planes.svelte'
+import { drawDirection } from './start'
 
 /**
  * The game on the table: what the screens show and everything a player can do to it, up to its ending. The rules are in core/table.ts and
@@ -130,14 +131,37 @@ export class TableGame {
     this.announcement = `${this.teamName(seat)} ${last.delta > 0 ? 'gained' : 'lost'} ${Math.abs(last.delta)} life. ${after} life remaining.`
   }
 
+  /** What the table asks before the first turn: who goes first, then who is second (core/running.ts). */
+  get picking(): 'first' | 'second' | null {
+    return this.current ? pickingOf(this.current) : null
+  }
+
+  /** Nothing while the table still asks who goes first or second: ending turn 1 then would choose the direction by itself. */
   endTurn(): void {
+    if (this.picking) return
     if (this.enter({ kind: 'next-turn' }) && this.current?.table.active !== null) {
       this.announcement = `${this.names[this.current!.table.active!]}'s turn.`
     }
   }
 
-  chooseFirst(seat: number, direction: Direction = 'clockwise'): void {
-    this.enter({ kind: 'first', seat, direction })
+  /**
+   * "Pick first player": this seat goes first. With `rollDirection` the direction is rolled at once, written in the same moment so that Undo
+   * takes both back; otherwise the table asks who is second, except with 2 players or teams, which have no direction to choose.
+   */
+  pickFirst(seat: number, rollDirection: boolean): void {
+    if (!this.current || this.ending || this.picking !== 'first') return
+    const { seats } = this.current.table
+    const direction = rollDirection && seats.length > 2 && !this.teams ? drawDirection() : null
+    this.current = chosenFirst(this.current, seat, direction, Date.now())
+    const second = (seat + (direction === 'counterclockwise' ? -1 : 1) + seats.length) % seats.length
+    this.announcement = direction ? `${this.names[seat]} starts, then ${this.names[second]}.` : `${this.names[seat]} starts.`
+  }
+
+  /** "Pick second player": one of the two neighbours of the first, which fixes the direction. */
+  pickSecond(seat: number): void {
+    const direction = this.current && secondChoices(this.current).get(seat)
+    if (!direction || !this.enter({ kind: 'first', seat: this.current!.table.first!, direction })) return
+    this.announcement = `${this.names[seat]} is second.`
   }
 
   /** The scry is done, or the bonus mana used. */

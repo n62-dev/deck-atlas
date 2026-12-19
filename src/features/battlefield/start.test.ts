@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../core/preferences'
 import type { LastTable } from '../../db/running-game'
-import { chooseLife, cleared, drawFirst, fairIndex, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
+import { chooseLife, cleared, drawFirst, fairIndex, firstAtStart, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -67,10 +67,12 @@ describe('the table before the game', () => {
   })
 
   it('chooses the first player on a seat, and the same seat again takes it back', () => {
-    expect(setFirst(fresh(), 2).first).toBe(2)
-    expect(setFirst(setFirst(fresh(), 2), 2).first).toBeNull()
-    expect(reverse(fresh()).direction).toBe('counterclockwise')
-    expect(reverse(reverse(fresh())).direction).toBe('clockwise')
+    expect(setFirst(fresh(), 2)).toMatchObject({ first: 2, direction: null })
+    expect(setFirst(setFirst(fresh(), 2, 'clockwise'), 2)).toMatchObject({ first: null, direction: null })
+    // The arrow turns a known direction round; before one is known there is nothing to turn.
+    expect(reverse(fresh())).toEqual(fresh())
+    expect(reverse(setFirst(fresh(), 2, 'clockwise')).direction).toBe('counterclockwise')
+    expect(reverse(reverse(setFirst(fresh(), 2, 'clockwise'))).direction).toBe('clockwise')
   })
 
   it('changes the number of players: everyone keeps their place, and those who lose theirs take a free seat', () => {
@@ -184,6 +186,39 @@ describe('the draw for who goes first', () => {
       expect(Math.abs(clockwise / rolls - 0.5)).toBeLessThan(0.015)
     }
   }, 30_000)
+
+  describe('as the game starts (Settings: Roll turn order, Roll turn direction)', () => {
+    // A fixed source: seat 1 of 4 (1 % 4), then clockwise (0 % 2).
+    const source = () => { const words = [1, 0]; return () => words.shift()! }
+    const both = { rollTurnOrder: true, rollTurnDirection: true }
+
+    it('both on: rolls who goes first and the direction, unless "first?" drew them already', () => {
+      expect(firstAtStart(seated(), both, false, source())).toEqual({ seat: 1, direction: 'clockwise' })
+      const drawn = setFirst(seated(), 3, 'counterclockwise')
+      expect(firstAtStart(drawn, both, false, source())).toEqual({ seat: 3, direction: 'counterclockwise' })
+    })
+
+    it('order on, direction off: rolls who goes first; the table asks who is second', () => {
+      expect(firstAtStart(seated(), { ...both, rollTurnDirection: false }, false, source())).toEqual({ seat: 1, direction: null })
+    })
+
+    it('order off: the table asks who goes first (and rolls the direction then, or asks who is second)', () => {
+      expect(firstAtStart(seated(), { ...both, rollTurnOrder: false }, false, source())).toBeNull()
+      expect(firstAtStart(seated(), { rollTurnOrder: false, rollTurnDirection: false }, false, source())).toBeNull()
+    })
+
+    it('a first player set on a seat keeps the direction rolled with it, or leaves it to the table', () => {
+      const none = { rollTurnOrder: false, rollTurnDirection: false }
+      expect(firstAtStart(setFirst(seated(), 2), none, false, source())).toEqual({ seat: 2, direction: null })
+      expect(firstAtStart(setFirst(seated(), 2), { ...none, rollTurnDirection: true }, false, source())).toEqual({ seat: 2, direction: 'counterclockwise' })
+    })
+
+    it('a duel and teams have no direction to choose', () => {
+      const none = { rollTurnOrder: true, rollTurnDirection: false }
+      expect(firstAtStart(seated(), none, true, source())).toEqual({ seat: 1, direction: 'clockwise' })
+      expect(firstAtStart(seated(2), none, false, source())).toEqual({ seat: 1, direction: 'clockwise' })
+    })
+  })
 
   it('throws away the words that would favour low seats', () => {
     const words = [2 ** 32 - 1, 7]

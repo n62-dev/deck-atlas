@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
-import { openStart, seat } from './helpers.js'
+import { openStart, pick, pickByHand, rolls, seat } from './helpers.js'
 import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 
 /*
@@ -14,9 +14,8 @@ import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 const EXCEPTIONS = {
   '.seat .who button': 'a game’s player and deck are two to a row of 64 px, so each has half of it',
   // The tiles of the middle row with 5 and 6 players.
-  '.table.slim :is(.left, .right):not(.column-left, .column-right) :is(.name.may-start, .bonus)':
-    'the bar lies over the top 11px of “starts” and “second”, and scry and mana (drawn 38 px) stand between the bar and an orb; ' +
-    'tap areas grown away from those would take taps meant for the life total',
+  '.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus':
+    'scry and mana (drawn 38 px) stand between the bar and an orb; tap areas grown away from them would take taps meant for the life total',
 }
 
 const MIN = 48
@@ -72,6 +71,8 @@ test('the table: start screen, strip, pills, windows, menu, who won, end screen'
   // Planechase's cards: a made-up plane with a counter and a phenomenon (never the real Scryfall).
   const plane = (name: string, type: string, text: string) => ({ id: name, name, type_line: type, oracle_text: text, artist: 'Some Artist', set: 'opca',
     image_uris: { normal: `https://cards.scryfall.io/normal/front/a/b/${name}.jpg` } })
+  // "first?" on the start screen draws who goes first; the table asks who is second.
+  await rolls(page, { order: true, direction: false })
   await page.route('https://api.scryfall.com/cards/search?**', route => route.fulfill({ json: { has_more: false, data: [
     plane('Alpha', 'Plane — Somewhere', 'At the beginning of your upkeep, put a scroll counter on Alpha.\nWhenever chaos ensues, add {R}.'),
     plane('Beta', 'Phenomenon', 'When you encounter Beta, each player draws a card.')] } }))
@@ -100,12 +101,8 @@ test('the table: start screen, strip, pills, windows, menu, who won, end screen'
   await expect.poll(() => page.evaluate(() => localStorage.getItem('deck-atlas-planes') !== null)).toBe(true)
   await look('start screen, seated')
   await page.getByRole('button', { name: 'Start game' }).click()
-  await look('table')
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await look('table, who starts')
-  await tile(1).getByRole('button', { name: /starts/ }).click()
   await look('table, who is second')
-  await tile(2).getByRole('button', { name: /second/ }).click()
+  await page.locator('.table .pick').first().click()
   await look('table, playing')
   await tile(0).getByRole('button', { name: /^Commander damage, poison and counters/ }).click()
   await look('player window')
@@ -150,7 +147,7 @@ test('the table: start screen, strip, pills, windows, menu, who won, end screen'
 test('the table with 6 players: the slim bar, pills, scry and mana', async ({ page }) => {
   const small: string[] = []
   const look = async (screen: string) => small.push(...(await smallTargets(page, screen)))
-  const tile = (seat: number) => page.locator(`[data-player-id="${seat}"]`)
+  await pickByHand(page)
   await openStart(page, 6)
   await page.getByRole('button', { name: /^Type of game/ }).click()
   // An empty table takes the settings anew when one changes (et-9), so the switch goes first.
@@ -159,11 +156,10 @@ test('the table with 6 players: the slim bar, pills, scry and mana', async ({ pa
   await page.getByRole('button', { name: 'Enter', exact: true }).click()
   for (let i = 0; i < 6; i++) await seat(page, i, `Player ${i + 1}`, `Deck ${i + 1}`)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.getByRole('button', { name: 'Pick first' }).click()
   await look('table, who starts')
-  await tile(0).getByRole('button', { name: /starts/ }).click()
+  await pick(page, 0)
   await look('table, who is second')
-  await tile(1).getByRole('button', { name: /second/ }).click()
+  await pick(page, 1)
   await look('table, playing')
   expect(small).toEqual([])
 })

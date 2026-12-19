@@ -2,7 +2,7 @@
   import { Dice5, Menu, Pentagon } from '@lucide/svelte'
   import { flushSync, onDestroy, onMount, untrack } from 'svelte'
   import { amoledMode, showsArt, type Preferences } from '../../core/preferences'
-  import { secondChoices, type Running } from '../../core/running'
+  import { arrowedSecond, pickingOf, secondChoices, type Running } from '../../core/running'
   import { lookUpArt, type CardArt } from '../../ui/card-art'
   import { planeCards } from '../../ui/planes.svelte'
   import Orb from '../../ui/Orb.svelte'
@@ -24,6 +24,7 @@
   import './sideways-table.css'
   import TapButton from './TapButton.svelte'
   import Tile from './Tile.svelte'
+  import TurnArrow from './TurnArrow.svelte'
   import './amoled.css'
   import { place, STEP_SECONDS } from './wander'
 
@@ -33,10 +34,14 @@
   const count = $derived(table.seats.length)
   const places = $derived(placesFor(count))
   const slim = $derived(slimDevice(count))
-  const nobody = $derived(table.active === null)
+  /** The table asks who goes first, then who is second (if the direction isn't rolled); End turn waits for both. */
+  const picking = $derived(pickingOf(running))
+  /** Whoever may be tapped now: everyone to go first, then the two beside the first to be second. */
   const seconds = $derived(secondChoices(running))
+  const arrowTo = $derived(arrowedSecond(running))
+  const pickWords = $derived(picking === 'first' ? 'Pick first player' : picking === 'second' ? 'Pick second player' : null)
   const partners = $derived(table.seats.some(seat => seat.tax.length === 2))
-  const facing = $derived(table.active === null ? 0 : FACING[places[table.active].side])
+  const facing = $derived(table.active === null || picking ? 0 : FACING[places[table.active].side])
   const sideways = $derived(Math.abs(facing) === 90)
 
   let menu = $state(false)
@@ -98,7 +103,7 @@
     const seat = (event.target as Element).closest('.seat')
     if (amoled && seat) lights.light(`seat ${seat.getAttribute('data-player-id')}`)
   }
-  const lifted = (event: PointerEvent) => fingers.delete(event.pointerId)
+  const lifted = (event: PointerEvent) => fingers.delete(event.pointerId) && fingers.size === 0 && (picked = false)
   const wander = () => place(element, clock, amoled)
   $effect(() => {
     if (!amoled) return
@@ -134,18 +139,16 @@
   }
   function endTurn() {
     lights.light('strip')
-    if (!nobody) return game.endTurn()
-    say('Tap whoever starts')
+    if (!picked) return picking ? say('Tap a name') : game.endTurn()
   }
 
-  /** Whoever may be tapped to start, or to be second. */
-  function choiceOf(seat: number): 'starts' | 'second' | null {
-    if (nobody) return 'starts'
-    return seconds.has(seat) ? 'second' : null
-  }
+  // Several fingers at once pick one player: after a pick, taps do nothing until every finger is off the table (`fingers`, `lifted`).
+  let picked = false
   function choose(seat: number) {
-    if (nobody) return game.chooseFirst(seat)
-    game.chooseFirst(table.first!, seconds.get(seat))
+    if (picked) return
+    if (fingers.size > 0) picked = true
+    if (picking === 'first') game.pickFirst(seat, prefs.rollTurnDirection)
+    else if (picking === 'second') game.pickSecond(seat)
   }
 
   // The four small orbs round the big button, joined to it (table-orbs.ts); it measures the button, as its size follows the screen.
@@ -164,7 +167,7 @@
   let span = $state<[number, number]>([-28, 28])
   let ring = $state<{ tiles: Box[]; turn: boolean[] }>({ tiles: [], turn: [] })
   const mark = $derived(
-    slim ? (table.active === null ? '' : slimMark(button.size, button.long, ring.tiles, ring.turn)) : roundMark(button.size, span[1] - span[0]),
+    slim ? (table.active === null || picking ? '' : slimMark(button.size, button.long, ring.tiles, ring.turn)) : roundMark(button.size, span[1] - span[0]),
   )
 
   // The light of the big button falls into the corner of the tile whose turn it is, and the mark on its ring points there.
@@ -207,6 +210,7 @@
   $effect(() => {
     count
     table.active
+    picking
     untrack(aim)
   })
 </script>
@@ -220,7 +224,7 @@
   }}
   onpointerup={lifted}
   onpointercancel={lifted}
-  onblur={() => fingers.clear()}
+  onblur={() => (fingers.clear(), (picked = false))}
   ononline={() => online++}
 />
 
@@ -232,9 +236,9 @@
       names={game.names}
       seats={table.seats}
       markers={table.markers}
-      active={isActive(table, i)}
+      active={!picking && isActive(table, i)}
       sides={table.sides}
-      choice={choiceOf(i)}
+      pick={picking && (picking === 'first' || seconds.has(i) ? 'offer' : 'wait')}
       bonuses={bonusesLeft(table, i)}
       quick={game.quick?.seat === i ? game.quick.total : null}
       under={underStrip(places, i)}
@@ -255,13 +259,13 @@
   {/each}
 
   <!-- The big button that ends the turn, with a grey ring, and the four small orbs round it, joined to it by short bars. -->
-  <div class="strip" class:nobody class:awake={lights.has('strip')} bind:this={strip} role="toolbar" aria-label="Game controls">
+  <div class="strip" class:nobody={picking !== null} class:awake={lights.has('strip')} bind:this={strip} role="toolbar" aria-label="Game controls">
     <svg class="joins" aria-hidden="true">
       {#each bars as [x1, y1, x2, y2], i (i)}<line {x1} {y1} {x2} {y2} />{/each}
     </svg>
-    <TapButton once={!nobody} class={['middle', { sideways }]} aria-label={nobody ? 'Pick first' : `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
+    <TapButton once={!picking} class={['middle', { sideways }]} aria-label={pickWords ?? `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
       {#if SkyIcon}<SkyIcon class="sky" aria-hidden="true" />{/if}
-      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !nobody}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{nobody ? 'Pick first' : 'End turn'}</b>{#if plane && !nobody}<span class="plane">{plane}</span>{/if}</span>
+      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !picking}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{pickWords ?? 'End turn'}</b>{#if plane && !picking}<span class="plane">{plane}</span>{/if}</span>
     </TapButton>
     <svg class="turnmark" aria-hidden="true" style:stroke-width="{MARK}px" style:rotate={slim ? null : `${turned * 360}deg`}><path d={mark} /></svg>
     <TapButton class="tap-area torb" aria-label="Menu" style={at(0)} onTap={() => (orbs[0]?.spin(), unfolded() && (menu = true))}>
@@ -279,6 +283,8 @@
     </TapButton>
     {#if hint}<span class="hint" role="status">{hint}</span>{/if}
   </div>
+
+  {#if arrowTo !== null}<TurnArrow first={table.first!} second={arrowTo} />{/if}
 </div>
 
 {#if opened !== null && opened < count}

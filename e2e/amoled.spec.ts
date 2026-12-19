@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectFits, resize, SIZES, wideFont } from './fit.js'
-import { knockOut, openStart, seatEveryone, settled } from './helpers.js'
+import { knockOut, openStart, pickByHand, seatEveryone, settled, startWith } from './helpers.js'
 import { openSettingsTopic, openTab } from './phones.js'
 
 /* AMOLED mode: the first start's question about burn-in, the setting (Burn-in protection), and the table that is black, hides what nobody needs and wanders. */
@@ -14,6 +14,7 @@ const protection = (page: Page) => page.getByRole('switch', { name: 'Burn-in pro
 
 /** A game of `count` in AMOLED mode, switched on in Settings, on a clock the test moves on; seat 0 goes first. */
 async function amoledGame(page: Page, count: number) {
+  await pickByHand(page)
   await page.clock.install({ time: new Date('2026-12-18T20:00:00') })
   await openStart(page, count)
   await openSettingsTopic(page, 'Display')
@@ -22,7 +23,7 @@ async function amoledGame(page: Page, count: number) {
   await openTab(page, 'Battlefield')
   await seatEveryone(page, count)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await tile(page, 0).locator('.name').click()
+  await startWith(page, 0)
   await expect(tile(page, 0)).toHaveClass(/turn/)
   expect(await amoled(page)).toBe(true)
   await turned(page)
@@ -358,11 +359,12 @@ test('gravestones, the player window and the end screen work in AMOLED mode', as
 })
 
 test('AMOLED mode off: everything stays in its place', async ({ page }) => {
+  await pickByHand(page)
   await page.clock.install({ time: new Date('2026-12-18T20:00:00') })
   await openStart(page, 4)
   await seatEveryone(page, 4)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await tile(page, 0).locator('.name').click()
+  await startWith(page, 0)
   expect(await amoled(page)).toBe(false)
   await turned(page)
   const before = await wandering(page)

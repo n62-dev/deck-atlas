@@ -15,6 +15,10 @@ export interface Preferences {
   players: number
   /** Turn order balance, a house rule for the modes that have a table for it (Free-for-all). */
   turnOrderBalance: boolean
+  /** Who goes first is rolled: with "first?" on the start screen, or at Start. Off, it is picked on the table. */
+  rollTurnOrder: boolean
+  /** Which way the turns go is rolled once the first player is known. Off, the second player is picked on the table. */
+  rollTurnDirection: boolean
   /** The start screen opens on the table of the last game. */
   openLastTable: boolean
   /** The tile border lights up as life, poison or commander damage get dangerous. */
@@ -50,6 +54,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   gameType: GAME_TYPES[0],
   players: 4,
   turnOrderBalance: false,
+  rollTurnOrder: true,
+  rollTurnDirection: true,
   openLastTable: true,
   warnings: true,
   timer: false,
@@ -84,7 +90,7 @@ function perMode<Value>(stored: unknown, allows: (value: unknown, type: GameType
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned, planeSets } = saved
+  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, rollTurnOrder, rollTurnDirection, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned, planeSets } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   // Until 2026-12-16 one starting life was kept for all modes, 40 meaning each mode's own: it stays for the modes that have 40.
   const before = isStartingLife(startingLife) ? Object.fromEntries(GAME_TYPES.filter(type => MODES[type].life === 40).map(type => [type, startingLife])) : {}
@@ -94,6 +100,8 @@ export function readPreferences(stored: unknown): Preferences {
     gameType: isGameType(gameType) ? gameType : DEFAULT_PREFERENCES.gameType,
     players: PLAYER_COUNTS.includes(players as number) ? (players as number) : DEFAULT_PREFERENCES.players,
     turnOrderBalance: flag(turnOrderBalance, DEFAULT_PREFERENCES.turnOrderBalance),
+    rollTurnOrder: flag(rollTurnOrder, DEFAULT_PREFERENCES.rollTurnOrder),
+    rollTurnDirection: flag(rollTurnDirection, DEFAULT_PREFERENCES.rollTurnDirection),
     openLastTable: flag(openLastTable, DEFAULT_PREFERENCES.openLastTable),
     warnings: flag(warnings, DEFAULT_PREFERENCES.warnings),
     timer: flag(timer, DEFAULT_PREFERENCES.timer),

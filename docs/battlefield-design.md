@@ -82,9 +82,11 @@ The table itself, not a list of players, so the seats match the real table befor
   itself was disruptive).
 - **Swapping:** drag a tile onto another, or choose someone who is already seated.
 - **Every seat needs a player and a deck** before Start game works, because a saved game is final.
-- **Who goes first:** the button where the tiles meet draws one (a light runs round and slows down), or it is set on a seat. The arrow from
-  the first to the second player shows the direction; a tap reverses it. Every seat shows its place ("1st", "2nd" …). Two-Headed Giant lights
-  both teammates and has no direction. Left open, the table asks instead.
+- **Who goes first** (Norman, 2026-12-19): Settings › Battlefield has **Roll turn order** and **Roll turn direction**, both on at first.
+  With Roll turn order, "first?" where the tiles meet draws one (a light runs round and slows down); it can also be set on a seat. With Roll
+  turn direction the direction is drawn with it: the arrow from the first to the second player shows it, and a tap reverses it. Every seat
+  shows its place ("1st", "2nd" …). Two-Headed Giant lights both teammates and has no direction. What is still open at Start is rolled
+  then, without the light, if Settings says so; the rest is picked on the table.
 - **Last table and Clear table:** after a game the app returns here with everyone still seated with their deck, marked "same as last game";
   only who goes first is open again (people often switch decks). Clear table empties the seats and keeps type, players, life and Planechase
   (Norman); Last table brings the seats back, so Clear table doesn't ask first.
@@ -143,8 +145,11 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
   window. Its buttons ignore taps for 0.6 s, because someone may still be tapping. "Still in" asks again only when it gets worse. Whoever is
   out gets a [gravestone](#gravestones) and can come back in.
 - **Turns** pass clockwise (or the other way, as chosen) and skip players who are out; the number goes up when it comes round to whoever
-  started. Without a first player every tile offers "starts", then both neighbours "second". The light of the big button falls on whoever's
-  turn it is (a radial glow from the button's middle into their tile).
+  started. What isn't rolled is picked here: the big button says **Pick first player**, every name is big and blue where its life total
+  stands (life and − / + hidden, the small field still there), and a tap on one makes them first; then, unless the direction is
+  rolled, **Pick second player** offers the two beside the first. Only then is it "End turn". Several fingers at once pick one player. A
+  blue arrow from the first to the second player, on the line between their tiles, shows the direction until the first turn ends. The
+  light of the big button falls on whoever's turn it is (a radial glow from the button's middle into their tile).
 - **Undo** (in the menu) takes back the latest change of the whole table, as often as needed, including turns and knock-outs. A first
   player chosen on the start screen is no change at the table.
 - **Two-Headed Giant:** the teams are the two columns. Teammates share life (60), poison (limit 15), the turn and the question "Out?"; either
@@ -307,10 +312,10 @@ Touch has broken before: overlapping fingers made life run away. These hold for 
 Norman: every tap area is 48 px, and the buttons keep how they look, where the room allows. A control drawn smaller gets the class
 `tap-area` (`src/app.css`): an invisible 48 px box round its middle takes its taps. Neighbours keep apart, so two tap areas never overlap.
 
-- **The life total keeps its taps:** the orbs, scry and mana and "starts" / "second" reach only into the edges of a tile's halves; the middle
-  of each half stays the half's.
-- **Left smaller, on purpose:** the credit links in About (a 48 px box would cover the lines round them), the bar's overlap with "starts" /
-  "second" in the middle row of 5 and 6 players, and scry and mana there (38 px) between the bar and an orb.
+- **The life total keeps its taps:** the orbs, scry and mana reach only into the edges of a tile's halves; the middle of each half stays the
+  half's.
+- **Left smaller, on purpose:** the credit links in About (a 48 px box would cover the lines round them), and scry and mana (38 px) in the
+  middle row of 5 and 6 players, between the bar and an orb.
 - `e2e/tap-targets.spec.ts` walks every screen and checks with the browser's own hit test that the middle 48 px of each control tap it and
   nothing else; the exceptions are named in it.
 

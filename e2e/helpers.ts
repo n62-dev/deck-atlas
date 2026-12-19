@@ -19,6 +19,35 @@ export async function openStart(page: Page, count = 4, url: string | null = '/')
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
 }
 
+/**
+ * Settings › Battlefield as this phone keeps it from the next page load on: Roll turn order and Roll turn direction (both on by default).
+ * Off, the table asks: "Pick first player", then "Pick second player". Call before the page is visited; it holds after every reload.
+ */
+export async function rolls(page: Page, { order, direction }: { order: boolean; direction: boolean }): Promise<void> {
+  await page.addInitScript(({ order, direction }) => {
+    const key = 'deck-atlas-preferences'
+    const stored = JSON.parse(localStorage.getItem(key) ?? '{}')
+    localStorage.setItem(key, JSON.stringify({ ...stored, rollTurnOrder: order, rollTurnDirection: direction }))
+  }, { order, direction })
+}
+
+/** Both picked on the table, as before the rolls (Norman, 2026-12-19): for tests about the table before anyone starts. */
+export const pickByHand = (page: Page): Promise<void> => rolls(page, { order: false, direction: false })
+
+/** On a table that asks "Pick first player" or "Pick second player": a tap on that player's big name. */
+export const pick = (page: Page, seat: number): Promise<void> => page.locator(`[data-player-id="${seat}"] .pick`).click()
+
+/**
+ * On a table that asks (`pickByHand`): `first` goes first and the turn goes clockwise, the next seat picked as second; a duel and teams
+ * have no second to pick.
+ */
+export async function startWith(page: Page, first: number): Promise<void> {
+  await pick(page, first)
+  const count = await page.locator('.table .seat').count()
+  if (count > 2 && (await page.locator('.table.teams').count()) === 0) await pick(page, (first + 1) % count)
+  await expect(page.getByRole('button', { name: /^End turn/ })).toBeVisible()
+}
+
 /** Players 2 to `count`, and a deck for every player. */
 export async function addPlayersWithDecks(page: Page, count: number): Promise<void> {
   await page.evaluate(async count => {

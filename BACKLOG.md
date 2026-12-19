@@ -12,6 +12,7 @@ Everything that still needs Norman's answer. Remove a line once its answer is in
 | What "how games are won" shows | step 7 | decide once there are live games to look at |
 | What the mana button does | nothing yet, the button is for later | |
 | Is monarch recorded after all? So far it is only an aid during the game | nothing, it can be added to the timeline later | no |
+| Does "Goes first" stay on a seat of the start screen, now that picking by hand happens on the table? It rolls the direction with it (Roll turn direction) | nothing | keep it: a quick way to set who starts before the game |
 
 ## Sharing while one phone provides the hotspot
 
@@ -40,23 +41,11 @@ Signal on iOS pastes a shared `.txt` into the chat as text (its share extension 
 attaches it). `.json` would go as a file there, but Chrome on Android refuses `.json` and `.zip` in the share menu, and Norman wants one
 ending for everyone (2026-12-19): `.txt` stays. On an iPhone: Share → Save to Files, then attach it. Open: what WhatsApp on iOS does.
 
-## Who goes first and which way, picked on the battlefield (Norman, 2026-12-19)
+## The start screen's arrow over two names (found 2026-12-19)
 
-Now: without "first?" on the start screen the middle orb asks who starts, the game shows "End turn" at once, and ending the first
-turn always goes clockwise; the small "second?" beside the names is easy to miss.
-
-- Settings › Battlefield: **Roll turn order** and **Roll turn direction**, both on by default.
-- Both on: "first?" on the start screen rolls with the light; without it, both are rolled at Start, no animation.
-- Picking by hand happens on the battlefield, not with small labels: the middle orb says **Pick first player**; every name is drawn
-  big and blue in its tile, the life and its − / + faded out or hidden; a tap on a name makes them first.
-- Then, if the direction isn't rolled, the orb says **Pick second player** and only the two neighbours of the first are offered, the
-  same way. Only after that does the orb become "End turn".
-- The four cases: order on + direction on: both rolled. Order on + direction off: first rolled, pick second. Order off + direction
-  on: pick first, direction rolled. Both off: pick first, then second.
-- The blue arrow (on the border between first and second, as on the start screen) shows the direction until the first player ends
-  their turn.
-- The start screen keeps only "first?" (when Roll turn order is on); its "second?" labels go.
-- Texts follow docs/ui-kit.md "Texts": no "?" except "first?".
+Six players, Chrome's zoom at 150 % or 200 %, seat 1 first and the direction counterclockwise: the arrow between seat 1 and seat 6 lies
+over both names (`e2e/zoom.spec.ts`, "the start screen can be used", checks only clockwise). Since the direction is drawn, this shows
+half the time. The battlefield's arrow already keeps clear of names (`arrowSpot` in `table-layout.ts`); the start screen could use it.
 
 ## Turn order balance, changed by the players
 

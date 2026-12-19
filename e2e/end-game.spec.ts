@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { knockOut, passTurn, savedGames, startGame } from './helpers.js'
+import { knockOut, passTurn, pickByHand, savedGames, startGame, startWith } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -11,16 +11,11 @@ const done = (page: Page) => page.getByRole('button', { name: 'Done', exact: tru
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' })
 const window = (page: Page, name: string) => page.getByRole('dialog', { name })
 
-/** Player 2 goes first, clockwise, as at a real table. */
-async function chooseFirst(page: Page) {
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await tile(page, 1).getByRole('button', { name: /starts/ }).click()
-  await tile(page, 2).getByRole('button', { name: /second/ }).click()
-}
-
 test('a whole game of four: turns, hits, knock-outs, the winning move and Done', async ({ page }) => {
+  // Player 2 goes first, clockwise, picked as at a real table.
+  await pickByHand(page)
   await startGame(page, 4)
-  await chooseFirst(page)
+  await startWith(page, 1)
   for (let turn = 0; turn < 5; turn++) await passTurn(page)
 
   const minus = page.getByRole('button', { name: "Decrease Player 1's life" })

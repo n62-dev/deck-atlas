@@ -131,6 +131,9 @@ test('who goes first and which way: chosen here, so the table does not ask again
 
   await tile(page, 1).click()
   await page.getByRole('dialog', { name: 'Player 2' }).getByRole('button', { name: 'Goes first' }).click()
+  // The direction is rolled with it (Settings: Roll turn direction); the arrow turns it round.
+  const reversed = page.getByRole('button', { name: /^Player 1 is second/ })
+  if (await reversed.count()) await reversed.click()
   await expect(tile(page, 1).locator('.pill')).toHaveText('1st')
   await expect(tile(page, 2)).toContainText('2nd')
   await expect(tile(page, 0)).toContainText('4th')
@@ -140,13 +143,13 @@ test('who goes first and which way: chosen here, so the table does not ask again
 
   await startButton(page).click()
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /starts|second/ })).toHaveCount(0)
+  await expect(page.locator('.table .pick')).toHaveCount(0)
   await expect(page.locator('[data-player-id="1"]')).toHaveClass(/turn/)
   await page.getByRole('button', { name: 'End turn 1' }).click()
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
 })
 
-test('the draw picks a first player, and the table can still be left without one', async ({ page }) => {
+test('the draw picks a first player and the direction; taken back, Start rolls them without the light', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openStart(page, 4)
   await seatEveryone(page, 4)
@@ -158,8 +161,10 @@ test('the draw picks a first player, and the table can still be left without one
   await page.getByText('1st', { exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Doesn’t go first' }).click()
   await expect(page.getByText('1st', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /is second/ })).toHaveCount(0)
   await startButton(page).click()
-  await expect(page.getByRole('button', { name: 'Pick first' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
+  await expect(page.locator('.table .seat.turn')).toHaveCount(1)
 })
 
 test('Clear table empties the seats and Last table brings them back; after a game everyone is still seated', async ({ page }) => {

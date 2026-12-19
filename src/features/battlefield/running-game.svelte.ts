@@ -20,8 +20,8 @@ export interface Start extends Choices {
   planechase: boolean
   /** With Planechase, the ids of the cards its deck is made of (none if this phone keeps no cards). */
   planeIds: string[]
-  /** Chosen on the start screen, or null: then the table asks. */
-  first: { seat: number; direction: Direction } | null
+  /** Chosen or rolled on the start screen (`firstAtStart`), or null: then the table asks; a null direction, and it asks who is second. */
+  first: { seat: number; direction: Direction | null } | null
 }
 
 /**

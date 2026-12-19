@@ -9,7 +9,7 @@
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
-    cleared, drawFirst, fairIndex, freshFrom, fromLast, isEmpty, isReady, reverse, setFirst, swap, type Seat, type Setup, type Sheet,
+    cleared, drawFirst, fairIndex, firstAtStart, freshFrom, fromLast, isEmpty, isReady, reverse, swap, type Seat, type Setup, type Sheet,
   } from './start'
   import './start.css'
   import type { StartSetup } from './start-setup.svelte'
@@ -79,18 +79,19 @@
     if (untrack(() => isEmpty(setup))) set(fresher)
   })
 
-  // Draws who goes first: the light runs round the table and slows down.
+  // Draws who goes first, and the direction if Settings rolls it: the light runs round the table and slows down.
   let drawing: ReturnType<typeof setTimeout> | undefined
   onDestroy(() => clearTimeout(drawing))
   function draw() {
     clearTimeout(drawing)
-    const { seat: winner, direction } = drawFirst(count)
+    const drawn = drawFirst(count)
+    const [winner, direction] = [drawn.seat, prefs.rollTurnDirection ? drawn.direction : null]
     const quick = document.documentElement.hasAttribute('data-reduce-motion')
     // The light starts on a random seat too, so the run does not always look the same.
     const from = fairIndex(count)
     let left = quick ? 0 : count * 2 + (winner - from + count) % count
     let at = quick ? winner : from
-    set({ ...setup, first: null })
+    set({ ...setup, first: null, direction: null })
     const step = () => {
       lit = at
       if (left-- > 0) {
@@ -99,7 +100,7 @@
       } else {
         drawing = setTimeout(() => {
           lit = null
-          set(setFirst({ ...setup, first: null, direction }, winner))
+          set({ ...setup, first: winner, direction })
         }, 350)
       }
     }
@@ -121,7 +122,7 @@
       sides: teams ? teamSides(count) : undefined,
       planechase: setup.planechase,
       planeIds: setup.planechase ? planeCards.deck(prefs.planeSets).map(card => card.id) : [],
-      first: setup.first === null ? null : { seat: setup.first, direction: teams ? 'clockwise' : setup.direction },
+      first: firstAtStart(setup, prefs, teams),
     })
   }
 </script>
@@ -145,6 +146,7 @@
     {nameOf}
     {deckLine}
     {lit}
+    draws={prefs.rollTurnOrder}
     onSeat={seat => (open = setup.seats[seat].player ? { kind: 'seat', seat } : { kind: 'player', seat })}
     onSwap={(a, b) => set(swap(setup, a, b))}
     onDraw={draw}
@@ -153,7 +155,7 @@
 
   <div class="actions">
     {#if nobody && last && !isEmpty(last)}
-      <button type="button" class="again" onclick={() => set({ ...last!, first: null })}>Last table</button>
+      <button type="button" class="again" onclick={() => set({ ...last!, first: null, direction: null })}>Last table</button>
     {:else if !nobody}
       <button type="button" class="again red" onclick={clear}>Clear table</button>
     {/if}

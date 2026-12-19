@@ -8,13 +8,14 @@ describe('readPreferences', () => {
   })
 
   it('keeps what makes sense', () => {
-    const chosen = { lives: { duel: 30, 'two-headed-giant': 30 }, commanderDamage: { 'two-headed-giant': 'player' }, gameType: 'two-headed-giant', players: 6, turnOrderBalance: true, openLastTable: false, warnings: false, timer: true, reduceMotion: true, home: 'tabs', oled: false, commanderArt: true, mentionDuplicates: false, mentioned: ['decks/a decks/b'], planeSets: ['opca', 'moc'] }
+    const chosen = { lives: { duel: 30, 'two-headed-giant': 30 }, commanderDamage: { 'two-headed-giant': 'player' }, gameType: 'two-headed-giant', players: 6, turnOrderBalance: true, rollTurnOrder: false, rollTurnDirection: false, openLastTable: false, warnings: false, timer: true, reduceMotion: true, home: 'tabs', oled: false, commanderArt: true, mentionDuplicates: false, mentioned: ['decks/a decks/b'], planeSets: ['opca', 'moc'] }
     expect(readPreferences(chosen)).toEqual(chosen)
   })
 
   it('replaces only the fields that do not make sense', () => {
     expect(readPreferences({ startingLife: 0, players: 9, gameType: 'archenemy', warnings: 'no', timer: true, home: 'bar', oled: 'yes', commanderArt: 'on', mentionDuplicates: 'no', mentioned: [3, 'players/a players/b'], planeSets: ['opca', 'ohop'] })).toEqual({ ...DEFAULT_PREFERENCES, timer: true, mentioned: ['players/a players/b'] })
     expect(readPreferences({ planeSets: [] }).planeSets).toEqual([])
+    expect(readPreferences({ rollTurnOrder: 'no', rollTurnDirection: 0 })).toMatchObject({ rollTurnOrder: true, rollTurnDirection: true })
     expect(readPreferences({ players: 7 }).players).toBe(4)
     expect(readPreferences({ players: 5 }).players).toBe(5)
     expect(readPreferences({ lives: { duel: 2.5, 'free-for-all': 1000, archenemy: 30, 'two-headed-giant': 30 } }).lives).toEqual({ 'two-headed-giant': 30 })

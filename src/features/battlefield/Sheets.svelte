@@ -10,7 +10,7 @@
   import LifeSheet from './LifeSheet.svelte'
   import Sheet from './Sheet.svelte'
   import {
-    chooseLife, clearSeat, playedAt, seatDeck, seatPlayer, setFirst, swap, type Setup, type Sheet as Open,
+    chooseLife, clearSeat, drawDirection, playedAt, seatDeck, seatPlayer, setFirst, swap, type Setup, type Sheet as Open,
   } from './start'
 
   interface Props {
@@ -155,7 +155,7 @@
         {at.deck ? deckText(at.deck) : 'Choose a deck'}{#if at.deck}<small>Change deck</small>{/if}
       </button>
       <button type="button" class="item" onclick={() => onOpen({ kind: 'player', seat })}>{nameOf(at.player)}<small>Change player</small></button>
-      <button type="button" class="item" onclick={() => { onSetup(setFirst(setup, seat)); close() }}>
+      <button type="button" class="item" onclick={() => { onSetup(setFirst(setup, seat, prefs.rollTurnDirection ? drawDirection() : null)); close() }}>
         {setup.first === seat ? 'Doesn’t go first' : 'Goes first'}
       </button>
       <button type="button" class="item red" onclick={() => { onSetup(clearSeat(setup, seat)); close() }}>Clear seat</button>

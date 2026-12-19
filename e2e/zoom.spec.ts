@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { expectApart, expectFits, fitProblems, gameOn, homeBoxes, layoutProblems, resize, SIZES, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
-import { openStart, passTurn, seatEveryone, startGame, startingLife } from './helpers.js'
+import { openStart, passTurn, pick, pickByHand, seatEveryone, startGame, startingLife, startWith } from './helpers.js'
 import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
@@ -43,6 +43,7 @@ const lifeSizes = (page: Page) => page.locator('[data-life-total]').evaluateAll(
 for (const count of [2, 3, 4, 5, 6]) {
   test(`${count} players: the table fits at 150 %, and at 200 % shows life and every button`, async ({ page }) => {
     await wideFont(page)
+    await pickByHand(page)
     await startGame(page, count)
     const look = async (state: string) => {
       await resize(page, ZOOM_150)
@@ -60,10 +61,11 @@ for (const count of [2, 3, 4, 5, 6]) {
       await resize(page, { width: 412, height: 783 })
     }
     await look('nobody chosen yet')
-    await page.locator('[data-player-id="0"] .name').click()
-    await look('who is second?')
-    const second = page.locator('.table .name.may-start').first()
-    if (await second.count()) await second.click()
+    await pick(page, 0)
+    if (count > 2) {
+      await look('who is second')
+      await pick(page, 1)
+    }
     await look('game on')
     for (let turn = 1; turn < count; turn++) {
       await passTurn(page)
@@ -107,15 +109,14 @@ for (const count of [3, 4, 5, 6]) {
 for (const count of [2, 3, 4, 5, 6]) {
   test(`${count} players: a long plane's name stays on the big button at every phone size, 150 % and 200 %, every turn (R2-1, R2-3, et-38)`, async ({ page }) => {
     await wideFont(page)
+    await pickByHand(page)
     await page.route('https://api.scryfall.com/cards/search?**', route => route.fulfill({ json: { has_more: false, data: [PLANE] } }))
     await openStart(page, count)
     await seatEveryone(page, count)
     await page.getByRole('button', { name: 'Planechase' }).click()
     await expect.poll(() => page.evaluate(() => localStorage.getItem('deck-atlas-planes') !== null)).toBe(true)
     await page.getByRole('button', { name: 'Start game' }).click()
-    await page.locator('[data-player-id="0"] .name').click()
-    const second = page.locator('.table .name.may-start').first()
-    if (await second.count()) await second.click()
+    await startWith(page, 0)
     await expect(page.locator('.table .middle .plane')).toHaveText(PLANE.name)
     for (let turn = 0; turn < count; turn++) {
       for (const size of [...SIZES, ZOOM_150, ZOOM_200]) {
@@ -150,13 +151,14 @@ test.describe('with commander art', () => {
 for (const count of [2, 4, 6]) {
   test(`${count} players: the player window, the menu, who won, Planechase and the end screen can be used at 150 % and 200 %`, async ({ page }) => {
     await wideFont(page)
+    await pickByHand(page)
     await page.route('https://api.scryfall.com/cards/search?**', route => route.fulfill({ json: { has_more: false, data: [PLANE] } }))
     await openStart(page, count)
     await seatEveryone(page, count)
     await page.getByRole('button', { name: 'Planechase' }).click()
     await expect.poll(() => page.evaluate(() => localStorage.getItem('deck-atlas-planes') !== null)).toBe(true)
     await page.getByRole('button', { name: 'Start game' }).click()
-    await page.locator('[data-player-id="0"] .name').click()
+    await startWith(page, 0)
     for (const size of [ZOOM_150, ZOOM_200]) {
       const label = `${count} players at ${size === ZOOM_150 ? 150 : 200} %`
       await resize(page, size)
@@ -246,6 +248,9 @@ for (const count of [2, 4, 6]) {
     await expect(page.locator('.start .seat .again')).toHaveCount(count)
     await page.locator('.start [data-seat="0"]').click()
     await page.getByRole('dialog', { name: 'Player 1' }).getByRole('button', { name: 'Goes first' }).click()
+    // The direction is drawn with it: clockwise, as this test has always checked (the other way round: BACKLOG.md, "The start screen's arrow").
+    const arrow = page.locator('.start .arrow')
+    if (count > 2 && (await arrow.getAttribute('aria-label'))?.startsWith(`Player ${count} is second`)) await arrow.click()
     for (const size of [ZOOM_150, ZOOM_200]) {
       await resize(page, size)
       expect(await namesUnderTheDraw(page), `${size.width}x${size.height}, first chosen`).toEqual([])

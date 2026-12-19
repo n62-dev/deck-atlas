@@ -269,7 +269,7 @@ test('a tap on the room round the window closes it and does nothing else, also w
   await page.waitForTimeout(800)
   expect(await lives()).toEqual(['40', '40', '40', '40'])
   await expect(page.locator('[data-player-id="0"] .marks span')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Pick first' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
 })
 
 test('with the "?" open, a tap beside the window closes only the panel, the next one the window; Escape too, one at a time', async ({ page }) => {

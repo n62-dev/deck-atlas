@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { resize, wideFont } from './fit.js'
-import { openStart, passTurn, seatEveryone } from './helpers.js'
+import { openStart, passTurn, pickByHand, seatEveryone, startWith } from './helpers.js'
 import { openSettingsTopic } from './phones.js'
 
 /*
@@ -41,13 +41,14 @@ const setRandom = (page: Page, value: number) => page.evaluate(value => ((window
 
 /** A game of `count` with Planechase, seat 0 first. */
 async function planechaseGame(page: Page, count = 4, online = true) {
+  await pickByHand(page)
   await openStart(page, count)
   await seatEveryone(page, count)
   await page.getByRole('button', { name: 'Planechase' }).click()
   // Switched on, it asks Scryfall for the cards (never as the game starts).
   if (online) await expect.poll(() => page.evaluate(() => localStorage.getItem('deck-atlas-planes') !== null)).toBe(true)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.locator('[data-player-id="0"] .name').click()
+  await startWith(page, 0)
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
 }
 

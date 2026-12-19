@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, discardGame, knockOut, openStart, passTurn, savedGames, seatEveryone, startGame } from './helpers.js'
+import { chooseGame, discardGame, knockOut, openStart, passTurn, pick, pickByHand, savedGames, seatEveryone, startGame } from './helpers.js'
 import { openSettingsTopic, openTab, pickGameType } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -30,6 +30,7 @@ test('two players are a duel, and the window for a new game switches between a d
 })
 
 test('a duel is played with two tiles, one facing down, and saved as a duel', async ({ page }) => {
+  await pickByHand(page)
   await openStart(page, 2)
   await seatEveryone(page, 2)
   await page.getByRole('button', { name: 'Start game' }).click()
@@ -40,8 +41,7 @@ test('a duel is played with two tiles, one facing down, and saved as a duel', as
   expect(top!.width).toBeGreaterThan(300)
 
   // Seat 1 starts; the turn goes to seat 0 and back, and the turn number counts up when it passes the first player.
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
+  await pick(page, 1)
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
   await passTurn(page, 'End turn 1')
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()

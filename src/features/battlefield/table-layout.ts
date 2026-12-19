@@ -79,3 +79,41 @@ export function miniArea(places: Place[], seat: number, other: number): string {
 
 /** Two-Headed Giant: teammates sit on the same long side, so the left column is one team (side 0) and the right column the other (side 1). */
 export const teamSides = (count: number): number[] => placesFor(count).map(place => (place.side === 'left' ? 0 : 1))
+
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * Where the arrow from the first to the second player lies on the game table (until the first turn ends), and its angle in radians: on the
+ * line where their two tiles meet, as on the start screen, but not over what is drawn on the tiles (`clear`: names, scry and mana, the big
+ * button and its orbs). It takes the first free place from the end of the line away from `middle` (the big button) inwards; with none, 74 px
+ * in from that end (at most half the line).
+ */
+export function arrowSpot(one: Rect, two: Rect, middle: { x: number; y: number }, clear: Rect[] = []): { x: number; y: number; turn: number } {
+  const centre = (r: Rect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
+  const [a, b] = [centre(one), centre(two)]
+  const turn = Math.atan2(b.y - a.y, b.x - a.x)
+  const xs = [Math.max(one.x, two.x), Math.min(one.x + one.width, two.x + two.width)]
+  // One above the other: the line between them runs across; else up and down (a short line: just the middle between their centres).
+  const across = xs[1] > xs[0]
+  const [low, high] = across ? xs : [Math.max(one.y, two.y), Math.min(one.y + one.height, two.y + two.height)]
+  const gap = across
+    ? (a.y < b.y ? one.y + one.height + two.y : two.y + two.height + one.y) / 2
+    : (a.x < b.x ? one.x + one.width + two.x : two.x + two.width + one.x) / 2
+  if (high <= low) return { x: gap, y: (a.y + b.y) / 2, turn }
+  const from = across ? middle.x : middle.y
+  const far = Math.abs(low - from) > Math.abs(high - from) ? low : high
+  const inward = far === low ? 1 : -1
+  const spot = (along: number) => (across ? { x: along, y: gap, turn } : { x: gap, y: along, turn })
+  // The arrow is 46 px round; 2 px more keep it off what it passes. It stays 44 px in from the ends, clear of the tiles' round corners.
+  const free = (along: number) => {
+    const { x, y } = spot(along)
+    return clear.every(r => x + 25 <= r.x || x - 25 >= r.x + r.width || y + 25 <= r.y || y - 25 >= r.y + r.height)
+  }
+  for (let inset = 44; inset <= high - low - 44; inset += 2) if (free(far + inward * inset)) return spot(far + inward * inset)
+  return spot(far + inward * Math.min(74, (high - low) / 2))
+}

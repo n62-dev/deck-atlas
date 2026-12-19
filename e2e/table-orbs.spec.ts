@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { startGame } from './helpers.js'
+import { pickByHand, startGame, startWith } from './helpers.js'
 
 /* The table's four orbs (et-43): their rings stand still, each at its own random angle, and a tap spins one for 1 s to a new angle, in its
    own direction, while the orb does what it always did. And the big button's depth: an inner shadow and a ring of its brightest blue. */
@@ -12,8 +12,9 @@ const running = (page: Page, name: string) => rings(page, name).evaluate(ring =>
 const ORBS = ['Menu', 'Planechase', 'Dice', 'Mana']
 
 async function table(page: Page) {
+  await pickByHand(page)
   await startGame(page, 4)
-  await page.locator('[data-player-id="0"] .name').click()
+  await startWith(page, 0)
 }
 
 test.describe('with motion', () => {
@@ -73,10 +74,11 @@ test('Reduce motion: no spin, the ring is at its new angle at once', async ({ pa
 })
 
 test('the big button is plain blue with a dark grey ring, also before anyone starts: no inner light or shade (Norman took et-43\'s back)', async ({ page }) => {
+  await pickByHand(page)
   await startGame(page, 4)
   const middle = page.locator('.strip .middle')
   await expect(middle).toHaveCSS('box-shadow', 'rgb(58, 62, 69) 0px 0px 0px 3px')
-  await page.locator('[data-player-id="0"] .name').click()
+  await startWith(page, 0)
   await expect(middle).toHaveCSS('box-shadow', 'rgb(58, 62, 69) 0px 0px 0px 3px')
   await expect(middle).toHaveCSS('background-color', 'rgb(134, 208, 238)')
 })

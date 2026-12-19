@@ -25,7 +25,8 @@ export interface Setup {
   planechase: boolean
   /** A seat, or null while nobody was chosen. */
   first: number | null
-  direction: Direction
+  /** Which way the turns go once somebody goes first; null until it was rolled: then it is rolled at Start, or picked on the table. */
+  direction: Direction | null
   seats: Seat[]
 }
 
@@ -36,7 +37,7 @@ export const fresh = (
   type: GameType = typeFor(DEFAULT_PREFERENCES.gameType, count),
   startingLife = lifeOf(DEFAULT_PREFERENCES, type),
 ): Setup => ({
-  type, startingLife, ownLife: false, planechase: false, first: null, direction: 'clockwise', seats: Array.from({ length: count }, emptySeat),
+  type, startingLife, ownLife: false, planechase: false, first: null, direction: null, seats: Array.from({ length: count }, emptySeat),
 })
 
 /** An empty table as Settings asks for it: its mode, its number of players and its life. */
@@ -58,7 +59,7 @@ export const chooseLife = (setup: Setup, startingLife: number, prefs = DEFAULT_P
   ({ ...setup, startingLife, ownLife: startingLife !== lifeOf(prefs, setup.type) })
 
 /** "Clear table": nobody seated and nobody first; the type, the number of players, the life and Planechase stay (Norman, 2026-12-17). */
-export const cleared = (setup: Setup): Setup => ({ ...setup, first: null, seats: setup.seats.map(() => emptySeat()) })
+export const cleared = (setup: Setup): Setup => ({ ...setup, first: null, direction: null, seats: setup.seats.map(() => emptySeat()) })
 
 export const isEmpty = (setup: Setup): boolean => setup.seats.every(seat => seat.player === null)
 
@@ -98,7 +99,7 @@ function resized(setup: Setup, count: number): Setup {
   const rest = moving.filter((seat): seat is Seat => seat?.player != null)
   const seats = kept.map(seat => seat ?? rest.shift() ?? emptySeat())
   const first = setup.first === null ? -1 : seats.indexOf(setup.seats[setup.first])
-  return { ...setup, seats, first: first < 0 ? null : first }
+  return { ...setup, seats, first: first < 0 ? null : first, direction: first < 0 ? null : setup.direction }
 }
 
 export function swap(setup: Setup, a: number, b: number): Setup {
@@ -120,11 +121,12 @@ export const seatDeck = (setup: Setup, index: number, deck: string): Setup =>
   replace(setup, index, { ...setup.seats[index], deck, again: false })
 
 export function clearSeat(setup: Setup, index: number): Setup {
-  return { ...replace(setup, index, emptySeat()), first: setup.first === index ? null : setup.first }
+  return setup.first === index ? { ...replace(setup, index, emptySeat()), first: null, direction: null } : replace(setup, index, emptySeat())
 }
 
-/** The same seat again turns it off. */
-export const setFirst = (setup: Setup, index: number | null): Setup => ({ ...setup, first: setup.first === index ? null : index })
+/** This seat goes first, the turns going `direction` (null: not known yet). The same seat again turns it off. */
+export const setFirst = (setup: Setup, index: number, direction: Direction | null = null): Setup =>
+  setup.first === index ? { ...setup, first: null, direction: null } : { ...setup, first: index, direction }
 
 /** A whole number from 0 to below `below`, every one equally likely: from the browser's crypto source, without modulo bias. */
 export function fairIndex(below: number, random: () => number = cryptoWord): number {
@@ -138,12 +140,35 @@ function cryptoWord(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]
 }
 
+/** Draws which way the turns go, both equally likely. */
+export const drawDirection = (random: () => number = cryptoWord): Direction => (fairIndex(2, random) === 0 ? 'clockwise' : 'counterclockwise')
+
 /** Draws who goes first and which way the turns go, each equally likely. */
 export function drawFirst(count: number, random: () => number = cryptoWord): { seat: number; direction: Direction } {
-  return { seat: fairIndex(count, random), direction: fairIndex(2, random) === 0 ? 'clockwise' : 'counterclockwise' }
+  return { seat: fairIndex(count, random), direction: drawDirection(random) }
 }
 
-export const reverse = (setup: Setup): Setup => ({ ...setup, direction: setup.direction === 'clockwise' ? 'counterclockwise' : 'clockwise' })
+/**
+ * Who goes first and which way as the game starts (Settings › Battlefield, Roll turn order and Roll turn direction): what the start screen
+ * has, and what it hasn't is rolled now if Settings says so, without the light. Null, or a null direction, is picked on the table. Two
+ * players and teams (Two-Headed Giant) have no direction to choose: clockwise.
+ */
+export function firstAtStart(
+  setup: Setup,
+  { rollTurnOrder, rollTurnDirection }: Pick<Preferences, 'rollTurnOrder' | 'rollTurnDirection'>,
+  teams: boolean,
+  random: () => number = cryptoWord,
+): { seat: number; direction: Direction | null } | null {
+  const count = setup.seats.length
+  const seat = setup.first ?? (rollTurnOrder ? fairIndex(count, random) : null)
+  if (seat === null) return null
+  if (teams || count === 2) return { seat, direction: 'clockwise' }
+  return { seat, direction: setup.direction ?? (rollTurnDirection ? drawDirection(random) : null) }
+}
+
+/** The arrow on the start screen turns the direction round; there is none to turn before it is known. */
+export const reverse = (setup: Setup): Setup =>
+  setup.direction === null ? setup : { ...setup, direction: setup.direction === 'clockwise' ? 'counterclockwise' : 'clockwise' }
 
 /** The deck is already in use at another seat. */
 export const playedAt = (setup: Setup, index: number, deck: string): number | null => {

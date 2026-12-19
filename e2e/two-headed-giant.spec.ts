@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, knockOut, openStart, passTurn, savedGames, seatEveryone, settled } from './helpers.js'
+import { chooseGame, knockOut, openStart, passTurn, pick, pickByHand, savedGames, seatEveryone, settled } from './helpers.js'
 import { openSettingsTopic, openTab, pickGameType } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -107,9 +107,10 @@ test('teams share life and poison, take their turn together, go out together and
 })
 
 test('the light on the team whose turn it is reaches twice as far as on a single player', async ({ page }) => {
+  await pickByHand(page)
   await startGiants(page)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await tile(page, 0).locator('.name').click()
+  await pick(page, 0)
   await expect(tile(page, 3)).toHaveClass(/turn/)
   await settled(page)
   /** The halo on a tile: how bright it is, and where it ends, in % of the way from the big button to the tile's far corner. */
@@ -126,10 +127,11 @@ test('the light on the team whose turn it is reaches twice as far as on a single
 })
 
 test('15 poison asks "Out?" on both tiles of the team, and a team can win by saying so', async ({ page }) => {
+  await pickByHand(page)
   await startGiants(page)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await tile(page, 0).getByRole('button', { name: /starts/ }).click()
+  await expect(page.locator('.table .pick')).toHaveCount(4)
+  await pick(page, 0)
   await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible() // no question about who is second
 
   await field(page, 2).click()
@@ -156,6 +158,7 @@ test('15 poison asks "Out?" on both tiles of the team, and a team can win by say
 })
 
 test('Settings keeps its own starting life and commander damage for Two-Headed Giant', async ({ page }) => {
+  await pickByHand(page)
   await openStart(page, 4)
   await openSettingsTopic(page, 'Battlefield')
   await pickGameType(page, 'Two-Headed Giant')
@@ -176,8 +179,7 @@ test('Settings keeps its own starting life and commander damage for Two-Headed G
   await expect(page.getByRole('button', { name: /^Starting life 30/ })).toBeVisible()
   await seatEveryone(page, 4)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await tile(page, 0).getByRole('button', { name: /starts/ }).click()
+  await pick(page, 0)
   // Per player: what Player 2 took stays theirs, the teammate's window shows none of it.
   await field(page, 1).click()
   await page.getByRole('button', { name: /^Commander damage from Player 1/ }).click()

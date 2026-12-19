@@ -79,6 +79,8 @@
     <Help label="How turn order balance works"><BalanceTables types={withBalance} /></Help>
   {/snippet}
 </Switch>
+<Switch label="Roll turn order" checked={prefs.rollTurnOrder} onChange={rollTurnOrder => onChange({ rollTurnOrder })} />
+<Switch label="Roll turn direction" checked={prefs.rollTurnDirection} onChange={rollTurnDirection => onChange({ rollTurnDirection })} />
 <Switch label="Start on the last table" checked={prefs.openLastTable} onChange={openLastTable => onChange({ openLastTable })} />
 <Switch label="Warning colours" checked={prefs.warnings} onChange={warnings => onChange({ warnings })} />
 <Switch label="Game timer" checked={prefs.timer} onChange={timer => onChange({ timer })} />

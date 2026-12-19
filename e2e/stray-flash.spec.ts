@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
-import { openStart, seatEveryone, startGame } from './helpers.js'
+import { openStart, pickByHand, seatEveryone, startGame, startWith } from './helpers.js'
 import { openSettingsTopic, openTab, phone, test as phoneTest } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -45,15 +45,14 @@ async function touch(page: Page, button: Locator, lift = true) {
 
 test('a tap on turn order balance\'s mana or scry lights no half of the tile; a finger on − does, while it is down', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real touch needs the Chromium debugging protocol')
+  await pickByHand(page)
   await openStart(page, 4)
   await openSettingsTopic(page, 'Battlefield')
   await page.getByRole('switch', { name: /^Turn order balance/ }).click()
   await openTab(page, 'Battlefield')
   await seatEveryone(page, 4)
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await tile(page, 1).getByRole('button', { name: /starts/ }).click()
-  await tile(page, 2).getByRole('button', { name: /second/ }).click()
+  await startWith(page, 1)
 
   const lit = await watchHalves(page)
   await touch(page, tile(page, 0).getByRole('button', { name: /one mana of any colour/ }))

@@ -221,3 +221,14 @@
     padding-bottom: 12px;
   }
 }
+
+/* Settings › Battlefield, with Roll turn order and Roll turn direction (2026-12-19), is 20 px too high for 360 x 640: from 631 to 700 px the
+   top bar has less room above and below it, and the page less below, so that it fits. Lower, it scrolls by 40 px or more, as a page that
+   doesn't nearly fit may (docs/ui-kit.md, "Pages that scroll"). */
+@media (min-height: 631px) and (max-height: 700px) and (orientation: portrait) {
+  .settings.inner-page {
+    --top-bar-top: 4px;
+    --top-bar-gap: 0px;
+    padding-bottom: 6px;
+  }
+}

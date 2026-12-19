@@ -16,17 +16,20 @@
     deckLine: (seat: Seat) => string
     /** The seat that lights up while the first player is being drawn. */
     lit: number | null
+    /** Settings rolls who goes first, so "first?" is there to draw it with the light. */
+    draws: boolean
     onSeat: (index: number) => void
     onSwap: (a: number, b: number) => void
     onDraw: () => void
     onReverse: () => void
   }
 
-  const { setup, balance, teams, nameOf, deckLine, lit, onSeat, onSwap, onDraw, onReverse }: Props = $props()
+  const { setup, balance, teams, nameOf, deckLine, lit, draws, onSeat, onSwap, onDraw, onReverse }: Props = $props()
 
   const count = $derived(setup.seats.length)
   const places = $derived(placesFor(count))
-  const second = $derived(setup.first === null ? null : (setup.first + (setup.direction === 'clockwise' ? 1 : -1) + count) % count)
+  /** Who is second, once the direction is known (rolled); else the table asks. */
+  const second = $derived(setup.first === null || setup.direction === null ? null : (setup.first + (setup.direction === 'clockwise' ? 1 : -1) + count) % count)
 
   /** Whether these two seats are on the same side of the table. */
   const mates = (a: number, b: number) => places[a].side === places[b].side
@@ -123,7 +126,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="board" class:dense={count >= 5} class:duel={count === 2} bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
   {#each setup.seats as seat, i (i)}
-    {@const at = setup.first === null ? null : teams ? (mates(i, setup.first) ? 0 : null) : turnPosition(i, setup.first, setup.direction, count)}
+    {@const at = setup.first === null ? null : teams ? (mates(i, setup.first) ? 0 : null) : setup.direction === null ? (i === setup.first ? 0 : null) : turnPosition(i, setup.first, setup.direction, count)}
     <button
       type="button"
       class="seat {places[i].side}"
@@ -147,8 +150,8 @@
     </button>
   {/each}
 
-  <button type="button" class="draw" style:top="{drawTop}px" aria-label="Draw who goes first" onclick={onDraw}><Dices size={20} />first?</button>
-  {#if setup.first !== null && count >= 3 && !teams}
+  {#if draws}<button type="button" class="draw" style:top="{drawTop}px" aria-label="Draw who goes first" onclick={onDraw}><Dices size={20} />first?</button>{/if}
+  {#if second !== null && count >= 3 && !teams}
     <button
       type="button"
       class="tap-area arrow"

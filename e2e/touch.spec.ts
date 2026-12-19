@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openStart, seatEveryone, startGame } from './helpers.js'
+import { openStart, pickByHand, seatEveryone, startGame, startWith } from './helpers.js'
 
 /*
  * A finger that stays down longer than a moment is a hold, which counts in fives (src/ui/press.ts). So that a slow computer doesn't turn the
@@ -190,9 +190,10 @@ test('a hold ends when the browser cancels it, the finger slides off, the app lo
 
 test('End turn: all fingers on it are one press that passes once, and for 0.6 s after a pass a tap does nothing', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await pickByHand(page)
   await page.clock.install({ time: START })
   await startGame(page, 4)
-  await page.locator('[data-player-id="0"] .name').click()
+  await startWith(page, 0)
   await page.clock.pauseAt(STILL)
   const { finger, touch } = await fingers(page)
   const turn = page.locator('.seat.turn')
@@ -236,11 +237,12 @@ test('End turn: all fingers on it are one press that passes once, and for 0.6 s 
 for (const count of [5, 6]) {
   test(`${count} players: End turn and the menu with other fingers down, and the tiles still count next to the bar`, async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+    await pickByHand(page)
     await page.clock.install({ time: START })
     await startGame(page, count)
     const tile = (id: number) => page.locator(`[data-player-id="${id}"]`)
     const life = (id: number) => tile(id).locator('[data-life-total]')
-    await tile(0).locator('.name').click()
+    await startWith(page, 0)
     await expect(tile(0)).toHaveClass(/turn/)
     await page.clock.pauseAt(STILL)
 
@@ -302,9 +304,10 @@ for (const count of [5, 6]) {
 
 test('the orbs round the big button take their tap while other fingers are down: Planechase is off in this game, dice and mana come later', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await pickByHand(page)
   await page.clock.install({ time: START })
   await startGame(page, 4)
-  await page.locator('[data-player-id="0"] .name').click()
+  await startWith(page, 0)
   await page.clock.pauseAt(STILL)
   const { finger, touch } = await fingers(page)
   const life = (id: number) => page.locator(`[data-player-id="${id}"] [data-life-total]`)
@@ -333,9 +336,10 @@ test('the orbs round the big button take their tap while other fingers are down:
 
 test('an orb takes a tap at the edge of its larger tap area, and a finger just beyond it changes the life under it, at once', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
+  await pickByHand(page)
   await page.clock.install({ time: START })
   await startGame(page, 4)
-  await page.locator('[data-player-id="0"] .name').click()
+  await startWith(page, 0)
   await page.clock.pauseAt(STILL)
   const { touch } = await fingers(page)
   const said = (words: string) => page.locator('.table').getByRole('status').filter({ hasText: words })
@@ -389,11 +393,12 @@ test('the help in a player window opens while another finger is down, and a tap 
 test('Planechase\'s window opens while a finger holds a life total, and takes the die from one finger while others rest on it or beside it', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   // No cards on this phone (Scryfall isn't reached): the die works all the same.
+  await pickByHand(page)
   await openStart(page, 4)
   await seatEveryone(page, 4)
   await page.getByRole('button', { name: 'Planechase' }).click()
   await page.getByRole('button', { name: 'Start game' }).click()
-  await page.locator('[data-player-id="0"] .name').click()
+  await startWith(page, 0)
   const { finger, touch } = await fingers(page)
   const life = (id: number) => page.locator(`[data-player-id="${id}"] [data-life-total]`)
   const window = page.getByRole('dialog', { name: 'Planechase' })

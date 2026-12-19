@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { discardGame, knockOut, openStart, seatEveryone, startGame } from './helpers.js'
+import { discardGame, knockOut, openStart, pickByHand, seatEveryone, startGame, startWith } from './helpers.js'
 import { openGroup, openSettings, openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -111,6 +111,7 @@ test('warning colours can be switched off', async ({ page }) => {
 })
 
 test('the game timer is off until it is switched on', async ({ page }) => {
+  await pickByHand(page)
   await openStart(page, 3)
   await openSettingsTopic(page, 'Battlefield')
   await toggle(page, 'Game timer').click()
@@ -120,8 +121,7 @@ test('the game timer is off until it is switched on', async ({ page }) => {
   await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
   // Nobody has started yet: no time is shown until the first turn.
   await expect(page.locator('.middle .clock')).toBeHidden()
-  await page.locator('[data-player-id="0"] .name').click()
-  await page.locator('[data-player-id="1"] .name').click()
+  await startWith(page, 0)
   await expect(page.locator('.middle .clock')).toHaveText(/^0:0\d$/)
 })
 

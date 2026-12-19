@@ -94,7 +94,8 @@ test('the moved group’s database, as the app before several groups built it, o
     localStorage.setItem('deck-atlas-last-table', JSON.stringify({ version: 1, seats, type: 'free-for-all', startingLife: 40, planechase: false }))
     localStorage.setItem('deck-atlas-running-game', JSON.stringify({
       version: 4, type: 'free-for-all', setup: { startingLife: 40, commanders: [1, 1, 1], poisonLimit: 10, commanderDamage: 'player' }, seats,
-      planechase: false, timeline: [{ kind: 'first', seat: 0, direction: 'clockwise', at: 1000 }, { kind: 'life', seat: 1, delta: -7, at: 2000 }], startedAt: Date.now(), ending: null,
+      planechase: false, timeline: [{ kind: 'first', seat: 0, direction: 'clockwise', at: 1000 }, { kind: 'first', seat: 0, direction: 'clockwise', at: 1000 },
+        { kind: 'life', seat: 1, delta: -7, at: 2000 }], startedAt: Date.now(), ending: null,
     }))
   }, old)
   const [database, storage] = [await contents(page, 'deck-atlas'), await kept(page)]

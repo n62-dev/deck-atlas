@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectFits, gameOn, resize, unreachable, wideFont } from './fit.js'
-import { knockOut, passTurn, startGame } from './helpers.js'
+import { knockOut, passTurn, pick, pickByHand, startGame, startWith } from './helpers.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
 /*
@@ -30,6 +30,7 @@ function unreadable(page: Page): Promise<string[]> {
 
 for (const count of [2, 3, 4, 5, 6]) {
   test(`${count} players sideways: names whole, life readable, everything inside its tile; standing again as before`, async ({ page }) => {
+    await pickByHand(page)
     await startGame(page, count)
     const look = async (state: string) => {
       for (const size of SIDEWAYS) {
@@ -41,10 +42,9 @@ for (const count of [2, 3, 4, 5, 6]) {
       await expectFits(page, `${count} players standing, ${state}`)
     }
     await look('nobody chosen yet')
-    await page.locator('[data-player-id="0"] .name').click()
-    await look('who is second?')
-    const second = page.locator('.table .name.may-start').first()
-    if (await second.count()) await second.click()
+    await pick(page, 0)
+    await look('who is second')
+    if (count > 2) await pick(page, 1)
     for (let turn = 1; turn < count; turn++) {
       await look(`seat ${turn - 1}'s turn`)
       await passTurn(page)
@@ -67,8 +67,9 @@ for (const count of [3, 4, 5, 6]) {
 
 for (const count of [2, 3, 4, 5, 6]) {
   test(`${count} players sideways: the player window's buttons are 48 px or more and in reach, "Out?" and the gravestone fit`, async ({ page }) => {
+    await pickByHand(page)
     await startGame(page, count)
-    await page.locator('[data-player-id="0"] .name').click()
+    await startWith(page, 0)
     for (const size of SIDEWAYS) {
       await resize(page, size)
       for (const seat of [0, count - 1]) {
@@ -108,8 +109,9 @@ for (const count of [2, 3, 4, 5, 6]) {
 }
 
 test('sideways, the end screen leaves the form the whole screen, and every field and button can be reached', async ({ page }) => {
+  await pickByHand(page)
   await startGame(page, 4)
-  await page.locator('[data-player-id="0"] .name').click()
+  await startWith(page, 0)
   await page.getByRole('button', { name: 'Menu' }).click()
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'End game' }).click()
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Player 1', exact: true }).click()

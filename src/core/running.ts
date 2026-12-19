@@ -54,11 +54,12 @@ export const canUndo = ({ timeline }: Running, startedAt: number): boolean =>
   timeline.some(entry => !(entry.kind === 'first' && entry.at === startedAt))
 
 /**
- * Who goes first and which way the turn goes, chosen before the game: the same two steps as at the table (who starts, then who is second), so
- * the table doesn't ask again. Written at `at`, the moment the game started, so Undo leaves them (`canUndo`).
+ * Who goes first and which way the turn goes, in one go: the same two steps as at the table (who starts, then who is second). Without a
+ * direction only the first step: the table then asks who is second. Before the game they are written at `at`, the moment it started, so Undo
+ * leaves them (`canUndo`); at the table Undo takes both back together (`undo`).
  */
-export function chosenFirst(running: Running, seat: number, direction: Direction, at: number): Running {
-  for (const step of ['clockwise', direction] as const) running = change(running, { kind: 'first', seat, direction: step, at })
+export function chosenFirst(running: Running, seat: number, direction: Direction | null, at: number): Running {
+  for (const step of direction ? (['clockwise', direction] as const) : (['clockwise'] as const)) running = change(running, { kind: 'first', seat, direction: step, at })
   return running
 }
 
@@ -70,12 +71,15 @@ export function startedOver(running: Running, at: number): Running {
   const fresh = begin(running.setup)
   const { first, direction } = running.table
   if (first === null || direction === null) return fresh
-  return isChoosingSecond(running) ? change(fresh, { kind: 'first', seat: first, direction: 'clockwise', at }) : chosenFirst(fresh, first, direction, at)
+  return chosenFirst(fresh, first, isChoosingSecond(running) ? null : direction, at)
 }
 
-/** Takes back the latest entry, as often as asked. */
+/** Takes back the latest entry, as often as asked. Who starts and the direction rolled with it, written at the same moment, go back together. */
 export function undo(running: Running): Running {
-  return running.timeline.length === 0 ? running : resume(running.setup, running.timeline.slice(0, -1))
+  const [last, before] = [running.timeline.at(-1), running.timeline.at(-2)]
+  if (!last) return running
+  const pair = last.kind === 'first' && before?.kind === 'first' && before.at === last.at && before.seat === last.seat
+  return resume(running.setup, running.timeline.slice(0, pair ? -2 : -1))
 }
 
 /** The turn each entry happened in, for grouping a list of changes. */
@@ -96,10 +100,24 @@ export function isChoosingSecond({ table, timeline }: Running): boolean {
     && before?.seat !== last.seat
 }
 
+/** What the table asks before the first turn can begin: who goes first, then (if the direction wasn't rolled) who is second; null once both are known. */
+export function pickingOf(running: Running): 'first' | 'second' | null {
+  if (running.table.active === null) return 'first'
+  return isChoosingSecond(running) ? 'second' : null
+}
+
 /** While the table asks who is second: the two neighbours of the first seat, and the way round each one makes the turns go. */
 export function secondChoices(running: Running): Map<number, Direction> {
   const { first, seats } = running.table
   if (!isChoosingSecond(running) || first === null) return new Map()
   const count = seats.length
   return new Map([[(first + 1) % count, 'clockwise'], [(first + count - 1) % count, 'counterclockwise']])
+}
+
+/** Who is second, while the table shows it with an arrow from the first: from the moment both are known until the first player's turn ends. */
+export function arrowedSecond(running: Running): number | null {
+  const { table } = running
+  const { first, direction, turn, active, seats } = table
+  if (pickingOf(running) || seats.length < 3 || hasTeams(table) || first === null || direction === null || turn !== 1 || active !== first) return null
+  return (first + (direction === 'clockwise' ? 1 : -1) + seats.length) % seats.length
 }

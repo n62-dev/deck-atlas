@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { begin, canUndo, change, isChoosingSecond, resume, secondChoices, startedOver, turnsOf, undo, type Running } from './running'
+import { arrowedSecond, begin, canUndo, change, chosenFirst, isChoosingSecond, pickingOf, resume, secondChoices, startedOver, turnsOf, undo, type Running } from './running'
 import { COMMANDER_DAMAGE_LIMIT, isActive, isAsking, limitsReached, shownLife, startTable, worstDamage, type CommanderDamage } from './table'
 import type { Entry } from './timeline'
 
@@ -564,6 +564,62 @@ describe('isChoosingSecond', () => {
     expect(secondChoices(three.running)).toEqual(new Map([[0, 'clockwise'], [1, 'counterclockwise']]))
     g.do({ kind: 'first', seat: 0, direction: 'counterclockwise' })
     expect(secondChoices(g.running)).toEqual(new Map())
+  })
+})
+
+describe('pickingOf', () => {
+  it('asks who goes first, then who is second, and nothing once both are known', () => {
+    const g = game()
+    expect(pickingOf(g.running)).toBe('first')
+    g.do({ kind: 'first', seat: 1, ...north })
+    expect(pickingOf(g.running)).toBe('second')
+    g.do({ kind: 'first', seat: 1, direction: 'counterclockwise' })
+    expect(pickingOf(g.running)).toBeNull()
+    expect(g.running.table).toMatchObject({ first: 1, active: 1, direction: 'counterclockwise', turn: 1 })
+  })
+
+  it('never asks who is second with 2 players', () => {
+    const duel = game([1, 1])
+    duel.do({ kind: 'first', seat: 0, ...north })
+    expect(pickingOf(duel.running)).toBeNull()
+  })
+})
+
+describe('arrowedSecond', () => {
+  it('shows who is second from the moment both are known until the first player ends their turn', () => {
+    const g = game()
+    expect(arrowedSecond(g.running)).toBeNull()
+    g.do({ kind: 'first', seat: 1, ...north })
+    expect(arrowedSecond(g.running)).toBeNull() // still asking who is second
+    g.do({ kind: 'first', seat: 1, direction: 'counterclockwise' })
+    expect(arrowedSecond(g.running)).toBe(0)
+    g.do({ kind: 'next-turn' })
+    expect(arrowedSecond(g.running)).toBeNull()
+    const duel = game([1, 1])
+    duel.do({ kind: 'first', seat: 0, ...north })
+    expect(arrowedSecond(duel.running)).toBeNull()
+  })
+})
+
+describe('chosenFirst', () => {
+  it('writes who starts and the direction, or only who starts: then the table asks who is second', () => {
+    const fresh = begin({ startingLife: 40, commanders: [1, 1, 1, 1] })
+    const both = chosenFirst(fresh, 2, 'counterclockwise', 500)
+    expect(both.table).toMatchObject({ first: 2, direction: 'counterclockwise' })
+    expect(pickingOf(both)).toBeNull()
+    const one = chosenFirst(fresh, 2, null, 500)
+    expect(one.timeline).toHaveLength(1)
+    expect(pickingOf(one)).toBe('second')
+  })
+
+  it('at the table, with the direction rolled: Undo takes both back, as they were set in one go', () => {
+    const fresh = begin({ startingLife: 40, commanders: [1, 1, 1, 1] })
+    const rolled = chosenFirst(fresh, 2, 'counterclockwise', 500)
+    expect(canUndo(rolled, 0)).toBe(true)
+    expect(pickingOf(undo(rolled))).toBe('first')
+    // Picked one after the other, Undo takes back the second only.
+    const picked = change(chosenFirst(fresh, 2, null, 500), { kind: 'first', seat: 2, direction: 'clockwise', at: 900 })
+    expect(pickingOf(undo(picked))).toBe('second')
   })
 })
 

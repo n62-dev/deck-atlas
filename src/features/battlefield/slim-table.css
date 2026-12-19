@@ -8,7 +8,8 @@
 /* Its text faces the left or right player, along the bar; for the player at the bottom, and before anyone starts, it stands upright and wraps. */
 .table.slim .middle .label { width:min-content; text-align:center; }
 .table.slim .middle b { font-size:calc(var(--bar) * .37); line-height:1.05; }
-/* "Who starts?" stands upright: "starts?" fits across the bar in any font (et-38; in the tests' wide font it stuck out by 4 px at 100 %). */
+/* "Pick first player" stands upright, a word a line: "player" fits across the bar in any font (et-38; in the tests' wide font a word of 7
+   letters stuck out by 4 px at 100 %). */
 .table.slim .strip.nobody .middle b { font-size:min(var(--bar) * .29, 23cqw); }
 .table.slim .middle.sideways .label { width:max-content; gap:1px; }
 .table.slim .middle.sideways .meta { flex-direction:row; gap:6px; }
@@ -22,7 +23,7 @@
 
 /* The bar reaches half its width into the tiles beside it: names stand 11px less in from the edge, as their letters start further in, scry
    and mana 3px less. */
-.table.slim .strip-top .name { margin-top:calc(var(--bar) / 2 - 11px); flex-wrap:nowrap; } .table.slim .strip-top .name i { max-width:calc(100% - 3.2em); }
+.table.slim .strip-top .name { margin-top:calc(var(--bar) / 2 - 11px); flex-wrap:nowrap; }
 .table.slim .strip-top .bonus { margin-top:calc(var(--bar) / 2 - 3px); }
 .table.slim .strip-top .life { top:calc(var(--bar) / 2 + 29px); }
 .table.slim .strip-top .face { --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }

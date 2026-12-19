@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { discardGame, openStart, passTurn, seatEveryone, startGame } from './helpers.js'
+import { discardGame, openStart, passTurn, pick, pickByHand, seatEveryone, startGame, startWith } from './helpers.js'
 
 const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' })
@@ -43,19 +43,20 @@ test('a running game is restored after a reload, with its undo', async ({ page }
   await expect(life(page, 0)).toHaveText('40')
 })
 
-test('the first player is chosen on a tile, then who is second, and the turn goes round', async ({ page }) => {
+test('the first player is picked on a tile, then who is second, and the turn goes round', async ({ page }) => {
+  await pickByHand(page)
   await startGame(page, 4)
-  const middle = page.getByRole('button', { name: 'Pick first' })
+  const middle = page.getByRole('button', { name: 'Pick first player' })
   await expect(middle).toBeVisible()
   await middle.click()
-  await expect(page.getByText('Tap whoever starts')).toBeVisible()
+  await expect(page.getByText('Tap a name')).toBeVisible()
 
-  await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
-  await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
+  await pick(page, 1)
+  await expect(page.getByRole('button', { name: 'Pick second player' })).toBeVisible()
   // The two neighbours may be second; the one on the other side makes the turns go the other way.
-  await expect(page.getByRole('button', { name: /second/ })).toHaveCount(2)
-  await page.locator('[data-player-id="0"]').getByRole('button', { name: /second/ }).click()
-  await expect(page.getByRole('button', { name: /second/ })).toHaveCount(0)
+  await expect(page.locator('.table .pick')).toHaveCount(2)
+  await pick(page, 0)
+  await expect(page.locator('.table .pick')).toHaveCount(0)
 
   await passTurn(page, 'End turn 1')
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
@@ -69,10 +70,9 @@ test('the first player is chosen on a tile, then who is second, and the turn goe
 })
 
 test('the open menu keeps facing whoever opened it, so Undo takes turns back with taps on the same spot', async ({ page }) => {
+  await pickByHand(page)
   await startGame(page, 4)
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
-  await page.locator('[data-player-id="2"]').getByRole('button', { name: /second/ }).click()
+  await startWith(page, 1)
   // Player 2 and 3 sit on the right, player 4 on the left.
   await passTurn(page, 'End turn 1')
   await passTurn(page, 'End turn 1')
@@ -141,16 +141,16 @@ test('Start over and Discard ask with Keep playing as the main, focused button',
 })
 
 test('Start over keeps who goes first and the direction; nothing chosen, it asks again', async ({ page }) => {
+  await pickByHand(page)
   await startGame(page, 4)
   await page.getByRole('button', { name: 'Menu' }).click()
   await menu(page).getByRole('button', { name: /^Start over/ }).click()
   await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Pick first' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pick first player' })).toBeVisible()
 
   // Player 2 starts, Player 1 is second: the turn goes counterclockwise.
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await page.locator('[data-player-id="1"]').getByRole('button', { name: /starts/ }).click()
-  await page.locator('[data-player-id="0"]').getByRole('button', { name: /second/ }).click()
+  await pick(page, 1)
+  await pick(page, 0)
   await passTurn(page, 'End turn 1')
   await page.getByRole('button', { name: "Decrease Player 3's life" }).click()
   await expect(life(page, 2)).toHaveText('39')
@@ -159,9 +159,9 @@ test('Start over keeps who goes first and the direction; nothing chosen, it asks
   await menu(page).getByRole('button', { name: /^Start over/ }).click()
   await menu(page).getByRole('button', { name: 'Start over', exact: true }).click()
   await expect(life(page, 2)).toHaveText('40')
-  await expect(page.getByRole('button', { name: 'Pick first' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'End turn 1' })).toBeVisible()
   await expect(page.locator('[data-player-id="1"]')).toHaveClass(/turn/)
-  await expect(page.getByRole('button', { name: /second/ })).toHaveCount(0)
+  await expect(page.locator('.table .pick')).toHaveCount(0)
   await passTurn(page, 'End turn 1')
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
   // Undo doesn't take the starter back, as with a starter chosen on the start screen.
@@ -208,10 +208,9 @@ test('life changes are announced for assistive technology', async ({ page }) => 
 
 for (const count of [2, 4, 6]) {
   test(`${count} players: the menu's log of changes has the rest of the menu, newest first, and fades out at its end (et-36)`, async ({ page }) => {
+    await pickByHand(page)
     await startGame(page, count)
-    await page.locator('[data-player-id="0"] .name').click()
-    const second = page.locator('.table .name.may-start').first()
-    if (await second.count()) await second.click()
+    await startWith(page, 0)
     // More changes than fit: a life lost by each, turn after turn.
     for (let turn = 0; turn < 4; turn++) {
       for (let seat = 1; seat <= count; seat++) await page.getByRole('button', { name: `Decrease Player ${seat}'s life` }).click()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PLAYER_COUNTS } from '../../core/game-types'
-import { columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, slimDevice, teamSides, underStrip } from './table-layout'
+import { arrowSpot, columnEnd, FACING, gridArea, miniArea, placesFor, rowsFor, slimDevice, teamSides, underStrip } from './table-layout'
 
 const text = (count: number) => placesFor(count).map(({ side, row }) => `${side}${row}`)
 
@@ -101,5 +101,32 @@ describe('the slim device', () => {
     expect(each(5, columnEnd)).toEqual(['right', 'left', null, null, null])
     expect(each(6, columnEnd)).toEqual(['right', 'left', null, 'right', 'left', null])
     expect(each(4, columnEnd)).toEqual([null, null, null, null])
+  })
+})
+
+describe('the arrow from the first to the second player', () => {
+  // Four tiles of 200 x 400 with a gap of 10, the big button where they meet.
+  const tile = (column: number, row: number) => ({ x: column * 210, y: row * 410, width: 200, height: 400 })
+  const middle = { x: 205, y: 405 }
+
+  it('lies on the line between the two tiles, near its outer end, and points at the second', () => {
+    // Across the gap between the columns, in the top row: near the top, pointing right.
+    expect(arrowSpot(tile(0, 0), tile(1, 0), middle)).toEqual({ x: 205, y: 44, turn: 0 })
+    // Between the two tiles of the right column, near the outer edge, pointing down.
+    const down = arrowSpot(tile(1, 0), tile(1, 1), middle)
+    expect(down).toMatchObject({ x: 366, y: 405 })
+    expect(down.turn).toBeCloseTo(Math.PI / 2)
+    // The other way round, pointing up.
+    expect(arrowSpot(tile(0, 1), tile(0, 0), middle)).toMatchObject({ x: 44, y: 405, turn: -Math.PI / 2 })
+    // A line too short for the arrow: its middle.
+    expect(arrowSpot({ x: 0, y: 0, width: 40, height: 100 }, { x: 0, y: 110, width: 40, height: 100 }, middle)).toMatchObject({ x: 20, y: 105 })
+  })
+
+  it('keeps clear of what is drawn there: further in, past a scry and a name, or 74 px in where nothing is free', () => {
+    const scry = { x: 150, y: 4, width: 44, height: 90 }
+    const name = { x: 160, y: 135, width: 40, height: 60 }
+    expect(arrowSpot(tile(0, 0), tile(1, 0), middle, [scry]).y).toBe(120)
+    expect(arrowSpot(tile(0, 0), tile(1, 0), middle, [scry, name]).y).toBe(220)
+    expect(arrowSpot(tile(0, 0), tile(1, 0), middle, [{ x: 0, y: 0, width: 410, height: 400 }]).y).toBe(74)
   })
 })

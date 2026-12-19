@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, knockOut, openStart, passTurn, savedGames, seatEveryone } from './helpers.js'
+import { chooseGame, knockOut, openStart, passTurn, pickByHand, savedGames, seatEveryone, startWith } from './helpers.js'
 import { openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -9,12 +9,8 @@ const scry = (page: Page, seat: number) => tile(page, seat).getByRole('button', 
 const mana = (page: Page, seat: number) => tile(page, seat).getByRole('button', { name: /one mana of any colour/ })
 const balanceSwitch = (page: Page) => page.getByRole('switch', { name: /^Turn order balance/ })
 
-/** Player 2 goes first, clockwise: Player 2, Player 3, Player 4 (scry 2), Player 1 (mana). */
-async function chooseFirst(page: Page) {
-  await page.getByRole('button', { name: 'Pick first' }).click()
-  await tile(page, 1).getByRole('button', { name: /starts/ }).click()
-  await tile(page, 2).getByRole('button', { name: /second/ }).click()
-}
+/** Player 2 goes first, clockwise: Player 2, Player 3, Player 4 (scry 2), Player 1 (mana). Picked on the table (`pickByHand`). */
+const chooseFirst = (page: Page) => startWith(page, 1)
 
 async function switchOn(page: Page) {
   await openSettingsTopic(page, 'Battlefield')
@@ -43,9 +39,11 @@ test('the switch is in Settings and in the window for a new game, off at first, 
   await openTab(page, 'Battlefield')
   await seatEveryone(page, 4)
 
-  // Set the first seat, then the pills say who gets what.
+  // Set the first seat (the direction is rolled with it: here clockwise, turned round if need be), then the pills say who gets what.
   await page.locator('[data-seat="0"]').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Goes first' }).click()
+  const reversed = page.getByRole('button', { name: /^Player 4 is second/ })
+  if (await reversed.count()) await reversed.click()
   await expect(page.locator('[data-seat="0"] .pill')).toHaveText('1st')
   await expect(page.locator('[data-seat="2"] .pill')).toHaveText('3rd · scry 2')
   await expect(page.locator('[data-seat="3"] .pill')).toHaveText('4th · 1 mana')
@@ -62,6 +60,7 @@ test('the switch is in Settings and in the window for a new game, off at first, 
 })
 
 test('scry and mana are used once, can be undone, and the scry goes when that turn has ended', async ({ page }) => {
+  await pickByHand(page)
   await openStart(page, 4)
   await switchOn(page)
   await seatEveryone(page, 4)
@@ -94,6 +93,7 @@ test('scry and mana are used once, can be undone, and the scry goes when that tu
 })
 
 test('a game with turn order balance records it, and the scry and the mana', async ({ page }) => {
+  await pickByHand(page)
   await openStart(page, 4)
   await switchOn(page)
   await seatEveryone(page, 4)

@@ -27,8 +27,11 @@
     markers: Record<Marker, number | null>
     /** This player's turn. */
     active: boolean
-    /** Nobody was chosen yet ("starts"), or the table asks who is second. */
-    choice: 'starts' | 'second' | null
+    /**
+     * The table asks who goes first or second: "offer", this player may be picked, by a tap on their name, drawn big in the middle; "wait",
+     * not this one. Life and − / + are hidden meanwhile.
+     */
+    pick: 'offer' | 'wait' | null
     /** What turn order balance still gives this player: a button in a corner of the tile for each, until it is used. */
     bonuses: Bonus[]
     /** The sum of quick taps, while it is shown. */
@@ -55,7 +58,7 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, sides, markers, active, choice, bonuses, quick, under, columnEnd, warn, awake, fresh, graveSeed, pictures, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, sides, markers, active, pick, bonuses, quick, under, columnEnd, warn, awake, fresh, graveSeed, pictures, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -110,30 +113,32 @@
     {/if}
 
     {#if !seat.out && !asking}
-      <HoldButton class="half minus" aria-label="Decrease {name}'s life" onPress={amount => onLife(-amount)}>
-        <span class:delta={quick !== null && quick < 0}>{quick !== null && quick < 0 ? signed(quick) : '−'}</span>
-      </HoldButton>
-      <HoldButton class="half plus" aria-label="Increase {name}'s life" onPress={amount => onLife(amount)}>
-        <span class:delta={quick !== null && quick > 0}>{quick !== null && quick > 0 ? signed(quick) : '+'}</span>
-      </HoldButton>
-      <div
-        class="life"
-        class:is-red={warnings.some(w => w.kind === 'life') && worst.kind !== 'life'}
-        class:three={shownLife(seat) >= 100}
-        style:--glyph={worst && GLYPH_COLORS[worst.kind]}
-        data-life-total
-      ><span>{shownLife(seat)}</span></div>
-      {#each bonuses as bonus (bonus)}
-        {@const { entry, words } = BONUSES[bonus]}
-        {#if entry === 'scry'}
-          <TapButton class="tap-area bonus scry {active ? 'now' : ''}" aria-label="{name}: {words}, tap when done" onTap={() => onBonus(bonus)}><ICONS.scry /><span>{words[0].toUpperCase()}{words.slice(1)}</span></TapButton>
-        {:else if entry === 'bonus-mana'}
-          <TapButton class="tap-area bonus mana" aria-label="{name}: use one mana of any colour" onTap={() => onBonus(bonus)}><ICONS.mana /></TapButton>
-        {/if}
-      {/each}
-      {#if choice}
-        <TapButton class="name may-start" onTap={onChoose}><b data-player-name>{name}</b><i>{choice}</i></TapButton>
+      {#if pick === 'offer'}
+        <TapButton class="pick" onTap={onChoose}><span class="life"><b data-player-name>{name}</b></span></TapButton>
+      {:else if pick === 'wait'}
+        <div class="name" data-player-name-box><b data-player-name>{name}</b></div>
       {:else}
+        <HoldButton class="half minus" aria-label="Decrease {name}'s life" onPress={amount => onLife(-amount)}>
+          <span class:delta={quick !== null && quick < 0}>{quick !== null && quick < 0 ? signed(quick) : '−'}</span>
+        </HoldButton>
+        <HoldButton class="half plus" aria-label="Increase {name}'s life" onPress={amount => onLife(amount)}>
+          <span class:delta={quick !== null && quick > 0}>{quick !== null && quick > 0 ? signed(quick) : '+'}</span>
+        </HoldButton>
+        <div
+          class="life"
+          class:is-red={warnings.some(w => w.kind === 'life') && worst.kind !== 'life'}
+          class:three={shownLife(seat) >= 100}
+          style:--glyph={worst && GLYPH_COLORS[worst.kind]}
+          data-life-total
+        ><span>{shownLife(seat)}</span></div>
+        {#each bonuses as bonus (bonus)}
+          {@const { entry, words } = BONUSES[bonus]}
+          {#if entry === 'scry'}
+            <TapButton class="tap-area bonus scry {active ? 'now' : ''}" aria-label="{name}: {words}, tap when done" onTap={() => onBonus(bonus)}><ICONS.scry /><span>{words[0].toUpperCase()}{words.slice(1)}</span></TapButton>
+          {:else if entry === 'bonus-mana'}
+            <TapButton class="tap-area bonus mana" aria-label="{name}: use one mana of any colour" onTap={() => onBonus(bonus)}><ICONS.mana /></TapButton>
+          {/if}
+        {/each}
         <div class="name" class:active data-player-name-box><b data-player-name>{name}</b></div>
       {/if}
       <div class="bar">
