@@ -139,7 +139,7 @@
   }
   function endTurn() {
     lights.light('strip')
-    if (!picked) return picking ? say('Tap a name') : game.endTurn()
+    if (!picked && !picking) game.endTurn() // While picking, the orb says what to do and a tap does nothing (Norman, 2026-12-19).
   }
 
   // Several fingers at once pick one player: after a pick, taps do nothing until every finger is off the table (`fingers`, `lifted`).

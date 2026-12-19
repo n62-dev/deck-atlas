@@ -31,9 +31,13 @@
   let page = $state<'menu' | 'start-over' | 'discard' | 'end'>('menu')
   const last = $derived(running.timeline.at(-1))
   const turns = $derived(turnsOf(running))
-  const log = $derived(
-    running.timeline.map((entry, i) => ({ text: describe(entry, game.names, seat => bonusOf(running.table, seat)), turn: turns[i] })).reverse()
-  )
+  /** The second of two "first" steps for one seat sets the direction (`chosenFirst`); the first step alone only says who starts. */
+  const directed = (i: number) => {
+    const [entry, before] = [running.timeline[i], running.timeline[i - 1]]
+    return entry.kind !== 'first' || (before?.kind === 'first' && before.seat === entry.seat)
+  }
+  const words = (i: number) => describe(running.timeline[i], game.names, seat => bonusOf(running.table, seat), directed(i))
+  const log = $derived(running.timeline.map((_, i) => ({ text: words(i), turn: turns[i] })).reverse())
   /** Who could have won: everyone who is still in. */
   const stillIn = $derived(running.table.seats.flatMap((seat, i) => (seat.out ? [] : [i])))
   const who = $derived(running.table.active === null ? '' : game.teamName(running.table.active))
@@ -55,7 +59,7 @@
       <div class="list">
         <div class="items">
           <TapButton class="tap-area item" disabled={!game.canUndo} onTap={() => game.undo()}>
-            Undo<small>{last && game.canUndo ? describe(last, game.names, seat => bonusOf(running.table, seat)) : 'Nothing yet'}</small>
+            Undo<small>{last && game.canUndo ? words(running.timeline.length - 1) : 'Nothing yet'}</small>
           </TapButton>
           <TapButton class="tap-area item" onTap={() => (page = 'end')}>End game</TapButton>
           <TapButton class="tap-area item" onTap={() => (page = 'start-over')}>Start over</TapButton>

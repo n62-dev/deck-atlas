@@ -63,11 +63,11 @@ test('order rolled, direction picked: "first?" draws only who goes first; the ta
   await expect(page.locator('.table .pick')).toHaveCount(2)
   await expect(tile(page, (first + 1) % 4).locator('.pick')).toBeVisible()
   await expect(tile(page, (first + 3) % 4).locator('.pick')).toBeVisible()
-  // Nobody's turn yet, no life to tap, and the big button doesn't end a turn: it says what to do.
+  // Nobody's turn yet, no life to tap, and the big button doesn't end a turn: a tap on it does nothing.
   await expect(page.locator('.table .seat.turn')).toHaveCount(0)
   await expect(page.locator('[data-life-total]')).toHaveCount(0)
   await middle.click()
-  await expect(page.getByText('Tap a name')).toBeVisible()
+  await expect(page.getByText('Tap a name')).toHaveCount(0)
   await expect(middle).toBeVisible()
 
   await pick(page, (first + 3) % 4)

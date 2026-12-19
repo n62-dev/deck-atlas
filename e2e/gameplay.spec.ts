@@ -49,7 +49,7 @@ test('the first player is picked on a tile, then who is second, and the turn goe
   const middle = page.getByRole('button', { name: 'Pick first player' })
   await expect(middle).toBeVisible()
   await middle.click()
-  await expect(page.getByText('Tap a name')).toBeVisible()
+  await expect(page.getByText('Tap a name')).toHaveCount(0)
 
   await pick(page, 1)
   await expect(page.getByRole('button', { name: 'Pick second player' })).toBeVisible()

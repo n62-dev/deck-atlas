@@ -5,8 +5,11 @@ import { HOW } from '../../ui/game-words'
 
 const SIGNED = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
 
-/** A change in words, for the list in the menu. `bonusOf` says what turn order balance gives a seat, for the words of its scry. */
-export function describe(entry: Entry, names: string[], bonusOf: (seat: number) => Bonus | null = () => null): string {
+/**
+ * A change in words, for the list in the menu. `bonusOf` says what turn order balance gives a seat, for the words of its scry. `directed`:
+ * whether a "first" entry set the direction; picking only who starts writes a placeholder direction that isn't named (emulator test, 2026-12-19).
+ */
+export function describe(entry: Entry, names: string[], bonusOf: (seat: number) => Bonus | null = () => null, directed = true): string {
   const who = (seat: number) => names[seat] ?? `Player ${seat + 1}`
   switch (entry.kind) {
     case 'life':
@@ -18,7 +21,7 @@ export function describe(entry: Entry, names: string[], bonusOf: (seat: number) 
     case 'commander-tax':
       return `${who(entry.seat)}: ${SIGNED(entry.delta)} commander tax`
     case 'first':
-      return `${who(entry.seat)} starts, ${entry.direction === 'clockwise' ? 'clockwise' : 'counterclockwise'}`
+      return directed ? `${who(entry.seat)} starts, ${entry.direction === 'clockwise' ? 'clockwise' : 'counterclockwise'}` : `${who(entry.seat)} starts`
     case 'next-turn':
       return 'Turn ended'
     case 'knock-out':

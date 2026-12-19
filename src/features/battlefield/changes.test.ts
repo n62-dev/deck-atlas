@@ -28,6 +28,10 @@ describe('changes in words', () => {
     expect(words(entry, names)).toBe(text)
   })
 
+  it('names no direction when only who starts was picked', () => {
+    expect(words({ at: 0, kind: 'first', seat: 1, direction: 'clockwise' }, names, undefined, false)).toBe('Tobin starts')
+  })
+
   it('does not fail for a seat without a name', () => {
     expect(words({ at, kind: 'poison', seat: 5, delta: 1 }, names)).toBe('Player 6: +1 poison')
   })
