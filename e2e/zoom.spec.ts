@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { expectApart, expectFits, fitProblems, gameOn, homeBoxes, layoutProblems, resize, SIZES, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
-import { drawFirstAs, openStart, passTurn, pick, pickByHand, seatEveryone, startGame, startingLife, startWith } from './helpers.js'
+import { chooseGame, drawFirstAs, openStart, passTurn, pick, pickByHand, seatEveryone, startGame, startingLife, startWith } from './helpers.js'
 import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
@@ -258,6 +258,37 @@ for (const count of [2, 4, 6]) {
   })
 }
 
+/** Whether the arrow's middle lies on the line where the tiles of seats `one` and `two` meet (within 1 px), and not elsewhere on the screen. */
+const arrowOnBorder = (page: Page, one: number, two: number) => page.evaluate(([one, two]) => {
+  const box = (selector: string) => document.querySelector(`.start ${selector}`)!.getBoundingClientRect()
+  const [a, b, arrow] = [box(`[data-seat="${one}"]`), box(`[data-seat="${two}"]`), box('.arrow')]
+  const [x, y] = [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2]
+  const within = (v: number, low: number, high: number) => v >= Math.min(low, high) - 1 && v <= Math.max(low, high) + 1
+  // One above the other: between the lower edge of the upper one and the upper edge of the lower one, where both reach across; else side by side.
+  return Math.min(a.right, b.right) > Math.max(a.left, b.left)
+    ? within(x, Math.max(a.left, b.left), Math.min(a.right, b.right)) && within(y, Math.min(a.bottom, b.bottom), Math.max(a.top, b.top))
+    : within(y, Math.max(a.top, b.top), Math.min(a.bottom, b.bottom)) && within(x, Math.min(a.right, b.right), Math.max(a.left, b.left))
+}, [one, two])
+
+test('6 players at 150 %: the arrow lies on the line between the first and the second, every way round, clear of the names (OT2-1)', async ({ page }) => {
+  await wideFont(page)
+  await openStart(page, 6)
+  await seatEveryone(page, 6)
+  // Norman's phone and a 412 x 915 one, each at 150 %.
+  for (const size of [ZOOM_150, { width: 275, height: 560 }]) {
+    await resize(page, size)
+    for (let first = 0; first < 6; first++) {
+      for (const way of ['clockwise', 'counterclockwise'] as const) {
+        await drawFirstAs(page, first, way)
+        const second = (first + (way === 'clockwise' ? 1 : 5)) % 6
+        const label = `${size.width}x${size.height}, seat ${first + 1} first, ${way}`
+        await expect.poll(() => arrowOnBorder(page, first, second), label).toBe(true)
+        expect(await namesUnderTheDraw(page), label).toEqual([])
+      }
+    }
+  }
+})
+
 test('the Chronicle ranking shows the names at 150 % and 200 %', async ({ browser }) => {
   const page = await phone(browser)
   await wideFont(page)
@@ -291,6 +322,30 @@ test('home at 150 % and 200 %: title, portals, their names and the last game on 
     // The device is round, so its box may touch the portals' boxes below its sides.
     expectApart((await homeBoxes(page)).filter(box => box.what !== 'the device'), size, `${size.width}x${size.height}`)
     expect(await unreachable(page, '.home'), `${size.width}x${size.height}`).toEqual([])
+  }
+})
+
+test('the New game window at 100 %, 150 % and 200 %: turn order balance in at most two lines, and the line below it whole (OT2-4)', async ({ page }) => {
+  await wideFont(page)
+  await openStart(page, 6)
+  await chooseGame(page, { players: 6 })
+  await page.getByRole('button', { name: /^Type of game/ }).click()
+  const window = page.getByRole('dialog', { name: 'New game' })
+  for (const size of [NORMAL, ZOOM_150, ZOOM_200]) {
+    await resize(page, size)
+    const label = `${size.width}x${size.height}`
+    await expect(window.locator('.check small'), label).toHaveText('4th scry 1 · 5th scry 2 · 6th 1 mana')
+    await expect(window.locator('.check small'), label).toBeInViewport({ ratio: 1 })
+    const title = await window.locator('.check span').evaluate(span => {
+      const range = document.createRange()
+      range.selectNodeContents(span.firstChild!)
+      const lines = new Set([...range.getClientRects()].map(line => Math.round(line.top)))
+      const small = span.querySelector('small')!
+      return { lines: lines.size, whole: small.scrollHeight <= small.clientHeight && small.scrollWidth <= small.clientWidth }
+    })
+    expect(title.lines, label).toBeLessThanOrEqual(2)
+    expect(title.whole, label).toBe(true)
+    expect(await unreachable(page, '.new-game'), label).toEqual([])
   }
 })
 

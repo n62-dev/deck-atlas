@@ -90,8 +90,8 @@ export interface Rect {
 /**
  * Where the arrow from the first to the second player lies on the game table (until the first turn ends), and its angle in radians: on the
  * line where their two tiles meet, as on the start screen, but not over what is drawn on the tiles (`clear`: names, scry and mana, the big
- * button and its orbs). It takes the first free place from the end of the line away from `middle` (the big button) inwards; with none, 74 px
- * in from that end (at most half the line).
+ * button and its orbs). It takes the first free place from the end of the line away from `middle` (the big button) inwards, 44 px in or
+ * more, else 30 to 42 px in; with none, 74 px in from that end (at most half the line).
  */
 export function arrowSpot(one: Rect, two: Rect, middle: { x: number; y: number }, clear: Rect[] = []): { x: number; y: number; turn: number } {
   const centre = (r: Rect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
@@ -109,11 +109,13 @@ export function arrowSpot(one: Rect, two: Rect, middle: { x: number; y: number }
   const far = Math.abs(low - from) > Math.abs(high - from) ? low : high
   const inward = far === low ? 1 : -1
   const spot = (along: number) => (across ? { x: along, y: gap, turn } : { x: gap, y: along, turn })
-  // The arrow is 46 px round; 2 px more keep it off what it passes. It stays 44 px in from the ends, clear of the tiles' round corners.
+  // The arrow is 46 px round; 2 px more keep it off what it passes. 44 px in from the ends it is clear of the tiles' round corners.
   const free = (along: number) => {
     const { x, y } = spot(along)
     return clear.every(r => x + 25 <= r.x || x - 25 >= r.x + r.width || y + 25 <= r.y || y - 25 >= r.y + r.height)
   }
   for (let inset = 44; inset <= high - low - 44; inset += 2) if (free(far + inward * inset)) return spot(far + inward * inset)
+  // Tiles nearly filled by their names (Chrome's zoom at 150 %, OT2-1): closer to the outer end, over the tiles' empty corners, still on the line.
+  for (let inset = 42; inset >= 30 && inset <= high - low - 30; inset -= 2) if (free(far + inward * inset)) return spot(far + inward * inset)
   return spot(far + inward * Math.min(74, (high - low) / 2))
 }

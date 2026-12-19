@@ -128,5 +128,7 @@ describe('the arrow from the first to the second player', () => {
     expect(arrowSpot(tile(0, 0), tile(1, 0), middle, [scry]).y).toBe(120)
     expect(arrowSpot(tile(0, 0), tile(1, 0), middle, [scry, name]).y).toBe(220)
     expect(arrowSpot(tile(0, 0), tile(1, 0), middle, [{ x: 0, y: 0, width: 410, height: 400 }]).y).toBe(74)
+    // Names that leave only the outer corners free (Chrome's zoom at 150 %, OT2-1): closer to the end, still on the line.
+    expect(arrowSpot(tile(1, 0), tile(1, 1), middle, [{ x: 230, y: 300, width: 115, height: 220 }])).toMatchObject({ x: 370, y: 405 })
   })
 })

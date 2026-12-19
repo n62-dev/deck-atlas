@@ -178,9 +178,24 @@
     font-size: 17px;
     font-weight: 800;
   }
-  @media (max-height: 700px) {
-    .check small {
-      display: none;
+  /* Chrome's zoom at 200 % (OT2-4): too narrow for the title beside the switch. The title and its line go under the switch, across the
+     whole row, and "?" stands beside the switch. */
+  @media (max-width: 230px) {
+    .balance {
+      position: relative;
+    }
+    .check {
+      flex-wrap: wrap;
+      gap: 4px 0;
+      padding: 6px 4px;
+    }
+    .check span {
+      flex-basis: 100%;
+    }
+    .balance :global(.help) {
+      position: absolute;
+      top: -3px;
+      right: 0;
     }
   }
   /* Sideways (SIDEWAYS in src/ui/fit-map.ts): right of the way back, 56 px clear of the middle, in the middle of the height; the device
