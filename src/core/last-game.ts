@@ -23,10 +23,10 @@ export function lastGame(games: GameRecord[], players: PlayerRecord[], decks: De
   const game = games.filter(game => game.deletedAt === null).reduce<GameRecord | null>((last, game) => (!last || game.playedAt > last.playedAt ? game : last), null)
   if (!game) return null
   const [playerOf, deckOf] = [mergeFinder(players), mergeFinder(decks)]
-  const playerName = (id: string) => players.find(player => player.id === playerOf(id))?.name ?? '?'
+  const playerName = (id: string) => players.find(player => player.id === playerOf(id))?.name ?? '—'
   const nameOfDeck = (id: string) => {
     const deck = decks.find(deck => deck.id === deckOf(id))
-    return deck ? deckName(deck) : '?'
+    return deck ? deckName(deck) : '—'
   }
   const { seats, winners } = game.result
   const won = seats.filter(seat => winners.includes(seat.side))
