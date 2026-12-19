@@ -40,6 +40,24 @@ Signal on iOS pastes a shared `.txt` into the chat as text (its share extension 
 attaches it). `.json` would go as a file there, but Chrome on Android refuses `.json` and `.zip` in the share menu, and Norman wants one
 ending for everyone (2026-12-19): `.txt` stays. On an iPhone: Share → Save to Files, then attach it. Open: what WhatsApp on iOS does.
 
+## Who goes first and which way, picked on the battlefield (Norman, 2026-12-19)
+
+Now: without "first?" on the start screen the middle orb asks who starts, the game shows "End turn" at once, and ending the first
+turn always goes clockwise; the small "second?" beside the names is easy to miss.
+
+- Settings › Battlefield: **Roll turn order** and **Roll turn direction**, both on by default.
+- Both on: "first?" on the start screen rolls with the light; without it, both are rolled at Start, no animation.
+- Picking by hand happens on the battlefield, not with small labels: the middle orb says **Pick first player**; every name is drawn
+  big and blue in its tile, the life and its − / + faded out or hidden; a tap on a name makes them first.
+- Then, if the direction isn't rolled, the orb says **Pick second player** and only the two neighbours of the first are offered, the
+  same way. Only after that does the orb become "End turn".
+- The four cases: order on + direction on: both rolled. Order on + direction off: first rolled, pick second. Order off + direction
+  on: pick first, direction rolled. Both off: pick first, then second.
+- The blue arrow (on the border between first and second, as on the start screen) shows the direction until the first player ends
+  their turn.
+- The start screen keeps only "first?" (when Roll turn order is on); its "second?" labels go.
+- Texts follow docs/ui-kit.md "Texts": no "?" except "first?".
+
 ## Turn order balance, changed by the players
 
 Norman, 2026-12-16: later the group may edit the turn order balance table themselves. The table built with fb-2 (`balance` of a mode in
