@@ -15,8 +15,8 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 1. **Built:** steps 1 to 6, 7a to 7d, the group's name and several groups, Planechase, merging, the design kit (et-44), and the script that
    moved the old data (4e). Each tick below links its design doc's "Built" section; git log has the rest.
 2. **Open:** 4c (an iPhone reconnecting after it was locked), 7e (how games are won, decided with Norman from live games), et-45 (the
-   filter window) and et-49 ("Delete for good" only on your own decks), then step 8 (moving in). Step 5's "done", a whole game night
-   recorded without Lifetap, waits for a game night.
+   filter window) and et-49 ("Delete for good" only on your own decks), then step 8 (moving in). Step 5 is done: the game night of
+   2026-12-19 was recorded without Lifetap.
 3. **Real data:** Norman moved the group on 2026-12-17; the move is over (step 8, 2026-12-18) and the old page is archived, so the app is
    the record. So a change to stored data needs an upgrade step and a test that opens old data (folder rule 4), and a group's database is
    never copied or moved.
@@ -160,7 +160,7 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
 
   Done: edits made offline on two phones, one of them an iPhone, end up the same on both, once by file and once over Wi-Fi. A file
   opened on an empty phone brings everything back.
-- [ ] **5. Battlefield.** Built from [docs/battlefield-design.md](docs/battlefield-design.md): the table as start screen, a timeline with
+- [x] **5. Battlefield.** Built from [docs/battlefield-design.md](docs/battlefield-design.md): the table as start screen, a timeline with
   full undo that survives a reload, player window, turns, knock-outs, end of game, burn-in protection; for 2 to 6 players and Two-Headed
   Giant. It replaced forty-life's life counter (only its commander search is left; its notice in `LICENSE` stays). Each part below was
   tried in Chromium, touch with several fingers at once; "left: phone" means Norman tries it on a phone. Details in the doc's sections
@@ -215,7 +215,7 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
     the lights ride in them in balanced patterns and only fade, the inner section glows and the inner ring turns the other way 3× as fast;
     home's spins no longer jump back. Tried in Chromium (`e2e/home-look.spec.ts`); left: Norman tries it on a phone.
 
-  Done: a whole game night is recorded without Lifetap.
+  Done: a whole game night is recorded without Lifetap (Norman, 2026-12-19: four games, 3 players, all with a timeline).
 - [x] **6. Atlas.** From [docs/atlas-design.md](docs/atlas-design.md) and its mockups (approved 2026-12-16), split into six parts, all
   built on 2026-12-16 and tried in Chromium with a made-up group, touch with several fingers at once:
   **6a** the deck list ([details](docs/atlas-design.md#built-in-step-6a)), **6b** the deck page ([details](docs/atlas-design.md#built-in-step-6b)),

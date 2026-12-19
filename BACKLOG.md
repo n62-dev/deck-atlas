@@ -95,6 +95,23 @@ Report: `../deck-atlas-tests/2026-12-19-turn-order-2/findings.md`.
 Not covered by the emulator tests yet: a tablet; the battlefield itself at 150 % and 200 % with 6 players (picking, the arrow); sideways
 (landscape) with 6 players; Chrome killed during the "first?" animation.
 
+## From the first game night (2026-12-19)
+
+Four Free-for-all games with 3 players, all recorded live with a timeline (step 5's "done").
+
+- **K.O. by "you lose" on a card** (Norman wants it): Norman went out to Summon: Primal Odin and looked for a reason that says so,
+  then took Card effect. A new reason for `KNOCK_OUT_HOWS` (`src/core/timeline.ts`) is a change to stored data: a phone on an older
+  version must still take a game that has it (folder rule 4), and the gravestones and game page need its words.
+- **"What's new" in the app:** with people from outside the group (Reddit), the update says in one line what changed, or a short
+  window appears once after an update marked important; the text comes from `CHANGELOG.md`. A new kit piece: rules in
+  `docs/ui-kit.md` and Norman's OK first.
+- **Who goes first:** Simbru went first, clockwise, in all four games (1 in 216 by chance). 60 test games in Chromium (roll at Start
+  and "first?", motion on) drew every seat and both directions, so nothing found; look again after the next game nights.
+- **End turn forgotten** 6 times in 4 games, caught up by tapping it twice (about 0.65 s apart). Norman: only because the group isn't
+  used to it yet; no change.
+- **Scry is never tapped:** it goes after the first round anyway, so nobody bothers. Mana was forgotten now and then, as without the
+  app. No change for now.
+
 ## Looks for later
 
 - **The QR scanner's viewfinder** (P15 of the polish audit, et-23, "later"): four soft-blue corner marks over the camera picture so it reads as a viewfinder, and Close as a quiet text button; today it is a grey box with an outlined Close.
