@@ -29,6 +29,11 @@
   Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 </p>
 
+<h2 class="kit-head">Source code</h2>
+<p>
+  <a class="tap-area text-accent underline" href="https://github.com/n62-dev/deck-atlas" target="_blank" rel="noreferrer">github.com/n62-dev/deck-atlas</a>
+</p>
+
 <details class="licence">
   <summary class="settings-row">Licence<ChevronRight size={20} aria-hidden="true" /></summary>
   <p>{licence}</p>
