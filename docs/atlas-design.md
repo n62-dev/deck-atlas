@@ -344,6 +344,10 @@ The deck page:
   gone; "Add the style" stays. The style card moved to `DeckPageStyle.svelte` (the page had grown past 300 lines).
 - **The deck list is a blue link** at the end of the owner line: "Wren’s deck · Bracket 4 · Deck list ↗", which never breaks inside (the
   line wraps before it). A deleted deck has it there too instead of beside Restore.
+- **The list in the installed app on Android** (2026-12-19, after the first game night): a tap opens it in a window of the app, so the app and
+  the list can't be switched. A long press on the link › "Open in Brave browser" opens it in the browser as its own app (tried on the
+  Fairphone). An `intent://` link doesn't help: Brave and Chrome keep an https intent that only browsers take in the same window (tried in a
+  Brave tab; Chromium's `ExternalNavigationHandler`). No change, Norman decides.
 
 The Atlas page:
 - **"No style yet" is "Other"** (the folded group at the end of the list).
