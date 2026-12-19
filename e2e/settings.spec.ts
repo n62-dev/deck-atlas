@@ -156,7 +156,8 @@ test('one blue: switches, chosen chips and the way back in the soft blue of the 
 
 test('About: the build, the credits, and Wizards’ fan content notice, its policy a link', async ({ page }) => {
   await openSettings(page, 'About')
-  await expect(page.getByText(/^Build \w+$/)).toBeVisible()
+  await expect(page.getByText(/^Build \w+ · Source on GitHub$/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute('href', 'https://github.com/n62-dev/deck-atlas')
   await expect(page.getByRole('heading', { name: 'Credits' })).toBeVisible()
   await expect(page.locator('.settings > p', { hasText: 'Fan Content' })).toHaveText(
     'Deck Atlas is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.'
