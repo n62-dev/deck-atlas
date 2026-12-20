@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Members trial</title>
+  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Members trial&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;start_url&quot;:&quot;.&quot;}" />
+  <style>
+    body { font: 15px/1.4 system-ui, sans-serif; margin: 12px; background: #111; color: #eee }
+    button { font: inherit; padding: 10px 14px; margin: 4px 4px 4px 0; border-radius: 8px; border: 0; background: #86d0ee; color: #111 }
+    pre { white-space: pre-wrap; word-break: break-word; background: #222; padding: 8px; border-radius: 8px; font-size: 13px }
+    canvas, video { width: 100%; max-width: 520px; background: #fff; display: block; margin: 8px 0 }
+  </style>
+</head>
+<body>
+  <h1>Members trial</h1>
+  <p>Made-up data only. Nothing leaves this phone. Tap the buttons in order, then Copy and send the text.</p>
+  <button id="keys">1 Keys</button>
+  <button id="speed">2 Speed</button>
+  <button id="passkey">3 Make passkey</button>
+  <button id="sign">4 Sign with passkey</button>
+  <button id="show">5 Show big code</button>
+  <button id="scan">6 Scan code</button>
+  <button id="copy">Copy</button>
+  <canvas id="code" hidden></canvas>
+  <video id="video" hidden playsinline muted></video>
+  <pre id="out"></pre>
+  <script type="module" src="./phone.ts"></script>
+</body>
+</html>
