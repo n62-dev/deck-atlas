@@ -24,7 +24,7 @@ export const RELAYS = [
  * Tells a phone its address as others see it. Browsers hide the address in the Wi-Fi from web apps, and without another one
  * two phones can't connect. It sees the IP address, but no group data.
  */
-const STUN = 'stun:stun.cloudflare.com:3478'
+export const STUN = 'stun:stun.cloudflare.com:3478'
 
 /** Records per message. Years of games at once would make a running game stutter. */
 export const PIECE = 50

@@ -9,11 +9,13 @@ const FEATURES = ['features/atlas', 'features/battlefield', 'features/chronicle'
 
 /** Which folders a folder may import from, besides itself (see "Structure" in PLAN.md). The files directly in `src/` put the app together. */
 const MAY_IMPORT: Record<string, string[]> = {
-  src: ['core', 'db', 'sync', 'ui', ...FEATURES],
+  src: ['core', 'crypto', 'db', 'sync', 'ui', ...FEATURES],
   core: [],
   crypto: [],
   db: ['core', 'crypto'],
-  sync: ['core'],
+  // sync may use crypto for types and for what it checks on the way (the user ids of the list, the joining codes, the room's name); it never reaches storage: the
+  // database's functions are handed to it as handlers (src/members-link.ts puts them together). The old files still hold their own crypto.subtle until M6 (tests/crypto-only-here.test.ts).
+  sync: ['core', 'crypto'],
   ui: ['core'],
   'features/atlas': ['core', 'db', 'sync', 'ui'],
   'features/battlefield': ['core', 'db', 'sync', 'ui'],
@@ -73,6 +75,9 @@ describe('folder rules', () => {
       'features/atlas imports features/battlefield',
     ])
     expect(check('sync/a.ts', "const d = await import('dexie')")).toEqual(['sync imports dexie'])
+    expect(check('sync/a.ts', "import { freshStart } from '../db/fresh-start'")).toEqual(['sync imports db'])
+    expect(check('sync/a.ts', "import { lock } from '../crypto/secret'")).toEqual([])
+    expect(check('crypto/a.ts', "import { x } from '../sync/file'")).toEqual(['crypto imports sync'])
     expect(check('lib/a.ts', '')).toEqual(['lib is not a folder from the plan'])
     expect(check('App.svelte', "import Atlas from './features/atlas/Atlas.svelte'")).toEqual([])
     expect(check('nearby.svelte.ts', "import Dexie from 'dexie'")).toEqual(['src imports dexie'])

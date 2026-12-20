@@ -75,7 +75,7 @@ it('says so plainly, and writes nothing, when the key is wrong, is not a key, or
 it('says so when the file is damaged or not ours', async () => {
   const key = await newKey()
   const file = await pack(group, key)
-  for (const text of [file.slice(0, -30), file.replace(/"data":"./, '"data":"A'), 'hello', '{"app":"deck-atlas"']) {
+  for (const text of [file.slice(0, -30), file.replace(/"data":"./, '"data":"!'), 'hello', '{"app":"deck-atlas"']) {
     await writeFile(input, text)
     const error = await moveToMembers(input, output, async () => key, () => {}).then(() => null, (e: unknown) => e)
     expect(error).toBeInstanceOf(Problem)

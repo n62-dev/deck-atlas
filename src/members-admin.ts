@@ -1,0 +1,89 @@
+import { makeGift } from './crypto/gift'
+import { addPhone, bodyOf, serverPlayer, wireKeys, type ListPhone, type MemberList, type PhoneKind } from './crypto/list'
+import { signList, type PasskeySigner } from './crypto/list-accept'
+import { newGroupSecret } from './crypto/secret'
+import { freshStart } from './db/fresh-start'
+import { currentList, type MembersDatabase } from './db/members-database'
+import { takeList } from './db/members-store'
+import { listsAbove, newestSecret, putSecret } from './db/members-sync'
+import type { Link, MemberPhone } from './members-link'
+import { joinAsAdmin, type Candidate, type Intro, type JoinOptions } from './sync/joining-room'
+
+/**
+ * What the admin's device does that needs the list signed or the secret handed on (docs/members-design.md section 4). Each takes the passkey as a function (it
+ * asks for the lock: `navigator.credentials.get`), so screens and tests supply their own. The admin's phone key signs with it: `signList` refuses what another phone makes.
+ */
+
+/** Removing devices: a Fresh start of today's data without them (so their games and decks stay), signed and taken, then a new secret with the next number sealed for every phone left and the recovery key. */
+export async function adminRemove(db: MembersDatabase, phone: MemberPhone, ids: string[], passkey: PasskeySigner, now = Date.now()): Promise<MemberList | null> {
+  const start = await freshStart(db, { remove: ids }, now)
+  if (!start) return null
+  const list = await takeList(db, await signList(start.body, phone.keys, passkey), now)
+  if (!list) return null
+  const secret = newGroupSecret(((await newestSecret(db))?.secret.number ?? 0) + 1)
+  const gift = await makeGift({ keys: phone.keys, list: bodyOf(list), secret, to: list.phones.map(({ id }) => id), forRecovery: true })
+  await putSecret(db, secret, gift)
+  return list
+}
+
+/** Who the admin says a new device belongs to (the admin types or picks; the new device types nothing). A server has no player. */
+export interface Pick {
+  player: string
+  name: string
+  kind: PhoneKind
+  label: string
+}
+
+/** `new`: not on the list; `listed`: on it (it was away, or lost the secret); `removed`: it was removed, and has to join with new keys. */
+export type Status = 'new' | 'listed' | 'removed'
+
+export interface AdminJoining {
+  /** The device in the room, its keys checked, with its check code and what the list says about it. */
+  candidate: Promise<Candidate & { status: Status }>
+  /** The device's user confirmed. */
+  went: Promise<unknown>
+  /** For a `new` device: adds it to the list (the admin's passkey), takes the list, and sends it the list and the secret sealed for it. */
+  add: (pick: Pick, passkey: PasskeySigner) => Promise<MemberList>
+  /** For a `listed` device that was away: sends the lists it lacks, in order, and the newest secret sealed for it. No passkey: the list doesn't change. */
+  catchUp: () => Promise<void>
+  close: () => Promise<void>
+}
+
+export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone, link: Link | null, options: JoinOptions & { intro: Intro }, now = () => Date.now()): Promise<AdminJoining> {
+  const side = await joinAsAdmin(options)
+  const statusOf = async (id: string): Promise<Status> => {
+    const list = await currentList(db)
+    return list?.removed.includes(id) ? 'removed' : list?.phones.some(listed => listed.id === id) ? 'listed' : 'new'
+  }
+  const candidate = side.candidate.then(async found => ({ ...found, status: await statusOf(found.id) }))
+  const who = async (wanted: Status) => {
+    const found = await candidate
+    if (found.status !== wanted) throw new RangeError(`This device is ${found.status}, not ${wanted}`)
+    return found
+  }
+
+  return {
+    candidate, went: side.went, close: side.close,
+    async add({ player, name, kind, label }, passkey) {
+      const found = await who('new')
+      const [list, have] = [await currentList(db), await newestSecret(db)]
+      if (!list || !have) throw new RangeError('This phone is not the admin of a group yet')
+      const entry: ListPhone = { id: found.id, keys: wireKeys(found.keys), player: kind === 'server' ? serverPlayer(found.id) : player, name, kind, label, added: now() }
+      const taken = await takeList(db, await signList(addPhone(bodyOf(list), entry), phone.keys, passkey), now())
+      if (!taken) throw new RangeError('The list was not taken')
+      const gift = await makeGift({ keys: phone.keys, list: bodyOf(taken), secret: have.secret, to: [found.id] })
+      await side.welcome({ lists: [taken], gift })
+      await link?.refresh()
+      return taken
+    },
+    async catchUp() {
+      const found = await who('listed')
+      const [{ rank }, list, have] = [await side.went, await currentList(db), await newestSecret(db)]
+      if (!list || !have) throw new RangeError('This phone is not the admin of a group yet')
+      const lists = await listsAbove(db, rank)
+      const gift = await makeGift({ keys: phone.keys, list: bodyOf(list), secret: have.secret, to: [found.id] })
+      await side.welcome({ lists: lists.length > 0 ? lists : [list], gift })
+    },
+  }
+}
+

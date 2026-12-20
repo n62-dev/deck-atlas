@@ -1,0 +1,59 @@
+import { openWelcome, type PairCode } from './crypto/joining'
+import { membersDatabaseName, MembersDatabase, currentList } from './db/members-database'
+import { firstList, takeList } from './db/members-store'
+import { ownRank, putSecret } from './db/members-sync'
+import { groupStore, type MemberPhone } from './members-link'
+import { joinAsNew, type Intro, type JoinOptions } from './sync/joining-room'
+
+/**
+ * A device that scans in (docs/members-design.md section 4): either a new one, which gets the list and the secret, or one that is already listed and was away during a
+ * removal, which gets the lists it lacks and the newest secret. Both by the same two scans; the admin's device tells the room which it is (`startAdminJoining`).
+ * The device types nothing: the admin picks its player, name, kind and label.
+ */
+
+export interface Joined {
+  /** The group's database, with its list and secret now. Start the connection with `linkGroup`. */
+  db: MembersDatabase
+  group: string
+  /** True for a device that was listed already: it only caught up. */
+  caughtUp: boolean
+  /** The number of the secret it got, or null if it already had the newest. */
+  secret: number | null
+}
+
+export interface Joining {
+  /** The group and the admin, to show before the user goes on. Nothing of the members' names. */
+  intro: Promise<Intro>
+  /** The user confirmed ("Join Friday table"). */
+  confirm: () => Promise<void>
+  /** null if the welcome wasn't the one this device scanned for: not the scanned admin's, not for this device, or damaged. */
+  done: Promise<Joined | null>
+  close: () => Promise<void>
+}
+
+export async function startJoining(phone: MemberPhone, options: Omit<JoinOptions, 'keys'>, openDb = (group: string) => new MembersDatabase(membersDatabaseName(group))): Promise<Joining> {
+  const side = await joinAsNew({ ...options, keys: phone.keys })
+  let opened: { db: MembersDatabase; group: string } | null = null
+  const database = async () => opened ??= { group: (await side.intro).group, db: openDb((await side.intro).group) }
+  const scanned: PairCode = options.scanned
+
+  const done = side.welcome.then(async (welcome): Promise<Joined | null> => {
+    const { db, group } = await database()
+    if (!(await currentList(db))) {
+      const joined = await openWelcome(phone.keys, phone.id, scanned, welcome)
+      if (!joined || joined.list.group !== group || !(await firstList(db, joined.list))) return null
+      await putSecret(db, joined.secret, joined.gift)
+      return { db, group, caughtUp: false, secret: joined.secret.number }
+    }
+    for (const raw of welcome.lists) await takeList(db, raw)
+    const list = await currentList(db)
+    const taken = await groupStore(db, phone).takeGift(welcome.gift)
+    return list?.phones.some(listed => listed.id === phone.id) ? { db, group, caughtUp: true, secret: taken } : null
+  }).finally(() => void side.close())
+
+  return {
+    intro: side.intro,
+    confirm: async () => side.go(await ownRank((await database()).db)),
+    done, close: side.close,
+  }
+}
