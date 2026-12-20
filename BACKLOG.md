@@ -34,6 +34,18 @@ because files work everywhere.
 - Does an allowed camera alone help, or must it have run in that session? Test on the hotspot phone.
 - Not wanted (Norman, 2026-12-19): a relay (TURN) server, also not on the Pi.
 
+## A new group key (Norman, 2026-12-20)
+
+Changing the key keeps out whoever has the old one: someone who left the group, or a key that got out (in two agent sessions on
+2026-12-19 and 2026-12-20 it went to Anthropic with the chat). Today it can't be done: a backup is encrypted with the old key and carries the
+old group's id, so a new group refuses it ("from another group"), and a group's database is never copied or moved.
+- Idea: **New key** in Settings → the group. This phone keeps its data and gets a new key, so a new room and a new encryption; the others
+  enter the new key (or scan it) and get the data over Wi-Fi or by file as usual. Nothing changes in how phones share.
+- To decide first: the group id comes from the key, and another group's database is named after it (`deck-atlas-<group id>`, et-28), so
+  either the id stays as it was or the name may no longer follow it; a phone still on the old key keeps meeting in the old room and
+  drifts apart without a word; files and backups made before stay readable with the old key.
+- Not before Norman says so. Until then, someone who leaves keeps what they have, as "Group" in data-and-sync.md says.
+
 ## Sending the file from an iPhone
 
 Signal on iOS pastes a shared `.txt` into the chat as text (its share extension loads `public.plain-text` as a string; over 64 KiB it
