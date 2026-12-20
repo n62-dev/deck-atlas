@@ -35,7 +35,7 @@ export interface ListPhone {
   /** The player's name, as the admin picked it when adding the device. */
   name: string
   kind: PhoneKind
-  /** Typed by the admin, empty by default: only to tell a player's devices apart ("tablet"). Plain text of at most `MAX_LABEL` characters; "" if none. */
+  /** Typed by the admin: empty by default for a device (it only tells a player's devices apart, "tablet"), required for a server ("Pi"). Plain text of at most `MAX_LABEL` characters. */
   label: string
   /** When the phone was added (milliseconds since 1970 on the admin's clock); decides who may change a player's records (the replay). */
   added: number
@@ -213,7 +213,8 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   const phones: ListPhone[] = []
   for (const entry of raw.phones as unknown[]) {
     if (!isObject(entry) || !isId(entry.id) || !isText(entry.player, 100) || !isPlain(entry.name, 40) || !isWhole(entry.added)) return null
-    if (!PHONE_KINDS.includes(entry.kind as PhoneKind) || !isPlain(entry.label, MAX_LABEL, 0)) return null
+    // A server has to have a label (Norman, 2026-12-20: "Pi"), since it has no player's name to tell it by; for a device it is optional.
+    if (!PHONE_KINDS.includes(entry.kind as PhoneKind) || !isPlain(entry.label, MAX_LABEL, entry.kind === 'server' ? 1 : 0)) return null
     // A server is no person: its player can only be the made-up one, and the admin's own phone is a device (it signs with a passkey).
     if ((entry.kind === 'server') !== (entry.player === serverPlayer(entry.id)) || (entry.kind === 'server' && entry.id === phone)) return null
     const keys = readWireKeys(entry.keys, lowestSuite, true)

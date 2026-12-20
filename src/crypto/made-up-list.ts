@@ -23,7 +23,7 @@ export async function makeUpPhone(name: string, added: number, suite = 1, extra:
   const publicKeys = await publicKeysOf(keys)
   const id = await phoneId(publicKeys)
   const kind = extra.kind ?? 'device'
-  return { keys, id, entry: { id, keys: wireKeys(publicKeys), player: kind === 'server' ? serverPlayer(id) : `players/${id}.1`, name, kind, label: extra.label ?? '', added } }
+  return { keys, id, entry: { id, keys: wireKeys(publicKeys), player: kind === 'server' ? serverPlayer(id) : `players/${id}.1`, name, kind, label: extra.label ?? (kind === 'server' ? 'Pi' : ''), added } }
 }
 
 export async function makeUpGroup() {
