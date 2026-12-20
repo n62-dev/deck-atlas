@@ -49,15 +49,43 @@ await page.tap('[data-act=wrongRc]')
 if (!(await page.locator('#rcnext').isDisabled())) errors.push('recovery: a wrong code let Next on')
 await page.tap('[data-act=fillRc]')
 if (await page.locator('#rcnext').isDisabled()) errors.push('recovery: the right code did not let Next on')
-await page.tap('#rcnext'); await page.tap('[data-act=sign]')
-await page.tap('[data-act=touch]'); await page.tap('[data-act=sign]'); await page.tap('[data-act=touch]')
-await page.tap('[data-go="start:4"]')
+await page.tap('#rcnext')
+// The device's own passkey first (Start stays off, the security key too), then two optional security keys.
+if (!(await page.locator('[data-act=startWith]').isDisabled())) errors.push('passkey: Start is on before a passkey was set up')
+if (!(await page.locator('button:has-text("Add a security key")').isDisabled())) errors.push('passkey: a security key can be added before the passkey')
+await page.tap('button:has-text("Set up a passkey")'); await page.tap('[data-act=touch]')
+for (let k = 0; k < 2; k++) { await page.tap('button:has-text("Add a security key")'); await page.tap('[data-act=touch]') }
+if (!(await text()).includes('Security key 2')) errors.push('passkey: two security keys not listed')
+if (await page.locator('[data-act=startWith]').isDisabled()) errors.push('passkey: Start stayed off after the passkey')
+await page.tap('[data-act=startWith]')
 if (!(await text()).includes('Friday table is ready')) errors.push('start: not ready')
+if ((await text()).includes('Admin actions: no passkey')) errors.push('start: red line shown with a passkey')
+if (!(await text()).includes('3 passkeys')) errors.push('start: passkeys row missing')
 console.log('ok   starting a group')
+
+// Starting without a passkey: the grey link, the question (safe choice first, risky one red), then the red line and Add a passkey.
+await page.evaluate(() => { Object.assign(window.MEMBERS.state().f, { devKey: false, secKeys: 0 }); window.MEMBERS.go('start:3') })
+await page.tap('button:has-text("Start without a passkey")')
+const ask = await text()
+for (const t of ['Anyone who has this device unlocked, or harmful software on it, can add or remove devices. Your recovery code can undo that. You can add a passkey later in the admin panel.', 'Set up a passkey', 'Start without one']) if (!ask.includes(t)) errors.push(`skip: missing "${t}"`)
+if (!(await page.locator('.confirm-buttons .kit-button.red:has-text("Start without one")').count())) errors.push('skip: the risky button is not red')
+if (!(await page.locator('.confirm-buttons .kit-button.primary:has-text("Set up a passkey")').count())) errors.push('skip: the safe button is not the main one')
+await page.tap('[data-act=startWithout]')
+if (!(await text()).includes('Admin actions: no passkey')) errors.push('skip: no red line')
+await shot('no-passkey')
+console.log('ok   starting without a passkey')
 
 // Adding a device end to end, then the result box and the Removed fold on a member's page, until Settings is left.
 await page.evaluate(() => window.MEMBERS.go('add:0'))
+await page.evaluate(() => window.MEMBERS.state().passkeys.push('This device'))
 await page.tap('[data-go="add:1"]'); await page.tap('[data-go="add:2"]'); await page.tap('[data-go="add:3"]')
+// Tobin has one device, so both get a label, and the button stays off until both are typed.
+for (const k of ['label0', 'label']) {
+  await page.fill(`[data-field=${k}]`, '')
+  if (!(await page.locator('[data-act=sign]').isDisabled())) errors.push(`add: the button is on with no ${k}`)
+  await page.fill(`[data-field=${k}]`, k === 'label' ? 'tablet' : 'main')
+}
+if (await page.locator('[data-act=sign]').isDisabled()) errors.push('add: the button is off with both labels')
 await page.tap('[data-act=sign]'); await page.tap('[data-act=touch]')
 if (!(await text()).includes('Tobin was added')) errors.push('add: no result box')
 await page.evaluate(() => window.MEMBERS.setSide('other'))
@@ -65,6 +93,8 @@ if (!(await text()).includes('Tobin was added')) errors.push('add: no result box
 await page.tap('summary'); if (!(await page.locator('.fold[open]').count())) errors.push('fold does not open')
 await page.tap('[data-act=back]'); await page.tap('[data-go="group:0"]')
 if ((await text()).includes('Tobin was added')) errors.push('result box stayed after leaving Settings')
+const devs = await page.evaluate(() => window.MEMBERS.state().devices.filter(d => d.who === 'Tobin').map(d => d.label))
+if (devs.join() !== 'main,tablet') errors.push(`add: labels are ${devs}`)
 console.log('ok   adding a device')
 
 // Removing a device makes a waiting-edits row; adding the edits removes it.
@@ -76,6 +106,37 @@ await page.tap('[data-act=sign]'); await page.tap('[data-act=touch]')
 await page.evaluate(() => window.MEMBERS.go('group:0', 'admin'))
 if ((await text()).includes('waiting edits')) errors.push('waiting edits row stayed')
 console.log('ok   removing and waiting edits')
+
+// Dropping waiting edits: red button, the question, the passkey is asked for, the row is gone.
+await page.evaluate(() => window.MEMBERS.go('waiting:0')); await page.tap('[data-act=seedWaiting]')
+if (!(await page.locator('.kit-button.red:has-text("Drop them")').count())) errors.push('waiting: no red Drop them')
+await shot('waiting-row'); await page.tap('[data-act=askDrop]')
+if (!(await text()).includes('Your passkey is needed')) errors.push('drop: no word about the passkey')
+await page.tap('.confirm .kit-button.red')
+if (!(await page.locator('#lock .sheet').count())) errors.push('drop: the passkey was not asked for')
+await page.tap('[data-act=touch]')
+if (!(await text()).includes('were dropped')) errors.push('drop: no result')
+await page.evaluate(() => window.MEMBERS.go('group:0', 'admin'))
+if ((await text()).includes('waiting edits')) errors.push('drop: the row stayed')
+console.log('ok   dropping waiting edits')
+
+// Adding a server: the label is required.
+await page.evaluate(() => window.MEMBERS.go('server:2', 'admin'))
+if (!(await page.locator('[data-act=sign]').isDisabled())) errors.push('server: the button is on with no label')
+await page.fill('[data-field=serverLabel]', 'hall')
+if (await page.locator('[data-act=sign]').isDisabled()) errors.push('server: the button stayed off after typing')
+console.log('ok   adding a server')
+
+// Without a passkey on the list the admin device signs alone: no sheet; Add a passkey does open one and removes the red line.
+await page.evaluate(() => { window.MEMBERS.state().passkeys = []; window.MEMBERS.go('group:0', 'admin') })
+await page.tap('button:has-text("Add a passkey")')
+if (!(await page.locator('#lock .sheet').count())) errors.push('add a passkey: no sheet')
+await page.tap('[data-act=touch]')
+if ((await text()).includes('Admin actions: no passkey')) errors.push('add a passkey: the red line stayed')
+await page.evaluate(() => { window.MEMBERS.state().passkeys = []; window.MEMBERS.go('fresh:1', 'admin') })
+await page.tap('[data-act=sign]')
+if (await page.locator('#lock .sheet').count()) errors.push('no passkey: the sheet opened for a Fresh start')
+console.log('ok   no passkey on the list')
 
 // The two panels, and a snapshot's fold of names.
 await page.tap('[data-arg=screens]'); if (!(await page.locator('#index button.go').count())) errors.push('no screens index'); await shot('index')

@@ -406,3 +406,9 @@ main { max-width:900px; margin:0 auto; padding:12px 18px 60px; }
 .empty h1 { color:var(--text); font-size:20px; font-weight:700; margin-bottom:8px; }
 .progress { margin-top:14px; height:6px; border-radius:3px; background:var(--raised); overflow:hidden; }
 .progress i { display:block; width:62%; height:100%; background:var(--strong); }
+
+/* The small grey link under "Set up a passkey" (a quiet way to skip, not a button). */
+.kit-button.greylink { background:none; color:var(--soft); font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+/* Red is always filled (kit): the admin panel's line when the list has no passkey. */
+.redline { margin-top:.75rem; padding:12px 14px; border-radius:14px; background:#b4231f; color:#fff; font-size:15px; font-weight:700; }
+.redline + .kit-button { margin-top:8px; }
