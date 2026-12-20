@@ -27,6 +27,8 @@ export interface Edit {
 
 /** What the replay needs from the newest member list. */
 export interface ReplayList {
+  /** The id of the admin's phone (`admin.phone` in the member list), which is on `phones`. */
+  admin: string
   phones: readonly { id: string; player: string; /** When the phone was added. */ added: number }[]
   /** Edit ids the admin vouched for: they count, signed by anyone, and need no check. */
   kept: readonly string[]
@@ -55,7 +57,7 @@ const byName = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 :
 export const inOrder = (a: Edit, b: Edit) => a.time - b.time || (a.id < b.id ? -1 : 1)
 
 /** Does the edit set only fields the kind has, with values it allows, and all that have no default if it makes the record? */
-function wellFormed(edit: Edit): boolean {
+export function wellFormed(edit: Pick<Edit, 'record' | 'fields' | 'create'>): boolean {
   const kind = kindOf(edit.record)
   if (!kind) return false
   const names = Object.keys(edit.fields)
@@ -103,7 +105,8 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
     // After "delete for good" nothing counts, and only the owner deletes for good.
     if (typeof record.goneAt === 'number') return false
     const owner = ownerOf(edit.record, record)
-    if ('goneAt' in edit.fields) return isOwner(owner, edit.signer)
+    // Only the owner deletes for good; for a record whose owner has no phone on the newest list (a removed friend's decks), only the admin (Norman, 2026-12-20).
+    if ('goneAt' in edit.fields) return isOwner(owner, edit.signer) || (edit.signer === list.admin && !hasPhone(owner))
     // A deck goes only to a player one may change, as when it is made: else a deck could be pushed into someone's account by moving it.
     if (kind === 'decks' && 'player' in edit.fields && !mayChange(find(edit.fields.player), edit.signer, edit.time)) return false
     return mayChange(owner, edit.signer, edit.time)

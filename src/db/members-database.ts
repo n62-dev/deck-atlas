@@ -1,0 +1,63 @@
+import { Dexie, type EntityTable } from 'dexie'
+import type { Kind } from '../core/fields'
+import type { Fields } from '../core/values'
+import type { StoredEdit } from '../crypto/edit'
+import { readList, type MemberList } from '../crypto/list'
+
+/**
+ * The members version's storage for one group (docs/members-design.md, sections 3 and 5). It is a database of its own: the old format is
+ * never opened, moved or deleted here (the moving script, M7, makes the starting file from an old backup). What is kept:
+ * - `edits`: every signed edit that is kept (section 3), by id, with an index on its record. After a Fresh start an edit that is in the list's
+ *   `kept` has no signature any more.
+ * - `list`: the newest member list, in one row. Older ones are never needed: a phone only takes a list that ranks higher.
+ * - `records`: what the replay works out from the edits and the list, for the screens. Written whenever an edit or list is taken; never by anything else.
+ * - `snapshots`: the sets of edit ids that counted, one a week (`snapshots.ts`).
+ * A phone's own state (who it is, its keys) is not here; the keys have a database of their own (`src/crypto/keys.ts`).
+ */
+
+/** A stored edit: `StoredEdit` and its id, which is the key. The signature is gone once the admin has vouched for the edit. */
+export interface EditRow extends StoredEdit {
+  id: string
+}
+
+export interface ListRow {
+  id: 'current'
+  /** The list's hash (`listHash`), so that two writers can tell whether the list changed under them. */
+  hash: string
+  list: MemberList
+}
+
+/** A record as the replay worked it out, with all its fields, and its kind for the index. */
+export type RecordRow = Fields & { id: string; kind: Kind }
+
+export interface Snapshot {
+  /** When it was taken (milliseconds since 1970 on this phone's clock). */
+  at: number
+  /** The edits that counted then (`winners` of the replay), in order. */
+  ids: string[]
+}
+
+export class MembersDatabase extends Dexie {
+  edits!: EntityTable<EditRow, 'id'>
+  list!: EntityTable<ListRow, 'id'>
+  records!: EntityTable<RecordRow, 'id'>
+  snapshots!: EntityTable<Snapshot, 'at'>
+
+  constructor(name: string) {
+    super(name)
+    this.version(1).stores({ edits: 'id, record, signer, time', list: 'id', records: 'id, kind', snapshots: 'at' })
+  }
+}
+
+/** One database for each group, named by the group's id (a random id that never changes, so the name stays when secrets change). Never matches an old group's database (`isGroupDatabase`). */
+export const membersDatabaseName = (group: string): string => `deck-atlas-members-${group}`
+
+/** The newest list, read again as a sender's list would be (storage may hold anything); null if there is none or it isn't one. */
+export async function currentList(db: MembersDatabase): Promise<MemberList | null> {
+  try {
+    const row = await db.list.get('current')
+    return row ? await readList(row.list) : null
+  } catch {
+    return null
+  }
+}

@@ -12,7 +12,7 @@ const MAY_IMPORT: Record<string, string[]> = {
   src: ['core', 'db', 'sync', 'ui', ...FEATURES],
   core: [],
   crypto: [],
-  db: ['core'],
+  db: ['core', 'crypto'],
   sync: ['core'],
   ui: ['core'],
   'features/atlas': ['core', 'db', 'sync', 'ui'],

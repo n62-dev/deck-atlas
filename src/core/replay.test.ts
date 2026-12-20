@@ -212,3 +212,29 @@ it('a member can’t merge their own player into another’s to own their decks,
   expect(records[adeck]).toMatchObject({ label: 'Tide', goneAt: null, player: ada })
   expect(records[tdeck].player).toBe(tobin)
 })
+
+// Norman, 2026-12-20: a record whose owner has no phone on the newest list (a removed friend's decks) may be deleted for good by the admin phone alone.
+it('lets the admin delete a removed friend\'s deck for good, and then nothing counts', () => {
+  // Isolde's phone was on the list, made her deck, and was removed; she is a guest again.
+  const before = list(1, [['A', ada, 0], ['T', tobin, 0], ['I', isolde, 0]])
+  const after = list(2, [['A', ada, 0], ['T', tobin, 0]], [...PLAYER_IDS, 'D1'])
+  const made = makeDeck('D1', 'I', at(10), 'decks/I.d', isolde)
+  expect(replay([...players, made], before, NOW).records['decks/I.d'].goneAt).toBeNull()
+  const gone = result([made, edit('A2', 'A', at(20), 'decks/I.d', { goneAt: at(20) }), edit('T3', 'T', at(21), 'decks/I.d', { label: 'back' })], NOW, after)['decks/I.d']
+  expect(gone).toMatchObject({ goneAt: at(20), label: 'Tide' })
+})
+
+it('does not let a member delete a removed friend\'s deck for good (hiding it is still allowed)', () => {
+  const after = list(2, [['A', ada, 0], ['T', tobin, 0]], [...PLAYER_IDS, 'D1'])
+  const made = makeDeck('D1', 'I', at(10), 'decks/I.d', isolde)
+  const records = result([made, edit('T2', 'T', at(20), 'decks/I.d', { goneAt: at(20) }), edit('T3', 'T', at(21), 'decks/I.d', { deletedAt: at(21) })], NOW, after)
+  expect(records['decks/I.d']).toMatchObject({ goneAt: null, deletedAt: at(21) })
+})
+
+it('does not let the admin delete a deck for good whose owner has a phone, not even one that was added after the edit', () => {
+  const on = list(1, [['A', ada, 0], ['T', tobin, 0], ['I', isolde, 0]])
+  const made = makeDeck('D1', 'I', at(10), 'decks/I.d', isolde)
+  expect(result([made, edit('A2', 'A', at(20), 'decks/I.d', { goneAt: at(20) })], NOW, on)['decks/I.d'].goneAt).toBeNull()
+  // Also not the admin's own player's deck by another phone, and not by a phone that isn't the admin.
+  expect(result([makeDeck('D2', 'A', at(10), 'decks/A.d', ada), edit('T2', 'T', at(20), 'decks/A.d', { goneAt: at(20) })], NOW, on)['decks/A.d'].goneAt).toBeNull()
+})

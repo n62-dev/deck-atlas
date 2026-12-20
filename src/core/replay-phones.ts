@@ -10,8 +10,9 @@ export function edit(id: string, signer: string, time: number, record: string, f
   return { id, group: 'made-up-group', record, signer, time, fields, ...(create && { create }) }
 }
 
+/** The admin's phone is `A` in the tests. */
 export const list = (version: number, phones: [id: string, player: string, added: number][], kept: string[] = [], dropped: string[] = []): List =>
-  ({ version, phones: phones.map(([id, player, added]) => ({ id, player, added })), kept, dropped })
+  ({ version, admin: 'A', phones: phones.map(([id, player, added]) => ({ id, player, added })), kept, dropped })
 
 export class PhoneStore {
   #edits = new Map<string, Edit>()

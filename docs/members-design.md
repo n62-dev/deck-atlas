@@ -9,9 +9,10 @@ Built on the branch `members`; `main` stays live until it is done.
 - The moving script, reading half, done (d1a76f2): it makes a plain file from the old backup, made-up data only.
 - This plan corrected with the findings and Norman's decisions (this commit).
 - M1 done (this commit): `src/crypto/`, no screens and no data; keys that survive a restart still need the check in Chromium (e2e), see M1 below.
-- M2 done (this commit): `src/core/replay.ts` (the replay), `src/core/record-ids.ts`, `src/crypto/edit.ts` (sign and open an edit); not wired into the app yet.
-- M3 done (this commit): `src/crypto/list.ts`, `list-accept.ts` (the signed member list: both signatures, ranking, `kept`/`dropped`, removal, recovery term); not wired into the app yet.
-- Next: M4, storage and Fresh start.
+- M2 done: `src/core/replay.ts` (the replay), `src/core/record-ids.ts`, `src/crypto/edit.ts` (sign and open an edit); not wired into the app yet.
+- M3 done: `src/crypto/list.ts`, `list-accept.ts` (the signed member list: both signatures, ranking, `kept`/`dropped`, removal, recovery term); not wired into the app yet.
+- M4 done (this commit): `src/db/members-database.ts`, `members-store.ts`, `fresh-start.ts`, `snapshots.ts`, `starting-edits.ts` (new database `deck-atlas-members-<group id>`), `src/core/starting-file.ts`; not wired into the app yet. The replay knows the admin (`admin` in `ReplayList`).
+- Next: M5, connecting.
 - Pending: the trial page on real phones, an Android (fp6) and an iPhone (section 9). It doesn't hold up M1.
 
 **Status:** only the moving script's reading half and `src/crypto/` (M1) are built. "To find out" marks what nobody has checked yet; don't build on it before it is answered here.
@@ -31,6 +32,7 @@ that made it. A key that gets out is then not enough to get in.
   call. The check code is 16 characters in four groups (80 bits), like `K7QM-2XRP-9DFA-WT4C`. The Pi joins by text through the SSH tunnel,
   and Norman compares the code on both of his own screens. The app is for playing in person, so scanning side by side is the normal way. The
   Pi is not a phone that needs testing.
+- **A record whose owner has no phone on the newest list** (a removed friend's decks) **may be deleted for good by the admin phone only** (Norman, 2026-12-20). Any member can still hide it (`deletedAt`); a member's own deck is deleted for good only by its owner.
 - **Keeping every signed edit until a Fresh start is fine.** It is hidden and only there for the sync (section 3); it is not a history feature.
 - **Fresh start never unless forced:** removing a phone, changing suite, or after an attack. Nobody does one for tidiness.
 - **Ready for other cryptography:** a later change to a quantum-safe method must not need another redesign (section 6).
@@ -103,7 +105,7 @@ signatures.
   - A player or a deck: by its owner (after merges). Anyone else only if, **at the edit's time**, no listed phone of the owner had been added.
     So a guest's decks are everyone's until the guest's phone is added, and nobody else's after. This is what closes [owner-gap.md](owner-gap.md);
     `byOwner`, `since` and `phones` are no longer needed.
-  - "Delete for good": only the owner. After it, nothing on that record counts.
+  - "Delete for good": only the owner, or, if the owner has no phone on the newest list, the admin phone. After it, nothing on that record counts.
   - Games: only the winning move, its type and the description after saving.
   - An edit dated more than a day ahead of the phone's clock is left out (A4), and counts once real time has caught up.
   - Edits in `kept` need no check; the admin vouched for them.
@@ -241,8 +243,8 @@ Each with its attacks from section 2 written as failing tests first. Workers are
 - [x] **M2. The replay** (`src/core/`): edits, who may make them, replay to records, ids that name their maker, the future-date limit (A2, A3, A4). Pure
   functions; the trial's tests (`model.test.ts`, `stories.test.ts`) carried over. The largest risk, so early.
 - [x] **M3. The member list:** format, the admin's passkey and phone-key signature, ranking, `kept` and `dropped`, removal (A8, A9, A11). `src/crypto/list.ts` (format, reading, ranking, next list, removal), `list-accept.ts` (signing, `acceptList`), the recovery key in `recovery.ts` tied to the group id.
-- [ ] **M4. Storage and Fresh start:** a new database layout (every kept edit per record, and the records worked out from them), the starting file
-  (section 7), Fresh start, removal as a Fresh start, snapshots (A5, A6, A7). The new version never opens the old format.
+- [x] **M4. Storage and Fresh start:** a new database layout (every kept edit per record, and the records worked out from them), the starting file
+  (section 7), Fresh start, removal as a Fresh start, snapshots (A5, A6, A7). The new version never opens the old format. Database `deck-atlas-members-<group id>` with `edits` (by id; indexes `record`, `signer`, `time`), `list` (the newest list, one row), `records` (the replay's result; index `kind`) and `snapshots` (by time). `members-store.ts` takes lists and edits only through `acceptList` and `openEdit` and works the records out again; `fresh-start.ts` builds the next list's body for the admin to sign (today's data or a snapshot, with removals) and says what would change; `takeList` then drops what the list no longer needs; `snapshots.ts` takes one a week and keeps 26; `starting-edits.ts` and `src/core/starting-file.ts` start a group from the starting file (format `deck-atlas-start/1`).
 - [ ] **M5. Connecting:** Trystero identity, ignoring unlisted phones, the one-time joining room, the new group secret after a removal and its
   file form (A1, A10). The two `crypto.subtle` exceptions go here.
 - [ ] **M6. Screens:** members add the app to the home screen first and scan in from there (on an iPhone the home-screen app has storage of its own, phone test 2026-12-20); the two scans, joining by text with the check code, the list of phones, admin, "Something's wrong", waiting edits.
@@ -262,7 +264,7 @@ Nothing here holds up M1. The first holds up M6 and M7.
    fp6, Brave (Chrome 159), 2026-12-20: keys can't be exported and survive a reload and reopening; verify 0.18 ms; ML-DSA-65 yes, ML-KEM-768 no;
    Brave adds only a shortcut, not an app, and the shortcut shares the browser's storage. Passkey on YubiKey over NFC with PIN ("save another way",
    past KeePassDX), made with no resident key: ES256, signs with a tap and verifies with no server, not backed up; about 251 bytes travel with the list.
-2. **What a Fresh start keeps:** only the edits that count, or also those a snapshot names, so that older snapshots stay usable. Decide in M4.
+2. **What a Fresh start keeps:** only the edits that count, or also those a snapshot names, so that older snapshots stay usable. **Chosen in M4, to confirm with Norman:** only the edits that count (`kept` = the replay's winners, or the ids of the snapshot restored). Keeping every snapshot's ids too would add up to about 2 MiB to every list that travels. The cost: a snapshot from before a removal can restore only what the phone still holds, and the admin is told how many of its edits are missing.
 3. **Backups of phones** (iPhone, Android) with keys that can't be exported: probably nothing is restored and the phone scans in again [assumed].
 4. **Trystero over the real relays:** whether ignoring an unlisted phone stays calm there, and how long a second room takes on a phone.
 5. **ML-DSA on phones:** timings, and whether WebCrypto on phones offers it by the time a second suite comes. Not needed before suite 2.

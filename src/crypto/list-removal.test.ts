@@ -78,6 +78,17 @@ it('makes the removed friend a guest again: any member changes the deck, the gam
   expect(records([...all, rewrite], after).records[game].result).toEqual(RESULT)
 })
 
+it('lets only the admin phone delete the removed friend’s deck for good, and not a member’s deck (Norman, 2026-12-20)', async () => {
+  const deck = `decks/${g.ben.id}.1`
+  expect(replayListOf(after).admin).toBe(g.ada.id)
+  const byCleo = await opened(await change(g.cleo, g.cleo.keys, deck, at(610), { goneAt: at(610) }), after)
+  expect(records([...all, byCleo], after).records[deck].goneAt).toBeNull()
+  const byAda = await opened(await change(g.ada, g.ada.keys, deck, at(611), { goneAt: at(611) }), after)
+  expect(records([...all, byAda], after).records[deck].goneAt).toBe(at(611))
+  // With Ben on the list the deck is his: not even the admin may delete it for good.
+  expect(records([...all, byAda], before).records[deck].goneAt).toBeNull()
+})
+
 it('does not count edits that Ben signs after his removal, if they were slipped into the replay', async () => {
   const deck = `decks/${g.ben.id}.1`
   const late = await opened(await change(g.ben, g.ben.keys, deck, at(700), { label: 'After the removal' }), before)

@@ -94,6 +94,7 @@ export function decodeKeys(keys: WireKeys): PublicKeys | null {
 
 /** What the replay asks of the list (the same shape as `ReplayList` in `src/core/replay.ts`, which this folder may not import). */
 export const replayListOf = (list: ListBody) => ({
+  admin: list.admin.phone,
   phones: list.phones.map(({ id, player, added }) => ({ id, player, added })),
   kept: list.kept,
   dropped: list.dropped,
