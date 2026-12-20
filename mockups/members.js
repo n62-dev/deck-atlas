@@ -14,8 +14,8 @@
   const fresh = () => ({
     screen: 'start', step: 0, side: 'admin', pair: false, panel: null, stub: false, lock: null, open: {},
     flags: { added: false, server: false }, addedText: '', people: PEOPLE.map(p => ({ ...p })), devices: DEVICES.map(d => ({ ...d })),
-    removed: REMOVED.map(r => ({ ...r })), waiting: [], target: null, source: 'today',
-    f: { gname: GROUP, myname: ADMIN, rc: '', copied: false, keyA: false, keyB: false, player: 'Tobin', typing: false, newPlayer: '', label: '', serverCode: '', serverLabel: '' },
+    removed: REMOVED.map(r => ({ ...r })), waiting: [], target: 'd3', source: 'today', lastRemoved: 'Caspian’s tablet', lastWaiting: '3 edits from Fenn were added.',
+    f: { gname: GROUP, myname: ADMIN, rc: '', copied: false, keyA: false, keyB: false, player: 'Tobin', typing: false, newPlayer: '', label: 'tablet', serverCode: '', serverLabel: '' },
   })
   let S = fresh()
 
@@ -67,6 +67,13 @@
   const sign = (label, text, dest, o = {}) => btn(label, { kind: o.kind ?? 'primary', wide: true, act: 'sign', arg: JSON.stringify({ text, dest, apply: o.apply }) })
   const confirmCard = (title, line, safe, action) => `<div class="confirm"><div class="confirm-title">${title}</div><p class="confirm-line">${line}</p><div class="confirm-buttons">${safe}${action}</div></div>`
   const checkBlock = (label, code, other) => `<div class="checkcode"><small>${label}</small>${other ? groups(code, 5).map((g, i) => (g !== groups(other, 5)[i] ? `<span class="diff">${g}</span>` : g)).join('') : code}</div>`
+  /** The note that names the listed devices that were away and now scan in with the admin. */
+  const awayNote = () => {
+    const names = [...new Set(S.devices.filter(d => d.away).map(d => d.who))]
+    if (!names.length) return ''
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
+    return result(`${list} ${names.length > 1 ? 'were' : 'was'} away. ${names.length > 1 ? 'They scan' : 'It scans'} in with ${ADMIN} to get the new group secret.`, 'problem')
+  }
   const waiting = () => (S.waiting.length ? `${S.waiting.reduce((a, w) => a + w.n, 0)} waiting edits from ${S.waiting.length === 1 ? S.waiting[0].who : `${S.waiting.length} devices`}` : '')
 
   // ---------- the group's page ----------
@@ -111,7 +118,7 @@
 
   const NEW = 'New device', ADM = `${ADMIN}, admin`
   add({
-    id: 'add', title: 'Adding a device, side by side', sides: [['admin', ADM], ['new', NEW], ['other', 'Isolde']], steps: [
+    id: 'add', title: 'Adding a device', sides: [['admin', ADM], ['new', NEW], ['other', 'Isolde']], steps: [
       { acts: 'admin', cap: 'First scan: the new device shows only its code (“Scan in”, nothing typed there). The admin scans it.', view: s => s === 'new'
         ? `<div class="settings">${top('Scan in')}${qr('new-device')}${hint('Show this code to the admin of the group. It is of no use to anyone else.')}<div class="settings-actions">${btn('Join by text', { kind: 'quiet', go: 'text:0', side: 'new' })}</div></div>`
         : `<div class="settings">${top('Add a device')}<div class="camera"><span>Scan the code on the new device</span></div>${hint('On the new device, open Settings and tap Scan in.')}<div class="mockonly"><span class="mocklabel">Mock only</span><button type="button" data-go="add:1">Scan it</button></div></div>` },
@@ -134,7 +141,7 @@
   })
 
   add({
-    id: 'text', title: 'Joining by text, check code, mismatch', sides: [['admin', ADM], ['new', NEW]], steps: [
+    id: 'text', title: 'Joining by text', sides: [['admin', ADM], ['new', NEW]], steps: [
       { acts: 'new', cap: 'For a device without a camera: each side shows its code as text, copies it over, pastes the other’s.', view: s => s === 'new'
         ? `<div class="settings">${top('Scan in')}${head('Join by text')}${hint('Your code. Send it to the admin.')}${codeBlock(longCode('new-device'), true)}<div class="settings-actions">${btn(`${svg('copy')}Copy my code`)}</div><form class="settings-form" onsubmit="return false"><label>The admin’s code</label><div class="fieldline"><textarea class="kit-field" rows="2" placeholder="Paste the code"></textarea></div>${btn('Show the check code', { kind: 'primary', wide: true, go: 'text:1' })}</form></div>`
         : `<div class="settings">${top('Add a device')}${head('Join by text')}<form class="settings-form" onsubmit="return false"><label>The new device’s code</label><div class="fieldline"><textarea class="kit-field" rows="2" placeholder="Paste the code"></textarea></div></form>${hint('Your code. Send it to the new device.')}${codeBlock(longCode('wren-device'), true)}<div class="settings-actions">${btn(`${svg('copy')}Copy my code`)}</div>${btn('Show the check code', { kind: 'primary', wide: true, go: 'text:1' })}</div>` },
@@ -157,7 +164,7 @@
           const name = d.who === 'Server' ? 'the server' : devOwn(d), last = d.who !== 'Server' && devicesOf(d.who).length === 1
           return `<div class="settings">${top(`Remove ${name}`)}<div class="card"><p>Games, decks and players stay.</p><p>${last ? `${esc(d.who)} has no other device and becomes a guest.` : d.who === 'Server' ? 'Nobody is in the room to keep the data in sync until a server is added again.' : `${esc(d.who)} keeps the other device.`}</p><p>Everyone else gets a new group secret. Devices that are away get it when they scan in with ${ADMIN}.</p></div>${sign(`Remove ${name}`, `Remove ${name}.`, 'remove:2', { kind: 'red', apply: 'removeDevice' })}${btn('Back', { kind: 'quiet', wide: true, go: 'remove:0' })}</div>`
         } },
-      { cap: 'Done. Devices that were away are named; edits the removed device had not shared become “waiting edits”.', view: () => `<div class="settings">${top('Remove a device')}${result(`<b>${esc(S.lastRemoved)} was removed.</b>`, 'good')}${result('Caspian and Fenn were away. They scan in with Wren to get the new group secret.', 'problem')}${S.waiting.length ? result(`${esc(waiting())}. Add them in the admin panel, or leave them.`) : ''}<div class="settings-actions">${btn('Back to the group', { kind: 'primary', go: 'group:0', side: 'admin' })}${S.waiting.length ? btn('Waiting edits', { go: 'waiting:0' }) : ''}</div></div>` },
+      { cap: 'Done. Devices that were away are named; edits the removed device had not shared become “waiting edits”.', view: () => `<div class="settings">${top('Remove a device')}${result(`<b>${esc(S.lastRemoved)} was removed.</b>`, 'good')}${awayNote()}${S.waiting.length ? result(`${esc(waiting())}. Add them in the admin panel, or leave them.`) : ''}<div class="settings-actions">${btn('Back to the group', { kind: 'primary', go: 'group:0', side: 'admin' })}${S.waiting.length ? btn('Waiting edits', { go: 'waiting:0' }) : ''}</div></div>` },
     ],
   })
 
@@ -170,13 +177,13 @@
 
   add({
     id: 'fresh', title: 'Fresh start, restore', sides: [['admin', ADM]], steps: [
-      { cap: 'Today’s data, or a restore from a weekly snapshot.', view: () => `<div class="settings">${top('Fresh start')}${hint('Starts the group again from the data you pick. Everyone gets a new group secret.')}${head('Start from')}<button type="button" class="listrow pick" aria-pressed="${S.source === 'today'}" data-act="pickSource" data-arg="today"><span class="grow"><b>Today’s data</b><small>Keeps everything that counts</small></span>${S.source === 'today' ? svg('check') : ''}</button>${head('A weekly snapshot')}${SNAPSHOTS.map((n, i) => `<button type="button" class="listrow pick" aria-pressed="${S.source === i}" data-act="pickSource" data-arg="${i}"><span class="grow"><b>${n.date}</b><small>26 are kept; the oldest goes first</small></span>${S.source === i ? svg('check') : ''}</button>`).join('')}${btn('Show what would change', { kind: 'primary', wide: true, go: 'fresh:1' })}</div>` },
+      { cap: 'Today’s data, or a restore from a weekly snapshot.', view: () => `<div class="settings">${top('Fresh start')}${hint('Starts the group again from the data you pick. Everyone gets a new group secret.')}${head('Start from')}<button type="button" class="listrow pick" aria-pressed="${S.source === 'today'}" data-act="pickSource" data-arg="today"><span class="grow"><b>Today’s data</b><small>Keeps everything that counts</small></span>${S.source === 'today' ? svg('check') : ''}</button>${head('A weekly snapshot (26 are kept)')}${SNAPSHOTS.map((n, i) => `<button type="button" class="listrow pick" aria-pressed="${S.source === i}" data-act="pickSource" data-arg="${i}"><span class="grow"><b>${n.date}</b><small>${n.games} games since</small></span>${S.source === i ? svg('check') : ''}</button>`).join('')}${btn('Show what would change', { kind: 'primary', wide: true, go: 'fresh:1' })}</div>` },
       { cap: 'Counts of what would change, a closed fold of names, then the lock.', view: () => {
           const n = S.source === 'today' ? null : SNAPSHOTS[S.source]
           const line = (a, b) => `<div class="person"><span>${a}</span><span class="state">${b}</span></div>`
-          return `<div class="settings">${top('Fresh start')}${head(n ? `Back to ${n.date}` : 'Today’s data')}${n ? `<div class="card" style="margin-top:0">${line('Games taken back', n.games)}${line('Decks taken back', n.decks)}${line('Player changes taken back', n.players)}${line('Edits taken back', n.edits)}</div>${fold('names', 'Names', TAKEN_BACK.length, TAKEN_BACK.map(t => `<p>${t}</p>`).join(''))}` : `<div class="card" style="margin-top:0">${line('Games kept', 31)}${line('Decks kept', 18)}${line('Players kept', S.people.length)}${line('Edits taken back', 0)}</div>${fold('names', 'Names', 0, '<p>Nothing is taken back.</p>')}`}${hint('Old signatures are dropped; what counts stays. Devices that are away scan in with Wren afterwards.')}${sign('Fresh start with the lock', `Fresh start from ${n ? n.date : 'today’s data'}.`, 'fresh:2', { kind: 'red' })}${btn('Back', { kind: 'quiet', wide: true, go: 'fresh:0' })}</div>`
+          return `<div class="settings">${top('Fresh start')}${head(n ? `Back to ${n.date}` : 'Today’s data')}${n ? `<div class="card" style="margin-top:0">${line('Games taken back', n.games)}${line('Decks taken back', n.decks)}${line('Player changes taken back', n.players)}${line('Edits taken back', n.edits)}</div>${fold('names', 'Some of the names', TAKEN_BACK.length, TAKEN_BACK.map(t => `<p>${t}</p>`).join(''))}` : `<div class="card" style="margin-top:0">${line('Games kept', 31)}${line('Decks kept', 18)}${line('Players kept', S.people.length)}${line('Edits taken back', 0)}</div>${hint('Nothing is taken back.')}`}${hint('Old signatures are dropped; what counts stays. Devices that are away scan in with Wren afterwards.')}${sign('Fresh start with the lock', `Fresh start from ${n ? n.date : 'today’s data'}.`, 'fresh:2', { kind: 'red' })}${btn('Back', { kind: 'quiet', wide: true, go: 'fresh:0' })}</div>`
         } },
-      { cap: 'Done.', view: () => { const n = S.source === 'today' ? null : SNAPSHOTS[S.source]; return `<div class="settings">${top('Fresh start')}${result(`<b>${n ? `${GROUP} starts again from ${n.date}.` : `${GROUP} starts again from today’s data.`}</b>`, 'good')}${result('Caspian and Fenn were away. They scan in with Wren to get the new group secret.', 'problem')}${btn('Back to the group', { kind: 'primary', wide: true, go: 'group:0', side: 'admin' })}</div>` } },
+      { cap: 'Done.', view: () => { const n = S.source === 'today' ? null : SNAPSHOTS[S.source]; return `<div class="settings">${top('Fresh start')}${result(`<b>${n ? `${GROUP} starts again from ${n.date}.` : `${GROUP} starts again from today’s data.`}</b>`, 'good')}${awayNote()}${btn('Back to the group', { kind: 'primary', wide: true, go: 'group:0', side: 'admin' })}</div>` } },
     ],
   })
 
@@ -197,7 +204,7 @@
   })
 
   add({
-    id: 'away', title: 'A listed device that was away', sides: [['away', 'Tobin’s tablet'], ['admin', ADM]], steps: [
+    id: 'away', title: 'A listed device that was away', sides: [['away', 'Caspian’s tablet'], ['admin', ADM]], steps: [
       { acts: 'away', cap: 'On the list, but it missed a removal and lacks the new group secret. Scan in with Wren, or a file.', view: s => s === 'admin'
         ? `<div class="settings">${top('Add a device')}<div class="camera"><span>Scan the code</span></div>${hint('Nothing to do until the away device shows its code.')}</div>`
         : `<div class="settings">${top(GROUP)}${result('This device was away when a device was removed. It needs the new group secret.', 'problem')}<div class="settings-actions">${btn(`Scan in with ${ADMIN}`, { kind: 'primary', go: 'away:1' })}${btn('Open a file', { go: 'away:4' })}</div>${ghost('… the group’s data stays on this device, nothing syncs until then …')}</div>` },
@@ -205,7 +212,7 @@
         ? `<div class="settings">${top('Add a device')}<div class="camera"><span>Scan the code on the other device</span></div><div class="mockonly"><span class="mocklabel">Mock only</span><button type="button" data-go="away:2">Scan it</button></div></div>`
         : `<div class="settings">${top('Scan in')}${qr('away-device')}${hint(`Show this code to ${ADMIN}.`)}</div>` },
       { acts: 'away', cap: 'The admin’s device knows it is on the list and shows its code back. No lock: nothing on the list changes.', view: s => s === 'admin'
-        ? `<div class="settings">${top('Add a device')}${result('<b>Tobin’s tablet is on the list.</b> It is missing the new group secret.')}${qr('wren-device')}${hint('Let it scan this code.')}</div>`
+        ? `<div class="settings">${top('Add a device')}${result('<b>Caspian’s tablet is on the list.</b> It is missing the new group secret.')}${qr('wren-device')}${hint('Let it scan this code.')}</div>`
         : `<div class="settings">${top('Scan in')}<div class="camera"><span>Scan the admin’s code</span></div><div class="mockonly"><span class="mocklabel">Mock only</span><button type="button" data-go="away:3">Scan it</button></div></div>` },
       { acts: 'away', cap: 'Up to date.', view: s => s === 'admin' ? groupPage('admin') : `<div class="settings">${top(GROUP)}${result('<b>Up to date.</b> This device has the new group secret.', 'good')}${ghost('… the group’s page as a member sees it …')}</div>` },
       { acts: 'away', cap: 'By file: a file made after the removal carries the new secret.', view: s => s === 'admin'
@@ -215,7 +222,7 @@
   })
 
   add({
-    id: 'notlisted', title: 'A device not on the list, a removed device', sides: [['new', 'This device']], steps: [
+    id: 'notlisted', title: 'Not on the list, removed', sides: [['new', 'This device']], steps: [
       { acts: 'new', cap: 'A device that is not on the list sees no data.', view: () => `<div class="settings">${top(GROUP)}<div class="empty"><h1>This device is not on the list</h1><p>${ADMIN} is the admin. Scan in with ${ADMIN} to be added.</p></div>${btn(`Scan in with ${ADMIN}`, { kind: 'primary', wide: true, go: 'add:0', side: 'new' })}</div>` },
       { acts: 'new', cap: 'A removed device: data hidden, nothing deleted by itself.', view: () => `<div class="settings">${top(GROUP)}<div class="empty"><h1>${ADMIN} removed this device</h1><p>The group’s data is hidden. Nothing was deleted.</p></div>${btn('Join again', { kind: 'primary', wide: true, go: 'add:0', side: 'new' })}${btn('Leave the group', { kind: 'red', wide: true, go: 'notlisted:2' })}</div>` },
       { acts: 'new', cap: 'Leaving asks first.', view: () => `<div class="settings">${top(GROUP)}${confirmCard('Leave group', 'Deletes the group’s data from this device. What no other device has is lost.', btn('Cancel', { kind: 'primary', go: 'notlisted:1' }), btn('Leave', { kind: 'red', go: 'notlisted:3' }))}</div>` },
@@ -263,7 +270,7 @@
     const phones = showSides.map(x => `<section class="phone">${showSides.length > 1 || sides.length > 1 ? `<p class="whose">${esc(x[1])}</p>` : ''}${S.stub ? settingsStub() : st.view(x[0])}</section>`).join('')
     document.getElementById('view').innerHTML = `<p class="explain">${esc(st.cap)}</p>${st.mock && S.screen === 'group' ? mockToggles() : ''}<div class="phones ${showSides.length > 1 ? 'pair' : ''}">${phones}</div>`
     const panel = document.getElementById('panel')
-    panel.innerHTML = S.panel ? `<div class="sheetback" data-act="closePanel"><div class="sheet" onclick="event.stopPropagation()">${S.panel === 'screens' ? indexPanel() : questionPanel()}</div></div>` : ''
+    panel.innerHTML = S.panel ? `<div class="sheetback" data-act="closePanel"><div class="sheet">${S.panel === 'screens' ? indexPanel() : questionPanel()}</div></div>` : ''
     document.getElementById('lock').innerHTML = S.lock ? lockSheet() : ''
     refreshNeeds()
     history.replaceState(null, '', `#${S.screen}:${S.step}`)
@@ -275,6 +282,11 @@
 
   // ---------- state changes ----------
   function enterStep() {
+    if (sc().id === 'server') {
+      if (S.step < 3 && S.serverFlow) { S.flags.server = false; S.flags.added = false; S.serverFlow = false }
+      if (S.step === 3 && !S.flags.server) { APPLY.addServer(); S.serverFlow = true }
+      return
+    }
     if (sc().id !== 'add') return
     if (S.step < 4 && S.lastAdded) {
       const { device, person } = S.lastAdded
@@ -336,7 +348,7 @@
 
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-go],[data-act],[data-side]')
-    if (!t) return
+    if (!t || (t.classList.contains('sheetback') && e.target !== t)) return
     if (t.dataset.go) return go(t.dataset.go, t.dataset.side)
     const a = t.dataset.act, arg = t.dataset.arg
     if (a) {

@@ -37,7 +37,7 @@ for (const c of list) for (let n = 0; n < c.steps; n++) for (const side of c.sid
   if (await wide()) errors.push(`${name}: sticks out sideways`)
   const t = await text()
   if (/\?\s*$/m.test(t.split('\n').filter(l => l.length < 40).join('\n'))) errors.push(`${name}: a title or label ends in a question mark`)
-  if (/\b(phone)\b/i.test(t) && !/Tobin · phone|phone, /.test(t)) errors.push(`${name}: says phone`)
+  if (/\bphone\b/i.test(t.replace(/· phone/g, ''))) errors.push(`${name}: says phone`)
   await shot(name)
 }
 console.log(`ok   ${list.reduce((a, c) => a + c.steps * c.sides.length, 0)} views`)
@@ -70,12 +70,18 @@ console.log('ok   adding a device')
 // Removing a device makes a waiting-edits row; adding the edits removes it.
 await page.evaluate(() => window.MEMBERS.go('remove:0', 'admin'))
 await page.tap('[data-act=pickRemove][data-arg=d3]'); await page.tap('[data-act=sign]'); await page.tap('[data-act=touch]')
-if (!(await text()).includes('Tobin’s tablet was removed')) errors.push('remove: no result')
+if (!(await text()).includes('Caspian’s tablet was removed')) errors.push('remove: no result')
 await page.evaluate(() => window.MEMBERS.go('waiting:0'))
 await page.tap('[data-act=sign]'); await page.tap('[data-act=touch]')
 await page.evaluate(() => window.MEMBERS.go('group:0', 'admin'))
 if ((await text()).includes('waiting edits')) errors.push('waiting edits row stayed')
 console.log('ok   removing and waiting edits')
+
+// The two panels, and a snapshot's fold of names.
+await page.tap('[data-arg=screens]'); if (!(await page.locator('#index button.go').count())) errors.push('no screens index'); await shot('index')
+await page.tap('#index [data-go="fresh:0"]')
+await page.tap('[data-act=pickSource][data-arg="1"]'); await page.tap('[data-go="fresh:1"]'); await page.tap('summary'); await shot('fresh-names')
+await page.tap('[data-arg=questions]'); if ((await page.locator('.question').count()) < 3) errors.push('no questions'); await shot('questions')
 
 // Side by side on a wide window.
 await page.setViewportSize({ width: 1100, height: 800 })

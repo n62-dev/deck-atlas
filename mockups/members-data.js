@@ -17,10 +17,10 @@ const PEOPLE = [
 /** Every device the admin panel lists. `label` is typed by the admin and empty by default; it shows only where a player has two or more. */
 const DEVICES = [
   { id: 'd1', who: 'Wren', label: '', away: false, unseen: 0 },
-  { id: 'd2', who: 'Tobin', label: 'phone', away: false, unseen: 0 },
-  { id: 'd3', who: 'Tobin', label: 'tablet', away: false, unseen: 2 },
+  { id: 'd2', who: 'Tobin', label: '', away: false, unseen: 0 },
+  { id: 'd3', who: 'Caspian', label: 'tablet', away: true, unseen: 2 },
   { id: 'd4', who: 'Isolde', label: '', away: false, unseen: 0 },
-  { id: 'd5', who: 'Caspian', label: '', away: true, unseen: 0 },
+  { id: 'd5', who: 'Caspian', label: 'phone', away: true, unseen: 0 },
   { id: 'd6', who: 'Fenn', label: '', away: true, unseen: 0 },
 ]
 const REMOVED = [{ who: 'Fenn', when: 'Sun 13 Dec' }]
