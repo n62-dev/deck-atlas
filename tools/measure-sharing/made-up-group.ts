@@ -45,7 +45,7 @@ export function madeUpGroup(games: number): Stored[] {
       result: { type: 'free-for-all', seats, winners: [winner], firstSeat: 0, direction: 'clockwise' },
       playedAt, note: index % 7 === 0 ? 'A long night, and a close one at the end.' : '', winningMove: index % 3 === 0 ? 'Combat damage' : '',
       winningMoveType: null, endedAt, turns: timeline.filter(entry => entry.kind === 'next-turn').length / count + 1, startingLife: 40,
-      planechase: false, turnOrderBalance: false, bonuses: null, commanderDamage: 'player', timeline, deletedAt: null,
+      planechase: false, turnOrderBalance: false, bonuses: null, commanderDamage: 'player', timeline, deletedAt: null, goneAt: null,
     }
     const names = Object.keys(game).filter(name => name !== 'id')
     all.push({ ...game, edits: { ...edits(names, at(endedAt)), ...(game.winningMove ? edits(['winningMove'], at(endedAt + 600_000)) : {}) } } as Stored)

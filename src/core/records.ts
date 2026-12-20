@@ -107,9 +107,11 @@ export interface GameRecord {
   /** What happened, in order; the kinds of entry are in timeline.ts and docs/data-and-sync.md. */
   timeline: Entry[] | null
   deletedAt: number | null
+  /** Deleted for good: only the admin's device sets it (members version). */
+  goneAt: number | null
 }
 
-/** The group's name. There is only one such record, `GROUP_ID`, so two phones that rename the group edit the same one. Everyone may change it. */
+/** The group's name. There is only one such record, `GROUP_ID`, so two phones that rename the group edit the same one. Everyone may change it (the members version: only the admin's device). */
 export interface GroupRecord {
   id: string
   name: string

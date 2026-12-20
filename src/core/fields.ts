@@ -76,6 +76,8 @@ const FIELDS: { [K in Kind]: FieldsOf<K> } = {
     commanderDamage: { allows: nothingOr(oneOf(COMMANDER_DAMAGE)), empty: null },
     timeline: { allows: nothingOr(value => Array.isArray(value) && value.every(isEntry)), empty: null },
     deletedAt: { allows: nothingOr(isTime), empty: null },
+    // Only the admin's device sets this and `deletedAt` on a game (src/core/replay.ts).
+    goneAt: { allows: nothingOr(isTime), empty: null },
   },
   group: {
     name: { allows: filled(40) },

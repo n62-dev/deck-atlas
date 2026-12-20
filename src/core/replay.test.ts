@@ -149,14 +149,32 @@ it('refuses fields the kind does not have or does not allow, and a record made w
   expect(result([edit('T3', 'T', at(10), 'decks/T.never', { label: 'x' })])['decks/T.never']).toBeUndefined()
 })
 
-it('lets everyone change the group name, and a game only after saving: its winning move, type and note', () => {
+it('lets only the admin change the group name, and a game only after saving: its winning move, type and note', () => {
   const game = 'games/A.g'
   const made = edit('A1', 'A', at(10), game, { result: RESULT, playedAt: at(9) }, true)
   const group = edit('G0', 'A', at(2), GROUP_ID, { name: 'Table' }, true)
-  expect(result([group, edit('G1', 'T', at(3), GROUP_ID, { name: 'Our table' })])[GROUP_ID].name).toBe('Our table')
+  expect(result([group, edit('G1', 'A', at(3), GROUP_ID, { name: 'Our table' })])[GROUP_ID].name).toBe('Our table')
+  expect(result([group, edit('G1', 'T', at(3), GROUP_ID, { name: 'Our table' })])[GROUP_ID].name).toBe('Table')
   expect(result([group, edit('G2', 'T', at(3), GROUP_ID, { name: 'x' }, true)])[GROUP_ID].name).toBe('Table')
   const games = result([made, edit('T1', 'T', at(11), game, { winningMove: 'combo', winningMoveType: 'combo', note: 'ok' }), edit('T2', 'T', at(12), game, { playedAt: 1 }), edit('T3', 'T', at(13), game, { deletedAt: at(13) })])[game]
   expect(games).toMatchObject({ winningMove: 'combo', winningMoveType: 'combo', note: 'ok', playedAt: at(9), deletedAt: null })
+})
+
+it('lets only the admin\'s device put a game in the bin, bring it back and delete it for good, and then nothing counts on it', () => {
+  const game = 'games/T.g'
+  const made = edit('T1', 'T', at(10), game, { result: RESULT, playedAt: at(9) }, true)
+  const on = list(1, [['A', ada, 0], ['T', tobin, 0]])
+  const at_ = (edits: ReturnType<typeof edit>[]) => result([made, ...edits], NOW, on)[game]
+  // The maker can't, nor another member; the admin can.
+  expect(at_([edit('T2', 'T', at(11), game, { deletedAt: at(11) })])).toMatchObject({ deletedAt: null, goneAt: null })
+  expect(at_([edit('T3', 'T', at(11), game, { goneAt: at(11) })])).toMatchObject({ deletedAt: null, goneAt: null })
+  expect(at_([edit('A2', 'A', at(11), game, { deletedAt: at(11) })])).toMatchObject({ deletedAt: at(11) })
+  expect(at_([edit('A2', 'A', at(11), game, { deletedAt: at(11) }), edit('A3', 'A', at(12), game, { deletedAt: null })])).toMatchObject({ deletedAt: null })
+  // A member's note still counts next to an admin's edit, and an edit that mixes allowed and forbidden fields counts as a whole or not at all.
+  expect(at_([edit('T4', 'T', at(11), game, { note: 'ok', deletedAt: at(11) })])).toMatchObject({ note: '', deletedAt: null })
+  expect(at_([edit('A4', 'A', at(11), game, { note: 'by admin', deletedAt: at(11) })])).toMatchObject({ note: 'by admin', deletedAt: at(11) })
+  const gone = at_([edit('A5', 'A', at(11), game, { goneAt: at(11) }), edit('T5', 'T', at(12), game, { note: 'late' }), edit('A6', 'A', at(13), game, { goneAt: null, deletedAt: null })])
+  expect(gone).toMatchObject({ goneAt: at(11), note: '', deletedAt: null })
 })
 
 it('lets only the owner delete a deck for good, and then nothing counts', () => {

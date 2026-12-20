@@ -52,6 +52,8 @@ export const MAX_AHEAD = 24 * 60 * 60 * 1000
 
 /** Of a game, only these can change once it is saved. */
 const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
+/** And these, only by the admin's device (Norman, 2026-12-20): to the bin, back out of it, and for good. */
+const ADMIN_IN_GAMES = ['deletedAt', 'goneAt']
 /** A player's phones are in the member list now. */
 const NOT_IN_EDITS = ['phones']
 
@@ -104,8 +106,14 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
       return makerOf(edit.record) === edit.signer && (kind !== 'decks' || mayChange(find(edit.fields.player), edit.signer, edit.time))
     }
     if (!record) return false
-    if (kind === 'games') return Object.keys(edit.fields).every(name => EDITABLE_IN_GAMES.includes(name))
-    if (kind === 'group') return true
+    if (kind === 'games') {
+      // After "delete for good" nothing counts on a game either.
+      if (typeof record.goneAt === 'number') return false
+      const byAdmin = edit.signer === list.admin
+      return Object.keys(edit.fields).every(name => EDITABLE_IN_GAMES.includes(name) || (byAdmin && ADMIN_IN_GAMES.includes(name)))
+    }
+    // The group's name and the like: the admin's device only, once the group is made (Norman, 2026-12-20).
+    if (kind === 'group') return edit.signer === list.admin
     // After "delete for good" nothing counts, and only the owner deletes for good.
     if (typeof record.goneAt === 'number') return false
     const owner = ownerOf(edit.record, record)
