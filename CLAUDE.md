@@ -6,7 +6,7 @@ Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `at
 - Work one step at a time and tick it in `PLAN.md` when its "done" is met. Ask Norman before changing the plan's decisions.
 - Keep it simple (KISS) and maintainable: the smallest thing that meets the step's "done", no layers for later needs, no file
   that does everything. This matters to Norman more than speed.
-- Settled: TypeScript, plain Svelte 5, Vite; no React, SvelteKit or Rust; no server that holds or passes on group data, no Pi; sharing by file
+- Settled: TypeScript, plain Svelte 5, Vite; no React, SvelteKit or Rust; no server that holds or passes on group data; Norman's Pi 5 at home only as one more member, always on (step 9, 2026-12-20), never a relay; sharing by file
   and over Wi-Fi (the same or another, not mobile data); one database per group, several groups on a phone (et-28: the first group stays in `deck-atlas`, others are `deck-atlas-<id>`; never copy or move a group's database); tabs Atlas,
   Battlefield, Chronicle, Settings; simple tracking only.
 - Tasks in `BACKLOG.md` start only when Norman says so.

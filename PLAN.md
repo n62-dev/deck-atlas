@@ -15,7 +15,7 @@ All open questions are listed in [BACKLOG.md](BACKLOG.md).
 1. **Built:** steps 1 to 6, 7a to 7d, the group's name and several groups, Planechase, merging, the design kit (et-44), and the script that
    moved the old data (4e). Each tick below links its design doc's "Built" section; git log has the rest.
 2. **Open:** 4c (an iPhone reconnecting after it was locked), 7e (how games are won, decided with Norman from live games), et-45 (the
-   filter window) and et-49 ("Delete for good" only on your own decks), then step 8 (moving in). Step 5 is done: the game night of
+   filter window) and et-49 ("Delete for good" only on your own decks), then step 8 (moving in). Next: step 9, the Pi at home. Step 5 is done: the game night of
    2026-12-19 was recorded without Lifetap.
 3. **Real data:** Norman moved the group on 2026-12-17; the move is over (step 8, 2026-12-18) and the old page is archived, so the app is
    the record. So a change to stored data needs an upgrade step and a test that opens old data (folder rule 4), and a group's database is
@@ -256,6 +256,17 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
     and the README, and "Art from Scryfall. ™ & © Wizards of the Coast" under the small art. Left: Norman reads Scryfall's two pages once.
   - [x] **The key as a QR code with a scanner** ("Group" in [docs/data-and-sync.md](docs/data-and-sync.md#group)). Left: Norman tries it
     on real phones (see "Norman's part").
+- [ ] **9. The Pi at home** (Norman, 2026-12-20). Since two different Wi-Fis connect ("Two Wi-Fis" in
+  [docs/data-and-sync.md](docs/data-and-sync.md)), Norman's Pi 5 runs the app all day and night as one more member of the group, so a phone
+  on any Wi-Fi can share at any time, also when no other phone is open. It is not a relay (still not wanted, 2026-12-19) and opens no port;
+  it keeps the group's data and key like a phone. Phones on mobile data still can't reach it: by file. Nothing in the app changes.
+  - Raspberry Pi OS with its desktop and its Chromium, a profile of its own, `https://atlas.n62.dev` in kiosk mode, started by a systemd user
+    service that restarts it after a crash and every night: a new version only takes over once the browser has closed (`app-update.svelte.ts`).
+    Trystero reconnects a dropped relay by itself, without the page being shown again.
+  - Norman enters the key once on the Pi (its screen, or the Pi's own remote desktop); it picks no alias. The key never passes through an agent.
+  - Done: the Pi has run for 48 h; a phone on another Wi-Fi changes a deck while no other phone is open, and a second phone opened later on
+    yet another Wi-Fi gets it; a new build reaches the Pi after a night (Settings › About); the Pi's connection log shows the relays coming
+    back after a drop.
 
 ## Later
 
