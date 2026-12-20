@@ -114,6 +114,7 @@ before it is saved. There is no admin. Details: "Who may change what" in [docs/d
 ```
 src/
   core/       rules, records, statistics. Plain TypeScript: no browser, no Svelte, no database
+  crypto/     keys, signing, sealing, hashing (members branch, docs/members-design.md); the only code that calls `crypto.subtle`
   db/         the only code that reads or writes the database; versions and upgrades
   sync/       the group key, the file, and the connection to other phones; knows neither Dexie nor screens
   features/   atlas/  battlefield/  chronicle/  settings/

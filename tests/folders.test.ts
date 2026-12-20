@@ -11,6 +11,7 @@ const FEATURES = ['features/atlas', 'features/battlefield', 'features/chronicle'
 const MAY_IMPORT: Record<string, string[]> = {
   src: ['core', 'db', 'sync', 'ui', ...FEATURES],
   core: [],
+  crypto: [],
   db: ['core'],
   sync: ['core'],
   ui: ['core'],

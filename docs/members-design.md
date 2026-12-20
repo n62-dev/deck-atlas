@@ -8,10 +8,11 @@ Built on the branch `members`; `main` stays live until it is done.
 - M0 done (41ba19a): the findings are in [members-findings.md](members-findings.md).
 - The moving script, reading half, done (d1a76f2): it makes a plain file from the old backup, made-up data only.
 - This plan corrected with the findings and Norman's decisions (this commit).
-- Next: M1, `src/crypto/`.
+- M1 done (this commit): `src/crypto/`, no screens and no data; keys that survive a restart still need the check in Chromium (e2e), see M1 below.
+- Next: M2, the replay.
 - Pending: the trial page on real phones, an Android (fp6) and an iPhone (section 9). It doesn't hold up M1.
 
-**Status:** only the moving script's reading half is built. "To find out" marks what nobody has checked yet; don't build on it before it is answered here.
+**Status:** only the moving script's reading half and `src/crypto/` (M1) are built. "To find out" marks what nobody has checked yet; don't build on it before it is answered here.
 
 **In short:** today whoever knows the group key is in the group, for good, and may claim to be anyone. From this version on, each phone has
 a secret of its own that never leaves it, the admin signs the list of phones that belong to the group, and every edit is signed by the phone
@@ -217,7 +218,7 @@ Before the day, the whole move is rehearsed on made-up data on real phones.
 Each with its attacks from section 2 written as failing tests first. Workers are Sonnet; Norman reviews M1.
 
 - [x] **M0. Find out** (no app code): done, see [members-findings.md](members-findings.md). Trials in `spikes/members/`.
-- [ ] **M1. `src/crypto/`:** suites, keys, signing, sealing, the recovery code, the passkey check. No screens, no data. Files (new folder, nothing else changes):
+- [x] **M1. `src/crypto/`:** suites, keys, signing, sealing, the recovery code, the passkey check. No screens, no data. Files (new folder, nothing else changes):
   - `suite.ts`: `SUITE_1` with its algorithms, `isKnownSuite`, the domain tag `deck-atlas:<purpose>:v1`.
   - `bytes.ts`: canonical encoding of what is signed (sorted keys, like `canonical` in `src/core/values.ts`, as UTF-8 bytes), base64url.
   - `keys.ts`: `makePhoneKeys()` (ECDSA and ECDH P-256, `extractable: false`), `loadPhoneKeys()` / `savePhoneKeys()` in a small database of
