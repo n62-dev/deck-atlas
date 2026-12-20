@@ -26,8 +26,15 @@ export async function useKey(key: string): Promise<boolean> {
   return place.here || switchTo(place.database, { page: 'group' })
 }
 
+/**
+ * New groups are paused until the security update (Norman, 2026-12-20): groups started now would have to move. Only builds made with
+ * VITE_NEW_GROUPS=on, as the e2e tests' are, still start them.
+ */
+export const NEW_GROUPS = import.meta.env.VITE_NEW_GROUPS === 'on'
+
 /** Starts a new group, with its name and your own; its page then says "… is ready". */
 export async function startNew(groupName: string, myName: string): Promise<boolean> {
+  if (!NEW_GROUPS) throw new Error('New groups are paused')
   const key = await newKey()
   const place = await placeFor(db, key, await groupId(key))
   if ('have' in place) throw new Error('A new key that a group has already')
