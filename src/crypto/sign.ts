@@ -37,10 +37,11 @@ export async function sign(keys: PhoneKeys, purpose: string, data: unknown): Pro
 
 export async function verify(publicKeys: PublicKeys, purpose: string, data: unknown, signature: string): Promise<boolean> {
   const packed = unpack(signature, 1)
-  if (!packed) return false
+  // The suite of the key decides, not the number a sender wrote: a made-up number is refused, never "update the app".
+  if (!packed || packed.suite !== publicKeys.suite) return false
   const suite = suiteOf(packed.suite)
   const [raw] = packed.parts
-  if (packed.suite !== publicKeys.suite || raw.length % 2 !== 0 || highS(suite, raw)) return false
+  if (raw.length % 2 !== 0 || highS(suite, raw)) return false
   try {
     const key = await crypto.subtle.importKey('raw', publicKeys.sign, ecdsa(suite), false, ['verify'])
     return await crypto.subtle.verify(algorithm(suite), key, raw, signedBytes(suite, purpose, data))

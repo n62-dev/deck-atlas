@@ -45,7 +45,7 @@ it('refuses text that is not a box', async () => {
 it('cannot be moved to another suite or recipient by editing the box', async () => {
   const box = await seal(adaPublic, SECRET)
   expect(await open({ ...ada, suite: 2 }, box)).toBeNull()
-  await expect(open(ada, `2${box.slice(1)}`)).rejects.toThrow('update the app')
+  expect(await open(ada, `2${box.slice(1)}`)).toBeNull()
 })
 
 it('seals nothing and a lot', async () => {

@@ -24,8 +24,10 @@ that made it. A key that gets out is then not enough to get in.
 - **One admin** (Norman: two would be too much for game data). What a second one would have given, a way out when the admin's phone is
   gone, comes from the **recovery code** instead. **Only the admin changes the recovery code** (a new list, signed as any admin action).
 - **Joining takes two scans**, one in each direction. Nothing on either screen is of use to anyone else.
-- **Joining by text** (for a phone without a camera) is allowed only with a spoken check: both sides read out a short check code over a video
-  call. The app is for playing in person, so scanning side by side is the normal way. The Pi is not a phone that needs testing.
+- **Joining by text** (for a phone without a camera) is allowed only with a spoken check: both sides read out a check code over a video
+  call. The check code is 16 characters in four groups (80 bits), like `K7QM-2XRP-9DFA-WT4C`. The Pi joins by text through the SSH tunnel,
+  and Norman compares the code on both of his own screens. The app is for playing in person, so scanning side by side is the normal way. The
+  Pi is not a phone that needs testing.
 - **Keeping every signed edit until a Fresh start is fine.** It is hidden and only there for the sync (section 3); it is not a history feature.
 - **Fresh start never unless forced:** removing a phone, changing suite, or after an attack. Nobody does one for tidiness.
 - **Ready for other cryptography:** a later change to a quantum-safe method must not need another redesign (section 6).
@@ -128,7 +130,7 @@ A leaked code can't be taken back by anyone but the admin, who changes it (admin
 
 **Joining by text** (the Pi has no camera; a phone whose camera doesn't work). The same 96 characters are sent as text. Because anyone could swap
 that text, both phones also show a **check code** made from both key hashes and the room, and two people **read it out to each other over a video call** (or Norman compares it on both of his own
-screens). The admin goes on only when it matches. Not for use without that check. How long the check code is: section 9.
+screens). The admin goes on only when it matches. Not for use without that check. The check code is 16 characters in four groups, 80 bits (findings H5).
 
 **A second phone, or a new one.** The same two scans. If the old phone is gone, the admin removes it in the same step. The data comes back
 from any member; what was only on the old phone (preferences, a running game) doesn't.
@@ -245,15 +247,13 @@ Each with its attacks from section 2 written as failing tests first. Workers are
 
 ## 9. To find out
 
-Nothing here holds up M1. The first two hold up M6 and M7.
+Nothing here holds up M1. The first holds up M6 and M7.
 
 1. **Real phones** with the trial page `spikes/members/phone/` (HTTPS, an address that isn't `atlas.n62.dev`; steps in findings section 4):
    an Android (fp6) and an iPhone, each browser counted separately. Keys survive a reload, a restart, an update and (iPhone, in a tab) 8 days unused;
    the passkey works and whether it is "backed up"; how long 5000 checks take on a slow phone; whether a scanner reads the codes at a normal distance and how long it takes.
    Not tried: Firefox, and anything on the Pi.
-2. **The check code for joining by text:** how long it can be. Findings (H5) say at least 80 bits to be safe against someone swapping the text; read out over a call that is long, while Norman
-   wants it short. To be decided before M6.
-3. **What a Fresh start keeps:** only the edits that count, or also those a snapshot names, so that older snapshots stay usable. Decide in M4.
-4. **Backups of phones** (iPhone, Android) with keys that can't be exported: probably nothing is restored and the phone scans in again [assumed].
-5. **Trystero over the real relays:** whether ignoring an unlisted phone stays calm there, and how long a second room takes on a phone.
-6. **ML-DSA on phones:** timings, and whether WebCrypto on phones offers it by the time a second suite comes. Not needed before suite 2.
+2. **What a Fresh start keeps:** only the edits that count, or also those a snapshot names, so that older snapshots stay usable. Decide in M4.
+3. **Backups of phones** (iPhone, Android) with keys that can't be exported: probably nothing is restored and the phone scans in again [assumed].
+4. **Trystero over the real relays:** whether ignoring an unlisted phone stays calm there, and how long a second room takes on a phone.
+5. **ML-DSA on phones:** timings, and whether WebCrypto on phones offers it by the time a second suite comes. Not needed before suite 2.

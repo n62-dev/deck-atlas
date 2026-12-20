@@ -45,11 +45,12 @@ it('refuses another phone’s key, another purpose, other data and a changed byt
   expect(await verify(adaPublic, 'edit', EDIT, pack(1, raw))).toBe(false)
 })
 
-it('refuses a signature with the wrong suite, and says "update the app" for one it does not know', async () => {
+it('refuses a signature with the wrong suite, also one this app does not know, without throwing', async () => {
   const [, text] = (await sign(ada, 'edit', EDIT)).split('.')
   expect(await verify(adaPublic, 'edit', EDIT, `1.${text}`)).toBe(true)
-  await expect(verify(adaPublic, 'edit', EDIT, `2.${text}`)).rejects.toThrow(UnknownSuiteError)
-  await expect(verify(adaPublic, 'edit', EDIT, `2.${text}`)).rejects.toThrow('update the app')
+  expect(await verify(adaPublic, 'edit', EDIT, `2.${text}`)).toBe(false)
+  expect(await verify(adaPublic, 'edit', EDIT, `999999.${text}`)).toBe(false)
+  await expect(verify({ ...adaPublic, suite: 7 }, 'edit', EDIT, `7.${text}`)).rejects.toThrow(UnknownSuiteError)
   expect(await verify({ ...adaPublic, suite: 2 }, 'edit', EDIT, `1.${text}`)).toBe(false)
 })
 
