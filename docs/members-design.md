@@ -110,13 +110,25 @@ Rules, from the first line of code:
 
 ## 7. Moving the group
 
-1. A file as backup, and the data is looked through.
-2. At a game night Norman starts the group in the new version from today's data (Fresh start) and everyone scans in.
-3. The new version doesn't speak the old protocol; the old key opens old files and nothing else. A phone that hasn't moved keeps its data readable, says
-   "Your group has moved. Scan in with Norman's phone." and shares nothing.
-4. The old database stays until the new one has everything (folder rule 4: an upgrade step and a test that opens old data).
+Decided with Norman on 2026-12-20: as simple as possible, **no code in the app that only serves the move**.
 
-Any other group goes the same way; whoever starts it becomes the admin. To find out: two members of one group who both start it.
+- **A script turns the old backup file into a starting file** (`tools/move-to-members/`). It reads the old file with the old key, checks
+  every record as the app does (`readStored`), drops what the new version no longer has (`byOwner`, `phones`, `own`) and writes a plain
+  starting file in the new format. Norman runs it on his laptop and types the old key himself; no agent sees the key or the group's data.
+  The script is tested on made-up data only.
+- **The app starts a group from that file with the same function as Fresh start** (section 5), which it needs anyway. So the new version never
+  reads the old format and has no old key in it.
+- **A phone that hasn't moved:** the new version leaves its old database alone and only says "Your group has moved. Scan in with Norman."
+  Until then it shows no data. The old databases are deleted in a later version.
+
+**The day,** the afternoon of a game night (all phones and the Pi already have everything through the Pi):
+1. A file from the old app on Norman's phone; the script makes the starting file from it.
+2. Push the new version.
+3. Norman: "Start a group" from the file, so he is the admin with all the data. Then the Pi scans in through the SSH tunnel, as text.
+4. At the table everyone scans in. Who isn't there scans in the next time they meet Norman; nothing has to be moved for them.
+
+**If it goes wrong:** undo the push; the old version is back within minutes, with the old data untouched, and the night goes on with it.
+Before the day, the whole move is rehearsed on made-up data on real phones.
 
 ## 8. Steps
 
@@ -129,7 +141,7 @@ Each with its attacks from section 2 written as failing tests first.
 - [ ] **M4. Connecting:** only listed phones get data; the group secret and its change (A1, A5).
 - [ ] **M5. Screens:** the two scans, the list of phones, admin, "Something's wrong".
 - [ ] **M6. Snapshots and Fresh start** (A7).
-- [ ] **M7. Moving,** on copies with made-up data, then a review by someone who tries to break it, then the group.
+- [ ] **M7. Moving:** the script (section 7, can start before M1 with the reading half), a review by someone who tries to break it, a rehearsal, then the group.
 
 ## 9. To find out in M0
 
