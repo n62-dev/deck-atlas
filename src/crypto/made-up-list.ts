@@ -1,5 +1,5 @@
 import { makePhoneKeys, phoneId, publicKeysOf, type PhoneKeys } from './keys'
-import { serverPlayer, wireKeys, type ListBody, type ListPhone, type MemberList } from './list'
+import { serverPlayer, wireKeys, type AdminPasskey, type ListBody, type ListPhone, type MemberList } from './list'
 import { signList } from './list-accept'
 import { makeUpPasskey, type MadeUpPasskey } from './made-up-passkey'
 import { makeRecoveryKeys, newRecoveryCode, openRecoveryKeys } from './recovery'
@@ -18,6 +18,9 @@ export interface MadeUpPhone {
   entry: ListPhone
 }
 
+/** A passkey as the list holds it. */
+export const listKey = (passkey: { spki: Uint8Array }, name = 'Passkey on this device'): AdminPasskey => ({ key: toBase64Url(passkey.spki), name })
+
 export async function makeUpPhone(name: string, added: number, suite = 1, extra: Partial<Pick<ListPhone, 'kind' | 'label'>> = {}): Promise<MadeUpPhone> {
   const keys = await makePhoneKeys(suite)
   const publicKeys = await publicKeysOf(keys)
@@ -33,7 +36,7 @@ export async function makeUpGroup() {
   const recovery = await makeRecoveryKeys(1, code, GROUP)
   const body: ListBody = {
     suite: 1, group: GROUP, term: 0, version: 1, lowestSuite: 1,
-    admin: { phone: ada.id, passkeys: [toBase64Url(keyA.spki), toBase64Url(keyB.spki)], origin: ORIGIN, rpId: RP_ID },
+    admin: { phone: ada.id, passkeys: [listKey(keyA, 'YubiKey A'), listKey(keyB, 'YubiKey B')], origin: ORIGIN, rpId: RP_ID },
     recovery: { keys: wireKeys(recovery.keys), box: recovery.box },
     phones: [ada.entry, ben.entry].sort((a, b) => (a.id < b.id ? -1 : 1)),
     removed: [], kept: [], dropped: [],

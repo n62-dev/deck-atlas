@@ -41,6 +41,17 @@ export interface ListPhone {
   added: number
 }
 
+/** An admin passkey: its public key, and a name the admin typed for a security key ("YubiKey A") or the app gave the device's own ("Passkey on this device"), so that the right one is removed when one is lost (Norman, 2026-12-20). */
+export interface AdminPasskey {
+  /** The public key (SPKI) as base64url. */
+  key: string
+  name: string
+}
+/** The name the app gives the device's own passkey. */
+export const DEVICE_PASSKEY = 'Passkey on this device'
+/** The longest passkey name (a little over `MAX_LABEL`, so that `DEVICE_PASSKEY` fits). */
+export const MAX_PASSKEY_NAME = 24
+
 export interface ListBody {
   /** The suite of the key that signed the list. */
   suite: number
@@ -53,8 +64,8 @@ export interface ListBody {
   admin: {
     /** The id of the admin's phone, which is on the list. */
     phone: string
-    /** None, one or two hardware keys (SPKI, ES256); an admin action is valid with any one of them. None: the admin chose to go without (Norman, 2026-12-20), and the admin phone's own signature is enough. */
-    passkeys: string[]
+    /** None, one or two passkeys (SPKI, ES256) with a name each; an admin action is valid with any one of them. None: the admin chose to go without (Norman, 2026-12-20), and the admin phone's own signature is enough. */
+    passkeys: AdminPasskey[]
     /** What the passkey was made for: the page's origin and its host name. */
     origin: string
     rpId: string
@@ -207,7 +218,12 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   const recoveryKeys = readWireKeys(recovery.keys, lowestSuite, false)
   if (!removed || !kept || !dropped || !signatures || !recoveryKeys || !isText(recovery.box, 16_384)) return null
   const { phone, passkeys, origin, rpId } = admin
-  if (!isId(phone) || !Array.isArray(passkeys) || passkeys.length > 2 || !passkeys.every(key => isBytes(key, 400)) || new Set(passkeys).size !== passkeys.length) return null
+  if (!isId(phone) || !Array.isArray(passkeys) || passkeys.length > 2) return null
+  const keys: AdminPasskey[] = []
+  for (const entry of passkeys as unknown[]) {
+    if (!isObject(entry) || !isBytes(entry.key, 400) || !isPlain(entry.name, MAX_PASSKEY_NAME) || keys.some(({ key }) => key === entry.key)) return null
+    keys.push({ key: entry.key, name: entry.name })
+  }
   if (!isText(origin, 200) || !isText(rpId, 100)) return null
 
   const phones: ListPhone[] = []
@@ -226,7 +242,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   if (!phones.some(listed => listed.id === phone) || phones.some(listed => gone.has(listed.id))) return null
   return {
     suite, group, term, version, lowestSuite,
-    admin: { phone, passkeys: passkeys as string[], origin, rpId },
+    admin: { phone, passkeys: keys, origin, rpId },
     recovery: { keys: recoveryKeys, box: recovery.box },
     phones, removed, kept, dropped, signatures,
     ...(raw.cutoff !== undefined && { cutoff: raw.cutoff as number }),

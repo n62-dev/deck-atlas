@@ -1,8 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
-import { toBase64Url } from './bytes'
 import { bodyOf, nextList, type MemberList } from './list'
 import { acceptList, signList } from './list-accept'
-import { makeUpGroup, sent } from './made-up-list'
+import { listKey, makeUpGroup, sent } from './made-up-list'
 import { MembersDatabase } from '../db/members-database'
 import { firstList, takeList } from '../db/members-store'
 
@@ -12,7 +11,7 @@ import { firstList, takeList } from '../db/members-store'
 let g: Awaited<ReturnType<typeof makeUpGroup>>
 let plain: MemberList
 let withKey: MemberList
-const keyOf = (passkey: { spki: Uint8Array<ArrayBuffer> }) => toBase64Url(passkey.spki)
+const keyOf = (passkey: { spki: Uint8Array<ArrayBuffer> }) => listKey(passkey)
 
 beforeAll(async () => {
   g = await makeUpGroup()

@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { toBase64Url } from './bytes'
 import { acceptList, signList, signListWithRecovery } from './list-accept'
 import { addPhone, bodyOf, compareRank, listChallenge, listHash, nextList, rankOf, readList, recoveredList, removePhones, wireKeys, type MemberList } from './list'
-import { DAY, GROUP, makeUpGroup, makeUpPhone, ORIGIN, RP_ID, sent } from './made-up-list'
+import { DAY, GROUP, makeUpGroup, makeUpPhone, listKey, ORIGIN, RP_ID, sent } from './made-up-list'
 import { makeUpPasskey } from './made-up-passkey'
 import { makeRecoveryKeys, newRecoveryCode, openRecoveryKeys } from './recovery'
 import { SUITES } from './suite'
@@ -54,10 +54,10 @@ describe('signing and checking', () => {
 
   it('refuses a passkey assertion made without the phone’s lock', async () => {
     const unlocked = await makeUpPasskey(ORIGIN, RP_ID, { verified: false })
-    const body = nextList(g.body, { admin: { ...g.body.admin, passkeys: [toBase64Url(unlocked.spki)] } })
+    const body = nextList(g.body, { admin: { ...g.body.admin, passkeys: [listKey(unlocked)] } })
     expect(await take(null, await g.signAsAdmin(body, unlocked))).toBeNull()
     const [locked] = [await makeUpPasskey(ORIGIN, RP_ID)]
-    expect(await take(null, await g.signAsAdmin({ ...body, admin: { ...body.admin, passkeys: [toBase64Url(locked.spki)] } }, locked))).not.toBeNull()
+    expect(await take(null, await g.signAsAdmin({ ...body, admin: { ...body.admin, passkeys: [listKey(locked)] } }, locked))).not.toBeNull()
   })
 
   it('refuses any changed part of a signed list', async () => {
@@ -87,7 +87,7 @@ describe('signing and checking', () => {
       { kept: ['b', 'a'] }, { kept: ['a', 'a'] }, { kept: ['a b'] }, { phones: [...next.phones].reverse() },
       { phones: [{ ...next.phones[0], id: next.phones[1].id }, ...next.phones.slice(1)] },
       { admin: { ...next.admin, phone: 'someone' } },
-      { admin: { ...next.admin, passkeys: [next.admin.passkeys[0], next.admin.passkeys[0]] } }, { admin: { ...next.admin, passkeys: [...next.admin.passkeys, 'AA'] } },
+      { admin: { ...next.admin, passkeys: [next.admin.passkeys[0], next.admin.passkeys[0]] } }, { admin: { ...next.admin, passkeys: [...next.admin.passkeys, { key: 'AA', name: 'x' }] } },
     ]) expect(await readList(sent({ ...next, ...change })), JSON.stringify(change).slice(0, 60)).toBeNull()
     expect(await readList(sent(next))).toEqual(next)
   })
@@ -108,7 +108,7 @@ describe('signing and checking', () => {
 describe('the admin’s hardware keys', () => {
   it('adds, replaces and removes a key as an admin action: the phone and a key already on the list', async () => {
     const third = await makeUpPasskey(ORIGIN, RP_ID)
-    const key = (passkey: { spki: Uint8Array<ArrayBuffer> }) => toBase64Url(passkey.spki)
+    const key = (passkey: { spki: Uint8Array<ArrayBuffer> }) => listKey(passkey)
     // Removing key B: signed with A (or B), then B no longer counts.
     const onlyA = await g.signAsAdmin(nextList(g.body, { admin: { ...g.body.admin, passkeys: [key(g.keyA)] } }), g.keyB)
     expect(await take(first, onlyA)).not.toBeNull()
@@ -125,11 +125,20 @@ describe('the admin’s hardware keys', () => {
     expect(await take(swapped, await g.signAsAdmin(nextList(bodyOf(swapped), {}), g.keyA))).toBeNull()
   })
 
+  it('names each key in the signed body, as plain text of at most 24 characters, and a changed name is a changed list', async () => {
+    const next = await admin(first)
+    expect(next.admin.passkeys.map(({ name }) => name)).toEqual(['YubiKey A', 'YubiKey B'])
+    const named = (name: unknown) => sent({ ...next, admin: { ...next.admin, passkeys: [{ ...next.admin.passkeys[0], name }, next.admin.passkeys[1]] } })
+    for (const bad of ['', ' padded ', 'x'.repeat(25), 'two\nlines', 'zero\u200Bwidth', 7, undefined]) expect(await readList(named(bad)), String(bad)).toBeNull()
+    expect(await readList(named('Passkey on this device'))).not.toBeNull()
+    expect(await take(first, named('Renamed'))).toBeNull()
+  })
+
   it('refuses three keys', async () => {
     const [x, y] = [await makeUpPasskey(ORIGIN, RP_ID), await makeUpPasskey(ORIGIN, RP_ID)]
-    const keys = [g.keyA, g.keyB, x].map(passkey => toBase64Url(passkey.spki))
+    const keys = [g.keyA, g.keyB, x].map(passkey => listKey(passkey))
     expect(await take(first, await admin(first, { admin: { ...first.admin, passkeys: keys } }))).toBeNull()
-    expect(await take(first, await admin(first, { admin: { ...first.admin, passkeys: [toBase64Url(y.spki)] } }))).not.toBeNull()
+    expect(await take(first, await admin(first, { admin: { ...first.admin, passkeys: [listKey(y)] } }))).not.toBeNull()
   })
 })
 
@@ -188,7 +197,7 @@ describe('the recovery code', () => {
 
   it('outranks the admin: a recovered list wins over a higher version at the old term, and the old admin can’t sign any more', async () => {
     const ahead = await admin(await admin(await admin(first)))
-    const recovered = await recover(first, { admin: { ...first.admin, phone: g.ben.id, passkeys: [toBase64Url(g.stranger.spki)] } })
+    const recovered = await recover(first, { admin: { ...first.admin, phone: g.ben.id, passkeys: [listKey(g.stranger)] } })
     expect(recovered.term).toBe(1)
     expect(recovered.version).toBeLessThan(ahead.version)
     expect(await take(ahead, recovered)).toEqual(recovered)
@@ -217,7 +226,7 @@ describe('the recovery code', () => {
   it('replaces both hardware keys and the recovery code', async () => {
     const code = newRecoveryCode()
     const fresh = await makeRecoveryKeys(1, code, GROUP)
-    const recovered = await recover(first, { admin: { ...first.admin, passkeys: [toBase64Url(g.stranger.spki)] }, recovery: { keys: wireKeys(fresh.keys), box: fresh.box } })
+    const recovered = await recover(first, { admin: { ...first.admin, passkeys: [listKey(g.stranger)] }, recovery: { keys: wireKeys(fresh.keys), box: fresh.box } })
     expect(await take(first, recovered)).not.toBeNull()
     // The old code now signs nothing: a list signed by the old recovery key is refused by anyone who has the new list.
     expect(await take(recovered, await recover(recovered))).toBeNull()

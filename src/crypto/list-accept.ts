@@ -52,7 +52,7 @@ async function signedByAdmin(anchor: ListBody, list: MemberList, body: ListBody)
   const [authenticatorData, clientDataJSON, signature] = [passkey.authenticatorData, passkey.clientDataJSON, passkey.signature].map(fromBase64Url)
   if (!authenticatorData || !clientDataJSON || !signature) return false
   const challenge = await listChallenge(body)
-  for (const spki of anchor.admin.passkeys) {
+  for (const { key: spki } of anchor.admin.passkeys) {
     const key = fromBase64Url(spki)
     if (key && await verifyPasskeySignature(key, challenge, anchor.admin.origin, anchor.admin.rpId, { authenticatorData, clientDataJSON, signature })) return true
   }
