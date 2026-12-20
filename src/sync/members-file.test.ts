@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { newGroupSecret } from '../crypto/secret'
-import { FileProblem, MiB } from './file'
+import { FileProblem, MiB } from './limits'
 import { makeMembersFile, MEMBERS_FORMAT, openMembersBody, readMembersHeader } from './members-file'
 
 const secret = newGroupSecret(3)

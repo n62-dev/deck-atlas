@@ -1,5 +1,5 @@
 import type { SecretGift } from './crypto/gift'
-import { FileProblem } from './sync/file'
+import { FileProblem } from './sync/limits'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { takeEditsChecked, takeList, storedEdits } from './db/members-store'
 import { listsAbove, newestSecret, secretNumbered } from './db/members-sync'

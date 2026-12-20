@@ -1,7 +1,6 @@
 import decodeQR from 'qr/decode.js'
 import { describe, expect, it } from 'vitest'
-import { newKey } from '../../sync/group-key'
-import { keyFromText, keyLink } from '../../sync/key-link'
+import { newPairCode, pairLink, readPairLink } from '../../crypto/joining'
 import { qrModules, svgPath } from './qr-code'
 
 /** The code as camera pixels: black on white, `scale` pixels a square. */
@@ -16,14 +15,14 @@ function picture(modules: boolean[][], scale: number) {
   return { width: size, height: size, data }
 }
 
-describe('QR code of the key', () => {
-  it('is read back by the decoder the scanner uses', async () => {
-    const key = await newKey()
-    const link = keyLink(key, 'https://atlas.n62.dev/')
+describe('QR code of the joining code', () => {
+  it('is read back by a QR decoder', () => {
+    const code = newPairCode({ suite: 1 }, 'A'.repeat(43))
+    const link = pairLink(code, 'https://atlas.n62.dev/')
     const modules = qrModules(link)
 
     expect(decodeQR(picture(modules, 4))).toBe(link)
-    expect(await keyFromText(decodeQR(picture(modules, 4)))).toBe(key)
+    expect(readPairLink(decodeQR(picture(modules, 4)))).toEqual(code)
   })
 
   it('has a white quiet zone of four squares', () => {

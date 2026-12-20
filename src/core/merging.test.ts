@@ -47,8 +47,8 @@ describe('who may merge', () => {
     expect(pair.stays).toBe('players/tobin')
     expect(mergeProblem('players/tobin2', 'players/tobin', data())).toBeNull()
     expect(mergeProblem('players/tobin', 'players/tobin2', data())).toBe('Only its owner can merge it away.')
-    // Tobin himself may go either way.
-    expect(mergeProblem('players/tobin', 'players/tobin2', data({ me: 'players/tobin' }))).toBeNull()
+    // Not even Tobin himself: a player who uses the app is never merged away (members version), a guest is merged into him.
+    expect(mergeProblem('players/tobin', 'players/tobin2', data({ me: 'players/tobin' }))).toBe('A player who uses the app can’t be merged away.')
   })
 
   it('lets only the owner who uses the app merge two of their own decks, and says who can', () => {

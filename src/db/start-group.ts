@@ -1,0 +1,75 @@
+import { newRecordId } from '../core/record-ids'
+import type { StartingFile } from '../core/starting-file'
+import { GROUP_ID } from '../core/records'
+import { toBase64Url, type Bytes } from '../crypto/bytes'
+import { makeGift } from '../crypto/gift'
+import { bodyOf, DEVICE_PASSKEY, nextList, wireKeys, type ListBody } from '../crypto/list'
+import { signList } from '../crypto/list-accept'
+import { makeRecoveryKeys, newRecoveryCode } from '../crypto/recovery'
+import { newGroupSecret } from '../crypto/secret'
+import { Database } from './database'
+import { create } from './edit'
+import { membersDatabaseName } from './members-database'
+import { firstList, takeEdits, takeList } from './members-store'
+import { putSecret } from './members-sync'
+import type { Phone } from './own-phone'
+import { startingEdits } from './starting-edits'
+
+/**
+ * Starting a group (docs/members-design.md sections 4 and 7): this phone becomes the admin. It makes the group's id, its recovery code, its first list (this phone, the
+ * recovery key, nothing kept but what a starting file brings), its first secret and its first records; the passkey, if there is one, is added to the list as
+ * the first admin action (adding the first needs the phone's signature alone). The recovery code is returned once: the screen shows it, and nothing keeps it.
+ */
+
+export interface StartOptions {
+  phone: Phone
+  groupName: string
+  myName: string
+  /** The page's origin and host name, which the passkey was made for. */
+  origin: string
+  rpId: string
+  /** The device's own passkey, made before (`createPasskey`); null: the admin starts without one. */
+  passkey: Bytes | null
+  /** A starting file read with `readStartingFile`, whose records become the group's first edits. Its group name, if it has one, is the group's. */
+  file?: StartingFile | null
+  /** With a file: the player in it this phone belongs to; absent: a new player with `myName`. */
+  me?: string
+  now?: number
+}
+
+export interface Started {
+  /** The new group's database (open). */
+  db: Database
+  /** The recovery code, to show once. */
+  code: string
+}
+
+export async function startGroup({ phone, groupName, myName, origin, rpId, passkey, file = null, me, now = Date.now() }: StartOptions): Promise<Started> {
+  const group = toBase64Url(crypto.getRandomValues(new Uint8Array(16)))
+  const [code, suite] = [newRecoveryCode(), phone.keys.suite]
+  const [recovery, starting] = [await makeRecoveryKeys(suite, code, group), file && await startingEdits(file, group)]
+  if (file && !starting) throw new RangeError('This file is for a suite this app does not know')
+  if (me !== undefined && !file?.records.some(record => record.id === me)) throw new RangeError('That player is not in the file')
+  const player = me ?? newRecordId('players', phone.id)
+
+  const body: ListBody = {
+    suite, group, term: 0, version: 1, lowestSuite: suite,
+    admin: { phone: phone.id, passkeys: [], origin, rpId },
+    recovery: { keys: wireKeys(recovery.keys), box: recovery.box },
+    phones: [{ id: phone.id, keys: wireKeys(phone.publicKeys), player, name: myName, kind: 'device', label: '', added: now }],
+    removed: [], kept: starting?.kept ?? [], dropped: [],
+  }
+  const db = new Database(membersDatabaseName(group), Promise.resolve(phone))
+  let list = await firstList(db, await signList(body, phone.keys, null), now)
+  if (!list) throw new Error('The first list was not taken')
+  if (passkey) {
+    list = await takeList(db, await signList(nextList(bodyOf(list), { admin: { ...list.admin, passkeys: [{ key: toBase64Url(passkey), name: DEVICE_PASSKEY }] } }), phone.keys, null), now)
+    if (!list) throw new Error('The passkey was not taken')
+  }
+  const secret = newGroupSecret(1)
+  await putSecret(db, secret, await makeGift({ keys: phone.keys, list: bodyOf(list), secret, to: [phone.id], forRecovery: true }))
+  if (starting) await takeEdits(db, starting.edits, now)
+  if (me === undefined) await create(db, 'players', { name: myName, createdAt: now }, player)
+  if (!starting?.edits.some(edit => edit.record === GROUP_ID)) await create(db, 'group', { name: groupName })
+  return { db, code }
+}

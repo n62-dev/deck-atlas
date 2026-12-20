@@ -1,4 +1,15 @@
-import { MiB } from './file'
+export const MiB = 2 ** 20
+
+/** The most a phone takes in, as it arrives (`packed`) and unpacked, so that someone with the secret can't fill its memory. */
+export interface Limit {
+  packed: number
+  unpacked: number
+}
+/** A file: packed, 14 times a file of 50 years of games at 150 a year; unpacked, 240 years. */
+export const FILE: Limit = { packed: 128 * MiB, unpacked: 256 * MiB }
+
+/** Why a file can't be opened, in words for whoever opens it. */
+export class FileProblem extends Error {}
 
 /**
  * What a message from a phone may be, by action, in bytes as Trystero reports them before the message is put together (A10, docs/members-design.md

@@ -3,7 +3,7 @@ import type { SecretGift } from '../crypto/gift'
 import type { MemberList } from '../crypto/list'
 import { lock, unlock, type GroupSecret } from '../crypto/secret'
 import { gunzip, gzip } from './bytes'
-import { FILE, FileProblem } from './file'
+import { FILE, FileProblem } from './limits'
 import { parse } from './members-wire'
 
 /**

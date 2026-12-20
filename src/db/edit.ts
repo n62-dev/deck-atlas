@@ -1,11 +1,14 @@
-import { allows, fieldsOf, joinPhones, kindOf, type Kind, type Records } from '../core/fields'
+import { allows, fieldsOf, kindOf, type Kind, type Records } from '../core/fields'
+import { mergeFinder } from '../core/merged-into'
+import { mayEdit, ownerOf, usesApp } from '../core/permission'
 import { GROUP_ID } from '../core/records'
-import { isGone, type Edit, type Stored } from '../core/merge'
-import { isOwner, mayEdit, ownerOf } from '../core/permission'
+import { newRecordId } from '../core/record-ids'
 import type { Fields } from '../core/values'
+import { signEdit } from '../crypto/edit'
 import type { Database } from './database'
+import { takeEditsChecked } from './members-store'
 
-type Values<K extends Kind> = Partial<Omit<Records[K], 'id'>>
+type Values<K extends Kind> = Partial<Omit<Records[K], 'id' | 'phones'>>
 
 /** `edit` refused: the record belongs to someone who uses the app, on another phone. Trying again won't help. */
 export class NotOwner extends Error {
@@ -24,97 +27,84 @@ export interface Editable {
 }
 const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
 
-/** Adds a player, a deck, a finished game or the group's name and returns its id. Fields that aren't given start empty. */
-export async function create<K extends Kind>(db: Database, kind: K, values: Values<K>): Promise<string> {
-  const record: Fields = { id: kind === 'group' ? GROUP_ID : `${kind}/${crypto.randomUUID()}` }
-  for (const [name, { empty }] of fieldsOf(kind)) record[name] = (values as Fields)[name] ?? empty
-  check(kind, record)
-
-  await db.transaction('rw', db.tables, async () => {
-    const own = await db.getOwn()
-    // A game finished after leaving would otherwise go to the next group the phone joins.
-    if (!own) throw new Error('This phone is in no group.')
-    const byOwner = kind === 'decks' && isOwner(record as unknown as Records['decks'], own.me, await db.players.toArray())
-    const edit: Edit = { time: Date.now(), byOwner }
-    const edits = Object.fromEntries(fieldsOf(kind).map(([name]) => [name, edit]))
-    await db.records(kind).add({ ...record, edits } as unknown as Stored)
-  })
-  return record.id as string
+/**
+ * Adds a player, a deck, a finished game or the group's name and returns its id: a signed edit by this phone (docs/members-design.md section 3), taken in
+ * like one from another phone, so only what the replay counts is kept. Fields that aren't given start empty. A record's id names its phone (`newRecordId`);
+ * `id` is only for the starting of a group, which has to name the player before the list is made.
+ */
+export async function create<K extends Kind>(db: Database, kind: K, values: Values<K>, id?: string): Promise<string> {
+  const phone = await db.phone
+  const record = id ?? (kind === 'group' ? GROUP_ID : newRecordId(kind, phone.id))
+  const fields: Fields = {}
+  for (const [name, { empty }] of fieldsOf(kind)) if (name !== 'phones') fields[name] = (values as Fields)[name] ?? empty
+  check(kind, fields)
+  const players = await db.players.toArray()
+  // A deck for someone who uses the app is theirs to make (the replay says so, too); a guest's is everyone's.
+  if (kind === 'decks' && !isMe(fields.player as string, (await db.getOwn())?.me ?? null, players) && usesApp(fields.player as string, players)) {
+    throw new NotOwner(players.find(player => player.id === fields.player)?.name ?? '')
+  }
+  await sign(db, record, fields, true)
+  return record
 }
 
 /**
- * Sets fields of a record. Pass only what the person changed, because each of these wins over what others set before. A deck that gets a new
- * owner starts anew: every field is edited, by the owner only if that is who moved it, and wins over every edit from before.
+ * Sets fields of a record, as one signed edit with the others unchanged. Pass only what the person changed. A deck that gets a new owner is an edit of its
+ * `player`, which the replay allows only to whoever may change that player.
  */
 export async function edit<K extends Kind>(db: Database, id: string, values: Editable[K]): Promise<void> {
   const kind = kindOf(id)
   if (!kind) throw new Error(`${id} isn't a record.`)
   check(kind, values)
-
-  await db.transaction('rw', db.tables, async () => {
-    const record = await db.records(kind).get(id)
-    if (!record) throw new Error(`${id} doesn't exist.`)
-    if (isGone(record)) throw new Error('This deck was deleted for good.')
-    const byOwner = await allowedAsOwner(db, record, Object.keys(values))
-    const changed = { ...record, ...values } as Stored
-    if ('player' in record && record.player !== (changed as Stored<'decks'>).player) {
-      await db.records(kind).put({ ...changed, edits: await newOwner(db, changed as Stored<'decks'>) })
-      return
-    }
-
-    const edits = { ...record.edits }
-    const since = record.edits.player?.since
-    for (const name of Object.keys(values)) {
-      const before = edits[name]
-      // Never below what it replaces, in time or rank, or the next exchange would undo it.
-      edits[name] = { time: later(before?.time ?? 0), byOwner: byOwner || (before?.byOwner ?? false), ...(since !== undefined && { since }) }
-    }
-    await db.records(kind).put({ ...changed, edits })
-  })
+  const record = (await db.records.get(id)) as (Fields & { kind: Kind }) | undefined
+  if (!record) throw new Error(`${id} doesn't exist.`)
+  if (typeof record.goneAt === 'number') throw new Error('This deck was deleted for good.')
+  await allowed(db, record, values as Fields)
+  await sign(db, id, values as Fields, false)
 }
 
-/**
- * Takes back this phone's own earlier answers to "Who are you?", given in the group before it left (et-35): also on a player it isn't any
- * more, whom it may not edit otherwise. It only takes back, so it gives nobody anything; `phones` joins entry by entry on every phone.
- */
-export async function takeBackAnswers(db: Database, player: string, answers: string[]): Promise<void> {
-  await db.transaction('rw', db.players, async () => {
-    const record = await db.players.get(player)
-    if (!record) return
-    const phones = joinPhones(record.phones ?? {}, Object.fromEntries(answers.map(answer => [answer, false])))
-    const before = record.edits.phones
-    await db.players.put({ ...record, phones, edits: { ...record.edits, phones: { time: later(before?.time ?? 0), byOwner: before?.byOwner ?? false } } })
-  })
-}
+/** Is this player (after merges) the one this phone's person is? */
+const isMe = (player: string, me: string | null, players: Records['players'][]) => me !== null && mergeFinder(players)(player) === mergeFinder(players)(me)
 
-/** Every field edited anew, later than any edit before, and by the owner only if this phone's person is the new one. */
-async function newOwner(db: Database, deck: Stored<'decks'>): Promise<Record<string, Edit>> {
-  const time = later(...Object.values(deck.edits).map(edit => Math.max(edit.time, edit.since ?? 0)))
-  const edit: Edit = { time, byOwner: isOwner(deck, (await db.getOwn())?.me ?? null, await db.players.toArray()), since: time }
-  return Object.fromEntries(fieldsOf('decks').map(([name]) => [name, edit]))
-}
-
-/**
- * Now, but at least 1 more than each of these times. Never above the largest time other phones take (`isTime`), which only a time raised by hand in
- * a file comes near (data-5): there an edit gets the same time, and the value decides as on any tie (merge.ts).
- */
-const later = (...times: number[]) => Math.min(Number.MAX_SAFE_INTEGER, Math.max(Date.now(), ...times.map(time => time + 1)))
-
-/** Whether this phone's person edits it as the owner. Throws if they may not edit it at all. */
-async function allowedAsOwner(db: Database, record: Stored, names: string[]): Promise<boolean> {
+/** Throws if this phone's person may not change the record (the replay would not count it). */
+async function allowed(db: Database, record: Fields, values: Fields): Promise<void> {
   if ('result' in record) {
-    if (names.some(name => !EDITABLE_IN_GAMES.includes(name))) throw new Error('A finished game is final.')
-    return false
+    if (Object.keys(values).some(name => !EDITABLE_IN_GAMES.includes(name))) throw new Error('A finished game is final.')
+    return
   }
-  // Everyone may rename the group, and nobody as its owner, so the newest name wins.
-  if (!hasOwner(record)) return false
+  // The group's name: the admin's device only. `list.admin.phone` is this phone's id there.
+  if (record.id === GROUP_ID) {
+    const list = (await db.list.get('current'))?.list
+    if (list?.admin.phone !== (await db.phone).id) throw new NotOwner('the admin')
+    return
+  }
   const [person, players] = [(await db.getOwn())?.me ?? null, await db.players.toArray()]
-  if (!mayEdit(record, person, players)) throw new NotOwner(players.find(player => player.id === ownerOf(record, players))?.name ?? '')
-  return isOwner(record, person, players)
+  const stored = (kindOf(record.id as string) === 'players' ? players.find(player => player.id === record.id) : (await db.decks.get(record.id as string)))!
+  const name = (id: string) => players.find(player => player.id === ownerOf(stored, players))?.name ?? id
+  if (!mayEdit(stored, person, players)) throw new NotOwner(name(''))
+  // A deck given to another player: only if that player may be changed by this phone's person, as when it is made.
+  const to = values.player
+  if (typeof to === 'string' && !isMe(to, person, players) && usesApp(to, players)) throw new NotOwner(players.find(player => player.id === to)?.name ?? '')
 }
 
-/** A player or a deck. The group belongs to nobody. */
-const hasOwner = (record: Stored): record is Stored<'players' | 'decks'> => record.id !== GROUP_ID
+/** The edit's time: now, but after the record's last edit, so that an edit always beats what its author saw, also when this phone's clock is behind. */
+async function timeFor(db: Database, record: string): Promise<number> {
+  let last = 0
+  for (const { time } of await db.edits.where('record').equals(record).toArray()) last = Math.max(last, time)
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(Date.now(), last + 1))
+}
+
+async function sign(db: Database, record: string, fields: Fields, create: boolean): Promise<void> {
+  const [phone, list] = [await db.phone, (await db.list.get('current'))?.list]
+  // A game finished after leaving would otherwise go to the next group the phone joins.
+  if (!list) throw new Error('This phone is in no group.')
+  if (!list.phones.some(({ id }) => id === phone.id)) throw new Error('This phone is not on the group’s list.')
+  const edit = await signEdit(phone.keys, { group: list.group, record, time: await timeFor(db, record), fields, ...(create && { create: true as const }) })
+  const taken = await takeEditsChecked(db, [JSON.parse(JSON.stringify(edit))])
+  if (taken.stored === 0) throw new Error('The edit was not taken.')
+  // Taken, but left out by the replay (its rules, or a time ahead): the screens' own checks should have said so first.
+  if (create && !(await db.records.get(record))) throw new NotOwner('')
+  for (const listener of db.saved) listener(taken.ids)
+}
 
 function check(kind: Kind, values: Fields | object) {
   const wrong = Object.entries(values).find(([name, value]) => name !== 'id' && !allows(kind, name, value))

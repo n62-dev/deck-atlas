@@ -7,7 +7,7 @@ import { resume, type Running } from '../core/running'
 import { COMMANDER_DAMAGE, type TableSetup } from '../core/table'
 import { isEntry } from '../core/timeline'
 import { isBalance, OLD_BALANCE } from '../core/turn-order'
-import { db, FIRST_GROUP } from './database'
+import { db, FIRST_GROUP, NO_GROUP } from './database'
 import type { SeatIds } from './seating'
 
 /**
@@ -23,11 +23,11 @@ export const RUNNING_GAME_KEY = 'deck-atlas-running-game'
 export const LAST_TABLE_KEY = 'deck-atlas-last-table'
 
 /**
- * A group's own key (et-28): another group's has its database's name in it, `deck-atlas-<group id>-last-table`, so each group has its own
+ * A group's own key (et-28): another group's has its database's name in it, `deck-atlas-members-<group id>-last-table`, so each group has its own
  * last table, and its own running game, whose seats are ids from its database. `database` is the open group's unless given.
  */
 export const keyOf = (key: typeof RUNNING_GAME_KEY | typeof LAST_TABLE_KEY, database = db.name): string =>
-  database === FIRST_GROUP ? key : key.replace(FIRST_GROUP, database)
+  database === NO_GROUP ? key : key.replace(FIRST_GROUP, database)
 const VERSION = 4
 
 type StorageReader = Pick<Storage, 'getItem'>

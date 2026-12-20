@@ -6,14 +6,12 @@ import { begin, change } from '../core/running'
 import type { Change } from '../core/timeline'
 import { edit } from './edit'
 import { saveGame } from './finish-game'
-import { startGroup } from './group'
 import { addDeck, addPlayer } from './seating'
-import { aPhone, send } from './test-phones'
+import { aPhoneInNoGroup, aStartedPhone, send } from './test-phones'
 
 /** Ben's phone, with three players who each have a deck, and a game in which Gorge (seat 2) won while Anna was still in. */
 async function aTable() {
-  const phone = aPhone()
-  await startGroup(phone, 'key', 'Friday table', 'Ben')
+  const phone = await aStartedPhone()
   const ben = (await phone.getOwn())!.me!
   const [anna, gorge] = [await addPlayer(phone, 'Anna'), await addPlayer(phone, 'Gorge')]
   const seats = await Promise.all([ben, anna, gorge].map(async player => ({ player, deck: await addDeck(phone, player, `Commander of ${player}`, '') })))
@@ -74,7 +72,7 @@ describe('saving a finished game', () => {
 
   it('is shared with the group, and afterwards only the winning move and the description can change', async () => {
     const { phone, seats, running, ending } = await aTable()
-    const other = aPhone()
+    const other = await aPhoneInNoGroup()
     const id = await saveGame(phone, { type: 'free-for-all', running, seats, planechase: false, startedAt: 500, ending })
     await send(phone, other)
     expect(await other.games.get(id)).toMatchObject({ winningMove: 'Ten Shocks', result: { winners: [2] } })

@@ -10,7 +10,6 @@
   import { retype } from './features/battlefield/start'
   import { StartSetup } from './features/battlefield/start-setup.svelte'
   import Chronicle, { showDeckGames, showGames } from './features/chronicle/Chronicle.svelte'
-  import { openedToJoin } from './features/settings/join-link'
   import OledQuestion from './features/settings/OledQuestion.svelte'
   import Settings, { pageBelow, type SettingsPage } from './features/settings/Settings.svelte'
   import { HomeLines } from './home-lines.svelte'
@@ -128,19 +127,6 @@
     if (tabs && area === null && choosing === null) area = 'battlefield'
   })
 
-  // A link from a group's QR code: joining, with the key, or the group's page if the phone has it; after a new start for another group, Settings
-  // (join-link.ts). In a tab that already shows the app such a link only changes the address after the #, so the app listens for that too.
-  let joinLinks = $state(0)
-  const openedByLink = location.hash.startsWith('#join=')
-  const followJoinLink = () =>
-    void openedToJoin().then(link => {
-      if (!link) return
-      openGroups(link === 'settings' ? null : link)
-      joinLinks++
-    })
-  followJoinLink()
-  addEventListener('hashchange', followJoinLink)
-
   // Android's back button. Home is the atlas device (with the tab bar, the Battlefield tab), and a running game, whose end is a screen above
   // the table. From the start table back goes to the window for a new game, and from there home. A deck's style goes back to its form, the
   // form to the deck's page or the list, a deck's page to the list or to Chronicle if it was opened there. A page in Chronicle goes to the one
@@ -178,8 +164,8 @@
     document.documentElement.toggleAttribute('data-way-back', !tabs && !game.running)
   })
 
-  // Whether the phone has an OLED screen, asked once at first start: not during a game or when a QR code's link opened it (then next time).
-  const askOled = $derived(preferences.values.oled === null && !game.running && !openedByLink && joinLinks === 0)
+  // Whether the phone has an OLED screen, asked once at first start: not during a game.
+  const askOled = $derived(preferences.values.oled === null && !game.running)
 </script>
 
 <main
@@ -225,16 +211,14 @@
       <div class="area" class:entering><Chronicle bind:pages={chronicle.pages} onBack={() => chronicle.back()} onDeck={id => chronicle.openDeck(id)} prefs={preferences.values} onPrefs={change => preferences.set(change)} onOpenSettings={() => openGroups()} onStartGame={() => go('battlefield')} /></div>
     {:else if area === 'settings'}
       <div class="area">
-        {#key joinLinks}
-          <Settings
-            bind:page={settingsPage}
-            {nearby}
-            prefs={preferences.values}
-            onChange={change => preferences.set(change)}
-            gameRunning={game.running}
-            onAddDecks={() => (go('atlas'), (editingDeck = true))}
-          />
-        {/key}
+        <Settings
+          bind:page={settingsPage}
+          {nearby}
+          prefs={preferences.values}
+          onChange={change => preferences.set(change)}
+          gameRunning={game.running}
+          onAddDecks={() => (go('atlas'), (editingDeck = true))}
+        />
       </div>
     {/if}
   </div>

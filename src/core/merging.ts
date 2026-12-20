@@ -85,7 +85,8 @@ function sideOf(kind: MergeKind, id: string, data: MergeData, games: Map<string,
       games: games.get(id)?.size ?? 0,
       decks: listed(decks).filter(deck => personOf(deck.player) === id).length,
       usesApp: usesApp(id, players),
-      mayGo: mayEdit(player, me, players),
+      // A player who uses the app is never merged away: the replay would make their phone the other's owner (members version).
+      mayGo: mayEdit(player, me, players) && !usesApp(id, players),
     }
   }
   const deck = decks.find(other => other.id === id)!
@@ -172,6 +173,7 @@ export function mergeProblem(away: string, stays: string, data: MergeData): stri
   if (kind === 'decks' && !sameName((going as DeckRecord).commander, (staying as DeckRecord).commander)) return 'Only decks with the same commander.'
   if (playedTogether(kind, away, stays, data) !== null) return 'They played in the same game, so they are two.'
   if (!mayEdit(going, data.me, data.players)) return 'Only its owner can merge it away.'
+  if (kind === 'players' && usesApp(going.id, data.players)) return 'A player who uses the app can’t be merged away.'
   return null
 }
 

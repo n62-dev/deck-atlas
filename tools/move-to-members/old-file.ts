@@ -1,6 +1,6 @@
-import { isFields, type Fields } from '../core/values'
-import { fromBase64, gunzip, gzip, toBase64 } from './bytes'
-import { encryptionKey, groupId } from './group-key'
+import { isFields, type Fields } from '../../src/core/values'
+import { fromBase64, gunzip, gzip, toBase64 } from '../../src/sync/bytes'
+import { encryptionKey, groupId } from './old-key'
 
 /** The file that carries a group's data through a messenger, and is the backup. See "By file" in docs/data-and-sync.md. */
 

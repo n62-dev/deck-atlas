@@ -1,29 +1,21 @@
 <script lang="ts">
-  import { Keyboard, Plus, ScanQrCode } from '@lucide/svelte'
+  import { Keyboard, Plus } from '@lucide/svelte'
   import { onDestroy } from 'svelte'
   import { PressTracker, swallowClick } from '../../ui/press'
   import Overlay from '../../ui/Overlay.svelte'
-  import { useKey } from './add-group'
-  import { Attempt } from './attempt.svelte'
-  import NotSaved from './NotSaved.svelte'
-  import Scanner from './Scanner.svelte'
 
   /**
-   * "+ Group" at the right of Settings' title (C2, et-44), the one way to add a group (Norman's pick A2, et-28): a short menu, Scan a QR code / Type a key /
-   * Start a new group. A scan tells what the code is: a group this phone has opens, a new one is joined at once (`useKey`), any other code
-   * the scanner says isn't a key. `onJoined` opens the group's page when the open group is the one.
+   * "+ Group" at the right of Settings' title (C2, et-44), the one way to add a group (Norman's pick A2, et-28): a short menu, Join a group / Start a new group.
+   * Joining is by the two codes, as text (M6a; scanning is M6b).
    */
   interface Props {
-    onType: () => void
+    onJoin: () => void
     onStart: () => void
-    onJoined: () => void
   }
 
-  const { onType, onStart, onJoined }: Props = $props()
+  const { onJoin, onStart }: Props = $props()
 
   let menu = $state(false)
-  let scanning = $state(false)
-  const saving = new Attempt()
 
   /**
    * The "+" and the menu's items act as the finger lifts, for each finger apart, so a tap counts also while another finger rests on the
@@ -52,32 +44,20 @@
     menu = false
     next()
   }
-
-  async function scanned(key: string) {
-    scanning = false
-    let here = false
-    if (await saving.run(async () => void (here = await useKey(key)))) if (here) onJoined()
-  }
 </script>
 
 <button type="button" class="kit-button primary add" aria-label="Add a group" aria-haspopup="menu" aria-expanded={menu} {...tap(() => (menu = true))}>
   + Group
 </button>
-<NotSaved {saving} />
 
 {#if menu}
   <Overlay onClose={() => (menu = false)}>
     <div class="menu" role="menu" aria-label="Add a group">
-      <button type="button" role="menuitem" {...tap(() => pick(() => (scanning = true)))}><ScanQrCode aria-hidden="true" />Scan a QR code</button>
-      <button type="button" role="menuitem" {...tap(() => pick(onType))}><Keyboard aria-hidden="true" />Type a key</button>
+      <button type="button" role="menuitem" {...tap(() => pick(onJoin))}><Keyboard aria-hidden="true" />Join a group</button>
       <hr />
       <button type="button" role="menuitem" {...tap(() => pick(onStart))}><Plus aria-hidden="true" />Start a new group</button>
     </div>
   </Overlay>
-{/if}
-
-{#if scanning}
-  <Scanner onKey={key => void scanned(key)} onClose={() => (scanning = false)} />
 {/if}
 
 <style>

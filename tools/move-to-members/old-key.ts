@@ -1,4 +1,4 @@
-import { toHex } from './bytes'
+import { toHex } from '../../src/sync/bytes'
 
 /** The group's secret, and what is worked out from it. See "Group" in docs/data-and-sync.md. */
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { readStored } from '../../src/core/merge'
-import { FILE, pack, unpack } from '../../src/sync/file'
+import { FILE, pack, unpack } from '../move-to-members/old-file'
 import { madeUpGroup } from './made-up-group'
 
 it('makes records that every phone takes in, the same every time', () => {

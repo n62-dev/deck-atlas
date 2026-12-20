@@ -11,7 +11,7 @@ import { adminRemove, startAdminJoining } from './members-admin'
 import { exportMembersFile, importMembersFile } from './members-file-link'
 import { startJoining } from './members-join'
 import { aWorld, NOW, type Name } from './members-test-world'
-import { FileProblem } from './sync/file'
+import { FileProblem } from './sync/limits'
 
 type World = Awaited<ReturnType<typeof aWorld>>
 const userOf = async (w: World, name: Name) => (await userIdOf(await publicKeysOf(w.phones[name].made.keys)))!

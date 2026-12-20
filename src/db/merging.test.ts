@@ -5,9 +5,7 @@ import { readDeckPage } from './deck-list'
 import { create, edit } from './edit'
 import { mergeInto, readCandidates, readMergePair, readPossibleTwins } from './merging'
 import { readGames, readPlayerPage } from './standings'
-import { joinGroup } from './group'
-import { everything, receive } from './receive'
-import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
+import { aGame, aPhoneInNoGroup, at, exchange, expectSame, group, send } from './test-phones'
 
 /* Merging on one phone, and what the others see. The rules are tested in src/core/merging.test.ts. */
 
@@ -51,15 +49,13 @@ it('mentions the two Annas and Fenn’s two Gales, and merges the second Anna in
   expect(await readPossibleTwins(anna)).toEqual([[guestsGale, guestsCopy].sort()])
 })
 
-it('reaches a phone that gets it from a file, and the file of that phone carries it on', async () => {
+it('reaches a phone that gets it later, and that phone passes it on', async () => {
   const { ben, ids, second } = await twins()
   await mergeInto(ben, second, ids.anna)
-  const fresh = aPhone()
-  await joinGroup(fresh, 'key')
-  await receive(fresh, JSON.parse(JSON.stringify(await everything(ben))))
+  const fresh = await aPhoneInNoGroup()
+  await send(ben, fresh)
   expect((await fresh.players.get(second))?.mergedInto).toBe(ids.anna)
-  const later = aPhone()
-  await joinGroup(later, 'key')
+  const later = await aPhoneInNoGroup()
   await send(fresh, later)
   expect((await later.players.get(second))?.mergedInto).toBe(ids.anna)
 })
@@ -68,9 +64,8 @@ it('refuses two who played together, and Anna away on another phone than hers', 
   const { ben, anna, ids, second } = await twins()
   await expect(mergeInto(ben, second, ids.ben)).rejects.toThrow('They played in the same game, so they are two.')
   await expect(mergeInto(ben, ids.anna, second)).rejects.toThrow('Only its owner can merge it away.')
-  // Anna herself may.
-  await mergeInto(anna, ids.anna, second)
-  expect((await anna.players.get(ids.anna))?.mergedInto).toBe(second)
+  // Not even Anna herself: a player who uses the app is never merged away, a guest is merged into her.
+  await expect(mergeInto(anna, ids.anna, second)).rejects.toThrow('A player who uses the app can’t be merged away.')
 })
 
 it('keeps Anna’s decks hers after the merge, whichever way round (data-6)', async () => {

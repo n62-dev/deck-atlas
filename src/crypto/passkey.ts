@@ -54,3 +54,36 @@ export async function verifyPasskeySignature(spki: Bytes, challenge: Bytes, orig
     return false
   }
 }
+
+// --- In the browser: making a passkey and asking for it (WebAuthn). Not testable in Node; `e2e/passkey.spec.ts` uses Chromium's virtual authenticator. ---
+
+/** A passkey just made: the credential's id (kept on this phone only, to ask for it later) and its public key as the member list stores it. */
+export interface MadePasskey {
+  id: Bytes
+  spki: Bytes
+}
+
+/** The person's lock (fingerprint, PIN, a password manager or a security key) makes the key. `rpId` is the page's host name, which the list stores too. Throws if the person cancels. */
+export async function createPasskey(rpId: string, userName: string): Promise<MadePasskey> {
+  const credential = await navigator.credentials.create({
+    publicKey: {
+      rp: { name: 'Deck Atlas', id: rpId },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: userName, displayName: userName },
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      authenticatorSelection: { residentKey: 'discouraged', userVerification: 'required' },
+      attestation: 'none',
+    },
+  }) as PublicKeyCredential | null
+  const spki = credential && (credential.response as AuthenticatorAttestationResponse).getPublicKey?.()
+  if (!credential || !spki) throw new Error('This browser gave no public key for the passkey')
+  return { id: new Uint8Array(credential.rawId), spki: new Uint8Array(spki) }
+}
+
+/** Asks for the person's lock for this challenge: the signer an admin action takes (`signList`). */
+export const askPasskey = (id: Bytes, rpId: string) => async (challenge: Bytes): Promise<PasskeyAssertion> => {
+  const got = await navigator.credentials.get({ publicKey: { challenge, rpId, allowCredentials: [{ type: 'public-key', id }], userVerification: 'required' } }) as PublicKeyCredential | null
+  if (!got) throw new Error('No passkey answered')
+  const { authenticatorData, clientDataJSON, signature } = got.response as AuthenticatorAssertionResponse
+  return { authenticatorData: new Uint8Array(authenticatorData), clientDataJSON: new Uint8Array(clientDataJSON), signature: new Uint8Array(signature) }
+}

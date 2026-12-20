@@ -1,6 +1,5 @@
 import { joinRoom } from 'trystero'
 import type { LineIdentity } from '../crypto/identity'
-import { RELAYS, STUN } from './connection'
 import { loggedPeerConnection } from './log'
 
 /**
@@ -40,6 +39,25 @@ export interface RoomConfig {
 }
 
 export type JoinRoom = (config: RoomConfig, roomId: string) => RoomPort
+
+/**
+ * Public Nostr relays through which the phones find each other. They see IP addresses, but no group data. index.html has
+ * to allow each of them. Phones only meet on a relay they share, so replace them one at a time.
+ */
+export const RELAYS = [
+  'wss://relay.primal.net',
+  'wss://relay.snort.social',
+  'wss://relay.ditto.pub',
+  'wss://relay.mostro.network',
+  'wss://bucket.coracle.social',
+  'wss://relay.guggero.org',
+]
+
+/**
+ * Tells a phone its address as others see it. Browsers hide the address in the Wi-Fi from web apps, and without another one
+ * two phones can't connect. It sees the IP address, but no group data.
+ */
+export const STUN = 'stun:stun.cloudflare.com:3478'
 
 export const APP_ID = 'atlas.n62.dev'
 

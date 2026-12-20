@@ -61,16 +61,15 @@ export function restoreDeck(db: Database, id: string): Promise<void> {
  * docs/data-and-sync.md.
  */
 export async function deleteDeckForGood(db: Database, id: string): Promise<void> {
-  await db.transaction('rw', db.tables, async () => {
-    const deck = await db.decks.get(id)
-    if (deck?.deletedAt === null) throw new Error('Only a deleted deck can be deleted for good.')
-    const players = await db.players.toArray()
-    if (deck && !isOwner(deck, (await db.getOwn())?.me ?? null, players)) {
-      throw new NotOwner(players.find(player => player.id === ownerOf(deck, players))?.name ?? '')
-    }
-    const of = mergeFinder(await db.decks.toArray())
-    const played = (await db.games.toArray()).some(game => game.result.seats.some(seat => of(seat.deck) === id))
-    const wiped = { commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '' }
-    await edit(db, id, { goneAt: Date.now(), ...(!played && wiped) })
-  })
+  const deck = await db.decks.get(id)
+  if (deck?.deletedAt === null) throw new Error('Only a deleted deck can be deleted for good.')
+  const players = await db.players.toArray()
+  if (deck && !isOwner(deck, (await db.getOwn())?.me ?? null, players)) {
+    throw new NotOwner(players.find(player => player.id === ownerOf(deck, players))?.name ?? '')
+  }
+  const of = mergeFinder(await db.decks.toArray())
+  const played = (await db.games.toArray()).some(game => game.result.seats.some(seat => of(seat.deck) === id))
+  const wiped = { commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '' }
+  // `deletedAt` again, so that a restore made meanwhile on another phone (before this edit in time) can't leave the deck listed.
+  await edit(db, id, { goneAt: Date.now(), deletedAt: deck?.deletedAt ?? Date.now(), ...(!played && wiped) })
 }

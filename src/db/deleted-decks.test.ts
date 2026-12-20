@@ -6,9 +6,8 @@ import type { Database } from './database'
 import { readDeckList } from './deck-list'
 import { deleteDeck, deleteDeckForGood, readDeckForm, restoreDeck } from './deck-form'
 import { create, edit } from './edit'
-import { chooseMe, joinGroup } from './group'
-import { everything, receive } from './receive'
-import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
+import { storedEdits, takeEditsChecked } from './members-store'
+import { addDevice, aGame, aPhoneInNoGroup, at, exchange, expectSame, group, send } from './test-phones'
 
 /* Restoring a deleted deck and deleting one for good, on the simulated phones of Ben, Anna and Gorge. See "Restoring and deleting for good" in
    docs/data-and-sync.md. */
@@ -48,14 +47,8 @@ async function bensDeck() {
   return { ...phones, deck }
 }
 
-/** A further phone that has everything `from` has, answered with this player. */
-async function anotherPhone(from: Database, player: string) {
-  const db = aPhone()
-  await joinGroup(db, 'key')
-  await send(from, db)
-  await chooseMe(db, player)
-  return db
-}
+/** A further phone that has everything `from` has, answered with this player: the admin (Ben, `admin`) adds it to the list. */
+const anotherPhone = (admin: Database, player: string) => addDevice(admin, player, 'Another phone')
 
 it('brings a deleted deck back on every phone, with its games, into the list and the duplicate check', async () => {
   const { ben, anna, gorge, ids: { ben: benId }, finn, deck } = await guestDeck()
@@ -151,7 +144,7 @@ it.each([
 
 it('wipes a deck without games, and neither an old backup nor a phone that was away brings it back', async () => {
   const { ben, anna, gorge, ids: { ben: benId }, deck } = await bensDeck()
-  const backup = JSON.parse(JSON.stringify(await everything(ben)))
+  const backup = JSON.parse(JSON.stringify(await storedEdits(ben)))
   at('19:00')
   await deleteDeck(ben, deck)
   at('20:00')
@@ -162,7 +155,9 @@ it('wipes a deck without games, and neither an old backup nor a phone that was a
     player: benId, commander: '', secondCommander: '', label: '', bracket: null, mix: null, deckUrl: '', description: '', deletedAt: expect.any(Number),
     goneAt: expect.any(Number), mergedInto: null,
   })
-  expect(await receive(anna, backup)).toMatchObject({ changed: { decks: 0 } })
+  const wiped = await anna.decks.get(deck)
+  await takeEditsChecked(anna, backup)
+  expect(await anna.decks.get(deck)).toEqual(wiped)
   // Gorge still has it as it was before the delete, and shares later.
   await exchange(gorge, ben)
   await exchange(ben, anna)
@@ -200,7 +195,7 @@ it('carries “for good” in the file of a phone that never saw the deck', asyn
   const { ben, deck } = await bensDeck()
   await deleteDeck(ben, deck)
   await deleteDeckForGood(ben, deck)
-  const fresh = aPhone()
+  const fresh = await aPhoneInNoGroup()
   await send(ben, fresh)
   expect(await fresh.decks.get(deck)).toMatchObject({ goneAt: expect.any(Number), commander: '' })
 })

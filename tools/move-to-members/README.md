@@ -36,8 +36,8 @@ it does.
 ## How it reuses the app's code
 
 The app is TypeScript with imports that have no `.ts` ending, which Node can't run as it is. `run.mjs` loads `move.ts` with Vite's
-`runnerImport`, as `tools/measure-sharing/run.mjs` does: no new dependency, nothing built or copied, and `unpack`, `readKey`, `groupId`,
-`readStored` and `merge` are the app's own files. A copy would drift from them.
+`runnerImport`: no new dependency, nothing built or copied. `readStored` and `merge` (`src/core/merge.ts`) are the app's own files, kept for this script only since the
+switch-over (M6a); `unpack` and `readKey` are the old app's `file.ts` and `group-key.ts`, which moved here as `old-file.ts` and `old-key.ts` when the app stopped using them.
 
 Every record goes through `readStored`, so it is checked exactly as the app checks it. One it turns down is counted, with a reason that
 says nothing of its content, and left out; the rest goes on. A record whose id comes twice is joined with `merge`, as the app would.

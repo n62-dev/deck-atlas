@@ -10,7 +10,8 @@ import { aMembersGroup, at, NOW } from './members-test-group'
 
 it('uses a database of its own, which an old group database never matches, and leaves the old one alone', async () => {
   expect(membersDatabaseName('abc_DEF-1')).toBe('deck-atlas-members-abc_DEF-1')
-  expect(isGroupDatabase(membersDatabaseName('0123456789abcdef'))).toBe(false)
+  expect(isGroupDatabase(membersDatabaseName('0123456789abcdef'))).toBe(true)
+  for (const old of ['deck-atlas', 'deck-atlas-0123456789abcdef', 'deck-atlas-members', 'deck-atlas-keys']) expect(isGroupDatabase(old), old).toBe(false)
   const old = new Dexie('deck-atlas-old-one')
   old.version(1).stores({ players: 'id' })
   await old.table('players').add({ id: 'players/x', name: 'Old' })

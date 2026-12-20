@@ -5,8 +5,9 @@ import './app.css'
 import './ui/kit.css'
 import App from './App.svelte'
 import { db } from './db/database'
-import { followOtherWindows, removeEmpty, settleOpenGroup } from './db/groups'
+import { followOtherWindows, hasOldGroup, removeEmpty, settleOpenGroup } from './db/groups'
 import { logStart } from './sync/log'
+import { moved } from './ui/moved.svelte'
 import { setSettles } from './ui/settle'
 
 logStart()
@@ -15,6 +16,8 @@ logStart()
 void settleOpenGroup(db).then(again => (again ? location.reload() : removeEmpty(db))).catch(() => {})
 // Another window opened another group: this one follows, so it never shares the old one (E4-3).
 followOtherWindows(db)
+// A phone with a group of the old format says so, until it has scanned in to the new one.
+void hasOldGroup().then(old => (moved.old = old)).catch(() => {})
 setSettles(document.documentElement)
 
 export default mount(App, {

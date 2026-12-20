@@ -1,14 +1,11 @@
 import { expect, it } from 'vitest'
 import { readDeckList, readDeckPage } from './deck-list'
-import { startGroup } from './group'
 import { addDeck, addPlayer } from './seating'
-import { aPhone } from './test-phones'
+import { aPhoneInNoGroup, aStartedPhone } from './test-phones'
 
 it('lists a deck added at the table with its owner, and without games yet', async () => {
-  const phone = aPhone()
-  expect(await readDeckList(phone)).toEqual({ listed: [], deleted: [] })
-
-  await startGroup(phone, 'key', 'Friday table', 'Ben')
+  expect(await readDeckList(await aPhoneInNoGroup())).toEqual({ listed: [], deleted: [] })
+  const phone = await aStartedPhone()
   const guest = await addPlayer(phone, 'Gorge')
   await addDeck(phone, guest, 'Edgar Markov', '')
 
@@ -17,8 +14,7 @@ it('lists a deck added at the table with its owner, and without games yet', asyn
 })
 
 it('shows a deck’s page, with "Change the deck" for whoever this phone belongs to if they may', async () => {
-  const phone = aPhone()
-  await startGroup(phone, 'key', 'Friday table', 'Ben')
+  const phone = await aStartedPhone()
   const mine = await addDeck(phone, (await phone.getOwn())!.me!, 'Krenko, Mob Boss', '')
   const guests = await addDeck(phone, await addPlayer(phone, 'Gorge'), 'Edgar Markov', '')
 

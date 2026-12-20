@@ -1,8 +1,8 @@
-import { phoneId, publicKeysOf, type PhoneKeys, type PublicKeys } from './crypto/keys'
 import { openGift } from './crypto/gift'
 import { bodyOf } from './crypto/list'
 import { roomOf } from './crypto/secret'
 import { currentList, type MembersDatabase } from './db/members-database'
+import { phoneOf, type Phone } from './db/own-phone'
 import { takeEditsChecked, takeList } from './db/members-store'
 import { editIds, editsById, listsAbove, newestSecret, putSecret } from './db/members-sync'
 import { connectGroup, type GroupConnection, type GroupEvents, type GroupOptions, type GroupStore } from './sync/members-connection'
@@ -13,17 +13,9 @@ import { connectGroup, type GroupConnection, type GroupEvents, type GroupOptions
  * Screens (M6) use `linkGroup` and the admin and joining functions next to this file; this phone's keys come from `loadPhoneKeys` / `makePhoneKeys`.
  */
 
-export interface MemberPhone {
-  keys: PhoneKeys
-  publicKeys: PublicKeys
-  /** The phone's id on the member list: a hash of its public keys. */
-  id: string
-}
-
-export async function memberPhone(keys: PhoneKeys): Promise<MemberPhone> {
-  const publicKeys = await publicKeysOf(keys)
-  return { keys, publicKeys, id: await phoneId(publicKeys) }
-}
+/** This phone: its keys, and its id on the member list (a hash of its public keys). */
+export type MemberPhone = Phone
+export const memberPhone = phoneOf
 
 /** What the connection reads and writes, from this group's database. */
 export function groupStore(db: MembersDatabase, phone: MemberPhone, now: () => number = Date.now): GroupStore {
@@ -47,6 +39,9 @@ export function groupStore(db: MembersDatabase, phone: MemberPhone, now: () => n
     },
   }
 }
+
+/** The open group's connection, once the app has made it (`src/nearby.svelte.ts`); the admin's functions tell it what they changed. */
+export const session: { link: Link | null } = { link: null }
 
 export interface Link {
   connection: () => GroupConnection

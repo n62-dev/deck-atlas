@@ -5,12 +5,8 @@ import type { Database } from './database'
 import { readDeckList } from './deck-list'
 import { deleteDeck, notSaved, readDeckForm, saveDeck } from './deck-form'
 import { create } from './edit'
-import { pack, unpack } from '../sync/file'
-import { newKey } from '../sync/group-key'
 import { readDeckPage } from './deck-list'
-import { everything, receive } from './receive'
-import { joinGroup } from './group'
-import { aGame, aPhone, at, exchange, expectSame, group, send } from './test-phones'
+import { aGame, aPhoneInNoGroup, at, exchange, expectSame, group } from './test-phones'
 
 /* Atlas's form for a deck, on the simulated phones of Ben, Anna and Gorge: what it saves reaches the others like everything else. */
 
@@ -51,13 +47,18 @@ it('saves the style as one, and a change of it arrives beside another field chan
   await expectSame(ben, anna)
 })
 
-it('finds the deck Anna already has, also when Ben added it for her', async () => {
+it('finds the deck Anna already has, also on Ben’s phone', async () => {
   const { ben, anna, ids } = await group()
-  await saveDeck(ben, deckValues(typed(ids.anna, { commander: 'Tide' })), null)
-  await send(ben, anna)
-  const { decks, players } = await readDeckForm(anna, null)
+  await saveDeck(anna, deckValues(typed(ids.anna, { commander: 'Tide' })), null)
+  await exchange(anna, ben)
+  const { decks, players } = await readDeckForm(ben, null)
   expect(sameDeck(decks, players, ids.anna, 'tide')?.player).toBe(ids.anna)
   expect(sameDeck(decks, players, ids.ben, 'tide')).toBeNull()
+})
+
+it('doesn’t let Ben add a deck for Anna, who uses the app: only she makes her decks', async () => {
+  const { ben, ids } = await group()
+  await expect(saveDeck(ben, deckValues(typed(ids.anna)), null)).rejects.toThrow('Only the owner')
 })
 
 it('keeps the deck and its games when Ben gives it a new commander, and leaves the fields he didn’t touch', async () => {
@@ -120,7 +121,7 @@ it('deletes a deck on every phone, keeps its games, and a phone that was away ca
   await expectSame(ben, anna, gorge)
 })
 
-it('saves a description, shares it like the other fields, keeps it in the file, and reads a deck from before it as having none', async () => {
+it('saves a description and shares it like the other fields', async () => {
   const { ben, anna } = await group()
   const guest = await create(ben, 'players', { name: 'Finn' })
   at('18:00')
@@ -136,27 +137,6 @@ it('saves a description, shares it like the other fields, keeps it in the file, 
   expect(await anna.decks.get(id)).toMatchObject({ bracket: 2, description: 'Goblins.' })
   expect((await readDeckPage(ben, id))?.description).toBe('Goblins.')
   await expectSame(ben, anna)
-
-  // The file, which is also the backup, keeps it.
-  const key = await newKey()
-  const restored = aPhone()
-  await joinGroup(restored, 'key')
-  await receive(restored, await unpack(await pack(await everything(ben), key), key))
-  expect((await restored.decks.get(id))?.description).toBe('Goblins.')
-
-  // A phone from before et-40 sends its decks without the field: they read as having none, and the field arrives later.
-  const older = (await everything(ben)).map(record => {
-    if (record.id !== id) return record
-    const { description: _, edits: { description: __, ...edits }, ...rest } = record as typeof record & { description: string; edits: Record<string, unknown> }
-    return { ...rest, edits }
-  })
-  const fresh = aPhone()
-  await joinGroup(fresh, 'key')
-  expect(await receive(fresh, JSON.parse(JSON.stringify(older)))).toMatchObject({ unreadable: 0 })
-  expect((await fresh.decks.get(id))?.description).toBe('')
-  expect((await readDeckPage(fresh, id))?.description).toBe('')
-  await send(ben, fresh)
-  expect((await fresh.decks.get(id))?.description).toBe('Goblins.')
 })
 
 it('starts the form with whose phone it is and everyone to choose from', async () => {
@@ -165,5 +145,5 @@ it('starts the form with whose phone it is and everyone to choose from', async (
   expect(form.me).toBe(ids.ben)
   expect(form.players.map(player => player.name)).toEqual(['Anna', 'Ben', 'Gorge'])
   expect(form.deck).toBeNull()
-  expect((await readDeckForm(aPhone(), null)).me).toBeNull()
+  expect((await readDeckForm(await aPhoneInNoGroup(), null)).me).toBeNull()
 })

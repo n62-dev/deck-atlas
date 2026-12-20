@@ -3,9 +3,10 @@
   import { db, live } from '../../db/database'
   import { readGroup } from '../../db/group'
   import { lastListed, listGroups, type PhoneGroup } from '../../db/groups'
-  import { switchTo } from './add-group'
+  import { switchTo } from './next-start'
   import type { Nearby } from './WiFi.svelte'
   import PageRow from './PageRow.svelte'
+  import { moved } from '../../ui/moved.svelte'
 
   /**
    * The groups on this phone, first on Settings' first page (Norman, et-26): a row per group. The open one opens its page (`onOpen`), with
@@ -22,14 +23,18 @@
   // Without the list (an old browser) the open group still shows, alone.
   onMount(() => void listGroups(db).then(groups => (all = groups), () => {}))
   /** The open group's row: as read, or as last listed until then. */
-  const open = $derived($group ? { name: $group.name, alias: $group.own.me ? ($group.me?.name ?? '') : null } : all.find(other => other.open))
+  const open = $derived($group ? { name: $group.name, alias: $group.me?.name ?? null } : all.find(other => other.open))
   const phones = $derived(nearby.phones ? `Connected to ${nearby.phones} ${nearby.phones === 1 ? 'phone' : 'phones'}` : '')
   const aliasOf = (alias: string | null) => (alias === null ? 'Pick your alias' : `Alias: ${alias}`)
 </script>
 
 <ul aria-label="Your groups">
   {#if $group === null}
-    <li class="placeholder"><span>No group yet</span><small>Tap + Group to join or start one</small></li>
+    {#if moved.old}
+      <li class="placeholder"><span>Your group has moved</span><small>Ask Norman to scan you in: tap + Group, then Join a group</small></li>
+    {:else}
+      <li class="placeholder"><span>No group yet</span><small>Tap + Group to join or start one</small></li>
+    {/if}
   {:else if open}
     {@const several = all.length > 1}
     {#each several ? all : [null] as other (other?.database ?? 'open')}

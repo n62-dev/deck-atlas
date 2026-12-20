@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { FILE, MiB, pack, unpack } from './file'
-import { newKey, readKey } from './group-key'
+import { FILE, MiB, pack, unpack } from './old-file'
+import { newKey, readKey } from './old-key'
 
 const records = [{ id: 'players/1', name: 'Ada' }, { id: 'players/2', name: 'Zoë 🐉' }]
 

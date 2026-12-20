@@ -1,49 +1,84 @@
 <script lang="ts">
   import { focusFirst } from '../../ui/focus'
-  import { startNew } from './add-group'
+  import Confirm from '../../ui/Confirm.svelte'
+  import { readStarting, startNewGroup } from '../../members-app'
   import { Attempt } from './attempt.svelte'
   import NotSaved from './NotSaved.svelte'
+  import { startAnew } from './next-start'
 
   /**
-   * Starting a new group, from Settings' "+", in two steps: its name, then your own. `onStarted` opens its page ("… is ready") when it is
-   * the open group; a phone in a group already starts anew with the new one open (et-28). Each step as joining's (et-34): the field, a
-   * hint, the main button in the app's blue across the page, and a quiet Back. Start acts once, as End turn and Merge for good do: every tap
-   * would make a group of its own, with a key of its own (E4-1).
+   * Starting a new group, from Settings' "+": its name, then your own, then how the admin's actions are protected (docs/members-design.md sections 1 and 7).
+   * The main button sets up this device's own passkey; below it a small grey link starts without one, after the kit's confirmation. A starting file (made by the
+   * moving script) is an option under the name: its records are the group's first, and you say which player in it you are. Then the recovery code, shown once.
+   * Plain screens: M6a. Start acts once: every tap would make a group of its own.
    */
-  const { onStarted }: { onStarted: () => void } = $props()
 
   let groupName = $state('')
   let myName = $state('')
   let secondStep = $state(false)
-  const saving = new Attempt()
-  /** From the first tap on Start until it failed or the group's page opens; after a new start for the new group it stays. */
+  let skipping = $state(false)
   let starting = $state(false)
+  let code = $state<string | null>(null)
+  let written = $state(false)
+  let picker = $state<HTMLInputElement>()
+  let fileProblem = $state(false)
+  let starter = $state<ReturnType<typeof readStarting>>(null)
+  let me = $state('')
+  const saving = new Attempt()
 
   function next(event: SubmitEvent) {
     event.preventDefault()
     secondStep = true
   }
 
-  async function start(event: SubmitEvent) {
-    event.preventDefault()
+  async function pickFile() {
+    const text = await picker?.files?.[0]?.text()
+    starter = text === undefined ? null : readStarting(text)
+    fileProblem = text !== undefined && starter === null
+    if (starter?.group && !groupName.trim()) groupName = starter.group
+    me = ''
+  }
+
+  async function start(withPasskey: boolean) {
+    skipping = false
     if (starting) return
     starting = true
-    let here = false
-    const started = await saving.run(async () => void (here = await startNew(groupName.trim(), myName.trim())))
-    starting = started && !here
-    if (started && here) onStarted()
+    const done = await saving.run(async () => {
+      code = await startNewGroup({ groupName: groupName.trim(), myName: myName.trim(), withPasskey, file: starter?.file, ...(me && { me }) })
+    })
+    starting = done
   }
 </script>
 
-{#if secondStep}
+{#if code !== null}
+  <h2 class="kit-head">Your recovery code</h2>
+  <div class="settings-form settings-step">
+    <p>Write it down and keep it safe. It is shown once, and nobody can look it up: with it you take the group back if this phone is lost.</p>
+    <p role="status" class="code"><strong aria-label="Recovery code">{code}</strong></p>
+    <label class="check"><input type="checkbox" bind:checked={written} />I wrote it down</label>
+    <button class="kit-button primary wide" disabled={!written} onclick={() => startAnew({ page: 'group', started: true })}>Continue</button>
+  </div>
+{:else if secondStep}
   <h2 class="kit-head">{groupName.trim()}</h2>
-  <form class="settings-form settings-step" onsubmit={start} use:focusFirst>
-    <label for="first-name">Your name</label>
-    <div>
-      <input id="first-name" class="kit-field" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
-    </div>
-    <p>You are the group’s first player.</p>
-    <button class="kit-button primary wide" disabled={!myName.trim() || starting}>Start</button>
+  <form class="settings-form settings-step" onsubmit={event => (event.preventDefault(), void start(true))} use:focusFirst>
+    {#if starter}
+      <label for="first-name">Who are you in the file?</label>
+      <div>
+        <select id="first-name" class="kit-field" bind:value={me}>
+          <option value="">A new player</option>
+          {#each starter.players as player (player.id)}<option value={player.id}>{player.name}</option>{/each}
+        </select>
+      </div>
+    {/if}
+    {#if !starter || me === ''}
+      <label for="first-name-new">Your name</label>
+      <div>
+        <input id="first-name-new" class="kit-field" bind:value={myName} maxlength="40" autocomplete="off" placeholder="Wren" />
+      </div>
+    {/if}
+    <p>You are the group’s admin. Adding and removing devices asks for a passkey: the lock of this device (fingerprint, PIN or a password manager).</p>
+    <button class="kit-button primary wide" disabled={(me === '' && !myName.trim()) || starting}>Set up a passkey on this device</button>
+    <button type="button" class="skip" disabled={(me === '' && !myName.trim()) || starting} onclick={() => (skipping = true)}>Start without a passkey</button>
     <button type="button" class="kit-button quiet wide" onclick={() => (secondStep = false)}>Back</button>
   </form>
 {:else}
@@ -54,7 +89,46 @@
     </div>
     <p>Everyone in the group sees it. It can be renamed later.</p>
     <button class="kit-button primary wide" disabled={!groupName.trim()}>Next</button>
+    <button type="button" class="skip" onclick={() => picker?.click()}>Start from a file</button>
+    <input bind:this={picker} type="file" accept=".json,.txt,application/json,text/plain" hidden aria-label="Starting file" onchange={() => void pickFile()} />
+    {#if starter}<p role="status">Starting file: {starter.players.length} players.</p>{/if}
+    {#if fileProblem}<p role="alert" class="settings-problem">That isn’t a starting file.</p>{/if}
   </form>
 {/if}
 
+{#if skipping}
+  <Confirm
+    dialog
+    title="Start without a passkey"
+    lines={['Anyone who has this device unlocked, or harmful software on it, can add or remove devices. Your recovery code can undo that. You can add a passkey later in the admin panel.']}
+    keep="Set up a passkey"
+    act="Start without one"
+    tone="loses"
+    onKeep={() => ((skipping = false), void start(true))}
+    onAct={() => void start(false)}
+  />
+{/if}
 <NotSaved {saving} />
+
+<style>
+  .code {
+    font-size: 1.25rem;
+    letter-spacing: 0.04em;
+    word-break: break-word;
+  }
+
+  .check {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  /* A small grey link under the main button: skipping looks like what it is, not a normal step. */
+  .skip {
+    align-self: center;
+    padding: 0.5rem;
+    color: var(--settings-hint);
+    font-size: 0.875rem;
+    text-decoration: underline;
+  }
+</style>

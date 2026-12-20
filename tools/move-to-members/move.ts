@@ -2,8 +2,8 @@
 import { access, readFile, writeFile } from 'node:fs/promises'
 import { isTime, kindOf, type Kind } from '../../src/core/fields'
 import { merge, readStored, type Stored } from '../../src/core/merge'
-import { FileProblem, unpack } from '../../src/sync/file'
-import { groupId, readKey } from '../../src/sync/group-key'
+import { FileProblem, unpack } from './old-file'
+import { groupId, readKey } from './old-key'
 
 /**
  * The reading half of moving the group (section 7 of docs/members-design.md): the old backup file and the old key in, a plain file of the

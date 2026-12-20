@@ -4,6 +4,8 @@
     /** For the first seconds after the app started looking: until then "nobody found" would be too early. */
     searching: boolean
     outdated: boolean
+    /** This phone was taken off the list. */
+    removed?: boolean
   }
 </script>
 
@@ -27,7 +29,6 @@
       <p>Phones on Wi-Fi share by themselves, also on different Wi-Fis. Not on mobile data: send a file.</p>
       <p>Hotspot phone: turn on the hotspot and mobile data first, then open the app.</p>
       <p>Found but not connecting:</p>
-      <p>Hotspot phone: Settings → + Group → Scan a QR code → allow camera → Close. Then Search again.</p>
       <p>Still not: force quit the app and the browser, open again. Android: Settings → Apps → Chrome → Force stop.</p>
       <p>Only the open group shares. In several groups: open the same group on both phones.</p>
     </Help>

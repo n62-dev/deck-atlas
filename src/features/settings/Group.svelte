@@ -1,26 +1,24 @@
 <script lang="ts">
-  import { Info, Pencil, QrCode } from '@lucide/svelte'
-  import { tick } from 'svelte'
+  import { Pencil } from '@lucide/svelte'
   import { db, live } from '../../db/database'
   import { holdsDecksOrGames, readGroup } from '../../db/group'
   import { leaveOpenGroup } from '../../db/groups'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
-  import Alias from './Alias.svelte'
+  import AddDevice from './AddDevice.svelte'
   import { Attempt } from './attempt.svelte'
   import ConnectionLog from './ConnectionLog.svelte'
   import GroupName from './GroupName.svelte'
-  import Invite from './Invite.svelte'
   import WiFi, { type Nearby } from './WiFi.svelte'
-  import { justStarted, startAnew, takeAlready } from './next-start'
+  import { justStarted, startAnew } from './next-start'
   import NotSaved from './NotSaved.svelte'
   import Page from './Page.svelte'
   import ShareFile from './ShareFile.svelte'
 
   /**
-   * The group's page, one tap from Settings' first page: one tight page (Norman's pick G1, et-26). Its name with Rename as an icon after it;
-   * your alias, Invite and the key; Share (Wi-Fi, by file, the connection log); Leave, in red. The group's data and its running game
-   * go together, so leaving waits until the game is over. Leaving deletes the group's database and starts the app anew with another group or
-   * none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
+   * The group's page, one tap from Settings' first page: one tight page (Norman's pick G1, et-26). Its name, with Rename as an icon after it for the admin; who you are;
+   * "Add a device" for the admin; Share (Wi-Fi, by file, the connection log); Leave, in red. A phone taken off the list says so and offers Leave. The group's data and
+   * its running game go together, so leaving waits until the game is over. Leaving deletes the group's database and starts the app anew with another group or none
+   * (et-28); once the group is gone in another window, `onLeft` goes back to Settings. Plain in M6a: the people, the admin panel and the QR codes are M6b.
    */
   interface Props {
     nearby: Nearby
@@ -33,8 +31,6 @@
   const { nearby, gameRunning, onAddDecks, onBack, onLeft }: Props = $props()
   /** The group has just started on this phone: what to do next comes first. */
   const started = justStarted()
-  /** Its key was scanned, typed or opened as a link on this phone, which has it already (et-28). */
-  const already = takeAlready()
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
@@ -45,14 +41,7 @@
   /** What the dialog for leaving says; null while it is closed. */
   let leaving = $state<string | null>(null)
   let renaming = $state(false)
-  let keyShown = $state(false)
-  let inviteRow = $state<HTMLElement>()
-
-  async function invite() {
-    keyShown = true
-    await tick()
-    inviteRow?.scrollIntoView({ block: 'start' })
-  }
+  let adding = $state(false)
 
   async function askToLeave() {
     leaving = (await holdsDecksOrGames(db))
@@ -62,45 +51,45 @@
 </script>
 
 {#if $group}
-  {@const { own, name, me, players, otherPhones } = $group}
+  {@const { name, me, admin, removed } = $group}
   <Page title={name ? (started ? `${name} is ready` : name) : 'New group'} {onBack}>
     {#snippet action()}
-      {#if name && !renaming}
+      {#if name && admin && !renaming}
         <button type="button" class="kit-icon" aria-label="Rename the group" onclick={() => (renaming = true)}><Pencil aria-hidden="true" /></button>
       {/if}
     {/snippet}
-    {#if already}
-      <div role="status" class="settings-result link"><Info aria-hidden="true" />You’re already in {name ?? 'this group'}.</div>
-    {/if}
     {#if name && renaming}
       <GroupName {name} onClose={() => (renaming = false)} />
+    {/if}
+    {#if removed || nearby.removed}
+      <p role="alert" class="settings-problem">This device is not in the group any more. Its data is hidden. Leave the group to start again.</p>
     {/if}
     {#if started}
       <div class="settings-actions next">
         <button type="button" class="kit-button" onclick={onAddDecks}>Add your decks</button>
-        <button type="button" class="kit-button" onclick={() => void invite()}>Invite the others</button>
+        <button type="button" class="kit-button" onclick={() => (adding = true)}>Add a device</button>
       </div>
     {/if}
 
-    <Alias alias={own.me ? (me?.id ?? own.me) : null} {players} {otherPhones}>
-      {#snippet getData(button)}
-        <ShareFile groupKey={own.key} groupName={name} openOnly {button} />
-      {/snippet}
-    </Alias>
-
-    <div class="settings-row settings-item invite" bind:this={inviteRow}>
-      <span class="label">Invite</span>
-      <button type="button" class="kit-button" aria-expanded={keyShown} onclick={() => (keyShown = !keyShown)}>
-        <QrCode aria-hidden="true" />{keyShown ? 'Hide the key' : 'Show the key'}
-      </button>
+    <div class="settings-row settings-item">
+      <span class="label">You are</span>
+      <span>{me?.name ?? 'not on the list'}</span>
     </div>
-    {#if keyShown}
-      <Invite groupKey={own.key} />
+
+    {#if admin && !removed}
+      {#if adding}
+        <AddDevice group={$group} groupName={name ?? ''} onDone={() => (adding = false)} />
+      {:else}
+        <div class="settings-row settings-item">
+          <span class="label">Devices</span>
+          <button type="button" class="kit-button" onclick={() => (adding = true)}>Add a device</button>
+        </div>
+      {/if}
     {/if}
 
     <h2 class="kit-head">Share</h2>
     <WiFi {nearby} />
-    <ShareFile groupKey={own.key} groupName={name} {gameRunning} />
+    {#if !removed}<ShareFile groupName={name} />{/if}
     <ConnectionLog />
 
     <!-- Apart from Share, as far as a section. -->
@@ -129,22 +118,8 @@
 {/if}
 
 <style>
-  /* At the top, under the title. */
-  .settings-result.link {
-    margin: 0 0 0.75rem;
-  }
-
   /* What comes next stands apart from the rows under it. */
   .next {
     margin-bottom: 0.75rem;
-  }
-
-  /* Apart from the list of names above it; right under the alias's row, as the next row. */
-  .invite {
-    margin-top: 1rem;
-  }
-
-  :global(.settings-row) + .invite {
-    margin-top: 0;
   }
 </style>

@@ -36,11 +36,9 @@ export class NotMerged extends Error {}
  * `mergedInto`, so it reaches the other phones and the file like any edit, and only who may change `away` may do it.
  */
 export async function mergeInto(db: Database, away: string, stays: string): Promise<void> {
-  await db.transaction('rw', db.tables, async () => {
-    const problem = mergeProblem(away, stays, await readData(db))
-    if (problem) throw new NotMerged(problem)
-    await edit(db, away, { mergedInto: stays })
-  })
+  const problem = mergeProblem(away, stays, await readData(db))
+  if (problem) throw new NotMerged(problem)
+  await edit(db, away, { mergedInto: stays })
 }
 
 /** The merge screens' access to this database. Atlas and Chronicle hand it to ui/Merging.svelte, which can't use the database. */

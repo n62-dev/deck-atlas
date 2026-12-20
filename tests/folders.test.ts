@@ -9,23 +9,26 @@ const FEATURES = ['features/atlas', 'features/battlefield', 'features/chronicle'
 
 /** Which folders a folder may import from, besides itself (see "Structure" in PLAN.md). The files directly in `src/` put the app together. */
 const MAY_IMPORT: Record<string, string[]> = {
-  src: ['core', 'crypto', 'db', 'sync', 'ui', ...FEATURES],
+  src: ['core', 'crypto', 'db', 'sync', 'ui', 'members', ...FEATURES],
+  // The glue between the database and the line (`src/members-*.ts`): what the screens of Settings call to start, join, add a device and share. It is the one place that
+  // hands the database's functions to `sync` and the line's events to the screens.
+  members: ['core', 'crypto', 'db', 'sync'],
   core: [],
   crypto: [],
   db: ['core', 'crypto'],
   // sync may use crypto for types and for what it checks on the way (the user ids of the list, the joining codes, the room's name); it never reaches storage: the
-  // database's functions are handed to it as handlers (src/members-link.ts puts them together). The old files still hold their own crypto.subtle until M6 (tests/crypto-only-here.test.ts).
+  // database's functions are handed to it as handlers (src/members-link.ts puts them together).
   sync: ['core', 'crypto'],
   ui: ['core'],
   'features/atlas': ['core', 'db', 'sync', 'ui'],
   'features/battlefield': ['core', 'db', 'sync', 'ui'],
   'features/chronicle': ['core', 'db', 'sync', 'ui'],
-  'features/settings': ['core', 'db', 'sync', 'ui'],
+  'features/settings': ['core', 'db', 'sync', 'ui', 'members'],
 }
 
 function folderOf(path: string): string {
   const parts = relative(src, path).split('/')
-  if (parts.length === 1) return 'src'
+  if (parts.length === 1) return /^members-/.test(parts[0]) ? 'members' : 'src'
   return parts[0] === 'features' ? parts.slice(0, 2).join('/') : parts[0]
 }
 
@@ -84,5 +87,8 @@ describe('folder rules', () => {
     expect(check('features/atlas/A.svelte', 'await db.decks.put(deck)')).toEqual(['features/atlas uses the database directly: db.decks'])
     expect(check('ui/a.ts', 'db.transaction("rw", db.tables, f)')).toEqual(['ui uses the database directly: db.transaction', 'ui uses the database directly: db.tables'])
     expect(check('features/atlas/A.svelte', 'saveDeck(db, deck)')).toEqual([])
+    expect(check('features/settings/A.svelte', "import { startNew } from '../../members-start'")).toEqual([])
+    expect(check('features/atlas/A.svelte', "import { startNew } from '../../members-start'")).toEqual(['features/atlas imports members'])
+    expect(check('members-start.ts', "import { x } from './features/settings/A.svelte'")).toEqual(['members imports features/settings'])
   })
 })

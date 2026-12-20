@@ -1,8 +1,9 @@
 /**
  * Switching groups starts the app anew (et-28). What it shows then is kept for that one start, in `sessionStorage`: Settings, the group's page
- * there, "… is ready" after Start, or "You're already in …" after the key of a group this phone has. The same flags serve without a new start,
- * when the open group is the one.
+ * there, or "… is ready" after Start.
  */
+
+import { chooseGroup } from '../../db/groups'
 
 const KEY = 'deck-atlas-next-start'
 
@@ -10,7 +11,6 @@ interface NextStart {
   /** Settings' first page, or the group's page. */
   page: 'settings' | 'group'
   started?: boolean
-  already?: boolean
 }
 
 let next: NextStart | null = read()
@@ -55,9 +55,8 @@ export function forgetStarted(): void {
   if (next) next.started = false
 }
 
-/** Whether a key of the open group was used, once: the group's page says "You're already in …". */
-export function takeAlready(): boolean {
-  const already = next?.already === true
-  if (next) next.already = false
-  return already
+/** Opens another group: the app starts anew with it, on Settings' first page unless told otherwise. Never during a game. */
+export function switchTo(database: string, shown: NextStart = { page: 'settings' }): void {
+  chooseGroup(database)
+  startAnew(shown)
 }

@@ -8,8 +8,7 @@
   import NotSaved from './NotSaved.svelte'
 
   /**
-   * Renaming the group, under its name at the top of its page, opened by the icon after the name: everyone may rename it, and the newest
-   * name wins. Back closes it as Cancel does.
+   * Renaming the group, under its name at the top of its page, opened by the icon after the name: only the admin's device may. Back closes it as Cancel does.
    */
   const { name, onClose }: { name: string; onClose: () => void } = $props()
 
@@ -31,6 +30,6 @@
     <button class="kit-button" disabled={!newName.trim()}>Save</button>
     <button type="button" class="kit-button" onclick={onClose}>Cancel</button>
   </div>
-  <p>Others see it once they share with this phone.</p>
+  <p>Others see it once they are online with this phone.</p>
 </form>
 <NotSaved {saving} />
