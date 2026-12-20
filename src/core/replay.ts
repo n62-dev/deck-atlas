@@ -34,6 +34,8 @@ export interface ReplayList {
   kept: readonly string[]
   /** Edit ids that were undone, though their signer stays on the list. */
   dropped: readonly string[]
+  /** From a restored snapshot: an edit dated before it that isn't in `kept` doesn't count. Absent when no snapshot was ever restored. */
+  cutoff?: number
 }
 
 export interface Replayed {
@@ -90,6 +92,8 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
   /** May this edit be made, by the list and what came before it? Not asked of an edit in `kept`. */
   function mayMake(edit: Edit, kind: Kind): boolean {
     if (!phones.has(edit.signer) || dropped.has(edit.id) || edit.time > now + MAX_AHEAD) return false
+    // A late edit from a phone that was offline when a snapshot was restored (made before the restore, not vouched for) stays out.
+    if (list.cutoff !== undefined && edit.time < list.cutoff) return false
     // Only guests are merged. A player with a phone merged into another would make that phone the other's owner, with all their decks.
     if (kind === 'players' && edit.fields.mergedInto && hasPhone(find(edit.record))) return false
     const record = records.get(edit.record)

@@ -43,6 +43,7 @@ export async function freshStart(db: MembersDatabase, options: FreshStartOptions
 
     let kept: string[] = [...before.winners]
     let dropped = list.dropped
+    let cutoff = list.cutoff
     let missing = 0
     if (options.snapshot !== undefined) {
       const snapshot = await db.snapshots.get(options.snapshot)
@@ -52,10 +53,12 @@ export async function freshStart(db: MembersDatabase, options: FreshStartOptions
       missing = snapshot.ids.length - kept.length
       // What came after is undone, though its signer stays on the list.
       const keep = new Set(kept)
+      // Norman, 2026-12-20: an edit made before this restore that isn't kept doesn't count, so a phone that was offline can't bring one back later.
+      cutoff = Math.max(cutoff ?? 0, now)
       dropped = sorted([...list.dropped, ...edits.filter(({ id, signer }) => !keep.has(id) && list.phones.some(({ id: phone }) => phone === signer)).map(({ id }) => id)])
     }
 
-    const next = remove.length > 0 ? { ...removePhones(list, remove, kept), dropped } : nextList(list, { kept, dropped })
+    const next = remove.length > 0 ? { ...removePhones(list, remove, kept), dropped, ...(cutoff !== undefined && { cutoff }) } : nextList(list, { kept, dropped, ...(cutoff !== undefined && { cutoff }) })
     const after = replay(edits, replayListOf(next), now).records
     const changed = Object.keys({ ...before.records, ...after }).filter(id => canonical(before.records[id]) !== canonical(after[id]))
     return { body: bodyOf({ ...next, signatures: {} }), changed, missing }

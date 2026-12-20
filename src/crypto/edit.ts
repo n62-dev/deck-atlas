@@ -47,23 +47,35 @@ export async function signEdit(keys: PhoneKeys, body: Omit<EditBody, 'signer'>):
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 100
 
+/** What `checkEdit` found: the edit if it is believed, and whether a listed phone's signature on it was wrong (a sender passing on forgeries). */
+export interface Checked {
+  edit: CheckedEdit | null
+  /** Its signer is on the list, with keys of its suite, and the signature doesn't fit. An unknown signer is not this: our list may be older than the sender's. */
+  forged: boolean
+}
+
 /**
  * The edit, if it is one this phone believes; null otherwise, and never a throw, whatever a sender made up. The id is worked out first: in
  * `kept` it needs nothing more. Otherwise the signer has to be on the list, with keys of this suite, the suite may not be below the list's
  * lowest, and the signature has to fit the group, the record, the fields and the time. Whether the edit counts is for the replay.
  */
-export async function openEdit(raw: unknown, check: EditCheck): Promise<CheckedEdit | null> {
-  if (!isObject(raw)) return null
+export async function checkEdit(raw: unknown, check: EditCheck): Promise<Checked> {
+  const no: Checked = { edit: null, forged: false }
+  if (!isObject(raw)) return no
   const { suite, group, record, signer, time, create, fields, signature } = raw
-  if (typeof suite !== 'number' || !isKnownSuite(suite) || group !== check.group || !isText(record) || !isText(signer)) return null
-  if (!Number.isSafeInteger(time) || (time as number) < 0 || (create !== undefined && create !== true) || !isObject(fields)) return null
-  if (signature !== undefined && typeof signature !== 'string') return null
+  if (typeof suite !== 'number' || !isKnownSuite(suite) || group !== check.group || !isText(record) || !isText(signer)) return no
+  if (!Number.isSafeInteger(time) || (time as number) < 0 || (create !== undefined && create !== true) || !isObject(fields)) return no
+  if (signature !== undefined && typeof signature !== 'string') return no
 
   const body: EditBody = { group, record, signer, time: time as number, ...(create === true && { create }), fields }
   const id = await editId(suite, body)
-  if (check.kept.has(id)) return { id, ...body }
-  if (signature === undefined || suite < check.lowestSuite) return null
+  if (check.kept.has(id)) return { edit: { id, ...body }, forged: false }
+  if (signature === undefined || suite < check.lowestSuite) return no
   const phone = check.phones.find(listed => listed.id === signer)
-  if (!phone || phone.keys.suite !== suite || !(await verify(phone.keys, 'edit', body, signature))) return null
-  return { id, ...body }
+  if (!phone || phone.keys.suite !== suite) return no
+  return await verify(phone.keys, 'edit', body, signature) ? { edit: { id, ...body }, forged: false } : { edit: null, forged: true }
+}
+
+export async function openEdit(raw: unknown, check: EditCheck): Promise<CheckedEdit | null> {
+  return (await checkEdit(raw, check)).edit
 }

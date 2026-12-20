@@ -1,13 +1,13 @@
 import { kindOf, type Kind } from '../core/fields'
 import { replay, wellFormed, type Edit } from '../core/replay'
 import { isFields } from '../core/values'
-import { openEdit, type StoredEdit } from '../crypto/edit'
+import { checkEdit, type StoredEdit } from '../crypto/edit'
 import { bodyOf, editCheckOf, listHash, readList, replayListOf, type MemberList } from '../crypto/list'
 import { acceptList } from '../crypto/list-accept'
 import { currentList, type EditRow, type ListRow, type MembersDatabase, type RecordRow } from './members-database'
 
 /**
- * Taking in lists and edits. Nothing gets in without `acceptList` and `openEdit`; what is read back from storage is read like what a sender
+ * Taking in lists and edits. Nothing gets in without `acceptList` and `checkEdit` (`openEdit`); what is read back from storage is read like what a sender
  * made up, and what isn't an edit is skipped. Every function answers null, false or 0 for what it can't use and never throws for it.
  * The records are worked out again by the replay after each change, as the plan says (section 3): only the replay decides what counts.
  */
@@ -36,14 +36,14 @@ export async function readRecords(db: MembersDatabase, kind?: Kind): Promise<Rec
   return kind ? db.records.where('kind').equals(kind).toArray() : db.records.toArray()
 }
 
-/** What to keep of the stored edits under this list: in `kept` (and then without a signature), or signed by a listed phone and not dropped. */
+/** What to keep of the stored edits under this list: in `kept` (and then without a signature), or signed by a listed phone, not dropped and not dated before the cutoff. */
 async function prune(db: MembersDatabase, list: MemberList): Promise<void> {
   const [kept, dropped, listed] = [new Set(list.kept), new Set(list.dropped), new Set(list.phones.map(({ id }) => id))]
   const [remove, change]: [string[], EditRow[]] = [[], []]
   for (const row of await db.edits.toArray()) {
     if (kept.has(row.id)) {
       if (row.signature !== undefined) change.push(row)
-    } else if (dropped.has(row.id) || !listed.has(row.signer) || row.signature === undefined) remove.push(row.id)
+    } else if (dropped.has(row.id) || !listed.has(row.signer) || row.signature === undefined || (list.cutoff !== undefined && row.time < list.cutoff)) remove.push(row.id)
   }
   await db.edits.bulkDelete(remove)
   // The signatures of vouched edits are not kept (section 5).
@@ -120,36 +120,84 @@ export async function takeList(db: MembersDatabase, raw: unknown, now = Date.now
 }
 
 /**
- * Stores the edits that `openEdit` believes under the stored list and that are well formed, however many a sender made up; the rest is skipped
- * (not stored, not passed on). One in `kept` is stored without its signature. Returns how many were stored (new or again). Records are worked out once.
+ * The most signed edits (not vouched for by `kept`) stored for one phone. A listed phone that is turned against the group can sign as many edits as it
+ * likes; without a limit it fills the storage of every phone. The largest real use is far below: 10 years of a whole group is about 5,000 edits (findings
+ * section 1), so one phone's share is a few thousand, and this is about ten times a heavy phone's. A Fresh start turns what counts into `kept`, which has no limit
+ * (the admin vouched for it), so a phone at the limit is helped by one.
  */
-export async function takeEdits(db: MembersDatabase, raws: unknown[], now = Date.now()): Promise<number> {
+export const MAX_EDITS_PER_PHONE = 20_000
+
+/** What `takeEditsChecked` did with a batch. */
+export interface Taken {
+  /** How many were stored (new or again). */
+  stored: number
+  /** How many carried a wrong signature from a phone on the list: the sender is passing on forgeries (A10). */
+  forged: number
+  /** How many were left out because their signer had reached `MAX_EDITS_PER_PHONE`. */
+  capped: number
+}
+
+/**
+ * Stores the edits that `openEdit` believes under the stored list and that are well formed, however many a sender made up; the rest is skipped
+ * (not stored, not passed on). One in `kept` is stored without its signature; one dated before the list's cutoff that isn't kept can never count
+ * and is skipped. A phone gets at most `MAX_EDITS_PER_PHONE` signed edits. Records are worked out once, after the whole batch.
+ */
+export async function takeEditsChecked(db: MembersDatabase, raws: unknown[], now = Date.now()): Promise<Taken> {
+  const none: Taken = { stored: 0, forged: 0, capped: 0 }
   try {
     for (let tries = 0; tries < 3; tries++) {
       const row = await db.list.get('current')
       const list = row ? await readList(row.list) : null
-      if (!row || !list) return 0
+      if (!row || !list) return none
       const [check, dropped, kept] = [editCheckOf(list), new Set(list.dropped), new Set(list.kept)]
       const rows: EditRow[] = []
+      let forged = 0
       for (const raw of raws) {
-        const edit = await openEdit(raw, check)
+        const { edit, forged: bad } = await checkEdit(raw, check)
+        if (bad) forged++
         if (!edit || dropped.has(edit.id) || !wellFormed(edit)) continue
+        if (list.cutoff !== undefined && edit.time < list.cutoff && !kept.has(edit.id)) continue
         const { suite, signature } = raw as StoredEdit
         const { group, record, signer, time, create, fields } = edit
         rows.push({ id: edit.id, suite, group, record, signer, time, ...(create && { create }), fields, ...(!kept.has(edit.id) && { signature }) })
       }
-      if (rows.length === 0) return 0
-      const stored = await db.transaction('rw', TABLES(db), async () => {
+      if (rows.length === 0) return { ...none, forged }
+      const result = await db.transaction('rw', TABLES(db), async (): Promise<Taken | null> => {
         // Another window may take a list while the signatures are checked; then they are checked again against the newer one.
-        if ((await db.list.get('current'))?.hash !== row.hash) return false
-        await db.edits.bulkPut(rows)
+        if ((await db.list.get('current'))?.hash !== row.hash) return null
+        const [allowed, capped] = await withinCap(db, rows)
+        await db.edits.bulkPut(allowed)
         await rebuild(db, list, now)
-        return true
+        return { stored: allowed.length, forged, capped }
       })
-      if (stored) return rows.length
+      if (result) return result
     }
   } catch {
     // Storage that fails or holds nonsense takes nothing.
   }
-  return 0
+  return none
+}
+
+/** The rows a phone may still add: each signer's new signed edits up to the limit, in the order they came; edits that are stored already, and vouched ones, always. */
+async function withinCap(db: MembersDatabase, rows: EditRow[]): Promise<[EditRow[], number]> {
+  const unique = [...new Map(rows.map(row => [row.id, row])).values()]
+  const have = new Set((await db.edits.bulkGet(unique.map(({ id }) => id))).flatMap(row => row ? [row.id] : []))
+  const room = new Map<string, number>()
+  const allowed: EditRow[] = []
+  for (const row of unique) {
+    if (row.signature === undefined || have.has(row.id)) {
+      allowed.push(row)
+      continue
+    }
+    if (!room.has(row.signer)) room.set(row.signer, MAX_EDITS_PER_PHONE - await db.edits.where('signer').equals(row.signer).filter(({ signature }) => signature !== undefined).count())
+    if (room.get(row.signer)! <= 0) continue
+    room.set(row.signer, room.get(row.signer)! - 1)
+    allowed.push(row)
+  }
+  return [allowed, unique.length - allowed.length]
+}
+
+/** `takeEditsChecked`, for the number stored. */
+export async function takeEdits(db: MembersDatabase, raws: unknown[], now = Date.now()): Promise<number> {
+  return (await takeEditsChecked(db, raws, now)).stored
 }

@@ -11,7 +11,7 @@ import { sign, verify } from './sign'
  * - A list with a higher term was signed by the recovery key, which is in the list the phone has. Nothing else raises the term.
  * - Who signs is decided by the list the phone has now, never by the new list itself: else anyone could sign a list for themselves. Only the
  *   first list (`current` null: a new group, or a phone joining, whose hash it checked out of band) stands on its own admin.
- * - A list is taken only if it ranks higher than the one the phone has (term, version, hash), keeps the group, never lowers the lowest suite and
+ * - A list is taken only if it ranks higher than the one the phone has (term, version, hash), keeps the group, never lowers the lowest suite or the cutoff and
  *   never takes a removed phone back. So lists never go back, and phones that see the same lists in any order end with the same one.
  */
 
@@ -68,6 +68,8 @@ export async function acceptList(current: MemberList | null, raw: unknown): Prom
   const body = bodyOf(list)
   if (current) {
     if (list.group !== current.group || list.lowestSuite < current.lowestSuite || list.suite < current.lowestSuite) return null
+    // The cutoff only grows, like the lowest suite: else a later list could let the late edits back in.
+    if ((list.cutoff ?? 0) < (current.cutoff ?? 0)) return null
     if (compareRank(await rankOf(body), await rankOf(bodyOf(current))) <= 0) return null
     // A Set: up to MAX_IDS each, and this runs before any signature is checked.
     const removed = new Set(list.removed)

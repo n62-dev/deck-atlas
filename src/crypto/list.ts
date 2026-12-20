@@ -54,6 +54,12 @@ export interface ListBody {
   kept: string[]
   /** Edits that were undone though their signer is listed. Sorted. */
   dropped: string[]
+  /**
+   * Set when a Fresh start restores a snapshot (Norman, 2026-12-20): an edit of a listed phone dated before this time that is not in `kept`
+   * doesn't count, so a late edit from a phone that was offline when the data was restored can't come back. Only grows. Left out of a list that
+   * never restored one, so that list is the same bytes and the same hash as before this field existed.
+   */
+  cutoff?: number
 }
 
 /** What `navigator.credentials.get` gave, as text. */
@@ -98,6 +104,7 @@ export const replayListOf = (list: ListBody) => ({
   phones: list.phones.map(({ id, player, added }) => ({ id, player, added })),
   kept: list.kept,
   dropped: list.dropped,
+  ...(list.cutoff !== undefined && { cutoff: list.cutoff }),
 })
 
 /** What `openEdit` asks of the list. The list has to come from `readList`, which checked the keys. */
@@ -169,6 +176,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   if (!isObject(raw)) return null
   const { suite, group, term, version, lowestSuite, admin, recovery } = raw
   if (!isWhole(suite, 1) || !isKnownSuite(suite) || !isId(group) || !isWhole(term) || !isWhole(version, 1) || !isWhole(lowestSuite, 1) || !isKnownSuite(lowestSuite)) return null
+  if (raw.cutoff !== undefined && !isWhole(raw.cutoff)) return null
   if (!isObject(admin) || !isObject(recovery) || !Array.isArray(raw.phones) || raw.phones.length > MAX_PHONES) return null
   const [removed, kept, dropped, signatures] = [readIds(raw.removed), readIds(raw.kept), readIds(raw.dropped), readSignatures(raw.signatures)]
   const recoveryKeys = readKeys(recovery.keys, lowestSuite)
@@ -192,6 +200,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
     admin: { phone, passkeys: passkeys as string[], origin, rpId },
     recovery: { keys: recoveryKeys, box: recovery.box },
     phones, removed, kept, dropped, signatures,
+    ...(raw.cutoff !== undefined && { cutoff: raw.cutoff as number }),
   }
 }
 
@@ -199,7 +208,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
 
 const sortedSet = (ids: Iterable<string>): string[] => [...new Set(ids)].sort()
 
-type Changes = Partial<Pick<ListBody, 'suite' | 'admin' | 'recovery' | 'lowestSuite' | 'phones' | 'removed' | 'kept' | 'dropped'>>
+type Changes = Partial<Pick<ListBody, 'suite' | 'admin' | 'recovery' | 'lowestSuite' | 'phones' | 'removed' | 'kept' | 'dropped' | 'cutoff'>>
 
 /** The body of the next version: the same, with the changes, the sets in order. To be signed by the admin (`signList`). */
 export function nextList(list: ListBody, changes: Changes): ListBody {
