@@ -66,7 +66,7 @@ it('works with a made-up suite 2 as it does with suite 1, and keeps the two apar
   expect(await open(one, await seal(twoPublic, secret))).toBeNull()
   expect(await open(two, await seal(onePublic, secret))).toBeNull()
   const code = newRecoveryCode()
-  expect(await openRecoveryKey(code, await sealRecoveryKey(2, code, secret))).toEqual(secret)
+  expect(await openRecoveryKey(code, 'made-up-group', await sealRecoveryKey(2, code, 'made-up-group', secret))).toEqual(secret)
 
   // A phone keeps keys of both suites at once.
   await savePhoneKeys(one)
@@ -84,5 +84,5 @@ it('refuses everything of suite 2 again once this app doesn’t know it', async 
   await expect(open(keys, box)).rejects.toThrow(UnknownSuiteError)
   await expect(makePhoneKeys(2)).rejects.toThrow(UnknownSuiteError)
   await expect(editId(2, {})).rejects.toThrow(UnknownSuiteError)
-  await expect(sealRecoveryKey(2, newRecoveryCode(), new Uint8Array(1))).rejects.toThrow(UnknownSuiteError)
+  await expect(sealRecoveryKey(2, newRecoveryCode(), 'made-up-group', new Uint8Array(1))).rejects.toThrow(UnknownSuiteError)
 })

@@ -1,0 +1,224 @@
+import { fromBase64Url, toBase64Url, type Bytes } from './bytes'
+import type { EditCheck } from './edit'
+import { phoneId, type PublicKeys } from './keys'
+import { hashData, isKnownSuite, suiteOf } from './suite'
+
+/**
+ * The member list, as in sections 3 and 4 of docs/members-design.md. It is plain JSON (every key and signature is base64url text), so it is
+ * stored, sent and hashed as it is. What is signed is the list without its `signatures`: `listHash` is the challenge of the admin's passkey.
+ * Who may sign a list, and which list wins, is in `list-accept.ts`.
+ */
+
+/** A phone's public keys as text. */
+export interface WireKeys {
+  suite: number
+  sign: string
+  seal: string
+}
+
+export interface ListPhone {
+  /** The hash of its public keys (`phoneId`). */
+  id: string
+  keys: WireKeys
+  /** The player (a record id) this phone belongs to. A player may have several phones. */
+  player: string
+  name: string
+  /** When the phone was added (milliseconds since 1970 on the admin's clock); decides who may change a player's records (the replay). */
+  added: number
+}
+
+export interface ListBody {
+  /** The suite of the key that signed the list. */
+  suite: number
+  group: string
+  /** Raised by the recovery code only. A higher term outranks any version of a lower one. */
+  term: number
+  version: number
+  /** Only goes up. */
+  lowestSuite: number
+  admin: {
+    /** The id of the admin's phone, which is on the list. */
+    phone: string
+    /** One or two hardware keys (SPKI, ES256); an admin action is valid with any one of them. */
+    passkeys: string[]
+    /** What the passkey was made for: the page's origin and its host name. */
+    origin: string
+    rpId: string
+  }
+  /** The recovery key's public keys, and its private keys locked with the recovery code (`makeRecoveryKeys`). Travels with every list. */
+  recovery: { keys: WireKeys; box: string }
+  phones: ListPhone[]
+  /** Phones that were removed, for good: their ids can't be listed again (H9). Only grows. */
+  removed: string[]
+  /** Edits the admin vouched for: they count without a listed signer or a signature. Sorted. */
+  kept: string[]
+  /** Edits that were undone though their signer is listed. Sorted. */
+  dropped: string[]
+}
+
+/** What `navigator.credentials.get` gave, as text. */
+export interface PasskeyProof {
+  authenticatorData: string
+  clientDataJSON: string
+  signature: string
+}
+
+export interface ListSignatures {
+  /** The admin phone's key over the body. With `passkey`: an admin action. */
+  phone?: string
+  passkey?: PasskeyProof
+  /** The recovery key over the body: a new term. */
+  recovery?: string
+}
+
+export interface MemberList extends ListBody {
+  signatures: ListSignatures
+}
+
+export const MAX_PHONES = 100
+/** In `kept`, `dropped` and `removed` each. */
+export const MAX_IDS = 500_000
+
+export const bodyOf = (list: MemberList): ListBody => {
+  const { signatures: _, ...body } = list
+  return body
+}
+
+export const wireKeys = (keys: PublicKeys): WireKeys => ({ suite: keys.suite, sign: toBase64Url(keys.sign), seal: toBase64Url(keys.seal) })
+
+/** null if a part isn't base64url. */
+export function decodeKeys(keys: WireKeys): PublicKeys | null {
+  const [sign, seal] = [fromBase64Url(keys.sign), fromBase64Url(keys.seal)]
+  return sign && seal ? { suite: keys.suite, sign, seal } : null
+}
+
+/** What the replay asks of the list (the same shape as `ReplayList` in `src/core/replay.ts`, which this folder may not import). */
+export const replayListOf = (list: ListBody) => ({
+  phones: list.phones.map(({ id, player, added }) => ({ id, player, added })),
+  kept: list.kept,
+  dropped: list.dropped,
+})
+
+/** What `openEdit` asks of the list. The list has to come from `readList`, which checked the keys. */
+export function editCheckOf(list: ListBody): EditCheck {
+  return { group: list.group, lowestSuite: list.lowestSuite, phones: list.phones.map(({ id, keys }) => ({ id, keys: decodeKeys(keys)! })), kept: new Set(list.kept) }
+}
+
+// --- Hash and rank ---
+
+/** What the passkey signs: the hash of the body, with the suite and `list` tag first as for every signature. */
+export const listChallenge = async (body: ListBody): Promise<Bytes> => new Uint8Array(await hashData(suiteOf(body.suite), 'list', body))
+export const listHash = async (body: ListBody): Promise<string> => toBase64Url(await listChallenge(body))
+
+export interface Rank {
+  term: number
+  version: number
+  hash: string
+}
+
+export const rankOf = async (body: ListBody): Promise<Rank> => ({ term: body.term, version: body.version, hash: await listHash(body) })
+
+/** A total order: by term, then version, then hash. Negative if `a` ranks lower. Every phone gets the same answer, so they pick the same list. */
+export function compareRank(a: Rank, b: Rank): number {
+  if (a.term !== b.term) return a.term - b.term
+  if (a.version !== b.version) return a.version - b.version
+  return a.hash === b.hash ? 0 : a.hash < b.hash ? -1 : 1
+}
+
+// --- Reading what a sender made up ---
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isWhole = (value: unknown, least = 0): value is number => Number.isSafeInteger(value) && (value as number) >= least
+const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.length >= 1 && value.length <= max
+const isId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value)
+/** base64url, as `toBase64Url` makes it (one spelling per byte string). Long enough for the keys of a later suite. */
+const isBytes = (value: unknown, max = 8192): value is string => isText(value, max) && fromBase64Url(value) !== null
+
+/** Ids in strictly ascending order: one spelling for one set, so the same list is the same bytes on every phone. */
+function readIds(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > MAX_IDS) return null
+  return value.every((id, at) => isId(id) && (at === 0 || value[at - 1] < id)) ? value : null
+}
+
+function readKeys(value: unknown, lowestSuite: number): WireKeys | null {
+  if (!isObject(value) || !isWhole(value.suite, lowestSuite) || !isKnownSuite(value.suite) || !isBytes(value.sign) || !isBytes(value.seal)) return null
+  return { suite: value.suite, sign: value.sign, seal: value.seal }
+}
+
+function readSignatures(value: unknown): ListSignatures | null {
+  if (!isObject(value)) return null
+  const { phone, passkey, recovery } = value
+  // A signature is `<suite>.<part>` (see `pack`); `verify` reads it.
+  if (phone !== undefined && !isText(phone, 20_000)) return null
+  if (recovery !== undefined && !isText(recovery, 20_000)) return null
+  if (passkey !== undefined && !(isObject(passkey) && isBytes(passkey.authenticatorData, 1000) && isBytes(passkey.clientDataJSON, 2000) && isBytes(passkey.signature, 200))) return null
+  return {
+    ...(phone !== undefined && { phone }),
+    ...(passkey !== undefined && { passkey: { authenticatorData: passkey.authenticatorData, clientDataJSON: passkey.clientDataJSON, signature: passkey.signature } as PasskeyProof }),
+    ...(recovery !== undefined && { recovery }),
+  }
+}
+
+/**
+ * The list, if it is well formed; null otherwise and never a throw, whatever a sender made up. A fresh object with only the known fields, so
+ * extra fields change nothing (not the hash either). Each phone's id is worked out from its keys; ids are in order, so one list has one spelling.
+ * Says nothing about the signatures: see `acceptList`.
+ */
+export async function readList(raw: unknown): Promise<MemberList | null> {
+  if (!isObject(raw)) return null
+  const { suite, group, term, version, lowestSuite, admin, recovery } = raw
+  if (!isWhole(suite, 1) || !isKnownSuite(suite) || !isId(group) || !isWhole(term) || !isWhole(version, 1) || !isWhole(lowestSuite, 1) || !isKnownSuite(lowestSuite)) return null
+  if (!isObject(admin) || !isObject(recovery) || !Array.isArray(raw.phones) || raw.phones.length > MAX_PHONES) return null
+  const [removed, kept, dropped, signatures] = [readIds(raw.removed), readIds(raw.kept), readIds(raw.dropped), readSignatures(raw.signatures)]
+  const recoveryKeys = readKeys(recovery.keys, lowestSuite)
+  if (!removed || !kept || !dropped || !signatures || !recoveryKeys || !isText(recovery.box, 16_384)) return null
+  const { phone, passkeys, origin, rpId } = admin
+  if (!isId(phone) || !Array.isArray(passkeys) || passkeys.length < 1 || passkeys.length > 2 || !passkeys.every(key => isBytes(key, 400)) || new Set(passkeys).size !== passkeys.length) return null
+  if (!isText(origin, 200) || !isText(rpId, 100)) return null
+
+  const phones: ListPhone[] = []
+  for (const entry of raw.phones as unknown[]) {
+    if (!isObject(entry) || !isId(entry.id) || !isText(entry.player, 100) || !isText(entry.name, 40) || !isWhole(entry.added)) return null
+    const keys = readKeys(entry.keys, lowestSuite)
+    const decoded = keys && decodeKeys(keys)
+    if (!keys || !decoded || entry.id !== await phoneId(decoded) || (phones.length > 0 && phones[phones.length - 1].id >= entry.id)) return null
+    phones.push({ id: entry.id, keys, player: entry.player, name: entry.name, added: entry.added })
+  }
+  if (!phones.some(listed => listed.id === phone) || phones.some(listed => removed.includes(listed.id))) return null
+  return {
+    suite, group, term, version, lowestSuite,
+    admin: { phone, passkeys: passkeys as string[], origin, rpId },
+    recovery: { keys: recoveryKeys, box: recovery.box },
+    phones, removed, kept, dropped, signatures,
+  }
+}
+
+// --- The next list ---
+
+const sortedSet = (ids: Iterable<string>): string[] => [...new Set(ids)].sort()
+
+type Changes = Partial<Pick<ListBody, 'suite' | 'admin' | 'recovery' | 'lowestSuite' | 'phones' | 'removed' | 'kept' | 'dropped'>>
+
+/** The body of the next version: the same, with the changes, the sets in order. To be signed by the admin (`signList`). */
+export function nextList(list: ListBody, changes: Changes): ListBody {
+  const next = { ...bodyOf({ ...list, signatures: {} }), ...changes, version: list.version + 1 }
+  return { ...next, phones: [...next.phones].sort((a, b) => (a.id < b.id ? -1 : 1)), removed: sortedSet(next.removed), kept: sortedSet(next.kept), dropped: sortedSet(next.dropped) }
+}
+
+/** A list at a higher term, for the recovery code to sign (`signListWithRecovery`): whoever has the code makes a new admin. */
+export const recoveredList = (list: ListBody, changes: Changes): ListBody => ({ ...nextList(list, changes), term: list.term + 1 })
+
+export function addPhone(list: ListBody, phone: ListPhone): ListBody {
+  if (list.removed.includes(phone.id)) throw new RangeError('This phone was removed; it has to join with new keys')
+  if (list.phones.some(listed => listed.id === phone.id)) throw new RangeError('This phone is on the list already')
+  return nextList(list, { phones: [...list.phones, phone] })
+}
+
+/**
+ * Removing phones is a Fresh start of today's data (section 5): the others stay, `kept` is `winners` from the replay with the old list (what
+ * counts today, so the removed phones' games and decks stay), and `dropped` stays. The admin's own phone can't be removed; hand the role on first.
+ */
+export function removePhones(list: ListBody, ids: string[], winners: Iterable<string>): ListBody {
+  if (ids.includes(list.admin.phone)) throw new RangeError('The admin phone can’t be removed: hand the role on first')
+  return nextList(list, { phones: list.phones.filter(({ id }) => !ids.includes(id)), removed: [...list.removed, ...ids.filter(id => list.phones.some(listed => listed.id === id))], kept: [...winners] })
+}

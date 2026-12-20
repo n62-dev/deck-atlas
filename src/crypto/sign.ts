@@ -29,7 +29,8 @@ function lowS(suite: Suite, signature: Bytes): Bytes {
   return low
 }
 
-export async function sign(keys: PhoneKeys, purpose: string, data: unknown): Promise<string> {
+/** Only the signing half of a phone's keys is used, so the recovery key (opened from its box) signs too. */
+export async function sign(keys: Pick<PhoneKeys, 'suite'> & { sign: Pick<CryptoKeyPair, 'privateKey'> }, purpose: string, data: unknown): Promise<string> {
   const suite = suiteOf(keys.suite)
   const signature = new Uint8Array(await crypto.subtle.sign(algorithm(suite), keys.sign.privateKey, signedBytes(suite, purpose, data)))
   return pack(suite.id, lowS(suite, signature))

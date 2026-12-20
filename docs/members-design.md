@@ -10,7 +10,8 @@ Built on the branch `members`; `main` stays live until it is done.
 - This plan corrected with the findings and Norman's decisions (this commit).
 - M1 done (this commit): `src/crypto/`, no screens and no data; keys that survive a restart still need the check in Chromium (e2e), see M1 below.
 - M2 done (this commit): `src/core/replay.ts` (the replay), `src/core/record-ids.ts`, `src/crypto/edit.ts` (sign and open an edit); not wired into the app yet.
-- Next: M3, the member list.
+- M3 done (this commit): `src/crypto/list.ts`, `list-accept.ts` (the signed member list: both signatures, ranking, `kept`/`dropped`, removal, recovery term); not wired into the app yet.
+- Next: M4, storage and Fresh start.
 - Pending: the trial page on real phones, an Android (fp6) and an iPhone (section 9). It doesn't hold up M1.
 
 **Status:** only the moving script's reading half and `src/crypto/` (M1) are built. "To find out" marks what nobody has checked yet; don't build on it before it is answered here.
@@ -22,6 +23,7 @@ that made it. A key that gets out is then not enough to get in.
 ## 1. Decided
 
 - **A key pair per phone**, not one key per group. A person may have several phones.
+- **The admin passkey is a hardware key: YubiKey A and B, both on the list, either one signs (Norman, 2026-12-20).**
 - **One admin** (Norman: two would be too much for game data). What a second one would have given, a way out when the admin's phone is
   gone, comes from the **recovery code** instead. **Only the admin changes the recovery code** (a new list, signed as any admin action).
 - **Joining takes two scans**, one in each direction. Nothing on either screen is of use to anyone else.
@@ -238,7 +240,7 @@ Each with its attacks from section 2 written as failing tests first. Workers are
     `src/sync/group-key.ts` and `src/sync/file.ts`, which go in M5.
 - [x] **M2. The replay** (`src/core/`): edits, who may make them, replay to records, ids that name their maker, the future-date limit (A2, A3, A4). Pure
   functions; the trial's tests (`model.test.ts`, `stories.test.ts`) carried over. The largest risk, so early.
-- [ ] **M3. The member list:** format, the admin's passkey and phone-key signature, ranking, `kept` and `dropped`, removal (A8, A9, A11).
+- [x] **M3. The member list:** format, the admin's passkey and phone-key signature, ranking, `kept` and `dropped`, removal (A8, A9, A11). `src/crypto/list.ts` (format, reading, ranking, next list, removal), `list-accept.ts` (signing, `acceptList`), the recovery key in `recovery.ts` tied to the group id.
 - [ ] **M4. Storage and Fresh start:** a new database layout (every kept edit per record, and the records worked out from them), the starting file
   (section 7), Fresh start, removal as a Fresh start, snapshots (A5, A6, A7). The new version never opens the old format.
 - [ ] **M5. Connecting:** Trystero identity, ignoring unlisted phones, the one-time joining room, the new group secret after a removal and its
