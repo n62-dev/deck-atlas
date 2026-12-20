@@ -260,10 +260,11 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
   [docs/data-and-sync.md](docs/data-and-sync.md)), Norman's Pi 5 runs the app all day and night as one more member of the group, so a phone
   on any Wi-Fi can share at any time, also when no other phone is open. It is not a relay (still not wanted, 2026-12-19) and opens no port;
   it keeps the group's data and key like a phone. Phones on mobile data still can't reach it: by file. Nothing in the app changes.
-  - Raspberry Pi OS with its desktop and its Chromium, a profile of its own, `https://atlas.n62.dev` in kiosk mode, started by a systemd user
-    service that restarts it after a crash and every night: a new version only takes over once the browser has closed (`app-update.svelte.ts`).
-    Trystero reconnects a dropped relay by itself, without the page being shown again.
-  - Norman enters the key once on the Pi (its screen, or the Pi's own remote desktop); it picks no alias. The key never passes through an agent.
+  - The Pi runs Raspberry Pi OS Lite (Debian 12, no desktop). Chromium from the OS, headless (`--headless=new`) with a profile of its own,
+    opens `https://atlas.n62.dev`, started by a systemd user service that restarts it after a crash and every night: a new version only takes
+    over once the browser has closed (`app-update.svelte.ts`). Trystero reconnects a dropped relay by itself, without the page being shown again.
+  - Norman enters the key once: Chromium's debugging port only on the Pi's 127.0.0.1, reached through an SSH tunnel from his laptop
+    (chrome://inspect shows the page); it picks no alias. The key never passes through an agent, and nothing is served on Tailscale.
   - Done: the Pi has run for 48 h; a phone on another Wi-Fi changes a deck while no other phone is open, and a second phone opened later on
     yet another Wi-Fi gets it; a new build reaches the Pi after a night (Settings › About); the Pi's connection log shows the relays coming
     back after a drop.
