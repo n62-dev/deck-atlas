@@ -10,7 +10,7 @@
   import ConnectionLog from './ConnectionLog.svelte'
   import GroupName from './GroupName.svelte'
   import Invite from './Invite.svelte'
-  import LocalNetwork, { type Nearby } from './LocalNetwork.svelte'
+  import WiFi, { type Nearby } from './WiFi.svelte'
   import { justStarted, startAnew, takeAlready } from './next-start'
   import NotSaved from './NotSaved.svelte'
   import Page from './Page.svelte'
@@ -18,7 +18,7 @@
 
   /**
    * The group's page, one tap from Settings' first page: one tight page (Norman's pick G1, et-26). Its name with Rename as an icon after it;
-   * your alias, Invite and the key; Share (local network, by file, the connection log); Leave, in red. The group's data and its running game
+   * your alias, Invite and the key; Share (Wi-Fi, by file, the connection log); Leave, in red. The group's data and its running game
    * go together, so leaving waits until the game is over. Leaving deletes the group's database and starts the app anew with another group or
    * none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
    */
@@ -99,7 +99,7 @@
     {/if}
 
     <h2 class="kit-head">Share</h2>
-    <LocalNetwork {nearby} />
+    <WiFi {nearby} />
     <ShareFile groupKey={own.key} groupName={name} {gameRunning} />
     <ConnectionLog />
 

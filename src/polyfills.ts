@@ -1,6 +1,6 @@
 /**
  * Built-ins that older phones lack but the bundled code calls. Imported first in `main.ts`, before anything that may call them.
- * Only what is really called; see "Older browsers" under "Over the same Wi-Fi" in docs/data-and-sync.md.
+ * Only what is really called; see "Older browsers" under "Over Wi-Fi" in docs/data-and-sync.md.
  */
 
 type Resolvers = { promise: Promise<unknown>, resolve: (value: unknown) => void, reject: (reason?: unknown) => void }

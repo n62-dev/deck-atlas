@@ -28,8 +28,8 @@ because files work everywhere.
   an installed app, and with the browser restarted by Android instead of by us.
 - Other Chromium browsers (Chrome) as the provider: is it Brave's setting or Chromium?
 - Seen at the trial (2026-12-18): hotspot switched off and on while the apps were open, then phones found each other but never connected,
-  also after reloads. The help under "Local network" now says: camera on the hotspot phone, else force quit (live 2026-12-19).
-- **"Found a phone, but couldn't connect"** in the Local network row instead of "None found", when a phone was found and
+  also after reloads. The help under "Wi-Fi" (then "Local network") now says: camera on the hotspot phone, else force quit (live 2026-12-19).
+- **"Found a phone, but couldn't connect"** in the Wi-Fi row instead of "None found", when a phone was found and
   `peer-connect-failed` followed, with the two steps of the help beside it (Norman to decide after the game night of 2026-12-19).
 - Does an allowed camera alone help, or must it have run in that session? Test on the hotspot phone.
 - Not wanted (Norman, 2026-12-19): a relay (TURN) server, also not on the Pi.

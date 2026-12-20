@@ -5,7 +5,7 @@ import { roomName } from './group-key'
 import { fingerprint, fingerprintOfSent, listOf, readList } from './list'
 import { kindOf, loggedPeerConnection, note, short } from './log'
 
-/** The connection to the group's other phones on the same Wi-Fi. See "Over the same Wi-Fi" in docs/data-and-sync.md. */
+/** The connection to the group's other phones on Wi-Fi, the same or another. See "Over Wi-Fi" in docs/data-and-sync.md. */
 
 /**
  * Public Nostr relays through which the phones find each other. They see IP addresses, but no group data. index.html has

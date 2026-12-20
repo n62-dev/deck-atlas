@@ -6,7 +6,7 @@ import { join, nameInList, newAlias, openGroup, openTab, phone, startGroup, test
 // Several phones meet over the (fake) relay, each wait up to 20 s: on a busy machine the whole test passes 30 s.
 test.describe.configure({ timeout: 90_000 })
 
-test('phones on the same Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
+test('phones on Wi-Fi share by themselves, also during a game', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   const relay = new FakeRelay()
   const relays = relay.serve.bind(relay)
@@ -159,6 +159,6 @@ test('Search again starts the app anew on the group’s page, not at home', asyn
   const started = page.waitForEvent('load')
   await page.getByRole('button', { name: 'Search again' }).click({ timeout: 15_000 })
   await started
-  await expect(page.getByText('Local network')).toBeVisible()
+  await expect(page.getByText('Wi-Fi', { exact: true })).toBeVisible()
   await expect(page.getByText(/Searching…|None found/)).toBeVisible()
 })

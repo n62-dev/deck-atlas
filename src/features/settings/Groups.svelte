@@ -4,7 +4,7 @@
   import { readGroup } from '../../db/group'
   import { lastListed, listGroups, type PhoneGroup } from '../../db/groups'
   import { switchTo } from './add-group'
-  import type { Nearby } from './LocalNetwork.svelte'
+  import type { Nearby } from './WiFi.svelte'
   import PageRow from './PageRow.svelte'
 
   /**

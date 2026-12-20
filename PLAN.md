@@ -5,7 +5,7 @@ Agreed with Norman on 2026-12-15, and rethought with him the same day from what 
 An installable web app (iPhone and Android) for a Commander group: the group's decks, a life counter that records games,
 and the statistics that follow. It is plug and play: no accounts, no server that holds data, nothing to set up except
 entering the group key once. Every phone keeps all of the group's data. Phones share by **sending a file through any
-messenger**, and directly when they are **on the same Wi-Fi**.
+messenger**, and directly when they are **on Wi-Fi**, the same or another (2026-12-20), not on mobile data.
 
 **Name:** Deck Atlas (decided 2026-12-15, after a survey of ~60 existing Commander tools). **Address:** `atlas.n62.dev`.
 All open questions are listed in [BACKLOG.md](BACKLOG.md).
@@ -67,7 +67,7 @@ in the design (built in 5g); a setting swaps it for a bar with four tabs. Either
 | **Atlas** | list of decks with commander art, search and filters; deck page (style, bracket, record, who else played it, link); triangle map |
 | **Battlefield** | the table: seat players and decks, play, end of game |
 | **Chronicle** | ranking of players and decks, player pages, list of games, a page for each game, how games are won |
-| **Settings** (far right) | the group first, one tap to its page (et-26: Rename, your alias, Invite with the key, Share over the local network and by file, the connection log, Leave), each group a row (several since et-28: the open one ✓, the others "Switch"), a "+" at the top right to scan, type a key or start a group, a dashed "No group yet" without one; then a list of topics, each its own page (et-19): Battlefield (defaults; Type of game opens the list of modes), Display (home navigation, burn-in protection, art, reduce motion), About (credits, notice, licence, build); one look across the pages (et-20) |
+| **Settings** (far right) | the group first, one tap to its page (et-26: Rename, your alias, Invite with the key, Share over Wi-Fi and by file, the connection log, Leave), each group a row (several since et-28: the open one ✓, the others "Switch"), a "+" at the top right to scan, type a key or start a group, a dashed "No group yet" without one; then a list of topics, each its own page (et-19): Battlefield (defaults; Type of game opens the list of modes), Display (home navigation, burn-in protection, art, reduce motion), About (credits, notice, licence, build); one look across the pages (et-20) |
 
 The life counter is our own design. Norman plays with Lifetap and describes what they want from that experience; that
 description is the only reference. Don't go through the Lifetap app or reproduce its screens.
@@ -139,7 +139,8 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
   over `vite-plugin-pwa`, which adds 324 packages) with an "update available" prompt never shown during a game, a test for the folder rules.
   The test on two phones passed (Fairphone and iPhone, 2026-12-17).
 - [x] **2. Connection test** (2026-12-15, results in [docs/data-and-sync.md](docs/data-and-sync.md)): same Wi-Fi works, mobile data and a
-  hotspot didn't, a Pi wouldn't help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi.
+  hotspot didn't, a Pi wouldn't help without opening a port. Decided: files plus same Wi-Fi, no relay, no mailbox, no Pi. 2026-12-20: two different Wi-Fis work too (Simon's
+  morning, "Two Wi-Fis" in data-and-sync.md); only mobile data fails.
 - [x] **3. Data** (2026-12-15): players, decks and games stored. **3a** the old page's code only in `tools/move-old-data/`; **3b**
   `resultsOf`, `pick`, `winRate` and `ranking` in `src/core/ranking.ts`, matching the old standings ("Its test" in data-and-sync.md).
 - [ ] **4. Sharing.** Simplified with Norman on 2026-12-15, from the story of an evening in

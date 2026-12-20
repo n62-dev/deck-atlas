@@ -4,7 +4,7 @@ import { isFields, type Fields } from '../core/values'
 
 /**
  * The list of what a phone has, which two phones exchange first when they connect, so that each sends only what the other lacks or has
- * in another version. See "Over the same Wi-Fi" in docs/data-and-sync.md.
+ * in another version. See "Over Wi-Fi" in docs/data-and-sync.md.
  */
 
 /** Each record's id and its fingerprint. */

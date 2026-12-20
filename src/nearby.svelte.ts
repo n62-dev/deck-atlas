@@ -3,7 +3,7 @@ import { inPieces, onSaved, receive } from './db/receive'
 import { connect, PIECE, type Connection } from './sync/connection'
 
 /**
- * Sharing with phones on the local network: how many are connected, whether it has only just started looking, and whether one sent something
+ * Sharing with phones on Wi-Fi, the same or another: how many are connected, whether it has only just started looking, and whether one sent something
  * that this version can't read.
  */
 export const nearby = $state({ phones: 0, searching: false, outdated: false })

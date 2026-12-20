@@ -7,6 +7,7 @@ notices. Fixes that could have changed a saved game or lost data come first, mar
 ## 2026-12-20
 
 - The description at the end of a game, a game's note and a deck's description grow with their text.
+- Sharing works between different Wi-Fis, not only the same one; the row is now called Wi-Fi. Not on mobile data: send a file.
 
 ## 2026-12-19
 

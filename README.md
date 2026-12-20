@@ -4,7 +4,7 @@
 
 Deck Atlas is an installable web app for one Magic: The Gathering Commander group. It counts life at the table, records each game, keeps
 the group's decks, and derives statistics from the recorded games. All data stays on the players' phones; phones exchange it by file or
-directly over the same Wi-Fi. The app runs at [atlas.n62.dev](https://atlas.n62.dev).
+directly over Wi-Fi, the same or another. The app runs at [atlas.n62.dev](https://atlas.n62.dev).
 
 ## 1. Purpose
 
@@ -15,7 +15,7 @@ per player and per deck need no extra work.
 
 - **Areas.** Battlefield (the life counter and game record), Atlas (the decks), Chronicle (rankings and past games), Settings.
 - **Storage.** One IndexedDB database per group, several groups per phone. No accounts.
-- **Sharing.** A group's phones merge their data by file or over the same Wi-Fi (WebRTC). No server holds or forwards group data.
+- **Sharing.** A group's phones merge their data by file or over Wi-Fi (WebRTC), also between different Wi-Fis. No server holds or forwards group data.
 - **Statistics.** Win rates are weighted to a table of four, so that games at other table sizes count fairly. A place needs five games.
 - **Stack.** TypeScript, Svelte 5, Vite, Dexie, Trystero.
 

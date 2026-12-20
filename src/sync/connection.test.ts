@@ -70,7 +70,7 @@ async function settle() {
   }
 }
 
-/** A phone of this version on the same Wi-Fi, as `nearby.svelte.ts` connects it. */
+/** A phone of this version on Wi-Fi, as `nearby.svelte.ts` connects it. */
 async function online(db: Database, key = 'key'): Promise<{ peer: Peer; connection: Connection }> {
   const connection = await connect(key, {
     // Small pieces, so that tests go through several.

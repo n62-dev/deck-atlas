@@ -11,7 +11,7 @@
   import Help from '../../ui/Help.svelte'
   import { startAnew } from './next-start'
 
-  /** Sharing with the phones nearby, in one row: where it stands, and Search again only when nobody is found (et-26). */
+  /** Sharing over Wi-Fi, the same or another, in one row: where it stands, and Search again only when nobody is found (et-26). */
   const { nearby }: { nearby: Nearby } = $props()
 
   // Phones find each other through the internet, so without it nobody can be found. Online it can't tell a failure from nobody there.
@@ -22,9 +22,9 @@
 
 <div class="settings-row settings-item">
   <span class="label">
-    Local network
-    <Help label="About the local network">
-      <p>The same Wi-Fi, or a phone’s hotspot that the others join. Phones on it find each other and share by themselves.</p>
+    Wi-Fi
+    <Help label="About Wi-Fi">
+      <p>Phones on Wi-Fi share by themselves, also on different Wi-Fis. Not on mobile data: send a file.</p>
       <p>Hotspot phone: turn on the hotspot and mobile data first, then open the app.</p>
       <p>Found but not connecting:</p>
       <p>Hotspot phone: Settings → + Group → Scan a QR code → allow camera → Close. Then Search again.</p>

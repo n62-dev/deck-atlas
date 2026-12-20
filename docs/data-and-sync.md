@@ -288,7 +288,7 @@ have (since 2026-12-16, below), because sending everything to every phone at eve
   (`accept` in `ShareFile.svelte`, et-16): without `accept`, Chrome on Android first offered the camera. Both the app and the moving script save
   `.txt` files as `text/plain`, so the app's own files still show.
 
-### Over the same Wi-Fi
+### Over Wi-Fi
 Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - On connecting, both phones send only what the other lacks or has in another version (see "What a connect sends"); after that, each edit and
   each finished game as it is saved. The phone at the table has its app open all evening, so the others can catch up whenever they open theirs.
@@ -300,7 +300,8 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - Trystero is pinned to 0.27.0, on which everything here was measured, and Dependabot leaves it out (`.github/dependabot.yml`): phones update one
   at a time, and a release that greets differently would keep updated phones from reaching the others without a word. An upgrade is its own
   change, tried with an old phone against a new one.
-- Both phones must have the app open. Settings says so, and that it needs the same Wi-Fi.
+- Both phones must have the app open and be on Wi-Fi, the same or another (2026-12-20, below). The row is called **Wi-Fi** (Norman,
+  2026-12-20; "Local network" before), and its "?" says so.
 - **Older browsers** (2026-12-17): the oldest it is built for are Chrome 111 and Safari 16.4 (Vite and Tailwind 4 go no lower). Trystero calls `Promise.withResolvers` (Chrome 119, Safari 17.4) on every message, so `src/polyfills.ts`, imported first, adds it where missing: without it Chrome 113 failed on every save. Nothing else newer is called on the way: Trystero's `Set.difference` only for video and sound, `AbortSignal.any` only with a signal of our own, `Uint8Array.toBase64` only when it exists.
 - Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
   on an open page failed every second time with Trystero 0.27.0 (2026-12-15), a fresh page 10 times out of 10. The app
@@ -320,6 +321,9 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - Settings counts phones, not tabs. Trystero gives each browser an identity for this, kept in a small database of its own
   (`identity: 'local'`). It holds no group data.
 - No connection without internet, on a guest Wi-Fi that keeps phones apart, or with one phone on mobile data. Then send the file.
+- **Two different Wi-Fis work** (2026-12-20, next section): each phone's router keeps one outside port for it, so the address STUN
+  reports is the one the other phone can reach. Mobile data doesn't, because the carrier's shared address gives a new port for every
+  destination (2026-12-15). That is how the carrier's NAT works, not the carrier blocking the traffic.
 
 #### What a connect sends
 Decided by Norman on 2026-12-16 ([scaling-review.md](scaling-review.md), finding 8): a group plays about 150 games a year, and sending everything to
@@ -381,6 +385,20 @@ In every failure of the test page the phones found each other through the relays
 Fairphone got a different outside port for each STUN server, in both Brave and Firefox, so others can't predict where to
 reach it. Only a relay gets around that, and Norman doesn't want one. The hotspot failure is explained in the next section.
 
+### Two Wi-Fis, 2026-12-20
+Norman at home, Simon on another Wi-Fi in the morning: Simon's bracket and mix for three decks and his name pick arrived on Norman's phone
+(his phone's backups of 2026-12-19 and 2026-12-20 differ in exactly those 4 records). From his phone's connection log:
+
+| Time | Pair | Same public v4 | Result |
+|---|---|---|---|
+| 10:12, and three more until 10:22 | srflx/srflx (both outside IPv4 addresses) | no | connected in under 0.1 s, 4 records received |
+| 10:43 | host/host (both global IPv6 addresses) | no | connected, 4 records each way |
+| 2026-12-19 11:58 and 12:07 | none | no | `peer-connect-failed`, 81 and 88 checks, 0 answers (where the other phone was is not noted) |
+
+So two phones on different Wi-Fis connect without a relay: through their outside IPv4 addresses, or directly over IPv6 where both have it.
+Only one router is known to work so far (Simon's); a router that gives a new port per destination, like mobile data, would fail the
+same way. Then send the file.
+
 ### Hotspot test, 2026-12-16
 Same phones (Fairphone 6 with Brave provides the hotspot "FP6", Jelly Star with Firefox is its guest), Trystero 0.27.0, no VPN. The
 test page joins through the app's own relays and STUN list and reloads itself 10 times: one phone "repeats", the other stays joined.
@@ -426,7 +444,7 @@ Not tested: the Jelly Star (Firefox) as the provider, an iPhone at either end, t
 provider only, the app installed on the home screen and open all evening, and the failure with the real app instead of the test page; see
 [BACKLOG.md](../BACKLOG.md).
 
-What the app does (Norman, et-26): a hint, no camera step. The "?" beside "Local network" on the group's page says, for the phone with the
+What the app does (Norman, et-26): a hint, no camera step. The "?" beside "Wi-Fi" ("Local network" until 2026-12-20) on the group's page says, for the phone with the
 hotspot: turn on the hotspot and mobile data first, then open the app; if it was already open, close the app or browser completely and open
 it again.
 
