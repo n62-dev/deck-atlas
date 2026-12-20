@@ -12,10 +12,12 @@ import { replayEdits } from './members-store'
 export const SNAPSHOT_EVERY = 7 * 24 * 60 * 60 * 1000
 export const KEEP_SNAPSHOTS = 26
 
-/** Takes a snapshot of what counts now unless the newest is less than a week old (a clock set back only delays it); returns whether it did. Never a throw. */
+/** Takes a snapshot of what counts now unless the newest is less than a week old (a clock set back only delays it; one dated over a week ahead is dropped); returns whether it did. Never a throw. */
 export async function takeSnapshot(db: MembersDatabase, now = Date.now()): Promise<boolean> {
   try {
     const list = await currentList(db)
+    // A snapshot dated more than a week ahead was taken with a clock set ahead: dropped, else it would hold back the next one until that date.
+    await db.snapshots.where('at').above(now + SNAPSHOT_EVERY).delete()
     const newest = await db.snapshots.orderBy('at').last()
     if (!list || (newest && now - newest.at < SNAPSHOT_EVERY)) return false
     const ids = [...replay(await replayEdits(db), replayListOf(list), now).winners].sort()

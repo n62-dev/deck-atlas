@@ -27,3 +27,11 @@ it('keeps the newest 26, about six months', async () => {
   expect(all[0].at).toBe(at(0) + (KEEP_SNAPSHOTS + 3) * SNAPSHOT_EVERY)
   expect(all[KEEP_SNAPSHOTS - 1].at).toBe(at(0) + 4 * SNAPSHOT_EVERY)
 })
+
+it('is not held back for years by a snapshot taken with a clock set far ahead', async () => {
+  const { db } = await aMembersGroup()
+  const year = 365 * 24 * 60 * 60 * 1000
+  expect(await takeSnapshot(db, at(0) + year)).toBe(true)
+  expect(await takeSnapshot(db, at(0))).toBe(true)
+  expect((await listSnapshots(db)).map(({ at }) => at)).toEqual([at(0)])
+})
