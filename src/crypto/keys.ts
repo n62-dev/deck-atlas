@@ -1,11 +1,13 @@
 import { toBase64Url, utf8, type Bytes } from './bytes'
-import { hashData, suiteOf, type Suite } from './suite'
+import { hasOwnConnectionKey, hashData, suiteOf, type Suite } from './suite'
 
 /** One phone's keys for one suite. The private keys can't be exported, and live only in this phone's database. */
 export interface PhoneKeys {
   suite: number
   sign: CryptoKeyPair
   seal: CryptoKeyPair
+  /** Only in a suite with a connection key of its own (`hasOwnConnectionKey`): ECDSA P-256, for Trystero. Else the signing key is it. */
+  connection?: CryptoKeyPair
 }
 
 /** What the others get to see: the raw public keys. Whole keys, never sizes: a hybrid suite's keys are much longer. */
@@ -13,10 +15,14 @@ export interface PublicKeys {
   suite: number
   sign: Bytes
   seal: Bytes
+  connection?: Bytes
 }
 
 export const ecdsa = (suite: Suite) => ({ name: 'ECDSA', namedCurve: suite.curve })
 export const ecdh = (suite: Suite) => ({ name: 'ECDH', namedCurve: suite.curve })
+
+/** The connection key is P-256 whatever the suite: Trystero's identity can be nothing else. */
+export const CONNECTION_CURVE = { name: 'ECDSA', namedCurve: 'P-256' } as const
 
 export async function makePhoneKeys(suiteId: number): Promise<PhoneKeys> {
   const suite = suiteOf(suiteId)
@@ -24,17 +30,22 @@ export async function makePhoneKeys(suiteId: number): Promise<PhoneKeys> {
     suite: suite.id,
     sign: await crypto.subtle.generateKey(ecdsa(suite), false, ['sign', 'verify']),
     seal: await crypto.subtle.generateKey(ecdh(suite), false, ['deriveBits']),
+    ...(hasOwnConnectionKey(suite) && { connection: await crypto.subtle.generateKey(CONNECTION_CURVE, false, ['sign', 'verify']) }),
   }
 }
 
 export async function publicKeysOf(keys: PhoneKeys): Promise<PublicKeys> {
   const raw = async (key: CryptoKey): Promise<Bytes> => new Uint8Array(await crypto.subtle.exportKey('raw', key))
-  return { suite: keys.suite, sign: await raw(keys.sign.publicKey), seal: await raw(keys.seal.publicKey) }
+  return { suite: keys.suite, sign: await raw(keys.sign.publicKey), seal: await raw(keys.seal.publicKey), ...(keys.connection && { connection: await raw(keys.connection.publicKey) }) }
 }
 
-/** What the member list calls a phone: the hash of its public keys (with suite and tag), as text. */
+/**
+ * What the member list calls a phone: the hash of its public keys (with suite and tag), as text. The connection key is part of it when there is one, so
+ * the id (and the list, which holds the keys) commits to the key that proves who is on the line; in suite 1 the ids are as they were without it.
+ */
 export async function phoneId(keys: PublicKeys): Promise<string> {
-  return toBase64Url(await hashData(suiteOf(keys.suite), 'phone', { sign: toBase64Url(keys.sign), seal: toBase64Url(keys.seal) }))
+  const { sign, seal, connection } = keys
+  return toBase64Url(await hashData(suiteOf(keys.suite), 'phone', { sign: toBase64Url(sign), seal: toBase64Url(seal), ...(connection && { connection: toBase64Url(connection) }) }))
 }
 
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'

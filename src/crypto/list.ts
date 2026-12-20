@@ -1,7 +1,7 @@
 import { fromBase64Url, toBase64Url, type Bytes } from './bytes'
 import type { EditCheck } from './edit'
 import { phoneId, type PublicKeys } from './keys'
-import { hashData, isKnownSuite, suiteOf } from './suite'
+import { hasOwnConnectionKey, hashData, isKnownSuite, suiteOf } from './suite'
 
 /**
  * The member list, as in sections 3 and 4 of docs/members-design.md. It is plain JSON (every key and signature is base64url text), so it is
@@ -14,7 +14,17 @@ export interface WireKeys {
   suite: number
   sign: string
   seal: string
+  /** Only for a suite with a connection key of its own (`hasOwnConnectionKey`); it is in the list's hash and in the phone's id. */
+  connection?: string
 }
+
+/** A listed device is `device` (a phone, a tablet), or `server`: an always-on helper such as the Pi. A server is a full member that is no person (Norman, 2026-12-20). */
+export type PhoneKind = 'device' | 'server'
+export const PHONE_KINDS: readonly PhoneKind[] = ['device', 'server']
+/** The longest `label`, in characters. */
+export const MAX_LABEL = 20
+/** What a server's `player` is: nothing a person could be, so a server owns no player and decks, and counts as nobody's phone in the replay. */
+export const serverPlayer = (id: string): string => `servers/${id}`
 
 export interface ListPhone {
   /** The hash of its public keys (`phoneId`). */
@@ -22,7 +32,11 @@ export interface ListPhone {
   keys: WireKeys
   /** The player (a record id) this phone belongs to. A player may have several phones. */
   player: string
+  /** The player's name, as the admin picked it when adding the device. */
   name: string
+  kind: PhoneKind
+  /** Typed by the admin, empty by default: only to tell a player's devices apart ("tablet"). Plain text of at most `MAX_LABEL` characters; "" if none. */
+  label: string
   /** When the phone was added (milliseconds since 1970 on the admin's clock); decides who may change a player's records (the replay). */
   added: number
 }
@@ -90,12 +104,14 @@ export const bodyOf = (list: MemberList): ListBody => {
   return body
 }
 
-export const wireKeys = (keys: PublicKeys): WireKeys => ({ suite: keys.suite, sign: toBase64Url(keys.sign), seal: toBase64Url(keys.seal) })
+export const wireKeys = (keys: PublicKeys): WireKeys => ({
+  suite: keys.suite, sign: toBase64Url(keys.sign), seal: toBase64Url(keys.seal), ...(keys.connection && { connection: toBase64Url(keys.connection) }),
+})
 
 /** null if a part isn't base64url. */
 export function decodeKeys(keys: WireKeys): PublicKeys | null {
-  const [sign, seal] = [fromBase64Url(keys.sign), fromBase64Url(keys.seal)]
-  return sign && seal ? { suite: keys.suite, sign, seal } : null
+  const [sign, seal, connection] = [fromBase64Url(keys.sign), fromBase64Url(keys.seal), keys.connection === undefined ? undefined : fromBase64Url(keys.connection)]
+  return sign && seal && connection !== null ? { suite: keys.suite, sign, seal, ...(connection && { connection }) } : null
 }
 
 /** What the replay asks of the list (the same shape as `ReplayList` in `src/core/replay.ts`, which this folder may not import). */
@@ -148,10 +164,19 @@ function readIds(value: unknown): string[] | null {
   return value.every((id, at) => isId(id) && (at === 0 || value[at - 1] < id)) ? value : null
 }
 
-function readKeys(value: unknown, lowestSuite: number): WireKeys | null {
+/** A phone's keys in a suite with a connection key of its own have to include it, and without one may not. The recovery key never connects (`connects` false): it has none. */
+export function readWireKeys(value: unknown, lowestSuite: number, connects: boolean): WireKeys | null {
   if (!isObject(value) || !isWhole(value.suite, lowestSuite) || !isKnownSuite(value.suite) || !isBytes(value.sign) || !isBytes(value.seal)) return null
-  return { suite: value.suite, sign: value.sign, seal: value.seal }
+  if (connects && hasOwnConnectionKey(suiteOf(value.suite)) ? !isBytes(value.connection) : value.connection !== undefined) return null
+  return { suite: value.suite, sign: value.sign, seal: value.seal, ...(value.connection !== undefined && { connection: value.connection as string }) }
 }
+
+/** Characters that make no mark of their own or turn the text round (a zero-width space, direction marks, a byte order mark). The joiner of an emoji sequence is allowed. */
+const INVISIBLE = /[\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/
+
+/** Plain text, as a person types it: no control characters or line breaks, nothing invisible or turned round, no space at either end. */
+const isPlain = (value: unknown, max: number, least = 1): value is string =>
+  typeof value === 'string' && value.length >= least && value.length <= max && !/[\p{Cc}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}]/u.test(value) && !INVISIBLE.test(value) && value === value.trim()
 
 function readSignatures(value: unknown): ListSignatures | null {
   if (!isObject(value)) return null
@@ -179,7 +204,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   if (raw.cutoff !== undefined && !isWhole(raw.cutoff)) return null
   if (!isObject(admin) || !isObject(recovery) || !Array.isArray(raw.phones) || raw.phones.length > MAX_PHONES) return null
   const [removed, kept, dropped, signatures] = [readIds(raw.removed), readIds(raw.kept), readIds(raw.dropped), readSignatures(raw.signatures)]
-  const recoveryKeys = readKeys(recovery.keys, lowestSuite)
+  const recoveryKeys = readWireKeys(recovery.keys, lowestSuite, false)
   if (!removed || !kept || !dropped || !signatures || !recoveryKeys || !isText(recovery.box, 16_384)) return null
   const { phone, passkeys, origin, rpId } = admin
   if (!isId(phone) || !Array.isArray(passkeys) || passkeys.length < 1 || passkeys.length > 2 || !passkeys.every(key => isBytes(key, 400)) || new Set(passkeys).size !== passkeys.length) return null
@@ -187,11 +212,14 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
 
   const phones: ListPhone[] = []
   for (const entry of raw.phones as unknown[]) {
-    if (!isObject(entry) || !isId(entry.id) || !isText(entry.player, 100) || !isText(entry.name, 40) || !isWhole(entry.added)) return null
-    const keys = readKeys(entry.keys, lowestSuite)
+    if (!isObject(entry) || !isId(entry.id) || !isText(entry.player, 100) || !isPlain(entry.name, 40) || !isWhole(entry.added)) return null
+    if (!PHONE_KINDS.includes(entry.kind as PhoneKind) || !isPlain(entry.label, MAX_LABEL, 0)) return null
+    // A server is no person: its player can only be the made-up one, and the admin's own phone is a device (it signs with a passkey).
+    if ((entry.kind === 'server') !== (entry.player === serverPlayer(entry.id)) || (entry.kind === 'server' && entry.id === phone)) return null
+    const keys = readWireKeys(entry.keys, lowestSuite, true)
     const decoded = keys && decodeKeys(keys)
     if (!keys || !decoded || entry.id !== await phoneId(decoded) || (phones.length > 0 && phones[phones.length - 1].id >= entry.id)) return null
-    phones.push({ id: entry.id, keys, player: entry.player, name: entry.name, added: entry.added })
+    phones.push({ id: entry.id, keys, player: entry.player, name: entry.name, kind: entry.kind as PhoneKind, label: entry.label, added: entry.added })
   }
   const gone = new Set(removed)
   if (!phones.some(listed => listed.id === phone) || phones.some(listed => gone.has(listed.id))) return null

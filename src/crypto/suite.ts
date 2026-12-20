@@ -11,6 +11,11 @@ export interface Suite {
   curve: 'P-256' | 'P-384'
   /** Hashes everything, and is the hash inside ECDSA and HKDF. */
   hash: 'SHA-256' | 'SHA-384'
+  /**
+   * True if a phone has a P-256 key of its own for Trystero's connection (a suite whose signing key isn't P-256, or one that is not an ECDSA key). In suite 1
+   * the signing key is the connection key. Optional so that a made-up suite in a test needn't say it; `hasOwnConnectionKey` also decides by the curve.
+   */
+  ownConnectionKey?: boolean
   /** The order of the curve: a signature is refused if its `s` is above half of it (see sign.ts). */
   order: bigint
 }
@@ -25,6 +30,9 @@ export const SUITE_1: Suite = {
 
 /** The suites this app knows. A test may add a made-up one. */
 export const SUITES: Record<number, Suite> = { [SUITE_1.id]: SUITE_1 }
+
+/** Trystero's identity has to be a P-256 key, so a suite on another curve has a connection key of its own. */
+export const hasOwnConnectionKey = (suite: Suite): boolean => suite.ownConnectionKey === true || suite.curve !== 'P-256'
 
 export const isKnownSuite = (id: number): boolean => Object.hasOwn(SUITES, id)
 

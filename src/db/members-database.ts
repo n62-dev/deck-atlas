@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { Kind } from '../core/fields'
 import type { Fields } from '../core/values'
 import type { StoredEdit } from '../crypto/edit'
+import type { SecretGift } from '../crypto/gift'
 import { readList, type MemberList } from '../crypto/list'
 
 /**
@@ -12,6 +13,8 @@ import { readList, type MemberList } from '../crypto/list'
  * - `list`: the newest member list, in one row. Older ones are never needed: a phone only takes a list that ranks higher.
  * - `records`: what the replay works out from the edits and the list, for the screens. Written whenever an edit or list is taken; never by anything else.
  * - `snapshots`: the sets of edit ids that counted, one a week (`snapshots.ts`).
+ * - `chain`: the lists that changed who may sign the next one (the admin, the recovery key, the term), so a phone that is behind a handover can be
+ *   sent the lists in the order it can take them (`members-sync.ts`). `secrets`: each group secret this phone holds, with the gift it came in (to pass on).
  * A phone's own state (who it is, its keys) is not here; the keys have a database of their own (`src/crypto/keys.ts`).
  */
 
@@ -37,15 +40,34 @@ export interface Snapshot {
   ids: string[]
 }
 
+/** A list in the chain of handovers, with the rank it has (see `listsAbove`). */
+export interface ChainRow {
+  /** The list's hash. */
+  hash: string
+  term: number
+  version: number
+  list: MemberList
+}
+
+/** A group secret: its number, and 256 bits as base64url. The gift is the admin's signed one it came in, to pass on to phones that were away. */
+export interface SecretRow {
+  number: number
+  secret: string
+  gift?: SecretGift
+}
+
 export class MembersDatabase extends Dexie {
   edits!: EntityTable<EditRow, 'id'>
   list!: EntityTable<ListRow, 'id'>
   records!: EntityTable<RecordRow, 'id'>
   snapshots!: EntityTable<Snapshot, 'at'>
+  chain!: EntityTable<ChainRow, 'hash'>
+  secrets!: EntityTable<SecretRow, 'number'>
 
   constructor(name: string) {
     super(name)
     this.version(1).stores({ edits: 'id, record, signer, time', list: 'id', records: 'id, kind', snapshots: 'at' })
+    this.version(2).stores({ chain: 'hash', secrets: 'number' })
   }
 }
 

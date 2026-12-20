@@ -1,5 +1,5 @@
 import { makePhoneKeys, phoneId, publicKeysOf, type PhoneKeys } from './keys'
-import { wireKeys, type ListBody, type ListPhone, type MemberList } from './list'
+import { serverPlayer, wireKeys, type ListBody, type ListPhone, type MemberList } from './list'
 import { signList } from './list-accept'
 import { makeUpPasskey, type MadeUpPasskey } from './made-up-passkey'
 import { makeRecoveryKeys, newRecoveryCode, openRecoveryKeys } from './recovery'
@@ -18,11 +18,12 @@ export interface MadeUpPhone {
   entry: ListPhone
 }
 
-export async function makeUpPhone(name: string, added: number, suite = 1): Promise<MadeUpPhone> {
+export async function makeUpPhone(name: string, added: number, suite = 1, extra: Partial<Pick<ListPhone, 'kind' | 'label'>> = {}): Promise<MadeUpPhone> {
   const keys = await makePhoneKeys(suite)
   const publicKeys = await publicKeysOf(keys)
   const id = await phoneId(publicKeys)
-  return { keys, id, entry: { id, keys: wireKeys(publicKeys), player: `players/${id}.1`, name, added } }
+  const kind = extra.kind ?? 'device'
+  return { keys, id, entry: { id, keys: wireKeys(publicKeys), player: kind === 'server' ? serverPlayer(id) : `players/${id}.1`, name, kind, label: extra.label ?? '', added } }
 }
 
 export async function makeUpGroup() {

@@ -17,7 +17,7 @@ it('uses a database of its own, which an old group database never matches, and l
   const fresh = new MembersDatabase(membersDatabaseName('some-group'))
   expect(await fresh.edits.count()).toBe(0)
   expect(await old.table('players').count()).toBe(1)
-  expect(fresh.tables.map(table => table.name).sort()).toEqual(['edits', 'list', 'records', 'snapshots'])
+  expect(fresh.tables.map(table => table.name).sort()).toEqual(['chain', 'edits', 'list', 'records', 'secrets', 'snapshots'])
 })
 
 it('stores the first list and nothing else takes its place there, and an empty group has no records', async () => {
