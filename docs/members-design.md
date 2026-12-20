@@ -13,7 +13,7 @@ Built on the branch `members`; `main` stays live until it is done.
 - M3 done: `src/crypto/list.ts`, `list-accept.ts` (the signed member list: both signatures, ranking, `kept`/`dropped`, removal, recovery term); not wired into the app yet.
 - M4 done (this commit): `src/db/members-database.ts`, `members-store.ts`, `fresh-start.ts`, `snapshots.ts`, `starting-edits.ts` (new database `deck-atlas-members-<group id>`), `src/core/starting-file.ts`; not wired into the app yet. The replay knows the admin (`admin` in `ReplayList`).
 - M5 done (this commit): connecting. `src/crypto/` (connection key, `identity.ts`, `secret.ts`, `gift.ts`, `joining.ts`, device kind and label in the list), `src/sync/` (the group's room, gate and limits, the one-time joining room, the file), `src/members-*.ts` (the glue), the chain of handover lists and the secrets in the members database. No screens.
-- Next: M6, screens.
+- Next: M6a, the switch-over; then M6b, the screens (section 8).
 - Pending: the trial page on real phones, an Android (fp6) and an iPhone (section 9). It doesn't hold up M1.
 
 **Status:** only the moving script's reading half and `src/crypto/` (M1) are built. "To find out" marks what nobody has checked yet; don't build on it before it is answered here.
@@ -25,8 +25,8 @@ that made it. A key that gets out is then not enough to get in.
 ## 1. Decided
 
 - **A key pair per phone**, not one key per group. A person may have several phones.
-- **The admin passkey is a hardware key: YubiKey A and B, both on the list, either one signs (Norman, 2026-12-20).**
-- **Admin passkeys are optional (Norman, 2026-12-20).** If the list a phone holds names none, an admin action needs only the admin phone's signature; with one or two, an assertion from one of them is needed for every admin action, also to remove the last one, and adding the first needs only the phone's signature. Always the passkeys of the list the phone holds count, never the new list's, so no list can downgrade itself. What is lost without one: whoever holds the admin's unlocked phone, or runs code on it, can add or remove phones; the recovery code undoes that with a Fresh start. No screen yet (M6): a tick box when the group starts and a row in the admin panel to add one later.
+- **Admin passkeys (Norman, 2026-12-20).** By default starting a group sets up the admin device's own passkey (password manager, fingerprint or PIN). "Add a security key" is optional (for example two YubiKeys). Any passkey on the list signs, together with the admin device's key.
+- **Admin passkeys are optional (Norman, 2026-12-20).** If the list a phone holds names none, an admin action needs only the admin phone's signature; with one or two, an assertion from one of them is needed for every admin action, also to remove the last one, and adding the first needs only the phone's signature. Always the passkeys of the list the phone holds count, never the new list's, so no list can downgrade itself. What is lost without one: whoever holds the admin's unlocked phone, or runs code on it, can add or remove phones; the recovery code undoes that with a Fresh start. **Skipping (Norman, 2026-12-20):** below "Set up a passkey" a small grey link "Start without a passkey" opens the kit's confirmation: title "Start without a passkey"; line "Anyone who has this device unlocked, or harmful software on it, can add or remove devices. Your recovery code can undo that. You can add a passkey later in the admin panel."; buttons "Set up a passkey" (main, focused) and "Start without one" (red). Not a tick box, and not a typed "I accept": it can be undone any time. The admin panel then shows a red line "Admin actions: no passkey" with a blue "Add a passkey". The rule is built (M5, `crypto/list-accept.ts`); the screens are M6b.
 - **One admin** (Norman: two would be too much for game data). What a second one would have given, a way out when the admin's phone is
   gone, comes from the **recovery code** instead. **Only the admin changes the recovery code** (a new list, signed as any admin action).
 - **Joining takes two scans**, one in each direction. Nothing on either screen is of use to anyone else.
@@ -35,7 +35,13 @@ that made it. A key that gets out is then not enough to get in.
   and Norman compares the code on both of his own screens. The app is for playing in person, so scanning side by side is the normal way. The
   Pi is not a phone that needs testing.
 - **A record whose owner has no phone on the newest list** (a removed friend's decks) **may be deleted for good by the admin phone only** (Norman, 2026-12-20). Any member can still hide it (`deletedAt`); a member's own deck is deleted for good only by its owner.
-- **Admin powers, no more (Norman, 2026-12-20):** the group's name (the group record) changes only from the admin's device, once the group is made. The admin's device puts a **game** in the bin (`deletedAt`), brings it back (`deletedAt` null) and deletes it for good (`goneAt`; nothing counts on it after); nobody else sets these on a game, the others keep the note and winning-move fields. No renaming players who have a device, no changing or deleting their decks. Adding a game by hand is in the backlog. `src/core/replay.ts` (`mayMake`), `goneAt` added to the game's fields; the old-format table in data-and-sync.md ("Who may change what") is not changed here, it describes main.
+- **Admin powers, no more (Norman, 2026-12-20):** the group's name (the group record) changes only from the admin's device, once the group is made. The admin's device puts a **game** in the bin (`deletedAt`), brings it back (`deletedAt` null) and deletes it for good (`goneAt`; nothing counts on it after); nobody else sets these on a game, the others keep the note and winning-move fields. No renaming players who have a device, no changing or deleting their decks. Adding a game by hand is in the backlog.
+- **Rights in full (Norman, 2026-12-20).** The admin gets no extra power over players who have a device. Owners delete their deck to the bin, then from the bin for good; **for good needs the deck's name typed 1:1** (like deleting a group, ignoring only spaces at the ends), also when the admin deletes a removed friend's deck for good. A removed player's decks: members may bin them, the admin deletes them for good. The group's name and the group record (also its making): the admin's device only. Games: the admin's device may bin a game, restore it and delete it for good; nobody else. **For the handover:** after a handover the old admin's group edits no longer count, so the new admin's device writes the group record again.
+- **Device kinds and labels (Norman, 2026-12-20).** Each entry in the signed list has a kind, `device` or `server`, and a short label. A server shows as a green dot on the group page, never as a person; its label is required; "Add a server" works like joining by text. A label is only for a player with two or more devices, typed by the admin; when a second device is added, both get labelled. Members see people online by name, once per person; the admin panel lists every device. No "X's phone" naming.
+- **Adding a device (Norman, 2026-12-20):** the admin picks the player on the admin's device; the new device types nothing. The join confirmation on the new device stays.
+- **No "Something's wrong" screen and no detection logic (Norman, 2026-12-20).** Admin actions live in an admin panel, mentioned once when the admin starts the group. Members tell the admin.
+- **A removed device (Norman, 2026-12-20):** its data is hidden; it offers "Join again" and "Leave the group"; nothing is deleted by itself. "Tobin was added" shows as a box on the group page; removed devices are in a "Removed" fold everyone can see.
+- **No door in old rooms (Norman, 2026-12-20):** a device that was away catches up by the two scans at the next meeting, or by a file made after the removal. Catching up needs no passkey. The design holds for groups with no server too. `src/core/replay.ts` (`mayMake`), `goneAt` added to the game's fields; the old-format table in data-and-sync.md ("Who may change what") is not changed here, it describes main.
 - **Keeping every signed edit until a Fresh start is fine.** It is hidden and only there for the sync (section 3); it is not a history feature.
 - **Fresh start never unless forced:** removing a phone, changing suite, or after an attack. Nobody does one for tidiness.
 - **Ready for other cryptography:** a later change to a quantum-safe method must not need another redesign (section 6).
@@ -114,14 +120,14 @@ signatures.
   - Edits in `kept` need no check; the admin vouched for them.
 - Records of the old format are never read; the starting file for the move (section 7) is the only way in.
 
-**Admin key.** A passkey, so each admin action asks for the phone's lock, **together with the admin phone's own key**: both sign. The passkey
-is synced to an Apple or Google account, so whoever takes over that account would otherwise be admin; and a passkey (ES256) is never
-quantum-safe, while the phone key can later become a hybrid. Used for: adding a phone, removing one, Fresh start, changing the recovery code, handing the role on.
+**Admin key.** A passkey (optional, section 1), so each admin action asks for the phone's lock, **together with the admin phone's own key**: both sign. The passkey
+may be synced to an Apple or Google account, so whoever takes over that account would otherwise be admin; and a passkey (ES256) is never
+quantum-safe, while the phone key can later become a hybrid. Used for: adding a phone, removing one, Fresh start, dropping waiting edits, changing the recovery code, handing the role on. The passkey is the device's own, or a security key (section 1); with none on the list the admin phone's signature alone is enough.
 Everyday use never asks. Every phone checks the passkey's signature from the public key in the list, with no server (findings section 4; it adds 242
 bytes to a list).
 
 **Recovery code.** 128 random bits, shown once at the start, kept offline by the admin; never chosen by a person and never shorter, because the
-sealed recovery key travels with every list and anyone could try codes offline. It opens that recovery key. It opens backups and makes a new
+sealed recovery key travels with every list and anyone could try codes offline. It opens that recovery key. It is checked by pasting or typing it whole (Norman, 2026-12-20). It opens backups and makes a new
 admin (which raises the admin term), and ranks above the admin key. It is the one secret that can still get out, so the app never asks for it in everyday use.
 A leaked code can't be taken back by anyone but the admin, who changes it (admin only) with a new list.
 
@@ -131,36 +137,35 @@ A leaked code can't be taken back by anyone but the admin, who changes it (admin
 1. Both phones show a QR code that holds only the suite, a hash of that phone's keys (32 bytes) and a **one-time room** name (16 bytes), 96 characters. The codes are the same size in every suite and
    nothing in them is of use to anyone else (the hybrid keys alone would not fit into a QR code, findings section 5).
 2. Each scans the other's code and joins the one-time room. There they send their whole keys, and each checks them against the hash it scanned.
-3. The admin's phone shows the group's name and the admin; the new phone shows them and asks before it goes on. The admin picks the player and confirms with
-   the phone's lock. The list gets a new version.
+3. The admin's phone shows the group's name and the admin; the new phone shows them and asks before it goes on. The admin picks the player on the admin's device (the new device types nothing) and confirms with
+   the phone's lock (and a passkey, if the list has one). The list gets a new version.
 4. Through the same room the admin's phone sends the list, with the version and hash the new phone should see, and the group secret **sealed for this one phone**.
-5. The new phone opens it, meets the others and gets the data. Everyone sees "Ben's phone was added".
+5. The new phone opens it, meets the others and gets the data. Everyone sees a box on the group page, "Tobin was added", until Settings is left.
 
 **Joining by text** (the Pi has no camera; a phone whose camera doesn't work). The same 96 characters are sent as text. Because anyone could swap
 that text, both phones also show a **check code** made from both key hashes and the room, and two people **read it out to each other over a video call** (or Norman compares it on both of his own
 screens). The admin goes on only when it matches. Not for use without that check. The check code is 16 characters in four groups, 80 bits (findings H5).
 
-**A second phone, or a new one.** The same two scans. If the old phone is gone, the admin removes it in the same step. The data comes back
+**A second phone, or a new one.** The same two scans, and the admin labels both of the player's devices (Norman, 2026-12-20). If the old phone is gone, the admin removes it in the same step. The data comes back
 from any member; what was only on the old phone (preferences, a running game) doesn't.
 
 **Removing a phone.** It is a **Fresh start of today's data** (section 5): a new list without the phone, `kept` holding what counts today, so the removed phone's
 games and decks stay, and a new group secret sealed for the others (and the recovery key). Phones don't stay in the old room. A phone that is away gets the new
 secret from the admin or the Pi when it next meets them, or from a file: a file made after a removal carries the new secret sealed for each remaining phone. Edits
-the removed phone made that the admin hadn't got (last night's game) are shown as waiting; the admin may add them to `kept` with a new list.
+the removed phone made that the admin hadn't got (last night's game) are shown as waiting: one row per device in the admin panel, all or nothing (Norman, 2026-12-20). The admin may add them to `kept` with a new list, or press "Drop them", a list change (`dropped`) that needs the passkey if the list has one; the row stays until one of the two. A removed phone is hidden from the data, offers "Join again" and "Leave the group", and is listed in the "Removed" fold on the group page for everyone. A phone that was away needs no passkey to catch up: the same two scans, or a file made after the removal; there is no door in old rooms.
 
 **Connecting.** Trystero with our own identity. A phone whose user id isn't on the list is **connected and ignored**: nothing is sent to it, and its
 messages are refused before they arrive (`onReceive` sees the sender and the size first). Refusing it in the handshake made it retry about 20
 times a second. The same gate stops a flood: one invalid signature from a listed phone stops reading from it for that connection. Checking costs 0.08 ms.
 Two rooms at once (the group's and a one-time one) work.
 
-**"Something's wrong".** One button in Settings, three answers: a phone is lost, someone leaves, the data looks wrong. Each leads to the flow
-above or to Fresh start, and tells anyone but the admin whom to ask.
+**No "Something's wrong" screen (Norman, 2026-12-20).** No detection logic either. The admin actions (add, remove, waiting edits, Fresh start, passkeys) are an admin panel on the admin's device, mentioned once when the group starts. Members tell the admin.
 
 ## 5. Snapshots and Fresh start
 
 - Each phone keeps a snapshot of the group every week, for some months, by itself. A snapshot is a **set of hashes** of the edits that counted
   (about 74 KiB for 10 years, so 26 snapshots are about 2 MiB).
-- **Fresh start:** the admin picks today's data or a snapshot, sees what would change, removes phones if need be and signs the whole as the new
+- **Fresh start:** the admin picks today's data or a snapshot, sees what would change (counts, and a fold of names, Norman, 2026-12-20; the recovery and admin-handover screens come later in their own mockup), removes phones if need be and signs the whole as the new
   starting point: the list's `kept` (the hashes of what counts) and `dropped` (what was undone). From then on an edit counts if it is in `kept`,
   or is signed by a phone on the list and is not in `dropped`.
 - A removal is a Fresh start of today's data, so the removed phone's games, decks and players stay. Only a Fresh start from a snapshot, or a
@@ -216,7 +221,7 @@ Edits in it need no signature, and record ids from before the move don't have to
 **The day,** the afternoon of a game night (all phones and the Pi already have everything through the Pi):
 1. A file from the old app on Norman's phone; the script makes the starting file from it.
 2. Push the new version.
-3. Norman: "Start a group" from the file, so he is the admin with all the data. He makes his passkey and writes down the recovery code. Then the Pi
+3. Norman: "Start a group" from the file, so he is the admin with all the data. He makes his passkey (or starts without one) and writes down the recovery code. Then the Pi
    scans in through the SSH tunnel, as text with the check code.
 4. At the table everyone scans in. Who isn't there scans in the next time they meet Norman; nothing has to be moved for them.
 
@@ -259,8 +264,11 @@ Each with its attacks from section 2 written as failing tests first. Workers are
   - **The file form** (`sync/members-file.ts`, `members-file-link.ts`): plain header (group, secret number, the gift), body gzip locked with the secret: the lists a phone behind a handover needs, and every edit. A phone that was removed has no box and can't open it.
   - **The two `crypto.subtle` exceptions** (`sync/group-key.ts`, `sync/file.ts`) stay until M6 switches the app over to the members files and the old group key goes (`tests/crypto-only-here.test.ts` keeps the list and checks it shrinks).
   - **Folder rule:** `sync` may import `crypto` (types, the user ids of the list, the joining codes, the room's name) and nothing else new; it never reaches storage: the database's functions are handed to it as handlers (`GroupStore`), put together in `src/members-link.ts`. `tests/folders.test.ts`.
-- [ ] **M6. Screens:** members add the app to the home screen first and scan in from there (on an iPhone the home-screen app has storage of its own, phone test 2026-12-20); the two scans, joining by text with the check code, the list of phones, admin, "Something's wrong", waiting edits.
+- [ ] **M6. Split in two (Norman, 2026-12-20).** The four test layers are in [members-testing.md](members-testing.md).
+  - [ ] **M6a. The switch-over:** the app onto the members database and sync; the old shared-key code removed (the two `crypto.subtle` exceptions go); "Your group has moved"; starting a group through the new flow (from the starting file too); ending the "new groups are paused" hotfix.
+  - [ ] **M6b. The screens**, built from [ui-kit.md](ui-kit.md) and `mockups/members.html`: members add the app to the home screen first and scan in from there (on an iPhone the home-screen app has storage of its own, phone test 2026-12-20); the two scans, joining by text with the check code, the group page (people by name, server dot, "Removed" fold, result box), the admin panel (devices, passkeys, waiting edits with "Drop them", Fresh start), the removed device's screen. The recovery and admin-handover screens come later in their own mockup. Deleting a deck for good asks for the deck's name (section 1).
 - [ ] **M7. Moving:** the script (the reading half is done, d1a76f2), a review by someone who tries to break it, a rehearsal, then the group.
+- [ ] **M8. The server package (Norman, 2026-12-20):** after M7, `tools/server/` (setup script, boot unit, README) and the Pi's scripts and updates in the repo, so others can replicate it (BACKLOG.md).
 
 ## 9. To find out
 
@@ -289,6 +297,6 @@ Nothing here holds up M1. The first holds up M6 and M7.
    - **No compression** on the wire (plain JSON text); the file is gzip. A hybrid suite's signatures make messages larger; `SIZES` in `sync/limits.ts` have room (edits 8 MiB for 50).
    - **Group secrets are kept as plain bytes** in the members database (`secrets`): the keys that can't be exported protect who is on the line and who signs, not the data's secret, as the old group key was never protected either. Wrapping them with a key that can't be exported is possible later.
    - **A file can't start a phone that has no group:** it joins by the two scans first. A file of the old format is refused in words ("moved first").
-   - **Device `name`** in the list entry now holds the player's name the admin picked; whether the list needs it next to `player` is for M6 to decide (it is covered by the hash either way).
+   - **Device `name`** in the list entry now holds the player's name the admin picked; whether the list needs it next to `player`, now that it has a `label`, is for M6b to decide (it is covered by the hash either way).
    - **Pass-on of edits** goes to phones that hold the same list; a phone with an older list gets everything at its next connect, after the lists.
    - **Where to look hardest:** `crypto/gift.ts` (the signature before the box), `crypto/joining.ts` (`openWelcome`), `sync/joining-room.ts` (keys against the hash and the user id), `sync/gate.ts` and `members-connection.ts` (what a phone that isn't heard can cause), `crypto/list-accept.ts` (optional passkeys: the held list's passkeys decide), `crypto/list.ts` `readList` (kind, label, server rules).

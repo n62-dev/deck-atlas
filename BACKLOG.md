@@ -38,6 +38,17 @@ because files work everywhere.
 
 Replaced the same day by a secret per phone and a signed list of members: [docs/members-design.md](docs/members-design.md), on the branch `members`.
 
+## Adding a game by hand (Norman, 2026-12-20)
+
+After the members update (M7): a way to enter a game that was played without the app. Only the admin's device may add or bin a game
+([docs/members-design.md](docs/members-design.md), section 1). How it looks is to be decided.
+
+## The server package (Norman, 2026-12-20)
+
+After M7 (step M8 in [docs/members-design.md](docs/members-design.md)): so that others can replicate the Pi, put into the repo
+`tools/server/` with the setup script, the boot unit (systemd) and a README, plus the Pi's own scripts and its updates. The server is a device of kind `server`
+in the member list (a label is required) and never a relay.
+
 ## Home's turning rings and the battery (from the Pi, 2026-12-20)
 
 Without a GPU, home's endless rings and orbits kept a full core of the Pi busy. On a phone the GPU turns them, and a hidden page draws
