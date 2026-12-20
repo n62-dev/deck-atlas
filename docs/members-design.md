@@ -258,7 +258,10 @@ Nothing here holds up M1. The first holds up M6 and M7.
    Not tried: Firefox, and anything on the Pi.
    iPhone, iOS 18.7, 2026-12-20: keys can't be exported and survive a reload; sign 0.42 ms, verify 0.3 ms; Ed25519 and X25519 yes, ML-DSA and
    ML-KEM no; storage not persisted (Safari may clear it after 7 days unused); the home-screen app has its own storage; a passkey can't be
-   made without an Apple ID (only the admin needs one). The fp6 is still to do.
+   made without an Apple ID (only the admin needs one).
+   fp6, Brave (Chrome 159), 2026-12-20: keys can't be exported and survive a reload and reopening; verify 0.18 ms; ML-DSA-65 yes, ML-KEM-768 no;
+   Brave adds only a shortcut, not an app, and the shortcut shares the browser's storage. Passkey on YubiKey over NFC with PIN ("save another way",
+   past KeePassDX), made with no resident key: ES256, signs with a tap and verifies with no server, not backed up; about 251 bytes travel with the list.
 2. **What a Fresh start keeps:** only the edits that count, or also those a snapshot names, so that older snapshots stay usable. Decide in M4.
 3. **Backups of phones** (iPhone, Android) with keys that can't be exported: probably nothing is restored and the phone scans in again [assumed].
 4. **Trystero over the real relays:** whether ignoring an unlisted phone stays calm there, and how long a second room takes on a phone.

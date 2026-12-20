@@ -85,7 +85,7 @@ $('passkey').onclick = async () => {
     const credential = await navigator.credentials.create({ publicKey: {
       rp: { name: 'Members trial', id: location.hostname }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'made-up admin', displayName: 'Made-up admin' },
       challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-      authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, attestation: 'none',
+      authenticatorSelection: { residentKey: 'discouraged', userVerification: 'required' }, attestation: 'none',
     } }) as PublicKeyCredential
     const response = credential.response as AuthenticatorAttestationResponse
     const spki = response.getPublicKey?.()

@@ -184,7 +184,8 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
     if (!keys || !decoded || entry.id !== await phoneId(decoded) || (phones.length > 0 && phones[phones.length - 1].id >= entry.id)) return null
     phones.push({ id: entry.id, keys, player: entry.player, name: entry.name, added: entry.added })
   }
-  if (!phones.some(listed => listed.id === phone) || phones.some(listed => removed.includes(listed.id))) return null
+  const gone = new Set(removed)
+  if (!phones.some(listed => listed.id === phone) || phones.some(listed => gone.has(listed.id))) return null
   return {
     suite, group, term, version, lowestSuite,
     admin: { phone, passkeys: passkeys as string[], origin, rpId },

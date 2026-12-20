@@ -69,7 +69,9 @@ export async function acceptList(current: MemberList | null, raw: unknown): Prom
   if (current) {
     if (list.group !== current.group || list.lowestSuite < current.lowestSuite || list.suite < current.lowestSuite) return null
     if (compareRank(await rankOf(body), await rankOf(bodyOf(current))) <= 0) return null
-    if (!current.removed.every(id => list.removed.includes(id))) return null
+    // A Set: up to MAX_IDS each, and this runs before any signature is checked.
+    const removed = new Set(list.removed)
+    if (!current.removed.every(id => removed.has(id))) return null
   }
   const anchor = current ?? list
   if (list.term < anchor.term) return null
