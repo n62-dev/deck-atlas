@@ -6,7 +6,7 @@ import type { Database } from '../db/database'
 import { create, edit } from '../db/edit'
 import { everything, inPieces, onSaved, receive } from '../db/receive'
 import { aPhone, expectSame, fakeStorage, group } from '../db/test-phones'
-import { connect, LIST, PIECE, RECORDS, RELAYS, WAIT_FOR_LIST, type Connection } from './connection'
+import { connect, LIST, PIECE, RECEIVE_LIMIT, RECORDS, RELAYS, WAIT_FOR_LIST, type Connection } from './connection'
 import { pack, unpack } from './file'
 import { joinGroup, startGroup } from '../db/group'
 import { roomName } from './group-key'
@@ -26,9 +26,11 @@ interface Peer {
 const peers: Peer[] = []
 const sent: { from: string; to: string; action: string; data: string }[] = []
 const pending: unknown[] = []
+const joined: object[] = []
 
 vi.mock('trystero', () => ({
-  joinRoom: () => {
+  joinRoom: (config: object) => {
+    joined.push(config)
     const me: Peer = { id: crypto.randomUUID(), actions: new Map(), joined: [], others: [] }
     peers.push(me)
     return {
@@ -51,7 +53,7 @@ vi.mock('trystero', () => ({
 }))
 
 afterEach(() => {
-  peers.length = sent.length = 0
+  peers.length = sent.length = joined.length = 0
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -96,6 +98,13 @@ async function sentBy(from: Peer, to: Peer): Promise<string[]> {
 it('may reach exactly the relays it uses', () => {
   const allowed = page.match(/connect-src ([^;]+);/)![1].split(' ')
   expect(allowed.filter(source => source.startsWith('wss:'))).toEqual(RELAYS)
+})
+
+it('has Trystero drop a message above the largest one, before it is put together', async () => {
+  await online(aPhone())
+  expect(joined).toEqual([expect.objectContaining({ maxReceiveBytes: RECEIVE_LIMIT })])
+  expect(RECEIVE_LIMIT).toBeGreaterThan(RECORDS.packed)
+  expect(RECEIVE_LIMIT).toBeGreaterThan(LIST.packed)
 })
 
 it('sends only lists when both phones have the same', async () => {
