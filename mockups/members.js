@@ -375,11 +375,23 @@
       if (removed) S.passkeyNote = `${removed.name} was removed.`
     } else if (name) APPLY[name]?.()
   }
-  const needOk = key => key.split(',').every(k => (k === 'rc' ? rcMatches() : (S.f[k] ?? '').trim().length > 0))
+  // A key's name has to be new in the list (case and spaces at the ends don't count), so the keys can be told apart.
+  const takenNames = k => (k === 'newKeyName' ? S.f.keys : k === 'keyName' ? S.passkeys.map(p => p.name) : null)
+  const nameTaken = k => { const names = takenNames(k); const v = (S.f[k] ?? '').trim().toLowerCase(); return !!names && !!v && names.some(n => n.trim().toLowerCase() === v) }
+  const needOk = key => key.split(',').every(k => (k === 'rc' ? rcMatches() : (S.f[k] ?? '').trim().length > 0 && !nameTaken(k)))
   const norm = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
   const rcMatches = () => norm(S.f.rc) === RECOVERY
   function refreshNeeds() {
     document.querySelectorAll('[data-need]').forEach(b => (b.disabled = !needOk(b.dataset.need)))
+    for (const k of ['newKeyName', 'keyName']) {
+      const f = document.querySelector(`[data-field=${k}]`)
+      if (!f) continue
+      f.setAttribute('aria-invalid', String(nameTaken(k)))
+      let st = document.getElementById('keystate')
+      if (!st) { st = document.createElement('p'); st.id = 'keystate'; f.closest('.fieldline').after(st) }
+      st.textContent = nameTaken(k) ? 'A key with this name is already listed.' : ''
+      st.style.color = 'var(--warn)'
+    }
     const st = document.getElementById('rcstate')
     if (st) {
       const n = norm(S.f.rc).length
