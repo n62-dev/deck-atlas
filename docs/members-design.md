@@ -1,7 +1,17 @@
 # Members instead of a shared key
 
-The plan for the security update, decided with Norman on 2026-12-20. Built on the branch `members`; `main` stays live until it is done.
-**Status:** nothing is built. "To find out" marks what nobody has checked yet; don't build on it before it is answered here.
+The plan for the security update, decided with Norman on 2026-12-20, corrected the same day with what M0 found ([members-findings.md](members-findings.md)).
+Built on the branch `members`; `main` stays live until it is done.
+
+## Progress
+
+- M0 done (41ba19a): the findings are in [members-findings.md](members-findings.md).
+- The moving script, reading half, done (d1a76f2): it makes a plain file from the old backup, made-up data only.
+- This plan corrected with the findings and Norman's decisions (this commit).
+- Next: M1, `src/crypto/`.
+- Pending: the trial page on real phones, an Android (fp6) and an iPhone (section 9). It doesn't hold up M1.
+
+**Status:** only the moving script's reading half is built. "To find out" marks what nobody has checked yet; don't build on it before it is answered here.
 
 **In short:** today whoever knows the group key is in the group, for good, and may claim to be anyone. From this version on, each phone has
 a secret of its own that never leaves it, the admin signs the list of phones that belong to the group, and every edit is signed by the phone
@@ -11,11 +21,17 @@ that made it. A key that gets out is then not enough to get in.
 
 - **A key pair per phone**, not one key per group. A person may have several phones.
 - **One admin** (Norman: two would be too much for game data). What a second one would have given, a way out when the admin's phone is
-  gone, comes from the **recovery code** instead.
+  gone, comes from the **recovery code** instead. **Only the admin changes the recovery code** (a new list, signed as any admin action).
 - **Joining takes two scans**, one in each direction. Nothing on either screen is of use to anyone else.
+- **Joining by text** (for a phone without a camera) is allowed only with a spoken check: both sides read out a short check code over a video
+  call. The app is for playing in person, so scanning side by side is the normal way. The Pi is not a phone that needs testing.
+- **Keeping every signed edit until a Fresh start is fine.** It is hidden and only there for the sync (section 3); it is not a history feature.
+- **Fresh start never unless forced:** removing a phone, changing suite, or after an attack. Nobody does one for tidiness.
 - **Ready for other cryptography:** a later change to a quantum-safe method must not need another redesign (section 6).
 - **Still settled:** no server that holds or passes on group data, the Pi is a member and no relay, one database per group, sharing by
   Wi-Fi and by file. Simple where it costs no safety.
+- **Trystero's receive limit** (`maxReceiveBytes`, 17 MiB) is already on main (a3c1420), with data-and-sync.md corrected there. It is not part of this branch.
+- **Who builds:** Sonnet workers. M1, the code everything else trusts, is built by Sonnet and reviewed by Norman.
 - **Changed by this:** "Admin rights" under "Not doing" in PLAN.md, "whoever has the group key is trusted" in data-and-sync.md, and the
   backlog's "A new group key", which this replaces.
 
@@ -26,85 +42,138 @@ that made it. A key that gets out is then not enough to get in.
 | A1 | The group key gets out (photo of the QR code, messenger, chat) | full member for good, unseen | there is no such key; a group secret alone gets nobody in |
 | A2 | An edit that claims to be the owner's (`byOwner`) | believed | who signed it decides, not what it says |
 | A3 | A forged change of owner (`since`) or "delete for good" (`goneAt`) | wins over everything | only with the owner's signature |
-| A4 | An edit dated far in the future | wins for good | refused |
+| A4 | An edit dated far in the future | wins for good | left out (more than a day ahead) |
 | A5 | A phone is lost or stolen | nothing can be done | the admin removes it |
-| A6 | Someone leaves, or turns against the group | nothing can be done | removed; their later edits don't count |
+| A6 | Someone leaves, or turns against the group | nothing can be done | removed; what they made before stays, their later edits don't count |
 | A7 | Bad data is already on every phone | stays | Fresh start from a snapshot (section 5) |
 | A8 | A forged "the group has moved" notice | - | only the admin's signature counts |
-| A9 | An old signed edit, list or file is sent again, or one from another group | - | no effect: signatures name the group, lists only go up |
+| A9 | An old signed edit, list or file is sent again, or one from another group | - | no effect: signatures name the group, lists are ranked, edits have ids |
+| A10 | Phones that aren't on the list, or one sending masses of bad signatures, keep a phone busy | - | connected and ignored; checked by size and sender before a message arrives (section 4) |
+| A11 | Two lists with the same version (admin phone restored from a backup, a new admin by recovery code) | - | ranked by (admin term, version, hash), so every phone picks the same one |
 
-**What it can't stop:** a member keeps what they have already seen. A removed phone can sign edits with an earlier date; Fresh start cuts
-these off. Whoever has full control over a phone's storage may copy its key, and whoever can run code in the app can use it. **Code served by
-atlas.n62.dev is above all of this:** the GitHub account, the domain and the npm packages have to be protected separately.
+**What it can't stop:** a member keeps what they have already seen. A member still on the list can sign an edit with an earlier date (a deck
+move just before giving the deck away); it is signed, so it is clear who did it, and Fresh start undoes it. A phone with a wrong clock can edit a
+deck from before its owner was added; very rare. A phone with the room's password sees the others' IP addresses and who is online, as long as
+someone is in that room; after a removal phones leave the old room. Whoever has full control over a phone's storage may copy its key, and whoever
+can run code in the app can use it. **Code served by atlas.n62.dev is above all of this:** the GitHub account, the domain and the npm packages
+have to be protected separately.
 
 ## 3. The parts
 
 **Phone key.** Made on the phone, `extractable: false`, kept in IndexedDB. One pair for signing, one for receiving sealed secrets. Suite 1:
 ECDSA and ECDH on P-256, since Ed25519 needs Chrome 137 and the app supports Chrome 111 and Safari 16.4. Trystero 0.27.0 takes an identity of
-our own (`UserIdentity` with `sign`), so the same key can prove who is on the line.
+our own (`UserIdentity` with `sign`; trial in findings section 3), so the same key can prove who is on the line. That key has to be P-256 in
+every suite, so a phone also has a **connection key**: in suite 1 the signing key itself, later its own.
 
-**Member list.** Signed by the admin as a whole, with a version that only goes up. For each phone: its id (a hash of its public keys), the
-public keys, the player it belongs to, a name for the phone, when it was added. Also the admin's and the recovery key. A phone takes a list only if its
-signature is right and its version is higher. **Only who is on the list counts; there is no list of bad keys.** It takes over from a player's
-`phones`: who uses the app is then read from the list.
+**Member list.** Signed by the admin as a whole. For each phone: its id (a hash of its public keys), the public keys including the connection
+key, the player it belongs to, a name for the phone, **when it was added**. Also: the group id, the lowest suite (section 6), the admin's phone
+and passkey, the recovery key, the **admin term**, a **version**, and two sets of edit hashes, `kept` and `dropped` (see Signed edit and
+section 5). It takes over from a player's `phones`: who uses the app is then read from the list.
+- **Ranking:** a phone takes a list if it ranks higher than its own: by admin term, then version, then hash. The recovery code raises the term. The admin's app never signs from a
+  restored copy without raising the version first.
+- A new phone gets the list from the admin in the joining room, not from anyone else.
+- Always **new keys** when a phone joins again; the admin's app refuses an id it has removed.
 
 **Group id.** Random at the start and kept for the life of the group. No longer worked out from a key, so the database keeps its name when
 secrets change.
 
 **Group secret.** 256 random bits, encrypts files and messages and gives the room's name and password. Numbered. Never shown. The admin's phone
-makes a new one whenever a phone is removed and seals it for each remaining phone. Old ones are kept on the phones, to open old files.
+makes a new one whenever a phone is removed and seals it for each remaining phone, and for the recovery key, so that the recovery code can open
+backups. Old ones are kept on the phones, to open old files.
 
-**Signed edit.** A phone signs: the suite, the group id, the record's id, the fields and values, the time. Who the owner is follows from the list
-and the record; `byOwner` goes. An edit whose signer isn't on the list, or who may not make it, is left out like an unreadable record, and
-never passed on. All phones must come to the same result whatever arrives first.
+**Signed edit.** A phone signs: the suite, our own domain tag (Trystero's payloads start with `trystero:`; ours never do, so one signature can't pass as the other), the group id, the
+record's id, the signer, the fields and values, the time. A game's timeline is hashed into it, not signed per entry. Signing is per edit: per field is too large with
+quantum-safe signatures, per record can't survive merging (findings section 1). The **edit's id is the hash of what is signed**, never of the
+signature, and a signature with a high S value is refused, so a third phone can't make the same edit look like another. A record passed on by any phone carries its edits with their
+signatures.
+- **Every signed edit is kept until a Fresh start**, not only the winners. What counts is **replayed** whenever something arrives. Judging an edit
+  once, when it arrives, gave different results on different phones (231 of 300 random histories in the trial; the replay gave one result in
+  2000 of 2000, findings section 2). Only the replay is allowed to decide.
+- **Kept or not:** an edit is kept if the list's `kept` set has its hash, or its signer is on the list and it is not in `dropped`. Others
+  are not stored or passed on; a phone that was sent them early gets them again at the next connect, as lists go first.
+- **What counts:** all kept edits of players, decks and the group, in time order (then by edit id), each checked against what came before:
+  - Making a record: only by its maker. **A record's id names its maker:** a hash of the signer and a random number, so nobody can make a
+    record under an id someone else made.
+  - A player or a deck: by its owner (after merges). Anyone else only if, **at the edit's time**, no listed phone of the owner had been added.
+    So a guest's decks are everyone's until the guest's phone is added, and nobody else's after. This is what closes [owner-gap.md](owner-gap.md);
+    `byOwner`, `since` and `phones` are no longer needed.
+  - "Delete for good": only the owner. After it, nothing on that record counts.
+  - Games: only the winning move, its type and the description after saving.
+  - An edit dated more than a day ahead of the phone's clock is left out (A4), and counts once real time has caught up.
+  - Edits in `kept` need no check; the admin vouched for them.
+- Records of the old format are never read; the starting file for the move (section 7) is the only way in.
 
-**Admin key.** A passkey, so each admin action asks for the phone's lock. Used for: adding a phone, removing one, Fresh start, handing the role on.
-Everyday use never asks.
+**Admin key.** A passkey, so each admin action asks for the phone's lock, **together with the admin phone's own key**: both sign. The passkey
+is synced to an Apple or Google account, so whoever takes over that account would otherwise be admin; and a passkey (ES256) is never
+quantum-safe, while the phone key can later become a hybrid. Used for: adding a phone, removing one, Fresh start, changing the recovery code, handing the role on.
+Everyday use never asks. Every phone checks the passkey's signature from the public key in the list, with no server (findings section 4; it adds 242
+bytes to a list).
 
-**Recovery code.** 128 random bits or more, shown once at the start, kept offline by the admin. It opens a sealed recovery key that travels with
-the list. It opens backups and makes a new admin, and ranks above the admin key. It is the one secret that can still get out, so the app never asks
-for it in everyday use.
+**Recovery code.** 128 random bits, shown once at the start, kept offline by the admin; never chosen by a person and never shorter, because the
+sealed recovery key travels with every list and anyone could try codes offline. It opens that recovery key. It opens backups and makes a new
+admin (which raises the admin term), and ranks above the admin key. It is the one secret that can still get out, so the app never asks for it in everyday use.
+A leaked code can't be taken back by anyone but the admin, who changes it (admin only) with a new list.
 
 ## 4. Flows
 
 **Joining, side by side**
-1. The new phone makes its keys and shows them as a QR code, all of it public.
-2. The admin's phone scans it, the admin picks the player and confirms with the phone's lock. The list gets a new version.
-3. The admin's phone shows a QR code with the group id, the admin's public key and the group secret **sealed for this one phone**.
-4. The new phone scans it, opens it, meets the others and gets the data. Everyone sees "Ben's phone was added".
+1. Both phones show a QR code that holds only the suite, a hash of that phone's keys (32 bytes) and a **one-time room** name (16 bytes), 96 characters. The codes are the same size in every suite and
+   nothing in them is of use to anyone else (the hybrid keys alone would not fit into a QR code, findings section 5).
+2. Each scans the other's code and joins the one-time room. There they send their whole keys, and each checks them against the hash it scanned.
+3. The admin's phone shows the group's name and the admin; the new phone shows them and asks before it goes on. The admin picks the player and confirms with
+   the phone's lock. The list gets a new version.
+4. Through the same room the admin's phone sends the list, with the version and hash the new phone should see, and the group secret **sealed for this one phone**.
+5. The new phone opens it, meets the others and gets the data. Everyone sees "Ben's phone was added".
 
-Both codes also work as text, for the Pi, which has no camera, and for a video call. What has to be right there is the person, since nothing in the codes is secret.
+**Joining by text** (the Pi has no camera; a phone whose camera doesn't work). The same 96 characters are sent as text. Because anyone could swap
+that text, both phones also show a **check code** made from both key hashes and the room, and two people **read it out to each other over a video call** (or Norman compares it on both of his own
+screens). The admin goes on only when it matches. Not for use without that check. How long the check code is: section 9.
 
 **A second phone, or a new one.** The same two scans. If the old phone is gone, the admin removes it in the same step. The data comes back
 from any member; what was only on the old phone (preferences, a running game) doesn't.
 
-**Removing a phone.** A new list without it, and a new group secret sealed for the others. A phone that is away gets both when it next meets a
-member. To find out: how it meets them once the room has changed, and for how long the others look into the old one.
+**Removing a phone.** It is a **Fresh start of today's data** (section 5): a new list without the phone, `kept` holding what counts today, so the removed phone's
+games and decks stay, and a new group secret sealed for the others (and the recovery key). Phones don't stay in the old room. A phone that is away gets the new
+secret from the admin or the Pi when it next meets them, or from a file: a file made after a removal carries the new secret sealed for each remaining phone. Edits
+the removed phone made that the admin hadn't got (last night's game) are shown as waiting; the admin may add them to `kept` with a new list.
+
+**Connecting.** Trystero with our own identity. A phone whose user id isn't on the list is **connected and ignored**: nothing is sent to it, and its
+messages are refused before they arrive (`onReceive` sees the sender and the size first). Refusing it in the handshake made it retry about 20
+times a second. The same gate stops a flood: one invalid signature from a listed phone stops reading from it for that connection. Checking costs 0.08 ms.
+Two rooms at once (the group's and a one-time one) work.
 
 **"Something's wrong".** One button in Settings, three answers: a phone is lost, someone leaves, the data looks wrong. Each leads to the flow
 above or to Fresh start, and tells anyone but the admin whom to ask.
 
 ## 5. Snapshots and Fresh start
 
-- Each phone keeps a snapshot of the group every week, for some months, by itself. To find out: the space this takes on an iPhone.
+- Each phone keeps a snapshot of the group every week, for some months, by itself. A snapshot is a **set of hashes** of the edits that counted
+  (about 74 KiB for 10 years, so 26 snapshots are about 2 MiB).
 - **Fresh start:** the admin picks today's data or a snapshot, sees what would change, removes phones if need be and signs the whole as the new
-  starting point. From then on an edit counts only if it is in it, or is signed after it by a phone on the list.
-- Edits that a remaining phone made and hadn't shared yet must survive. What was signed by a removed phone and isn't in the starting point is lost.
+  starting point: the list's `kept` (the hashes of what counts) and `dropped` (what was undone). From then on an edit counts if it is in `kept`,
+  or is signed by a phone on the list and is not in `dropped`.
+- A removal is a Fresh start of today's data, so the removed phone's games, decks and players stay. Only a Fresh start from a snapshot, or a
+  `dropped` edit, takes something back.
+- Edits that a remaining phone made and hadn't shared yet must survive. What was signed by a removed phone and isn't in `kept` is lost.
+- **A Fresh start drops the old signatures:** the edits in `kept` need none, which keeps files small with quantum-safe signatures and is how a
+  group moves to a new suite.
 - The same step starts the group in this version (section 7) and can later move it to another suite: old signatures then no longer matter.
+- Never unless forced (section 1).
 
 ## 6. Ready for quantum-safe cryptography
 
 Where a quantum computer would matter: **not** in the encryption of files and messages (AES-GCM; NIST sees no need to replace even 128 bits,
 and the new secrets have 256). It would in **sealing** (ECDH: recorded today, opened later) and in **signatures** (ECDSA: only once
-such a computer exists, and only for new forgeries). So sealing would change first.
+such a computer exists, and only for new forgeries). So sealing would change first. This includes the secrets sealed for the recovery key.
 
 Rules, from the first line of code:
 1. Everything signed or sealed starts with its **suite** number, and the signature covers it. Unknown suite: refused, "update the app".
 2. The list names the **lowest suite** the group accepts. Only the admin raises it and it never goes down, so nobody can talk a phone back into an old one.
 3. All cryptography is in one folder, `src/crypto/`. Nothing outside it names an algorithm or calls `crypto.subtle`.
 4. **No fixed sizes.** An ML-DSA-65 signature has 3309 bytes instead of 64, an ML-KEM-768 key 1184 instead of 65. Phones are named by a hash of their
-   keys, never by the keys. QR codes, size limits and the number of signatures per record are checked against these sizes now.
-5. A phone can have **keys of two suites** at once, so phones can change over one by one.
+   keys, never by the keys. The joining codes hold only hashes and a room, so they stay the same size. Size limits and the number of signatures
+   per record are checked against these sizes now. A hybrid in a file, 10 years of data: about 22 MiB more before a Fresh start, which drops it.
+5. A phone can have **keys of two suites** at once, so phones can change over one by one. The connection key stays P-256 in every suite.
 6. The next suite is meant to be a hybrid: both methods have to be broken. Nothing made by ourselves, only standard methods.
 7. A test brings a made-up suite 2 along and moves a group to it.
 
@@ -115,16 +184,29 @@ Decided with Norman on 2026-12-20: as simple as possible, **no code in the app t
 - **A script turns the old backup file into a starting file** (`tools/move-to-members/`). It reads the old file with the old key, checks
   every record as the app does (`readStored`), drops what the new version no longer has (`byOwner`, `phones`, `own`) and writes a plain
   starting file in the new format. Norman runs it on his laptop and types the old key himself; no agent sees the key or the group's data.
-  The script is tested on made-up data only.
+  The script is tested on made-up data only. The reading half is done (d1a76f2).
 - **The app starts a group from that file with the same function as Fresh start** (section 5), which it needs anyway. So the new version never
   reads the old format and has no old key in it.
 - **A phone that hasn't moved:** the new version leaves its old database alone and only says "Your group has moved. Scan in with Norman."
   Until then it shows no data. The old databases are deleted in a later version.
 
+**The starting file** has to give each record in a form that hashes the same on every phone:
+- `app`, `format`, `suite`; no key, no signature, no group id (the app makes the group at Start).
+- For each record: its **id, unchanged** (games point at players and decks by id), its kind, and **all its fields in the new format**; `edits`,
+  `byOwner`, `since` and `phones` are left out. Deleted and merged records stay (`deletedAt`, `goneAt`, `mergedInto`), since games point at them.
+- **A time per record:** the newest edit time it had, **never later than the day of the move**. The replay orders by time and refuses future times,
+  and Norman's backup may hold edit times in the future (the old repair rule once allowed raising times).
+- The group's name, and the players, so that Norman can pick himself.
+- Values exactly as the app would check them (`readStored`), so every phone gets the same bytes and so the same hashes.
+
+At Start, Norman's phone turns each record into one starting edit by "the start", hashes them, and signs the list with that set as `kept`.
+Edits in it need no signature, and record ids from before the move don't have to name their maker.
+
 **The day,** the afternoon of a game night (all phones and the Pi already have everything through the Pi):
 1. A file from the old app on Norman's phone; the script makes the starting file from it.
 2. Push the new version.
-3. Norman: "Start a group" from the file, so he is the admin with all the data. Then the Pi scans in through the SSH tunnel, as text.
+3. Norman: "Start a group" from the file, so he is the admin with all the data. He makes his passkey and writes down the recovery code. Then the Pi
+   scans in through the SSH tunnel, as text with the check code.
 4. At the table everyone scans in. Who isn't there scans in the next time they meet Norman; nothing has to be moved for them.
 
 **If it goes wrong:** undo the push; the old version is back within minutes, with the old data untouched, and the night goes on with it.
@@ -132,25 +214,45 @@ Before the day, the whole move is rehearsed on made-up data on real phones.
 
 ## 8. Steps
 
-Each with its attacks from section 2 written as failing tests first.
+Each with its attacks from section 2 written as failing tests first. Workers are Sonnet; Norman reviews M1.
 
-- [ ] **M0. Find out** (no app code): the questions in section 9, with trials. Then this plan is corrected and discussed with Norman.
-- [ ] **M1. `src/crypto/`:** suites, keys, signing, sealing, the recovery code. No screens.
-- [ ] **M2. The member list:** its format, checks and versions (A8, A9).
-- [ ] **M3. Signed edits:** storing, merging, passing on (A2, A3, A4, A6). The largest part.
-- [ ] **M4. Connecting:** only listed phones get data; the group secret and its change (A1, A5).
-- [ ] **M5. Screens:** the two scans, the list of phones, admin, "Something's wrong".
-- [ ] **M6. Snapshots and Fresh start** (A7).
-- [ ] **M7. Moving:** the script (section 7, can start before M1 with the reading half), a review by someone who tries to break it, a rehearsal, then the group.
+- [x] **M0. Find out** (no app code): done, see [members-findings.md](members-findings.md). Trials in `spikes/members/`.
+- [ ] **M1. `src/crypto/`:** suites, keys, signing, sealing, the recovery code, the passkey check. No screens, no data. Files (new folder, nothing else changes):
+  - `suite.ts`: `SUITE_1` with its algorithms, `isKnownSuite`, the domain tag `deck-atlas:<purpose>:v1`.
+  - `bytes.ts`: canonical encoding of what is signed (sorted keys, like `canonical` in `src/core/values.ts`, as UTF-8 bytes), base64url.
+  - `keys.ts`: `makePhoneKeys()` (ECDSA and ECDH P-256, `extractable: false`), `loadPhoneKeys()` / `savePhoneKeys()` in a small database of
+    its own (`deck-atlas-keys`), `phoneId(publicKeys)` (SHA-256 of the raw public keys), `trysteroUserId(jwk)`.
+  - `sign.ts`: `sign(keys, purpose, data)` and `verify(publicKey, purpose, data, signature)`; the suite and tag go first and are signed; high-S
+    signatures are refused; `editId(payload)` = hash of the payload, never of the signature.
+  - `seal.ts`: `seal(publicKey, bytes)` / `open(keys, box)`: a fresh ECDH key, HKDF-SHA-256 with the tag, AES-GCM.
+  - `recovery.ts`: `newRecoveryCode()` (128 random bits, shown in groups), `sealRecoveryKey(code, key)`, `openRecoveryKey(code, box)`.
+  - `passkey.ts`: `verifyPasskeySignature(spki, challenge, origin, rpId, assertion)`, the checks the trial page makes.
+  - **Tests first:** a signature with another purpose, group or suite is refused; an unknown suite is refused; a high-S signature is refused; a
+    tampered byte is refused; sealing for one phone can't be opened by another; keys survive closing and opening the database (fake-indexeddb
+    keeps `CryptoKey`s only in memory, so the real check is an e2e test in Chromium); a recovery box with a wrong code fails; a passkey assertion
+    recorded from the trial is checked; and a test that no file outside `src/crypto/` calls `crypto.subtle`, at first with the exceptions
+    `src/sync/group-key.ts` and `src/sync/file.ts`, which go in M5.
+- [ ] **M2. The replay** (`src/core/`): edits, who may make them, replay to records, ids that name their maker, the future-date limit (A2, A3, A4). Pure
+  functions; the trial's tests (`model.test.ts`, `stories.test.ts`) carried over. The largest risk, so early.
+- [ ] **M3. The member list:** format, the admin's passkey and phone-key signature, ranking, `kept` and `dropped`, removal (A8, A9, A11).
+- [ ] **M4. Storage and Fresh start:** a new database layout (every kept edit per record, and the records worked out from them), the starting file
+  (section 7), Fresh start, removal as a Fresh start, snapshots (A5, A6, A7). The new version never opens the old format.
+- [ ] **M5. Connecting:** Trystero identity, ignoring unlisted phones, the one-time joining room, the new group secret after a removal and its
+  file form (A1, A10). The two `crypto.subtle` exceptions go here.
+- [ ] **M6. Screens:** the two scans, joining by text with the check code, the list of phones, admin, "Something's wrong", waiting edits.
+- [ ] **M7. Moving:** the script (the reading half is done, d1a76f2), a review by someone who tries to break it, a rehearsal, then the group.
 
-## 9. To find out in M0
+## 9. To find out
 
-1. **What is signed:** a field, an edit of several fields, or a record? It has to fit merging field by field, records passed on by others, and games with long
-   timelines. Size and time for 10 years of games, on a slow phone, with suite 1 and with ML-DSA sizes.
-2. **The same result on every phone** when edits, a list and a Fresh start arrive in any order. How an edit by someone who was allowed at the time is judged
-   later (a guest who becomes a member, a deck that changes owner, a removed phone). Does the gap in [owner-gap.md](owner-gap.md) close?
-3. **Trystero 0.27.0:** our own identity in practice; what a phone that isn't on the list learns before it is turned away (IP addresses); two rooms at once.
-4. **Keys in the browser:** keys that can't be exported in IndexedDB, in all supported browsers and after an update; the passkey as signer without a
-   server, in an installed iPhone app, in Brave and Firefox on Android.
-5. **QR codes:** the size of both codes with suite 1 and with a hybrid, and whether the scanner still reads them.
-6. **Order:** is there a smaller first version that can go live on its own, such as refusing dates in the future (A4)?
+Nothing here holds up M1. The first two hold up M6 and M7.
+
+1. **Real phones** with the trial page `spikes/members/phone/` (HTTPS, an address that isn't `atlas.n62.dev`; steps in findings section 4):
+   an Android (fp6) and an iPhone, each browser counted separately. Keys survive a reload, a restart, an update and (iPhone, in a tab) 8 days unused;
+   the passkey works and whether it is "backed up"; how long 5000 checks take on a slow phone; whether a scanner reads the codes at a normal distance and how long it takes.
+   Not tried: Firefox, and anything on the Pi.
+2. **The check code for joining by text:** how long it can be. Findings (H5) say at least 80 bits to be safe against someone swapping the text; read out over a call that is long, while Norman
+   wants it short. To be decided before M6.
+3. **What a Fresh start keeps:** only the edits that count, or also those a snapshot names, so that older snapshots stay usable. Decide in M4.
+4. **Backups of phones** (iPhone, Android) with keys that can't be exported: probably nothing is restored and the phone scans in again [assumed].
+5. **Trystero over the real relays:** whether ignoring an unlisted phone stays calm there, and how long a second room takes on a phone.
+6. **ML-DSA on phones:** timings, and whether WebCrypto on phones offers it by the time a second suite comes. Not needed before suite 2.
