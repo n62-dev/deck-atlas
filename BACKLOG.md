@@ -46,6 +46,12 @@ old group's id, so a new group refuses it ("from another group"), and a group's 
   drifts apart without a word; files and backups made before stay readable with the old key.
 - Not before Norman says so. Until then, someone who leaves keeps what they have, as "Group" in data-and-sync.md says.
 
+## Home's turning rings and the battery (from the Pi, 2026-12-20)
+
+Without a GPU, home's endless rings and orbits kept a full core of the Pi busy. On a phone the GPU turns them, and a hidden page draws
+nothing, but an app left open on home all evening (the phone at the table) may still cost battery. Measure first (an evening on home,
+with and without Reduce motion); only then think of pausing them after a while untouched. Not before Norman says so.
+
 ## Sending the file from an iPhone
 
 Signal on iOS pastes a shared `.txt` into the chat as text (its share extension loads `public.plain-text` as a string; over 64 KiB it

@@ -265,6 +265,10 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
     over once the browser has closed (`app-update.svelte.ts`). Trystero reconnects a dropped relay by itself, without the page being shown again.
   - Norman enters the key once: Chromium's debugging port only on the Pi's 127.0.0.1, reached through an SSH tunnel from his laptop
     (chrome://inspect shows the page); it picks no alias. The key never passes through an agent, and nothing is served on Tailscale.
+  - Built 2026-12-20 (the Pi's own session; its notes are in Norman's Pi folder, outside the repo): starts at boot, restarts at 04:30.
+    The Pi asks for reduced motion: home's turning rings and orbits kept a full core busy without a GPU, about 5 % with it. So Reduce
+    motion must keep stopping every endless animation (the rule in `src/app.css`, checked in `e2e/home-look.spec.ts`). The debugging tunnel
+    stays open only while it is used: meanwhile any program on the laptop can control that browser and read the key.
   - Done: the Pi has run for 48 h; a phone on another Wi-Fi changes a deck while no other phone is open, and a second phone opened later on
     yet another Wi-Fi gets it; a new build reaches the Pi after a night (Settings › About); the Pi's connection log shows the relays coming
     back after a drop.
