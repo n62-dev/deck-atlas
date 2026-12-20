@@ -156,6 +156,8 @@ it('lets only the admin change the group name, and a game only after saving: its
   expect(result([group, edit('G1', 'A', at(3), GROUP_ID, { name: 'Our table' })])[GROUP_ID].name).toBe('Our table')
   expect(result([group, edit('G1', 'T', at(3), GROUP_ID, { name: 'Our table' })])[GROUP_ID].name).toBe('Table')
   expect(result([group, edit('G2', 'T', at(3), GROUP_ID, { name: 'x' }, true)])[GROUP_ID].name).toBe('Table')
+  // Nor does a member's making of it, also not backdated before the admin's.
+  expect(result([edit('G3', 'T', at(1), GROUP_ID, { name: 'Mine' }, true), group])[GROUP_ID].name).toBe('Table')
   const games = result([made, edit('T1', 'T', at(11), game, { winningMove: 'combo', winningMoveType: 'combo', note: 'ok' }), edit('T2', 'T', at(12), game, { playedAt: 1 }), edit('T3', 'T', at(13), game, { deletedAt: at(13) })])[game]
   expect(games).toMatchObject({ winningMove: 'combo', winningMoveType: 'combo', note: 'ok', playedAt: at(9), deletedAt: null })
 })

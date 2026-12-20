@@ -101,7 +101,8 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
     const record = records.get(edit.record)
     if (edit.create) {
       if (record) return false
-      if (kind === 'group') return true
+      // The group record too is the admin's (else a member could backdate its making and name the group).
+      if (kind === 'group') return edit.signer === list.admin
       // The record's id names its maker (H10); a deck is made for its player, who may be one who uses the app only if they make it themselves.
       return makerOf(edit.record) === edit.signer && (kind !== 'decks' || mayChange(find(edit.fields.player), edit.signer, edit.time))
     }
