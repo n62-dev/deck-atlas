@@ -395,8 +395,10 @@ above); this only caps the size, before anything is read.
     neither `pack` nor `unpack` could handle such a file anyway.
 - Tested in `src/sync/file.test.ts` and `src/sync/connection.test.ts` (too large, a bomb, the largest real message of records is taken in),
   and `tools/measure-sharing/made-up-group.test.ts` (a file of 10 years opens, and is small enough that 50 would).
-- **Not covered.** Trystero 0.27.0 receives a message in pieces and puts it together before the app sees it, so a message of any size is in
-  memory once; the app can only refuse to read further. Trystero stays pinned and unpatched (see "Over Wi-Fi"). A file is read whole
+- **Over Wi-Fi, Trystero stops it first.** The room is joined with `maxReceiveBytes` (`RECEIVE_LIMIT` in `src/sync/connection.ts`: the 16 MiB
+  of the largest packed message and 1 MiB for what Trystero adds). Trystero 0.27.0 receives a message in pieces, and drops it as soon as it
+  passes the limit, before it is put together, so a phone can't make another hold a huge message. The limit is the same for records and lists,
+  as Trystero has no limit per action here; the app's own checks above still hold a list to 4 MiB. **Not covered:** a file is read whole
   (`file.text()`) before it is measured, but only when the person on that phone opens it.
 
 ### Connection test, 2026-12-15

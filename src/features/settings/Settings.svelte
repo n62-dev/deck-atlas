@@ -27,10 +27,12 @@
   import AddGroup from './AddGroup.svelte'
   import JoinGroup from './JoinGroup.svelte'
   import StartGroup from './StartGroup.svelte'
+  import StartPaused from './StartPaused.svelte'
   import Page from './Page.svelte'
   import PageRow from './PageRow.svelte'
   import PlanechaseSettings from './PlanechaseSettings.svelte'
   import type { Nearby } from './WiFi.svelte'
+  import { NEW_GROUPS } from './add-group'
   import { forgetStarted } from './next-start'
   import './settings.css'
 
@@ -78,7 +80,11 @@
         </Page>
       {:else if page === 'start'}
         <Page title="Start a new group" onBack={back}>
-          <StartGroup onStarted={() => (page = 'group')} />
+          {#if NEW_GROUPS}
+            <StartGroup onStarted={() => (page = 'group')} />
+          {:else}
+            <StartPaused />
+          {/if}
         </Page>
       {:else if page === 'group'}
         <Group {nearby} {gameRunning} {onAddDecks} onBack={back} onLeft={back} />

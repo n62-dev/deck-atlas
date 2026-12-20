@@ -37,11 +37,16 @@ export const WAIT_FOR_LIST = 15_000
 
 /**
  * The most a message may be, packed and unpacked; more counts as unreadable. Over 10 times the largest message of records a group could
- * make, and over 10 times a list of 50 years of games: see "Size limits" in docs/data-and-sync.md. Trystero has the whole message in
- * memory before the app sees it, so these only keep the app from unpacking more.
+ * make, and over 10 times a list of 50 years of games: see "Size limits" in docs/data-and-sync.md. These keep the app from unpacking more.
  */
 export const RECORDS: Limit = { packed: 16 * MiB, unpacked: 64 * MiB }
 export const LIST: Limit = { packed: 4 * MiB, unpacked: 16 * MiB }
+
+/**
+ * The most Trystero takes in for one message before it drops it, so that a message above the limit is never put together in memory. One
+ * limit for the room, as Trystero has none per action here: the largest packed message, and a MiB for what Trystero adds around it.
+ */
+export const RECEIVE_LIMIT = RECORDS.packed + MiB
 
 export interface Handlers {
   /** All records on this phone, a few at a time, so that reading them doesn't hold up a running game. */
@@ -72,6 +77,7 @@ export async function connect(key: string, { everything, receive, onProblem, onP
       rtcConfig: { iceServers: [{ urls: STUN }] },
       relayConfig: { urls: RELAYS, warnOnRelayFailure: false },
       rtcPolyfill: loggedPeerConnection(),
+      maxReceiveBytes: RECEIVE_LIMIT,
     },
     await roomName(key)
   )
