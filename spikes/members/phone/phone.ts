@@ -170,3 +170,7 @@ $('scan').onclick = async () => {
 }
 
 $('copy').onclick = () => navigator.clipboard.writeText(out.textContent ?? '').then(() => say('(copied)'), () => say('(copy failed: select the text by hand)'))
+
+// Sends the text to the trial server on lin99 (spikes/members/report-server.py), so nothing has to be copied by hand.
+$('send').onclick = () => fetch('./report', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: out.textContent ?? '' })
+  .then(response => say(response.ok ? '(sent)' : `(send failed: ${response.status})`), () => say('(send failed: no connection)'))
