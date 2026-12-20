@@ -50,21 +50,60 @@ if (!(await page.locator('#rcnext').isDisabled())) errors.push('recovery: a wron
 await page.tap('[data-act=fillRc]')
 if (await page.locator('#rcnext').isDisabled()) errors.push('recovery: the right code did not let Next on')
 await page.tap('#rcnext')
-// The device's own passkey first (Start stays off, the security key too), then two optional security keys.
-if (!(await page.locator('[data-act=startWith]').isDisabled())) errors.push('passkey: Start is on before a passkey was set up')
-if (!(await page.locator('button:has-text("Add a security key")').isDisabled())) errors.push('passkey: a security key can be added before the passkey')
-await page.tap('button:has-text("Set up a passkey")'); await page.tap('[data-act=touch]')
-for (let k = 0; k < 2; k++) { await page.tap('button:has-text("Add a security key")'); await page.tap('[data-act=touch]') }
-if (!(await text()).includes('Security key 2')) errors.push('passkey: two security keys not listed')
+// The device's own passkey is the default: Start stays off until it is set up; the other ways are offered under it.
+if (await page.locator('[data-act=startWith]').count()) errors.push('passkey: Start is shown before a passkey was set up')
+for (const t of ['Set up a passkey on this device', 'Use security keys instead', 'Start without a passkey']) if (!(await text()).includes(t)) errors.push(`passkey: missing "${t}"`)
+if (!(await page.locator('.kit-button.primary:has-text("Set up a passkey on this device")').count())) errors.push('passkey: the device passkey is not the main button')
+await page.tap('button:has-text("Set up a passkey on this device")'); await page.tap('[data-act=touch]')
 if (await page.locator('[data-act=startWith]').isDisabled()) errors.push('passkey: Start stayed off after the passkey')
 await page.tap('[data-act=startWith]')
 if (!(await text()).includes('Friday table is ready')) errors.push('start: not ready')
 if ((await text()).includes('Admin actions: no passkey')) errors.push('start: red line shown with a passkey')
-if (!(await text()).includes('3 passkeys')) errors.push('start: passkeys row missing')
-console.log('ok   starting a group')
+if (!(await text()).includes('1 passkey')) errors.push('start: passkeys row missing')
+if ((await page.evaluate(() => window.MEMBERS.state().passkeys.map(p => p.name).join())) !== 'Passkey on this device') errors.push('start: the device passkey is not named')
+console.log('ok   starting a group with the device passkey')
+
+// Security keys instead: each is named (the button stays off without a name), two are advised, no device passkey is listed.
+await page.evaluate(() => { window.MEMBERS.state().f.devKey = false; window.MEMBERS.go('start:3') })
+await page.tap('button:has-text("Use security keys instead")')
+if (!(await page.locator('[data-act=startWith]').isDisabled())) errors.push('keys: Start is on with no key')
+if (!(await page.locator('[data-act=sign]').isDisabled())) errors.push('keys: Add is on with no name')
+if ((await page.locator('[data-field=newKeyName]').getAttribute('maxlength')) !== '20') errors.push('keys: the name is not limited to 20')
+for (const name of ['YubiKey A', 'YubiKey B']) {
+  await page.fill('[data-field=newKeyName]', name); await page.tap('[data-act=sign]'); await page.tap('[data-act=touch]')
+}
+if (!(await text()).includes('YubiKey B')) errors.push('keys: two named keys not listed')
+if (await page.locator('[data-act=startWith]').isDisabled()) errors.push('keys: Start stayed off after a key')
+await shot('start-keys')
+await page.tap('[data-act=startWith]')
+if ((await page.evaluate(() => window.MEMBERS.state().passkeys.map(p => `${p.kind}:${p.name}`).join())) !== 'key:YubiKey A,key:YubiKey B') errors.push('keys: the list holds a device passkey or wrong names')
+if (!(await text()).includes('2 passkeys')) errors.push('keys: passkeys row missing')
+console.log('ok   starting a group with security keys')
+
+// The admin panel's Passkeys screen: switch from the device passkey to a named security key and remove the first, each asking for a listed passkey.
+await page.evaluate(() => { window.MEMBERS.state().passkeys = [{ name: 'Passkey on this device', kind: 'device' }]; window.MEMBERS.go('passkeys:0', 'admin') })
+if (!(await page.locator('.kit-button.red:has-text("Remove")').count())) errors.push('passkeys: no Remove per passkey')
+await page.tap('button:has-text("Add a security key")')
+if (!(await page.locator('[data-act=sign]').isDisabled())) errors.push('passkeys: Add is on with no name')
+await page.fill('[data-field=keyName]', 'YubiKey C'); await page.tap('[data-act=sign]')
+if (!(await page.locator('#lock .sheet').count())) errors.push('passkeys: adding a key did not open the sheet')
+await page.tap('[data-act=touch]')
+if (!(await text()).includes('YubiKey C was added')) errors.push('passkeys: no result for the new key')
+if ((await page.locator('.kit-button.red:has-text("Remove")').count()) !== 2) errors.push('passkeys: not a Remove per passkey')
+await shot('passkeys-both')
+await page.locator('.listrow:has-text("Passkey on this device") .kit-button.red').tap()
+if (!(await page.locator('#lock .sheet').count())) errors.push('passkeys: removing did not ask for a passkey')
+await page.tap('[data-act=touch]')
+const left = await page.evaluate(() => window.MEMBERS.state().passkeys.map(p => p.name).join())
+if (left !== 'YubiKey C') errors.push(`passkeys: after switching the list is ${left}`)
+if (!(await text()).includes('Passkey on this device was removed')) errors.push('passkeys: no result for the removal')
+// And back: the device's own passkey is offered only while the list has none.
+await page.tap('button:has-text("Add a passkey on this device")'); await page.tap('[data-act=touch]')
+if ((await page.locator('button:has-text("Add a passkey on this device")').count())) errors.push('passkeys: the device passkey is offered twice')
+console.log('ok   switching passkeys')
 
 // Starting without a passkey: the grey link, the question (safe choice first, risky one red), then the red line and Add a passkey.
-await page.evaluate(() => { Object.assign(window.MEMBERS.state().f, { devKey: false, secKeys: 0 }); window.MEMBERS.go('start:3') })
+await page.evaluate(() => { window.MEMBERS.state().f.devKey = false; window.MEMBERS.go('start:3') })
 await page.tap('button:has-text("Start without a passkey")')
 const ask = await text()
 for (const t of ['Anyone who has this device unlocked, or harmful software on it, can add or remove devices. Your recovery code can undo that. You can add a passkey later in the admin panel.', 'Set up a passkey', 'Start without one']) if (!ask.includes(t)) errors.push(`skip: missing "${t}"`)
@@ -77,7 +116,7 @@ console.log('ok   starting without a passkey')
 
 // Adding a device end to end, then the result box and the Removed fold on a member's page, until Settings is left.
 await page.evaluate(() => window.MEMBERS.go('add:0'))
-await page.evaluate(() => window.MEMBERS.state().passkeys.push('This device'))
+await page.evaluate(() => window.MEMBERS.state().passkeys.push({ name: 'Passkey on this device', kind: 'device' }))
 await page.tap('[data-go="add:1"]'); await page.tap('[data-go="add:2"]'); await page.tap('[data-go="add:3"]')
 // Tobin has one device, so both get a label, and the button stays off until both are typed.
 for (const k of ['label0', 'label']) {
@@ -142,7 +181,7 @@ console.log('ok   no passkey on the list')
 await page.tap('[data-arg=screens]'); if (!(await page.locator('#index button.go').count())) errors.push('no screens index'); await shot('index')
 await page.tap('#index [data-go="fresh:0"]')
 await page.tap('[data-act=pickSource][data-arg="1"]'); await page.tap('[data-go="fresh:1"]'); await page.tap('summary'); await shot('fresh-names')
-await page.tap('[data-arg=questions]'); if ((await page.locator('.question').count()) < 3) errors.push('no questions'); await shot('questions')
+await page.tap('[data-arg=questions]'); if ((await page.locator('.question').count()) || !(await page.locator('#panel').innerText()).includes('No open questions')) errors.push('the questions panel does not say No open questions'); await shot('questions')
 
 // Side by side on a wide window.
 await page.setViewportSize({ width: 1100, height: 800 })

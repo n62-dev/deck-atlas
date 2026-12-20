@@ -412,3 +412,5 @@ main { max-width:900px; margin:0 auto; padding:12px 18px 60px; }
 /* Red is always filled (kit): the admin panel's line when the list has no passkey. */
 .redline { margin-top:.75rem; padding:12px 14px; border-radius:14px; background:#b4231f; color:#fff; font-size:15px; font-weight:700; }
 .redline + .kit-button { margin-top:8px; }
+.barbtn.count[data-count="0"]::after { display:none; }
+.card + .kit-button { margin-top:10px; }

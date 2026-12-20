@@ -11,11 +11,14 @@
   const svg = (n, extra = '') => `<svg class="icon ${extra}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`
 
   // ---------- state ----------
+  /** A passkey on the admin's list: the device's own, or a security key the admin named. */
+  const DEVICE_KEY = () => ({ name: 'Passkey on this device', kind: 'device' })
+  const SEC_KEY = name => ({ name, kind: 'key' })
   const fresh = () => ({
     screen: 'start', step: 0, side: 'admin', pair: false, panel: null, stub: false, lock: null, open: {},
-    flags: { added: false, server: false }, addedText: '', passkeys: ['This device', 'Security key 1', 'Security key 2'], people: PEOPLE.map(p => ({ ...p })), devices: DEVICES.map(d => ({ ...d })),
+    flags: { added: false, server: false }, addedText: '', passkeys: [DEVICE_KEY()], people: PEOPLE.map(p => ({ ...p })), devices: DEVICES.map(d => ({ ...d })),
     removed: REMOVED.map(r => ({ ...r })), waiting: [], dropTarget: null, lastDropped: '', target: 'd3', source: 'today', lastRemoved: 'Caspian’s tablet', lastWaiting: '3 edits from Fenn were added.',
-    f: { gname: GROUP, myname: ADMIN, rc: '', copied: false, devKey: false, secKeys: 0, player: 'Tobin', typing: false, newPlayer: '', label: 'tablet', label0: 'main', serverCode: '', serverLabel: '' },
+    f: { gname: GROUP, myname: ADMIN, rc: '', copied: false, devKey: false, keys: [], keyName: '', newKeyName: '', player: 'Tobin', typing: false, newPlayer: '', label: 'tablet', label0: 'main', serverCode: '', serverLabel: '' },
   })
   let S = fresh()
 
@@ -30,6 +33,7 @@
   const serverName = () => S.f.serverLabel.trim() || 'hall'
   /** " with the lock" only where the list has a passkey; without one the admin device signs alone. */
   const withLock = () => (S.passkeys.length ? ' with the lock' : '')
+  const hasKind = k => S.passkeys.some(p => p.kind === k)
   const passkeyCount = () => `${S.passkeys.length} ${S.passkeys.length === 1 ? 'passkey' : 'passkeys'}`
   const chosen = () => (S.f.typing ? S.f.newPlayer.trim() || 'New player' : S.f.player)
   const groups = (s, n) => s.match(new RegExp(`.{1,${n}}`, 'g')) ?? []
@@ -69,7 +73,7 @@
   const codeBlock = (code, small) => `<div class="codegroups ${small ? 'small' : ''}">${groups(code, 4).map(g => `<span>${g}</span>`).join('')}</div>`
   const stripe = (i, n) => `<div class="steps">${Array.from({ length: n }, (_, k) => `<i class="${k <= i ? 'done' : ''}"></i>`).join('')}</div>`
   const fold = (id, label, count, inner) => `<details class="fold" data-fold="${id}" ${S.open[id] ? 'open' : ''}><summary>${label} <span class="number">${count}</span>${svg('chev', 'chevron')}</summary><div class="inside">${inner}</div></details>`
-  const sign = (label, text, dest, o = {}) => btn(label, { kind: o.kind ?? 'primary', wide: o.wide ?? true, act: 'sign', need: o.need, off: o.off, arg: JSON.stringify({ text, dest, apply: o.apply, set: o.set, make: o.make }) })
+  const sign = (label, text, dest, o = {}) => btn(label, { kind: o.kind ?? 'primary', wide: o.wide ?? true, act: 'sign', need: o.need, off: o.off, arg: JSON.stringify({ text, dest, apply: o.apply, set: o.set, make: o.make, key: o.key }) })
   const confirmCard = (title, line, safe, action) => `<div class="confirm"><div class="confirm-title">${title}</div><p class="confirm-line">${line}</p><div class="confirm-buttons">${safe}${action}</div></div>`
   const checkBlock = (label, code, other) => `<div class="checkcode"><small>${label}</small>${other ? groups(code, 5).map((g, i) => (g !== groups(other, 5)[i] ? `<span class="diff">${g}</span>` : g)).join('') : code}</div>`
   /** The note that names the listed devices that were away and now scan in with the admin. */
@@ -132,7 +136,8 @@
       { cap: 'The group’s name.', view: () => `<div class="settings">${top('Start a group')}${stripe(0, 5)}<form class="settings-form" onsubmit="return false"><label>The group’s name</label><div class="fieldline">${field('gname', { ph: GROUP, max: 40 })}</div>${hint('Everyone in the group sees it. It can be renamed later.')}${btn('Next', { kind: 'primary', wide: true, go: 'start:1', need: 'gname' })}</form></div>` },
       { cap: 'Your name; you become the admin.', view: () => `<div class="settings">${top('Start a group')}${stripe(1, 5)}${head(S.f.gname || GROUP)}<form class="settings-form" onsubmit="return false"><label>Your name</label><div class="fieldline">${field('myname', { ph: ADMIN, max: 40 })}</div>${hint('You are the group’s first player and its admin.')}${btn('Next', { kind: 'primary', wide: true, go: 'start:2', need: 'myname' })}${btn('Back', { kind: 'quiet', wide: true, go: 'start:0' })}</form></div>` },
       { cap: 'The recovery code is shown once. The admin has to paste or type the whole code back before going on (it is kept in a password manager). Try a wrong code, or use the mock shortcut.', view: () => `<div class="settings">${top('Recovery code')}${stripe(2, 5)}${hint('Save this code in your password manager. It is shown once. If your admin device and its passkeys are lost, it makes a new admin.')}${codeBlock(RECOVERY)}<div class="settings-actions">${btn(`${svg('copy')}${S.f.copied ? 'Copied' : 'Copy the code'}`, { act: 'copyCode' })}</div><form class="settings-form" onsubmit="return false"><label>Paste or type the whole code</label><div class="fieldline">${field('rc', { ph: 'Whole code', max: 40 })}</div><p id="rcstate"></p>${btn('Next', { kind: 'primary', wide: true, go: 'start:3', need: 'rc', id: 'rcnext' })}</form><div class="mockonly"><span class="mocklabel">Mock only</span><button type="button" data-act="fillRc">Paste the right code</button><button type="button" data-act="wrongRc">Paste a wrong code</button></div></div>` },
-      { cap: 'Then the passkey: this device’s own by default (password manager, fingerprint or PIN). A security key is optional. The grey link skips the passkey.', view: () => `<div class="settings">${top('Passkeys')}${stripe(3, 5)}${hint('Your device’s own passkey signs every admin action, with your password manager, fingerprint or PIN.')}<div class="card"><div class="listrow"><span class="grow"><b>This device’s passkey</b><small>${S.f.devKey ? 'Set up' : 'Uses your password manager, fingerprint or PIN'}</small></span>${S.f.devKey ? svg('check') : ''}</div>${S.f.devKey ? '' : sign('Set up a passkey', 'Set up this device’s passkey.', 'start:3', { set: 'devKey', make: true })}</div>${S.f.devKey ? '' : btn('Start without a passkey', { kind: 'greylink', wide: true, go: 'start:4' })}${head('Optional')}<div class="card">${Array.from({ length: S.f.secKeys }, (_, k) => `<div class="listrow"><span class="grow"><b>Security key ${k + 1}</b><small>Added</small></span>${svg('check')}</div>`).join('')}${sign('Add a security key', 'Touch the security key to add it.', 'start:3', { set: 'secKey', kind: '', off: !S.f.devKey })}${hint('For example two YubiKeys. Any passkey on the list signs.')}</div>${btn('Start', { kind: 'primary', wide: true, act: 'startWith', off: !S.f.devKey })}<div class="mockonly"><span class="mocklabel">Mock only</span><button type="button" data-act="fillKeys">Show the passkey and two security keys added</button></div></div>` },
+      { cap: 'Then the passkey: this device’s own is the default (password manager, fingerprint or PIN). “Use security keys instead” goes to the next step. The grey link skips the passkey.', view: () => `<div class="settings">${top('Passkeys')}${stripe(3, 5)}${hint('A passkey signs every admin action. Use this device’s own, or security keys instead.')}${S.f.devKey ? `<div class="card"><div class="listrow"><span class="grow"><b>Passkey on this device</b><small>Set up</small></span>${svg('check')}</div></div>${btn('Start', { kind: 'primary', wide: true, act: 'startWith' })}` : `${sign('Set up a passkey on this device', 'Set up this device’s passkey.', 'start:3', { set: 'devKey', make: true })}${btn('Use security keys instead', { kind: 'quiet', wide: true, go: 'start:4' })}${btn('Start without a passkey', { kind: 'greylink', wide: true, go: 'start:5' })}`}<div class="mockonly"><span class="mocklabel">Mock only</span><button type="button" data-act="fillKeys">Show two security keys added</button></div></div>` },
+      { cap: 'Security keys instead: the admin names each one (up to 20 characters) and touches it. Two are advised, one as a spare. No device passkey is listed then.', view: () => `<div class="settings">${top('Security keys')}${stripe(3, 5)}${hint('Security keys replace this device’s passkey. Add two, and keep one as a spare.')}${S.f.keys.length ? `<div class="card">${S.f.keys.map(k => `<div class="listrow"><span class="grow"><b>${esc(k)}</b><small>Added</small></span>${svg('check')}</div>`).join('')}</div>` : ''}<form class="settings-form" onsubmit="return false"><label>Name</label><div class="fieldline">${field('newKeyName', { ph: 'For example YubiKey A', max: 20 })}</div>${sign('Add a security key', 'Touch the security key to add it.', 'start:4', { apply: 'addStartKey', key: true, kind: '', need: 'newKeyName' })}</form>${S.f.keys.length === 1 ? hint('With one key only, a lost key leaves just the recovery code.') : ''}${btn('Start', { kind: 'primary', wide: true, act: 'startWith', off: !S.f.keys.length })}${btn('Back', { kind: 'quiet', wide: true, go: 'start:3' })}</div>` },
       { cap: 'The grey link opens the kit’s question: the safe choice (set up a passkey) is the main button with the focus; the risky one is red.', view: () => `<div class="settings">${top('Passkeys')}${stripe(3, 5)}${confirmCard('Start without a passkey', 'Anyone who has this device unlocked, or harmful software on it, can add or remove devices. Your recovery code can undo that. You can add a passkey later in the admin panel.', btn('Set up a passkey', { kind: 'primary', go: 'start:3' }), btn('Start without one', { kind: 'red', act: 'startWithout' }))}</div>` },
       { cap: 'The group is ready. One short line points to the admin panel.', view: () => groupPage('admin', { started: true, alone: true }) },
     ],
@@ -200,7 +205,8 @@
 
   add({
     id: 'passkeys', title: 'Admin passkeys', sides: [['admin', ADM]], steps: [
-      { cap: 'A row in the admin panel: the passkeys on the list, and Add a security key. With none, the red line and Add a passkey (the admin device’s signature alone is enough to add the first). The mock button shows the other state.', mock: true, view: () => `<div class="settings">${top('Passkeys')}${S.passkeyNote ? result(`<b>${esc(S.passkeyNote)}</b>`, 'good') : ''}${S.passkeys.length ? `${hint('Any passkey on the list signs an admin action, together with this device. Removing the last one needs a passkey too.')}<div class="card">${S.passkeys.map(k => `<div class="listrow"><span class="grow"><b>${esc(k === 'This device' ? 'This device’s passkey' : k)}</b><small>${k === 'This device' ? 'Password manager, fingerprint or PIN' : 'Security key'}</small></span></div>`).join('')}</div>${sign('Add a security key', 'Touch the security key to add it.', 'passkeys:0', { kind: '', apply: 'addSecurityKey' })}` : `${noPasskey()}${hint('Anyone who has this device unlocked, or harmful software on it, can add or remove devices. Your recovery code can undo that.')}`}<div class="mockonly"><span class="mocklabel">Mock only</span><button type="button" data-act="flag" data-arg="nopasskey">${S.passkeys.length ? 'Show it with no passkey' : 'Show it with passkeys'}</button></div></div>` },
+      { cap: 'A row in the admin panel: every passkey on the list, each with Remove (it asks for one of the listed passkeys). To switch kind, add the other kind, then remove the first. With none, the red line and Add a passkey (the admin device’s signature alone is enough to add the first). The mock buttons show the other states.', mock: true, view: () => `<div class="settings">${top('Passkeys')}${S.passkeyNote ? result(`<b>${esc(S.passkeyNote)}</b>`, 'good') : ''}${S.passkeys.length ? `${hint('Any passkey on the list signs an admin action, together with this device. To switch, add the other kind, then remove the first.')}<div class="card">${S.passkeys.map((k, i) => `<div class="listrow"><span class="grow"><b>${esc(k.name)}</b><small>${k.kind === 'device' ? 'This device: password manager, fingerprint or PIN' : 'Security key'}</small></span>${sign('Remove', `Remove “${k.name}”.`, 'passkeys:0', { kind: 'red', wide: false, apply: `removePasskey:${i}` })}</div>`).join('')}</div>${hasKind('device') ? '' : sign('Add a passkey on this device', 'Set up this device’s passkey.', 'passkeys:0', { kind: '', apply: 'addDevicePasskey', make: true })}${btn('Add a security key', { go: 'passkeys:1' })}` : `${noPasskey()}${btn('Add a security key', { go: 'passkeys:1' })}${hint('Anyone who has this device unlocked, or harmful software on it, can add or remove devices. Your recovery code can undo that.')}`}<div class="mockonly"><span class="mocklabel">Mock only</span><button type="button" data-act="passkeyState" data-arg="device">Device passkey</button><button type="button" data-act="passkeyState" data-arg="keys">Two security keys</button><button type="button" data-act="passkeyState" data-arg="both">Both kinds</button><button type="button" data-act="passkeyState" data-arg="none">No passkey</button></div></div>` },
+      { cap: 'Add a security key: the admin types a name (up to 20 characters), the button stays off until one is typed, then the key is touched.', view: () => `<div class="settings">${top('Add a security key')}<form class="settings-form" onsubmit="return false"><label>Name</label><div class="fieldline">${field('keyName', { ph: 'For example YubiKey A', max: 20 })}</div>${hint('The name tells the keys apart in the list, for example when one is lost.')}</form>${sign('Add a security key', 'Touch the security key to add it.', 'passkeys:0', { apply: 'addSecurityKey', key: true, need: 'keyName' })}${btn('Back', { kind: 'quiet', wide: true, go: 'passkeys:0' })}</div>` },
     ],
   })
 
@@ -265,11 +271,8 @@
     ],
   })
 
-  const QUESTIONS = [
-    ['Security keys are numbered', 'The list shows “Security key 1” and “Security key 2”, and the app has no way to rename them yet.', ['Numbered by the app', 'The admin types a name when adding one'], 0],
-    ['Dropped edits afterwards', 'After “Drop them” the row is gone and a box says so once on the admin’s device.', ['Nothing more is shown', 'A line in the admin panel for the last drop'], 0],
-    ['The red line without a passkey', 'It stands at the top of the admin panel, with a blue “Add a passkey”.', ['Only in the admin panel', 'Also as a line on the group’s page'], 0],
-  ]
+  /** Decided by Norman (2026-12-21): key names, nothing more after Drop them, the red line only in the admin panel. */
+  const QUESTIONS = []
 
   // ---------- drawing ----------
   const sc = () => SCREENS.find(s => s.id === S.screen)
@@ -279,11 +282,11 @@
     return `<div class="panelhead"><h2>Screens</h2><button type="button" class="kit-icon" data-act="closePanel" aria-label="Close">×</button></div><div id="index">${SCREENS.map((c, i) => `<button type="button" class="go" data-go="${c.id}:0"><span class="n">${i + 1}</span>${esc(c.title)}<small>${c.steps.length} ${c.steps.length === 1 ? 'step' : 'steps'}</small></button>`).join('')}</div><div class="settings-actions">${btn('Reset the mock data', { kind: 'quiet', act: 'reset' })}</div>`
   }
   function questionPanel() {
-    return `<div class="panelhead"><h2>Open questions for Norman</h2><button type="button" class="kit-icon" data-act="closePanel" aria-label="Close">×</button></div><p>Only what the plan and your decisions leave open. The recommendation is in blue.</p>${QUESTIONS.map(q => `<div class="question"><h3>${q[0]}</h3><p>${q[1]}</p><ul>${q[2].map((o, i) => `<li class="${i === q[3] ? 'rec' : ''}">${o}${i === q[3] ? ' (recommended)' : ''}</li>`).join('')}</ul></div>`).join('')}`
+    return `<div class="panelhead"><h2>Open questions for Norman</h2><button type="button" class="kit-icon" data-act="closePanel" aria-label="Close">×</button></div>${QUESTIONS.length ? '<p>Only what the plan and your decisions leave open. The recommendation is in blue.</p>' : '<p class="empty">No open questions</p>'}${QUESTIONS.map(q => `<div class="question"><h3>${q[0]}</h3><p>${q[1]}</p><ul>${q[2].map((o, i) => `<li class="${i === q[3] ? 'rec' : ''}">${o}${i === q[3] ? ' (recommended)' : ''}</li>`).join('')}</ul></div>`).join('')}`
   }
   function lockSheet() {
     const l = S.lock
-    return `<div class="sheetback"><div class="sheet"><h2>${l.make ? 'Set up a passkey' : l.set === 'secKey' || l.apply === 'addSecurityKey' ? 'Add a security key' : 'Sign with the lock'}</h2><p>${esc(l.text)}</p><div class="key">${svg('key')}</div><p style="text-align:center">${l.make ? 'Use your password manager, fingerprint or PIN' : l.set === 'secKey' || l.apply === 'addSecurityKey' ? 'Touch the security key' : S.passkeys.some(k => k !== 'This device') ? 'Use this device’s passkey, or touch a security key' : 'Use your fingerprint or PIN'}</p><div class="confirm-buttons">${btn('Cancel', { kind: 'quiet', act: 'closeLock' })}${btn('Confirm', { kind: 'primary', act: 'touch' })}</div></div></div>`
+    return `<div class="sheetback"><div class="sheet"><h2>${l.make ? 'Set up a passkey' : l.key ? 'Add a security key' : 'Sign with the lock'}</h2><p>${esc(l.text)}</p><div class="key">${svg('key')}</div><p style="text-align:center">${l.make ? 'Use your password manager, fingerprint or PIN' : l.key ? 'Touch the security key' : hasKind('key') && hasKind('device') ? 'Use this device’s passkey, or touch a security key' : hasKind('key') ? 'Touch one of your security keys' : 'Use your fingerprint or PIN'}</p><div class="confirm-buttons">${btn('Cancel', { kind: 'quiet', act: 'closeLock' })}${btn('Confirm', { kind: 'primary', act: 'touch' })}</div></div></div>`
   }
   function render() {
     const c = sc(), st = step(), sides = sideList(c)
@@ -346,8 +349,10 @@
       S.lastAdded = { device, person, prev }
       S.flags.added = true; S.addedText = `${who} was added`
     },
-    addPasskey() { S.passkeys.unshift('This device'); S.flags.added = true; S.addedText = 'A passkey was added' },
-    addSecurityKey() { S.passkeys.push(`Security key ${S.passkeys.filter(k => k !== 'This device').length + 1}`); S.passkeyNote = `${S.passkeys.at(-1)} was added.` },
+    addPasskey() { S.passkeys.unshift(DEVICE_KEY()); S.flags.added = true; S.addedText = 'A passkey was added' },
+    addStartKey() { S.f.keys.push(S.f.newKeyName.trim()); S.f.newKeyName = '' },
+    addDevicePasskey() { S.passkeys.unshift(DEVICE_KEY()); S.passkeyNote = 'Passkey on this device was added.' },
+    addSecurityKey() { const name = S.f.keyName.trim(); S.passkeys.push(SEC_KEY(name)); S.passkeyNote = `${name} was added.`; S.f.keyName = '' },
     addServer() { S.flags.server = true; S.flags.added = true; S.addedText = 'The server was added' },
     removeDevice() {
       if (S.target === 'server') { S.flags.server = false; S.lastRemoved = 'The server'; return }
@@ -365,6 +370,9 @@
     } else if (name?.startsWith('dropWaiting:')) {
       const id = name.slice(12), w = S.waiting.find(x => x.id === id)
       if (w) { S.lastDropped = `${w.n} edits from ${w.who} were dropped.`; S.waiting = S.waiting.filter(x => x !== w) }
+    } else if (name?.startsWith('removePasskey:')) {
+      const [removed] = S.passkeys.splice(+name.slice(14), 1)
+      if (removed) S.passkeyNote = `${removed.name} was removed.`
     } else if (name) APPLY[name]?.()
   }
   const needOk = key => key.split(',').every(k => (k === 'rc' ? rcMatches() : (S.f[k] ?? '').trim().length > 0))
@@ -384,7 +392,7 @@
 
   function touch() {
     const l = S.lock; S.lock = null
-    if (l.set === 'secKey') S.f.secKeys++; else if (l.set) S.f[l.set] = true
+    if (l.set) S.f[l.set] = true
     applyNamed(l.apply)
     return l.dest ? go(l.dest) : render()
   }
@@ -403,7 +411,7 @@
       if (a === 'sign') {
         S.lock = JSON.parse(arg)
         // No passkey on the list: the admin device signs alone, so nothing is asked (setting one up is the only exception).
-        if (!S.passkeys.length && !S.lock.make) return touch()
+        if (!S.passkeys.length && !S.lock.make && !S.lock.key) return touch()
         return render()
       }
       if (a === 'closeLock') { S.lock = null; return render() }
@@ -415,12 +423,13 @@
       if (a === 'newPlayer') { S.f.typing = !S.f.typing; return render() }
       if (a === 'pickRemove') { S.target = arg; return go('remove:1') }
       if (a === 'pickSource') { S.source = arg === 'today' ? 'today' : +arg; return render() }
-      if (a === 'startWith') { S.passkeys = ['This device', ...Array.from({ length: S.f.secKeys }, (_, k) => `Security key ${k + 1}`)]; return go('start:5') }
-      if (a === 'startWithout') { S.passkeys = []; return go('start:5') }
-      if (a === 'fillKeys') { S.f.devKey = true; S.f.secKeys = 2; return render() }
+      if (a === 'startWith') { S.passkeys = S.step === 4 ? S.f.keys.map(SEC_KEY) : [DEVICE_KEY()]; return go('start:6') }
+      if (a === 'startWithout') { S.passkeys = []; return go('start:6') }
+      if (a === 'fillKeys') { S.f.devKey = false; S.f.keys = ['YubiKey A', 'YubiKey B']; return go('start:4') }
       if (a === 'askDrop') { S.dropTarget = arg; return go('waiting:2') }
+      if (a === 'passkeyState') { S.passkeys = arg === 'keys' ? [SEC_KEY('YubiKey A'), SEC_KEY('YubiKey B')] : arg === 'both' ? [DEVICE_KEY(), SEC_KEY('YubiKey A')] : arg === 'none' ? [] : [DEVICE_KEY()]; S.passkeyNote = ''; return render() }
       if (a === 'seedWaiting') { S.waiting = WAITING.map(w => ({ ...w })); return render() }
-      if (a === 'flag') { if (arg === 'waiting') S.waiting = S.waiting.length ? [] : WAITING.map(w => ({ ...w })); else if (arg === 'nopasskey') S.passkeys = S.passkeys.length ? [] : ['This device', 'Security key 1', 'Security key 2']; else S.flags[arg] = !S.flags[arg]; if (arg === 'added') S.addedText = 'Tobin was added'; return render() }
+      if (a === 'flag') { if (arg === 'waiting') S.waiting = S.waiting.length ? [] : WAITING.map(w => ({ ...w })); else if (arg === 'nopasskey') S.passkeys = S.passkeys.length ? [] : [DEVICE_KEY()]; else S.flags[arg] = !S.flags[arg]; if (arg === 'added') S.addedText = 'Tobin was added'; return render() }
     }
     if (t.dataset.side) { S.side = t.dataset.side; S.pair = false; render() }
   })
