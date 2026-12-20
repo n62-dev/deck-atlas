@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { toBase64Url } from './bytes'
 import { acceptList, signList, signListWithRecovery } from './list-accept'
-import { addPhone, bodyOf, compareRank, listChallenge, listHash, nextList, rankOf, readList, recoveredList, removePhones, wireKeys, type MemberList } from './list'
+import { addPhone, bodyOf, compareRank, listChallenge, listHash, nextList, rankOf, readList, recoveredList, removePhones, sameName, wireKeys, type MemberList } from './list'
 import { DAY, GROUP, makeUpGroup, makeUpPhone, listKey, ORIGIN, RP_ID, sent } from './made-up-list'
 import { makeUpPasskey } from './made-up-passkey'
 import { makeRecoveryKeys, newRecoveryCode, openRecoveryKeys } from './recovery'
@@ -131,6 +131,9 @@ describe('the admin’s hardware keys', () => {
     const named = (name: unknown) => sent({ ...next, admin: { ...next.admin, passkeys: [{ ...next.admin.passkeys[0], name }, next.admin.passkeys[1]] } })
     for (const bad of ['', ' padded ', 'x'.repeat(25), 'two\nlines', 'zero\u200Bwidth', 7, undefined]) expect(await readList(named(bad)), String(bad)).toBeNull()
     expect(await readList(named('Passkey on this device'))).not.toBeNull()
+    // Unique in the list, compared trimmed and without regard to case.
+    for (const same of ['YubiKey B', 'yubikey b', 'YUBIKEY B']) expect(await readList(named(same)), same).toBeNull()
+    expect(sameName(' Yubikey b ', 'YubiKey B')).toBe(true)
     expect(await take(first, named('Renamed'))).toBeNull()
   })
 

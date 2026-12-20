@@ -41,6 +41,9 @@ export interface ListPhone {
   added: number
 }
 
+/** Names in a list are compared trimmed and without regard to case: "YubiKey A" and " yubikey a " are one name (Norman, 2026-12-21). */
+export const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+
 /** An admin passkey: its public key, and a name the admin typed for a security key ("YubiKey A") or the app gave the device's own ("Passkey on this device"), so that the right one is removed when one is lost (Norman, 2026-12-20). */
 export interface AdminPasskey {
   /** The public key (SPKI) as base64url. */
@@ -221,7 +224,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   if (!isId(phone) || !Array.isArray(passkeys) || passkeys.length > 2) return null
   const keys: AdminPasskey[] = []
   for (const entry of passkeys as unknown[]) {
-    if (!isObject(entry) || !isBytes(entry.key, 400) || !isPlain(entry.name, MAX_PASSKEY_NAME) || keys.some(({ key }) => key === entry.key)) return null
+    if (!isObject(entry) || !isBytes(entry.key, 400) || !isPlain(entry.name, MAX_PASSKEY_NAME) || keys.some(({ key, name }) => key === entry.key || sameName(name, entry.name as string))) return null
     keys.push({ key: entry.key, name: entry.name })
   }
   if (!isText(origin, 200) || !isText(rpId, 100)) return null
