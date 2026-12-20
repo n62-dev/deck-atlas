@@ -200,3 +200,15 @@ it('fills in what a record leaves out, and leaves a player\'s phones to the memb
     deletedAt: null, goneAt: null, mergedInto: null,
   })
 })
+
+it('a member can’t merge their own player into another’s to own their decks, and can’t push a deck into their account', () => {
+  const adeck = 'decks/A.tide', tdeck = 'decks/T.mine'
+  const records = everywhere(first, [
+    makeDeck('A1', 'A', at(10), adeck, ada), makeDeck('T1', 'T', at(11), tdeck, tobin),
+    edit('T2', 'T', at(20), tobin, { mergedInto: ada }), edit('T3', 'T', at(21), adeck, { label: 'taken' }), edit('T4', 'T', at(22), adeck, { goneAt: at(22) }),
+    edit('T5', 'T', at(23), tdeck, { player: ada }),
+  ])
+  expect(records[tobin].mergedInto).toBeNull()
+  expect(records[adeck]).toMatchObject({ label: 'Tide', goneAt: null, player: ada })
+  expect(records[tdeck].player).toBe(tobin)
+})

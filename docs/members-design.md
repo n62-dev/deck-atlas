@@ -243,7 +243,7 @@ Each with its attacks from section 2 written as failing tests first. Workers are
   (section 7), Fresh start, removal as a Fresh start, snapshots (A5, A6, A7). The new version never opens the old format.
 - [ ] **M5. Connecting:** Trystero identity, ignoring unlisted phones, the one-time joining room, the new group secret after a removal and its
   file form (A1, A10). The two `crypto.subtle` exceptions go here.
-- [ ] **M6. Screens:** the two scans, joining by text with the check code, the list of phones, admin, "Something's wrong", waiting edits.
+- [ ] **M6. Screens:** members add the app to the home screen first and scan in from there (on an iPhone the home-screen app has storage of its own, phone test 2026-12-20); the two scans, joining by text with the check code, the list of phones, admin, "Something's wrong", waiting edits.
 - [ ] **M7. Moving:** the script (the reading half is done, d1a76f2), a review by someone who tries to break it, a rehearsal, then the group.
 
 ## 9. To find out
@@ -254,6 +254,9 @@ Nothing here holds up M1. The first holds up M6 and M7.
    an Android (fp6) and an iPhone, each browser counted separately. Keys survive a reload, a restart, an update and (iPhone, in a tab) 8 days unused;
    the passkey works and whether it is "backed up"; how long 5000 checks take on a slow phone; whether a scanner reads the codes at a normal distance and how long it takes.
    Not tried: Firefox, and anything on the Pi.
+   iPhone, iOS 18.7, 2026-12-20: keys can't be exported and survive a reload; sign 0.42 ms, verify 0.3 ms; Ed25519 and X25519 yes, ML-DSA and
+   ML-KEM no; storage not persisted (Safari may clear it after 7 days unused); the home-screen app has its own storage; a passkey can't be
+   made without an Apple ID (only the admin needs one). The fp6 is still to do.
 2. **What a Fresh start keeps:** only the edits that count, or also those a snapshot names, so that older snapshots stay usable. Decide in M4.
 3. **Backups of phones** (iPhone, Android) with keys that can't be exported: probably nothing is restored and the phone scans in again [assumed].
 4. **Trystero over the real relays:** whether ignoring an unlisted phone stays calm there, and how long a second room takes on a phone.

@@ -82,9 +82,14 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
   const mayChange = (owner: string, signer: string, time: number) =>
     isOwner(owner, signer) || !list.phones.some(phone => phone.added <= time && find(phone.player) === owner)
 
+  /** Is this player (after merges) one who uses the app, by any phone on the newest list? */
+  const hasPhone = (player: string) => list.phones.some(phone => find(phone.player) === player)
+
   /** May this edit be made, by the list and what came before it? Not asked of an edit in `kept`. */
   function mayMake(edit: Edit, kind: Kind): boolean {
     if (!phones.has(edit.signer) || dropped.has(edit.id) || edit.time > now + MAX_AHEAD) return false
+    // Only guests are merged. A player with a phone merged into another would make that phone the other's owner, with all their decks.
+    if (kind === 'players' && edit.fields.mergedInto && hasPhone(find(edit.record))) return false
     const record = records.get(edit.record)
     if (edit.create) {
       if (record) return false
@@ -99,6 +104,8 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
     if (typeof record.goneAt === 'number') return false
     const owner = ownerOf(edit.record, record)
     if ('goneAt' in edit.fields) return isOwner(owner, edit.signer)
+    // A deck goes only to a player one may change, as when it is made: else a deck could be pushed into someone's account by moving it.
+    if (kind === 'decks' && 'player' in edit.fields && !mayChange(find(edit.fields.player), edit.signer, edit.time)) return false
     return mayChange(owner, edit.signer, edit.time)
   }
 
