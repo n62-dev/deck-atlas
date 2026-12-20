@@ -1,0 +1,408 @@
+/* members.html: the colours, corners and sizes of docs/ui-kit.md. The kit's own rules (src/ui/kit.css) are copied in unchanged below, then
+   Settings' look (settings.css), the top bar, the fold and the question card, then the mockup's own bar. */
+:root { --bg:#08090c; --tile:#212429; --raised:#31353b; --line:#3a3e45; --text:#f1f2f4; --soft:#a3a8b0; --strong:#86d0ee; --on-strong:#0b1b22;
+  --warn:#f59e0b; --ok:#4cc27a; --page-pad:18px; color-scheme:dark; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font:15px/1.35 system-ui, -apple-system, Roboto, sans-serif; -webkit-tap-highlight-color:transparent; }
+button { font:inherit; color:inherit; border:0; background:none; text-align:left; cursor:pointer; }
+input, textarea { font:inherit; color:inherit; }
+b { font-weight:600; }
+.soft { color:var(--soft); }
+.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* Buttons (C1, C6): filled, 48 px, corners 14. Grey by default; the one main button of a screen blue; quiet a thin grey ring; red filled. */
+.kit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.kit-button svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.kit-button.primary {
+  background: var(--strong);
+  color: var(--on-strong);
+  font-weight: 700;
+}
+.kit-button.quiet {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--raised);
+  color: var(--soft);
+}
+.kit-button.red {
+  background: #b4231f;
+  color: #fff;
+}
+/* A tab's main add at the top right (C2): a worded pill in the app's blue, "+ Deck", "+ Group". */
+.kit-button.add {
+  border-radius: 99px;
+}
+.kit-button:disabled {
+  opacity: 0.38;
+}
+.kit-button:focus-visible,
+.kit-link:focus-visible,
+.kit-icon:focus-visible,
+.kit-square:focus-visible,
+.kit-chip:focus-visible,
+.kit-switch button:focus-visible {
+  outline: 2px solid var(--strong);
+  outline-offset: 2px;
+}
+
+/* A link (C2, C10): blue words, no fill, as high as a button to tap. Inline adds are links: "+ Second commander". */
+.kit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--strong);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* An icon button (C7): a 48 px circle, no fill, a 20 px soft icon ("?", pen, undo, ×); grey while pressed. */
+.kit-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--soft);
+}
+.kit-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.kit-icon:active {
+  background: var(--raised);
+}
+.kit-icon:disabled {
+  opacity: 0.3;
+}
+
+/* A button that opens a list (C7): a filled square, blue while its list is open. */
+.kit-square {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--text);
+}
+.kit-square svg {
+  width: 20px;
+  height: 20px;
+}
+.kit-square[aria-expanded='true'] {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+/*
+ * A chip (C4): drawn 40 px high with corners 14 like the buttons (Norman, 2026-12-18), chosen in blue. A clear border makes its tap area
+ * 48 px (et-12) and the margin takes it back, so it lays out as 40; rows of chips wrap 8 px apart, where the tap areas meet. The corners
+ * are 18 px high on the outside so that 14 are left inside the 4 px border. A value of one or two characters is a 40 px circle.
+ */
+.kit-chip {
+  flex: none;
+  max-width: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  margin-block: -4px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: solid transparent;
+  border-width: 4px 0;
+  border-radius: 14px / 18px;
+  background: var(--kit-fill, var(--tile)) padding-box;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-chip[aria-pressed='true'] {
+  background-color: var(--strong);
+  color: var(--on-strong);
+}
+/* A chosen filter on the page (et-45): blue, its name and a × at the end; a tap lets go of it. */
+.kit-chip.chosen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+  background-color: var(--strong);
+  color: var(--on-strong);
+}
+.kit-chip.chosen span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kit-chip.chosen svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.kit-chip.circle {
+  width: 48px;
+  height: 48px;
+  margin: -4px;
+  padding: 0;
+  border-width: 4px;
+  border-radius: 50%;
+}
+
+/* A segmented switch (C5), only to change what a page shows (List | Map, Players | Decks | Games). Where its words don't fit side by side
+   (Chrome's zoom), the last goes to a second line. */
+.kit-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--tile);
+}
+.kit-switch button {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.kit-switch [aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+
+/* A text field (C8): 48 px, corners 14, no border, a blue ring while typing. Below 16 px iPhones zoom in on it. */
+.kit-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--kit-fill, var(--tile));
+  color: var(--text);
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* A text box grows with its text (src/ui/grow.ts) up to this, then scrolls inside, so that the keyboard leaves room round it. */
+textarea.kit-field {
+  max-height: 40vh;
+  padding: 12px 14px;
+  line-height: 1.4;
+  resize: none;
+}
+.kit-field::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.kit-field:focus-visible {
+  outline: 2px solid var(--strong);
+  outline-offset: 0;
+}
+.kit-field[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px #ff7b72;
+}
+/* A short field among chips (Settings' Starting life): drawn 40 px like them, its tap area 48 through the same clear border, which the
+   margin takes back. Its width is the page's, plus the border's 8 px. */
+.kit-field.short {
+  margin: -4px;
+  border: 4px solid transparent;
+  border-radius: 18px;
+  background-clip: padding-box;
+  text-align: center;
+}
+.kit-field.short:focus-visible {
+  outline-offset: -4px;
+}
+
+/* A section head (C9): 14 px, grey. */
+.kit-head {
+  margin: 22px 2px 8px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ---------- The mockup's own bar: only for the mockup, nothing of it is in the app ---------- */
+#bar { position:sticky; top:0; z-index:20; padding:8px 12px; background:#000d; backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+#bar .row { display:flex; align-items:center; gap:6px; max-width:900px; margin:0 auto; }
+#bar .row + .row { margin-top:6px; }
+.version { flex:1; min-width:0; font-size:12px; font-weight:700; color:var(--strong); letter-spacing:.02em; margin:0 2px; }
+.barbtn { flex:none; min-height:36px; padding:0 12px; border-radius:11px; background:var(--tile); color:var(--text); font-size:14px; font-weight:600; text-align:center; }
+.barbtn[aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
+.barbtn.count::after { content:attr(data-count); margin-left:6px; padding:1px 7px; border-radius:99px; background:var(--raised); font-size:12px; }
+#as { flex:1; min-width:0; }
+#as.kit-switch button { min-height:34px; font-size:13px; padding:0 8px; }
+.mocklabel { flex:none; font-size:11px; font-weight:700; color:var(--soft); text-transform:uppercase; letter-spacing:.05em; }
+.stepper .barbtn { padding:0 14px; }
+.stepper .where { flex:1; min-width:0; text-align:center; font-size:13px; color:var(--soft); }
+.pairbtn { display:none; }
+@media (min-width:900px) { .pairbtn { display:block; } }
+
+.explain { margin:0 0 14px; padding:10px 12px; border-left:3px solid var(--strong); border-radius:0 10px 10px 0; background:#86d0ee14; font-size:13px; color:var(--soft); }
+.explain b { color:var(--text); }
+.mockonly { margin:12px 0; padding:8px 10px; border:1px dashed var(--line); border-radius:12px; font-size:13px; color:var(--soft); display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.mockonly button { min-height:34px; padding:0 10px; border-radius:10px; background:var(--tile); color:var(--text); font-size:13px; font-weight:600; }
+.mockonly button[aria-pressed=true] { background:var(--raised); box-shadow:inset 0 0 0 1.5px var(--strong); }
+
+main { max-width:900px; margin:0 auto; padding:12px 18px 60px; }
+.phones { display:grid; grid-template-columns:minmax(0,430px); justify-content:center; gap:22px; }
+.phones.pair { grid-template-columns:repeat(2,minmax(0,430px)); }
+@media (max-width:899px) { .phones.pair { grid-template-columns:minmax(0,430px); } }
+.phone { position:relative; min-width:0; }
+.phones.pair .phone { padding:12px; border:1px solid var(--line); border-radius:26px; }
+.whose { margin:0 0 6px; font-size:12px; font-weight:700; color:var(--soft); text-transform:uppercase; letter-spacing:.05em; }
+.stub { margin:14px 0; padding:12px; border-radius:14px; background:var(--tile); color:var(--soft); font-size:13px; text-align:center; }
+
+/* ---------- Settings' look (src/features/settings/settings.css) ---------- */
+.settings { --settings-hint:rgb(255 255 255 / .7); --settings-line:rgb(255 255 255 / .08); padding:0 0 24px; }
+.settings > h2.kit-head { margin-top:2rem; }
+.settings > .top-bar + h2.kit-head { margin-top:.5rem; }
+.settings-row { min-height:3rem; border-bottom:1px solid var(--settings-line); font-size:1rem; color:white; }
+.settings p.hint, .settings .settings-form p { margin-top:.25rem; font-size:.875rem; line-height:1.5rem; color:var(--settings-hint); }
+.settings-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.75rem; }
+.settings-form { margin-top:.75rem; }
+.settings-form label, .label-line { display:block; font-size:.875rem; font-weight:600; color:white; }
+.settings-form .fieldline { display:flex; gap:.5rem; margin-top:.5rem; }
+.settings-form .kit-field { flex:1; }
+.wide { display:flex; width:100%; margin-top:1rem; }
+.wide + .wide { margin-top:.5rem; }
+.settings-item { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:0 .5rem; width:100%; text-align:left; }
+.settings-item > .label { display:flex; flex-direction:column; justify-content:center; flex:1 0 auto; max-width:100%; min-height:3rem; overflow-wrap:anywhere; }
+.settings-item > .label small { font-size:13px; color:var(--settings-hint); }
+.settings-item .value { font-size:.875rem; color:var(--settings-hint); }
+.settings-item .kit-button { margin-block:2px; }
+.settings-item > svg { color:var(--settings-hint); margin-right:-4px; }
+.settings-result { display:flex; align-items:flex-start; gap:.5rem; margin-top:.75rem; padding:.625rem .75rem; border:1px solid color-mix(in srgb, var(--strong) 45%, transparent); border-radius:14px; background:color-mix(in srgb, var(--strong) 10%, transparent); font-size:.875rem; line-height:1.375rem; color:white; }
+.settings-result svg { flex:none; margin-top:2px; color:var(--strong); }
+.settings-result.problem { border-color:color-mix(in srgb, var(--warn) 50%, transparent); background:color-mix(in srgb, var(--warn) 10%, transparent); }
+.settings-result.problem svg { color:var(--warn); }
+.settings-result.good { border-color:color-mix(in srgb, var(--ok) 50%, transparent); background:color-mix(in srgb, var(--ok) 10%, transparent); }
+.settings-result.good svg { color:var(--ok); }
+.settings-result b { font-weight:700; }
+.problem-text { margin-top:.5rem; font-size:.875rem; color:var(--warn); }
+.settings .leave { margin-top:2rem; }
+
+/* ---------- The top bar (TopBar.svelte) ---------- */
+.top-bar { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; margin:0 0 8px; padding:4px 0 4px; }
+.top-bar .back { display:inline-flex; align-items:center; gap:4px; min-height:48px; margin-left:-10px; padding:0 12px; border-radius:14px; color:var(--strong); font-size:16px; font-weight:600; white-space:nowrap; }
+.top-bar h2 { margin:0 8px; font-size:20px; font-weight:700; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.top-bar.under h2 { grid-area:2 / 1 / 3 / -1; margin:0; white-space:normal; }
+
+/* ---------- A fold (Fold.svelte) ---------- */
+.fold { margin-top:6px; }
+.fold summary { display:flex; align-items:center; gap:8px; min-height:48px; padding:0 10px 0 8px; color:var(--soft); font-weight:600; cursor:pointer; list-style:none; }
+.fold summary::-webkit-details-marker { display:none; }
+.fold .number { padding:1px 9px; border-radius:99px; background:var(--tile); font-size:13px; }
+.fold summary .chevron { flex:none; margin-left:auto; }
+.fold[open] > summary { margin-bottom:6px; }
+.fold[open] > summary .chevron { rotate:90deg; }
+.fold .inside { display:grid; gap:2px; padding:0 8px 6px; color:var(--soft); font-size:14px; }
+.fold .inside p { padding:6px 0; border-bottom:1px solid var(--settings-line, #fff1); }
+
+/* ---------- A question (confirm.css) ---------- */
+.confirm { --kit-fill:var(--raised); margin-top:14px; padding:16px; border-radius:18px; background:var(--tile); color:var(--text); }
+.confirm .confirm-title { font-size:16px; font-weight:600; line-height:1.375; }
+.confirm .confirm-line { margin:4px 0 0; color:var(--soft); font-size:14px; line-height:1.43; }
+.confirm-buttons { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:20px; }
+.confirm-buttons .kit-button { padding:0 8px; }
+
+/* ---------- Dots, people, cards ---------- */
+.dot { display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; background:#5b6068; }
+.dot.on { background:var(--ok); box-shadow:0 0 0 3px #4cc27a2e; }
+.person { display:flex; align-items:center; gap:10px; min-height:3rem; border-bottom:1px solid var(--settings-line); }
+.person b { font-weight:600; }
+.tag { padding:1px 9px; border-radius:99px; background:var(--tile); font-size:12px; font-weight:600; color:var(--soft); }
+.tag.admin { background:#86d0ee22; color:var(--strong); }
+.person .state { margin-left:auto; font-size:13px; color:var(--soft); }
+.serverline { display:flex; align-items:center; gap:10px; margin-top:.75rem; padding:.625rem .75rem; border-radius:14px; background:var(--tile); font-size:.9rem; }
+.card { margin-top:.75rem; padding:14px; border-radius:18px; background:var(--tile); --kit-fill:var(--raised); }
+.card + .card { margin-top:.5rem; }
+.card h3 { font-size:16px; font-weight:600; }
+.card p { margin-top:4px; font-size:14px; color:var(--soft); line-height:1.45; }
+.listrow { display:flex; align-items:center; gap:10px; width:100%; min-height:3rem; padding:6px 0; border-bottom:1px solid var(--settings-line); font-size:1rem; }
+.listrow .grow { flex:1; min-width:0; }
+.listrow small { display:block; font-size:13px; color:var(--soft); }
+.listrow.pick[aria-pressed=true] { background:#86d0ee12; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:.75rem; padding-block:4px; }
+.chips.on-card { --kit-fill:var(--raised); }
+.steps { display:flex; gap:6px; margin:4px 0 14px; }
+.steps i { flex:1; height:4px; border-radius:2px; background:var(--raised); }
+.steps i.done { background:var(--strong); }
+
+/* ---------- QR codes, codes, the lock ---------- */
+.qrbox { display:grid; place-items:center; margin:14px auto 6px; padding:14px; width:min(78%,260px); aspect-ratio:1; border-radius:18px; background:#fff; }
+.qrbox svg { width:100%; height:100%; display:block; }
+.camera { position:relative; display:grid; place-items:center; margin:14px 0; aspect-ratio:1; border-radius:18px; background:linear-gradient(135deg,#1d2127,#2b3038); overflow:hidden; }
+.camera::before { content:''; position:absolute; inset:18%; border:3px solid var(--strong); border-radius:18px; opacity:.8; }
+.camera span { position:relative; padding:4px 12px; border-radius:99px; background:#000a; font-size:13px; color:var(--soft); }
+.codegroups { display:flex; flex-wrap:wrap; gap:8px 10px; margin-top:.75rem; padding:14px; border-radius:14px; background:var(--tile); font:600 20px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.06em; }
+.codegroups.small { font-size:13px; gap:5px 8px; letter-spacing:.02em; color:var(--soft); user-select:text; }
+.checkcode { margin-top:.75rem; padding:16px 10px; border-radius:18px; background:var(--tile); text-align:center; font:700 24px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.05em; }
+.checkcode .diff { color:var(--warn); text-decoration:underline; }
+.checkcode small { display:block; margin-bottom:6px; font:600 13px system-ui, sans-serif; letter-spacing:0; color:var(--soft); }
+.terminal { margin-top:.75rem; padding:12px; border-radius:12px; background:#000; border:1px solid var(--line); font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color:#cfe8d5; white-space:pre-wrap; word-break:break-all; }
+.terminal .prompt { color:#7fd0f0; }
+.sheetback { position:fixed; inset:0; z-index:40; display:flex; align-items:flex-end; justify-content:center; background:#000a; }
+.sheet { width:min(100%,460px); max-height:88vh; overflow:auto; padding:18px 18px 24px; border-radius:18px 18px 0 0; background:var(--tile); --kit-fill:var(--raised); }
+.sheet h2 { font-size:18px; font-weight:700; }
+.sheet p { margin-top:6px; font-size:14px; color:var(--soft); line-height:1.45; }
+.sheet .key { display:grid; place-items:center; margin:16px auto 6px; width:84px; height:84px; border-radius:50%; background:var(--raised); color:var(--strong); }
+.sheet .key svg { width:38px; height:38px; }
+.sheet ol { margin:10px 0 0 18px; display:grid; gap:6px; font-size:14px; }
+.panelhead { display:flex; align-items:center; }
+.panelhead h2 { flex:1; }
+#index .grp { margin-top:14px; font-size:12px; font-weight:700; color:var(--soft); text-transform:uppercase; letter-spacing:.05em; }
+#index button.go { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 4px; border-bottom:1px solid var(--line); font-size:15px; }
+#index button.go .n { flex:none; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--raised); font-size:13px; font-weight:700; }
+#index button.go small { margin-left:auto; color:var(--soft); font-size:12px; }
+.question { margin-top:12px; padding:12px; border-radius:14px; background:var(--raised); }
+.question h3 { font-size:15px; font-weight:700; }
+.question ul { margin:6px 0 0 18px; display:grid; gap:3px; font-size:14px; }
+.question li.rec { color:var(--strong); }
+.question p { margin-top:6px; font-size:13px; }
+.dim { opacity:.45; pointer-events:none; filter:grayscale(.6); }
+.empty { text-align:center; padding:28px 12px; color:var(--soft); }
+.empty h1 { color:var(--text); font-size:20px; font-weight:700; margin-bottom:8px; }
+.progress { margin-top:14px; height:6px; border-radius:3px; background:var(--raised); overflow:hidden; }
+.progress i { display:block; width:62%; height:100%; background:var(--strong); }
