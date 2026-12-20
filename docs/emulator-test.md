@@ -15,6 +15,8 @@ Read docs/emulator-test.md and run the emulator test.
 Before it starts, the coordinator asks Norman (AskUserQuestion, one question at a time, recommendation first):
 1. **What to test:** the live app at `https://atlas.n62.dev` (recommended: it is what the phones run), or the last commit (see "Serving the
    last commit").
+   Since 2026-12-20 the live app starts no new groups (paused until the members update): area 6's "making a group" needs the last commit,
+   built with `VITE_NEW_GROUPS=on npm run build`.
 2. **Which areas:** all seven below (recommended), or a few.
 3. **Time box:** 3 hours (recommended).
 
@@ -103,6 +105,12 @@ One tester per area, one after the other, each from a fresh start. Read the desi
 7. **Look and comfort,** a pass over the main screens: font 1.5 and 2.0 (Chrome 133 ignores Android's font scale: use Chrome's own
    zoom, Settings > Accessibility, 150 % and 200 %), display size, dark mode, German, landscape, a tablet
    (`-d pixel_tablet` as a third AVD only if time is left). Clipping, overlap, tap targets under 48 dp, buttons without a spoken name.
+8. **Members** (the members update, docs/members-testing.md layer 3). Only against a build of the `members` branch (see "Serving the
+   last commit", from that branch), never the live app. Expected results from `docs/members-design.md` sections 1–5. `atlas-1` is the
+   admin, `atlas-2` the new phone. Join by text with the check code (a wrong code must stop it); a phone that isn't on the list gets nothing
+   (no names, no data); edits on both, offline on one, then back online: the same data on both; remove `atlas-2` (its games and decks
+   stay, it is a guest again); add it back; Fresh start and a restore from a snapshot; a file made after a removal opened on a phone that
+   was away; Android back and a killed Chrome in the middle of each of these. The QR scans and the YubiKey are left to Norman's phones.
 
 Clear the page errors before each case and read them after. Try each problem a second time from a fresh start before writing it down.
 
