@@ -367,6 +367,38 @@ With an older and a newer phone (`SECOND=` in the tool, 1000 games), everything 
 the older one got all games after the 15 s wait, about 20 s after connecting. The other way round, the older phone sends everything at once as before,
 and the newer one sends nothing back after the wait, since it got it all from the older one.
 
+### Size limits (2026-12-20)
+Asked for by Norman on 2026-12-20: someone with the group key could otherwise make a phone, or the Pi that is always on, run out of memory
+with one huge message, or with a small one that unpacks to gigabytes (a gzip bomb). Each field is still checked as before ("Sharing",
+above); this only caps the size, before anything is read.
+
+| | Packed, as it arrives | Unpacked |
+|---|---|---|
+| A message of records (`RECORDS` in `src/sync/connection.ts`) | 16 MiB | 64 MiB |
+| A list (`LIST`) | 4 MiB | 16 MiB |
+| A file (`FILE` in `src/sync/file.ts`) | 128 MiB | 256 MiB |
+
+- The text is measured before it is read or decrypted (`unpack`). Unpacking stops as soon as it passes its limit (`gunzip` in
+  `src/sync/bytes.ts`), so a bomb is never in memory whole: 1 GiB of spaces, 1 MB packed, was stopped at 64 MiB after 0.3 s.
+- Over a limit is unreadable. Over Wi-Fi, like any message the app can't read (`onProblem`: the update hint). A file too large as it is says
+  "This file is too large to be a Deck Atlas file."; one that unpacks to too much, "This file is damaged or incomplete. Ask for it again."
+- **The numbers**, measured on 2026-12-20 by packing made-up records as `pack` does:
+  - Records: at most 50 per message (`PIECE`). The timeline has no length limit in `fields.ts`, so the largest real game was taken as 1000
+    entries (a long one has about 120), 8 seats, ids as long as `readStored` allows (100), every text full. 50 of them are at most 5.4 MiB unpacked
+    (every character one that JSON writes as `\u0001`, 6 bytes) and 0.4 MiB packed (text that doesn't compress). The largest packed message was 50 players with 200
+    answers to "Who are you?" each, in text that doesn't compress: 1.0 MiB. So the limits are 15 and 12 times those. A usual message of 50
+    long games is 65 KiB packed, 366 KiB unpacked.
+  - Lists: 50 years at 150 games, with 1500 players and decks, are 9000 entries: 0.3 MiB packed, 0.5 MiB unpacked, 1.0 MiB with ids of 100
+    characters. 12 and 16 times.
+  - Files: 50 years of `madeUpGroup` (7500 games of about 120 entries) are 9.1 MiB packed, 51.7 MiB unpacked: 14 and 5 times, and 256 MiB
+    unpacked is about 240 years of games. More would not help: a browser can't hold text much longer than 512 MiB (V8's longest string), so
+    neither `pack` nor `unpack` could handle such a file anyway.
+- Tested in `src/sync/file.test.ts` and `src/sync/connection.test.ts` (too large, a bomb, the largest real message of records is taken in),
+  and `tools/measure-sharing/made-up-group.test.ts` (a file of 10 years opens, and is small enough that 50 would).
+- **Not covered.** Trystero 0.27.0 receives a message in pieces and puts it together before the app sees it, so a message of any size is in
+  memory once; the app can only refuse to read further. Trystero stays pinned and unpatched (see "Over Wi-Fi"). A file is read whole
+  (`file.text()`) before it is measured, but only when the person on that phone opens it.
+
 ### Connection test, 2026-12-15
 Fairphone 6 (Brave, Android 16) and Jelly Star (Firefox, Android 13), Trystero 0.27.0, no VPN (in the two tries with the app,
 Tailscale was on on the Fairphone only).

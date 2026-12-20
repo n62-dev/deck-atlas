@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { pack, unpack } from './file'
+import { FILE, MiB, pack, unpack } from './file'
 import { newKey, readKey } from './group-key'
 
 const records = [{ id: 'players/1', name: 'Ada' }, { id: 'players/2', name: 'Zoë 🐉' }]
@@ -28,6 +28,17 @@ it('says what is wrong with a file', async () => {
   await expect(unpack(altered({ data: JSON.parse(file).data.replace(/^.{8}/, 'AAAAAAAA') }), key)).rejects.toThrow('damaged')
   await expect(unpack(altered({ iv: undefined }), key)).rejects.toThrow('damaged')
   for (const text of ['', 'hello', '[]', '{"app":"other"}']) await expect(unpack(text, key)).rejects.toThrow('isn’t a Deck Atlas file')
+})
+
+it('refuses a file too large, or one that unpacks to too much, before it is all in memory', async () => {
+  const key = await newKey()
+  const file = await pack(records, key)
+  await expect(unpack(file, key, { ...FILE, packed: file.length - 1 })).rejects.toThrow('too large')
+  // A few KiB that unpack to 2 MiB, as a gzip bomb would unpack to gigabytes.
+  const bomb = await pack([' '.repeat(2 * MiB)], key)
+  expect(bomb.length).toBeLessThan(20_000)
+  await expect(unpack(bomb, key, { ...FILE, unpacked: MiB })).rejects.toThrow('damaged')
+  expect(await unpack(bomb, key)).toHaveLength(1)
 })
 
 it('reads a key however it was typed, and notices a typo', async () => {

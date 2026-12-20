@@ -6,11 +6,14 @@ import type { Database } from '../db/database'
 import { create, edit } from '../db/edit'
 import { everything, inPieces, onSaved, receive } from '../db/receive'
 import { aPhone, expectSame, fakeStorage, group } from '../db/test-phones'
-import { connect, RELAYS, WAIT_FOR_LIST, type Connection } from './connection'
+import { connect, LIST, PIECE, RECORDS, RELAYS, WAIT_FOR_LIST, type Connection } from './connection'
 import { pack, unpack } from './file'
 import { joinGroup, startGroup } from '../db/group'
 import { roomName } from './group-key'
 import { readLog } from './log'
+import { readStored, type Stored } from '../core/merge'
+import { MAX_TURNS } from '../core/fields'
+import { MAX_SEATS } from '../core/records'
 
 /** Stands in for Trystero: phones in one room, and what each sent. A message for an action the receiver doesn't have is dropped, as in Trystero. */
 interface Peer {
@@ -71,12 +74,12 @@ async function settle() {
 }
 
 /** A phone of this version on Wi-Fi, as `nearby.svelte.ts` connects it. */
-async function online(db: Database, key = 'key'): Promise<{ peer: Peer; connection: Connection }> {
+async function online(db: Database, key = 'key', onProblem = () => {}): Promise<{ peer: Peer; connection: Connection }> {
   const connection = await connect(key, {
     // Small pieces, so that tests go through several.
     everything: () => inPieces(db, 2),
     receive: async records => void (await receive(db, records)),
-    onProblem: () => {},
+    onProblem,
     onPhones: () => {},
   })
   onSaved(db, records => pending.push(connection.send(records)))
@@ -167,6 +170,47 @@ it('gives an older phone, which sends no list, everything that it didn’t send 
   // Not what it sent itself.
   expect(await sentBy(a.peer, old)).toEqual([krenko])
   await expectSame(ben, before)
+})
+
+/** Text that compresses badly, as different characters do. */
+const anyText = (length: number) => Array.from({ length }, () => String.fromCharCode(0x4e00 + Math.floor(Math.random() * 20_000))).join('')
+
+/** A game as large as a group could make: all seats, ids as long as allowed, every text full, and 1000 entries (a long game has about 120). */
+function largestGame(): Stored {
+  const id = (kind: string) => `${kind}/${crypto.randomUUID()}`.padEnd(100, '-')
+  const seats = Array.from({ length: MAX_SEATS }, (_, side) => ({ player: id('players'), deck: id('decks'), side }))
+  const start = Date.now()
+  const timeline = Array.from({ length: 1000 }, (_, index) => ({
+    at: start + index * 1000, kind: 'commander-damage', seat: index % MAX_SEATS, from: (index + 1) % MAX_SEATS, commander: index % 2,
+    delta: index + 1,
+  }))
+  const game = {
+    result: { type: 'free-for-all', seats, winners: [0], firstSeat: 0, direction: 'counterclockwise' }, playedAt: start, note: anyText(2000),
+    winningMove: anyText(200), winningMoveType: 'card-says-win', endedAt: start, turns: MAX_TURNS, startingLife: 9999, planechase: true,
+    turnOrderBalance: true, bonuses: Array(MAX_SEATS).fill('scry-2'), commanderDamage: 'player', timeline, deletedAt: start,
+  }
+  const edits = Object.fromEntries(Object.keys(game).map(name => [name, { time: start, byOwner: true }]))
+  return { id: id('games'), ...game, edits } as unknown as Stored
+}
+
+it('takes the largest message a group could send, and counts a larger one, or one that unpacks to too much, as unreadable', async () => {
+  const db = aPhone()
+  const onProblem = vi.fn()
+  const { peer } = await online(db, 'key', onProblem)
+  const games = Array.from({ length: PIECE }, largestGame)
+  for (const game of games) expect(readStored(JSON.parse(JSON.stringify(game)))).not.toBeNull()
+  const message = await pack(games, 'key')
+  await peer.actions.get('records')!(message, { peerId: 'other' })
+  expect(await db.games.count()).toBe(PIECE)
+  expect(onProblem).not.toHaveBeenCalled()
+
+  // The same message, too large as it arrives.
+  await peer.actions.get('records')!(JSON.stringify({ ...JSON.parse(message), padding: ' '.repeat(RECORDS.packed) }), { peerId: 'other' })
+  // A list of a few KiB that unpacks to more than a list may.
+  const bomb = await pack([' '.repeat(LIST.unpacked)], 'key')
+  expect(bomb.length).toBeLessThan(LIST.packed / 100)
+  await peer.actions.get('list')!(bomb, { peerId: 'other' })
+  expect(onProblem).toHaveBeenCalledTimes(2)
 })
 
 it('logs the join, the lists and the records, and never the key, the room, names, records or addresses (et-18)', async () => {

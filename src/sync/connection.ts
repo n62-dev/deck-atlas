@@ -1,6 +1,6 @@
 import { joinRoom } from 'trystero'
 import type { Stored } from '../core/merge'
-import { pack, unpack } from './file'
+import { MiB, pack, unpack, type Limit } from './file'
 import { roomName } from './group-key'
 import { fingerprint, fingerprintOfSent, listOf, readList } from './list'
 import { kindOf, loggedPeerConnection, note, short } from './log'
@@ -34,6 +34,14 @@ export const PIECE = 50
  * slow phone with years of games needs a few seconds for its list.
  */
 export const WAIT_FOR_LIST = 15_000
+
+/**
+ * The most a message may be, packed and unpacked; more counts as unreadable. Over 10 times the largest message of records a group could
+ * make, and over 10 times a list of 50 years of games: see "Size limits" in docs/data-and-sync.md. Trystero has the whole message in
+ * memory before the app sees it, so these only keep the app from unpacking more.
+ */
+export const RECORDS: Limit = { packed: 16 * MiB, unpacked: 64 * MiB }
+export const LIST: Limit = { packed: 4 * MiB, unpacked: 16 * MiB }
 
 export interface Handlers {
   /** All records on this phone, a few at a time, so that reading them doesn't hold up a running game. */
@@ -108,7 +116,7 @@ export async function connect(key: string, { everything, receive, onProblem, onP
     sendTo(peerId, everything()).then(total => note('records sent', `${short(peerId)} total ${total}`), isGone)
 
   messages.onMessage(async (text, { peerId }) => {
-    const records = await unpack(text, key).catch(() => null)
+    const records = await unpack(text, key, RECORDS).catch(() => null)
     note('records received', `${short(peerId)} ${records ? records.length : 'unreadable'}`)
     if (!records) return onProblem()
     // So it isn't sent back.
@@ -119,7 +127,7 @@ export async function connect(key: string, { everything, receive, onProblem, onP
     await receive(records)
   })
   lists.onMessage(async (text, { peerId }) => {
-    const list = await unpack(text, key).then(readList).catch(() => null)
+    const list = await unpack(text, key, LIST).then(readList).catch(() => null)
     note('list received', `${short(peerId)} ${list ? list.length : 'unreadable'}`)
     if (!list) return onProblem()
     heardFrom.add(peerId)

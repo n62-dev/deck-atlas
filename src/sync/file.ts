@@ -7,6 +7,18 @@ import { encryptionKey, groupId } from './group-key'
 /** Raise it only when an older app would misunderstand the data. New fields alone don't need it. */
 export const FORMAT = 1
 
+/**
+ * The most a phone takes in, as it arrives (`packed`) and unpacked, so that someone with the key can't fill its memory. Far above what a
+ * group makes: see "Size limits" in docs/data-and-sync.md, also for the limits of a message over Wi-Fi.
+ */
+export interface Limit {
+  packed: number
+  unpacked: number
+}
+export const MiB = 2 ** 20
+/** Packed, 14 times a file of 50 years of games at 150 a year; unpacked, 240 years. */
+export const FILE: Limit = { packed: 128 * MiB, unpacked: 256 * MiB }
+
 /** Why a file can't be opened, in words for whoever opens it. */
 export class FileProblem extends Error {}
 
@@ -25,7 +37,8 @@ export async function pack(records: unknown[], key: string): Promise<string> {
   })
 }
 
-export async function unpack(text: string, key: string): Promise<unknown[]> {
+export async function unpack(text: string, key: string, limit = FILE): Promise<unknown[]> {
+  if (text.length > limit.packed) throw new FileProblem('This file is too large to be a Deck Atlas file.')
   const file = readFile(text)
   if (file.group !== (await groupId(key))) throw new OtherGroup(file.group)
   if (typeof file.format !== 'number' || file.format > FORMAT) {
@@ -33,7 +46,8 @@ export async function unpack(text: string, key: string): Promise<unknown[]> {
   }
   try {
     const [iv, data] = [fromBase64(file.iv as string), fromBase64(file.data as string)]
-    const records: unknown = JSON.parse(await gunzip(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await encryptionKey(key), data)))
+    const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await encryptionKey(key), data)
+    const records: unknown = JSON.parse(await gunzip(decrypted, limit.unpacked))
     if (Array.isArray(records)) return records
   } catch {
     // Told below: whatever went wrong, the file can't be used.
