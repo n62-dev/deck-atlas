@@ -1,0 +1,128 @@
+import { allows, fieldsOf, kindOf, type Kind } from './fields'
+import { followMerges } from './merged-into'
+import { makerOf } from './record-ids'
+import type { Fields } from './values'
+
+/**
+ * What counts: every kept edit of every record, in the order of their times, each checked against what came before it. Docs: section 3 of
+ * docs/members-design.md, and section 2 of docs/members-findings.md for why it is a replay and not a judgement when an edit arrives (judged on
+ * arrival, phones ended with different data in 231 of 300 random histories; replayed, in none of 2000). Nothing here is decided by when or in
+ * what order edits arrived, so the same edits and the same list give the same records on every phone.
+ *
+ * A pure function. Signatures are checked before (`openEdit` in `src/crypto/edit.ts`); this decides who may change what.
+ */
+
+/** An edit that was checked and is believed to come from `signer`. */
+export interface Edit {
+  /** The hash of what was signed (not of the signature). */
+  id: string
+  group: string
+  record: string
+  signer: string
+  time: number
+  /** The first edit of a record: it has to set every field that has no default. */
+  create?: true
+  fields: Fields
+}
+
+/** What the replay needs from the newest member list. */
+export interface ReplayList {
+  phones: readonly { id: string; player: string; /** When the phone was added. */ added: number }[]
+  /** Edit ids the admin vouched for: they count, signed by anyone, and need no check. */
+  kept: readonly string[]
+  /** Edit ids that were undone, though their signer stays on the list. */
+  dropped: readonly string[]
+}
+
+export interface Replayed {
+  /** Every record with all its fields (defaults filled in), by id, in id order. Players have no `phones`: the list says who uses the app. */
+  records: Record<string, Fields>
+  /** The edits that counted, in order. */
+  counted: Edit[]
+  /** The edits that still decide something: the last of each field, and each record's first. What a removal or Fresh start puts in `kept`. */
+  winners: Set<string>
+}
+
+/** An edit dated further ahead than this, by the phone's own clock, is left out until the time has come (A4). */
+export const MAX_AHEAD = 24 * 60 * 60 * 1000
+
+/** Of a game, only these can change once it is saved. */
+const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
+/** A player's phones are in the member list now. */
+const NOT_IN_EDITS = ['phones']
+
+const byName = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 : 1)
+export const inOrder = (a: Edit, b: Edit) => a.time - b.time || (a.id < b.id ? -1 : 1)
+
+/** Does the edit set only fields the kind has, with values it allows, and all that have no default if it makes the record? */
+function wellFormed(edit: Edit): boolean {
+  const kind = kindOf(edit.record)
+  if (!kind) return false
+  const names = Object.keys(edit.fields)
+  if (names.length === 0 || !names.every(name => !NOT_IN_EDITS.includes(name) && allows(kind, name, edit.fields[name]))) return false
+  return !edit.create || fieldsOf(kind).every(([name, { empty }]) => empty !== undefined || name in edit.fields)
+}
+
+export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Replayed {
+  const [kept, dropped] = [new Set(list.kept), new Set(list.dropped)]
+  const phones = new Map(list.phones.map(phone => [phone.id, phone]))
+  const records = new Map<string, Fields>()
+  const find = (player: unknown) => followMerges(id => records.get(id)?.mergedInto as string | null | undefined, player as string)
+  const counted: Edit[] = []
+  const last = new Map<string, string>()
+  const makers = new Set<string>()
+
+  /** The owner of a player or deck, after merges. */
+  const ownerOf = (record: string, fields: Fields) => find(kindOf(record) === 'decks' ? fields.player : record)
+  /** Anyone may change what belongs to a player until a phone of theirs has been added; after that only they. */
+  const isOwner = (owner: string, signer: string) => {
+    const mine = phones.get(signer)
+    return mine !== undefined && find(mine.player) === owner
+  }
+  const mayChange = (owner: string, signer: string, time: number) =>
+    isOwner(owner, signer) || !list.phones.some(phone => phone.added <= time && find(phone.player) === owner)
+
+  /** May this edit be made, by the list and what came before it? Not asked of an edit in `kept`. */
+  function mayMake(edit: Edit, kind: Kind): boolean {
+    if (!phones.has(edit.signer) || dropped.has(edit.id) || edit.time > now + MAX_AHEAD) return false
+    const record = records.get(edit.record)
+    if (edit.create) {
+      if (record) return false
+      if (kind === 'group') return true
+      // The record's id names its maker (H10); a deck is made for its player, who may be one who uses the app only if they make it themselves.
+      return makerOf(edit.record) === edit.signer && (kind !== 'decks' || mayChange(find(edit.fields.player), edit.signer, edit.time))
+    }
+    if (!record) return false
+    if (kind === 'games') return Object.keys(edit.fields).every(name => EDITABLE_IN_GAMES.includes(name))
+    if (kind === 'group') return true
+    // After "delete for good" nothing counts, and only the owner deletes for good.
+    if (typeof record.goneAt === 'number') return false
+    const owner = ownerOf(edit.record, record)
+    if ('goneAt' in edit.fields) return isOwner(owner, edit.signer)
+    return mayChange(owner, edit.signer, edit.time)
+  }
+
+  const all = new Map<string, Edit>()
+  for (const edit of edits) all.set(edit.id, edit)
+  for (const edit of [...all.values()].sort(inOrder)) {
+    const kind = kindOf(edit.record)
+    if (!kind || !wellFormed(edit)) continue
+    if (!kept.has(edit.id) && !mayMake(edit, kind)) continue
+    const record = records.get(edit.record)
+    if (!edit.create && !record) continue
+    if (edit.create && record) continue
+    records.set(edit.record, { ...record, ...edit.fields })
+    for (const name of Object.keys(edit.fields)) last.set(`${edit.record} ${name}`, edit.id)
+    if (edit.create) makers.add(edit.id)
+    counted.push(edit)
+  }
+
+  return { records: Object.fromEntries([...records].sort(byName).map(([id, fields]) => [id, withDefaults(id, fields)])), counted, winners: new Set([...last.values(), ...makers]) }
+}
+
+function withDefaults(id: string, fields: Fields): Fields {
+  const kind = kindOf(id)!
+  const complete: Fields = { id }
+  for (const [name, { empty }] of fieldsOf(kind)) if (!NOT_IN_EDITS.includes(name)) complete[name] = name in fields ? fields[name] : empty
+  return complete
+}

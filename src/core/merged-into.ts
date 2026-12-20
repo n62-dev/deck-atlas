@@ -9,15 +9,18 @@ interface Mergeable {
  */
 export function mergeFinder(records: Mergeable[]): (id: string) => string {
   const next = new Map(records.map(record => [record.id, record.mergedInto]))
-  return id => {
-    const path = [id]
-    for (;;) {
-      const following = next.get(path[path.length - 1])
-      if (!following) return path[path.length - 1]
-      const circle = path.indexOf(following)
-      if (circle >= 0) return path.slice(circle).reduce((a, b) => (a < b ? a : b))
-      path.push(following)
-    }
+  return id => followMerges(other => next.get(other), id)
+}
+
+/** The same, for records kept somewhere else: `next` says where a record was merged into, if anywhere. */
+export function followMerges(next: (id: string) => string | null | undefined, id: string): string {
+  const path = [id]
+  for (;;) {
+    const following = next(path[path.length - 1])
+    if (!following) return path[path.length - 1]
+    const circle = path.indexOf(following)
+    if (circle >= 0) return path.slice(circle).reduce((a, b) => (a < b ? a : b))
+    path.push(following)
   }
 }
 

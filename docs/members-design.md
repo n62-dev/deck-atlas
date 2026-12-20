@@ -9,7 +9,8 @@ Built on the branch `members`; `main` stays live until it is done.
 - The moving script, reading half, done (d1a76f2): it makes a plain file from the old backup, made-up data only.
 - This plan corrected with the findings and Norman's decisions (this commit).
 - M1 done (this commit): `src/crypto/`, no screens and no data; keys that survive a restart still need the check in Chromium (e2e), see M1 below.
-- Next: M2, the replay.
+- M2 done (this commit): `src/core/replay.ts` (the replay), `src/core/record-ids.ts`, `src/crypto/edit.ts` (sign and open an edit); not wired into the app yet.
+- Next: M3, the member list.
 - Pending: the trial page on real phones, an Android (fp6) and an iPhone (section 9). It doesn't hold up M1.
 
 **Status:** only the moving script's reading half and `src/crypto/` (M1) are built. "To find out" marks what nobody has checked yet; don't build on it before it is answered here.
@@ -235,7 +236,7 @@ Each with its attacks from section 2 written as failing tests first. Workers are
     keeps `CryptoKey`s only in memory, so the real check is an e2e test in Chromium); a recovery box with a wrong code fails; a passkey assertion
     recorded from the trial is checked; and a test that no file outside `src/crypto/` calls `crypto.subtle`, at first with the exceptions
     `src/sync/group-key.ts` and `src/sync/file.ts`, which go in M5.
-- [ ] **M2. The replay** (`src/core/`): edits, who may make them, replay to records, ids that name their maker, the future-date limit (A2, A3, A4). Pure
+- [x] **M2. The replay** (`src/core/`): edits, who may make them, replay to records, ids that name their maker, the future-date limit (A2, A3, A4). Pure
   functions; the trial's tests (`model.test.ts`, `stories.test.ts`) carried over. The largest risk, so early.
 - [ ] **M3. The member list:** format, the admin's passkey and phone-key signature, ranking, `kept` and `dropped`, removal (A8, A9, A11).
 - [ ] **M4. Storage and Fresh start:** a new database layout (every kept edit per record, and the records worked out from them), the starting file
