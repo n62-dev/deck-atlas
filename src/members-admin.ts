@@ -15,7 +15,7 @@ import { joinAsAdmin, type Candidate, type Intro, type JoinOptions } from './syn
  */
 
 /** Removing devices: a Fresh start of today's data without them (so their games and decks stay), signed and taken, then a new secret with the next number sealed for every phone left and the recovery key. */
-export async function adminRemove(db: MembersDatabase, phone: MemberPhone, ids: string[], passkey: PasskeySigner, now = Date.now()): Promise<MemberList | null> {
+export async function adminRemove(db: MembersDatabase, phone: MemberPhone, ids: string[], passkey: PasskeySigner | null, now = Date.now()): Promise<MemberList | null> {
   const start = await freshStart(db, { remove: ids }, now)
   if (!start) return null
   const list = await takeList(db, await signList(start.body, phone.keys, passkey), now)
@@ -42,8 +42,8 @@ export interface AdminJoining {
   candidate: Promise<Candidate & { status: Status }>
   /** The device's user confirmed. */
   went: Promise<unknown>
-  /** For a `new` device: adds it to the list (the admin's passkey), takes the list, and sends it the list and the secret sealed for it. */
-  add: (pick: Pick, passkey: PasskeySigner) => Promise<MemberList>
+  /** For a `new` device: adds it to the list (the admin's passkey, or null in a group that has none), takes the list, and sends it the list and the secret sealed for it. */
+  add: (pick: Pick, passkey: PasskeySigner | null) => Promise<MemberList>
   /** For a `listed` device that was away: sends the lists it lacks, in order, and the newest secret sealed for it. No passkey: the list doesn't change. */
   catchUp: () => Promise<void>
   close: () => Promise<void>

@@ -7,7 +7,9 @@ import { sign, verify } from './sign'
 /**
  * Signing a list, and which list a phone takes. The rules (docs/members-design.md sections 3 and 4, findings H7 and H12):
  * - An admin action is signed by the admin phone's key AND by one of the admin's passkeys (hardware keys), both over the same body. The
- *   passkey's challenge is the body's hash. A list missing either is refused.
+ *   passkey's challenge is the body's hash. A list missing either is refused. Passkeys are optional (Norman, 2026-12-20): if the list the phone holds
+ *   has none, the admin phone's signature is enough; with one or more, an assertion from one of them is needed for every admin action, also to remove the last
+ *   one or to add the first. It is always the passkeys of the list the phone holds that count, never the new list's, so nobody can downgrade by listing none.
  * - A list with a higher term was signed by the recovery key, which is in the list the phone has. Nothing else raises the term.
  * - Who signs is decided by the list the phone has now, never by the new list itself: else anyone could sign a list for themselves. Only the
  *   first list (`current` null: a new group, or a phone joining, whose hash it checked out of band) stands on its own admin.
@@ -18,15 +20,16 @@ import { sign, verify } from './sign'
 /** Asks for the admin's lock (`navigator.credentials.get` with this challenge); tests make an assertion of their own. */
 export type PasskeySigner = (challenge: Bytes) => Promise<PasskeyAssertion>
 
-export async function signList(body: ListBody, keys: PhoneKeys, passkey: PasskeySigner): Promise<MemberList> {
+/** `passkey` null: no passkey signature, for a group that has none (the list the phone holds names none). */
+export async function signList(body: ListBody, keys: PhoneKeys, passkey: PasskeySigner | null): Promise<MemberList> {
   // The signer is the admin of the list before this one (handing the role on names another in the body); `acceptList` checks that.
   if (body.suite !== keys.suite) throw new RangeError('The phone signs in its own suite')
-  const assertion = await passkey(await listChallenge(body))
+  const assertion = passkey && await passkey(await listChallenge(body))
   return {
     ...body,
     signatures: {
       phone: await sign(keys, 'list', body),
-      passkey: { authenticatorData: toBase64Url(assertion.authenticatorData), clientDataJSON: toBase64Url(assertion.clientDataJSON), signature: toBase64Url(assertion.signature) },
+      ...(assertion && { passkey: { authenticatorData: toBase64Url(assertion.authenticatorData), clientDataJSON: toBase64Url(assertion.clientDataJSON), signature: toBase64Url(assertion.signature) } }),
     },
   }
 }
@@ -42,7 +45,10 @@ async function signedByAdmin(anchor: ListBody, list: MemberList, body: ListBody)
   const admin = anchor.phones.find(({ id }) => id === anchor.admin.phone)
   const keys = admin && decodeKeys(admin.keys)
   const { phone, passkey } = list.signatures
-  if (!keys || !phone || !passkey || keys.suite !== body.suite || !(await verify(keys, 'list', body, phone))) return false
+  if (!keys || !phone || keys.suite !== body.suite || !(await verify(keys, 'list', body, phone))) return false
+  // The passkeys of the list the phone holds: none there, and the phone's signature is all that is asked.
+  if (anchor.admin.passkeys.length === 0) return true
+  if (!passkey) return false
   const [authenticatorData, clientDataJSON, signature] = [passkey.authenticatorData, passkey.clientDataJSON, passkey.signature].map(fromBase64Url)
   if (!authenticatorData || !clientDataJSON || !signature) return false
   const challenge = await listChallenge(body)

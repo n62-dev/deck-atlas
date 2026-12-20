@@ -53,7 +53,7 @@ export interface ListBody {
   admin: {
     /** The id of the admin's phone, which is on the list. */
     phone: string
-    /** One or two hardware keys (SPKI, ES256); an admin action is valid with any one of them. */
+    /** None, one or two hardware keys (SPKI, ES256); an admin action is valid with any one of them. None: the admin chose to go without (Norman, 2026-12-20), and the admin phone's own signature is enough. */
     passkeys: string[]
     /** What the passkey was made for: the page's origin and its host name. */
     origin: string
@@ -207,7 +207,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   const recoveryKeys = readWireKeys(recovery.keys, lowestSuite, false)
   if (!removed || !kept || !dropped || !signatures || !recoveryKeys || !isText(recovery.box, 16_384)) return null
   const { phone, passkeys, origin, rpId } = admin
-  if (!isId(phone) || !Array.isArray(passkeys) || passkeys.length < 1 || passkeys.length > 2 || !passkeys.every(key => isBytes(key, 400)) || new Set(passkeys).size !== passkeys.length) return null
+  if (!isId(phone) || !Array.isArray(passkeys) || passkeys.length > 2 || !passkeys.every(key => isBytes(key, 400)) || new Set(passkeys).size !== passkeys.length) return null
   if (!isText(origin, 200) || !isText(rpId, 100)) return null
 
   const phones: ListPhone[] = []

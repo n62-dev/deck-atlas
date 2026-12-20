@@ -86,7 +86,7 @@ describe('signing and checking', () => {
     for (const change of [
       { kept: ['b', 'a'] }, { kept: ['a', 'a'] }, { kept: ['a b'] }, { phones: [...next.phones].reverse() },
       { phones: [{ ...next.phones[0], id: next.phones[1].id }, ...next.phones.slice(1)] },
-      { admin: { ...next.admin, phone: 'someone' } }, { admin: { ...next.admin, passkeys: [] } },
+      { admin: { ...next.admin, phone: 'someone' } },
       { admin: { ...next.admin, passkeys: [next.admin.passkeys[0], next.admin.passkeys[0]] } }, { admin: { ...next.admin, passkeys: [...next.admin.passkeys, 'AA'] } },
     ]) expect(await readList(sent({ ...next, ...change })), JSON.stringify(change).slice(0, 60)).toBeNull()
     expect(await readList(sent(next))).toEqual(next)
@@ -125,11 +125,10 @@ describe('the admin’s hardware keys', () => {
     expect(await take(swapped, await g.signAsAdmin(nextList(bodyOf(swapped), {}), g.keyA))).toBeNull()
   })
 
-  it('refuses three keys, and a list with no key at all', async () => {
+  it('refuses three keys', async () => {
     const [x, y] = [await makeUpPasskey(ORIGIN, RP_ID), await makeUpPasskey(ORIGIN, RP_ID)]
     const keys = [g.keyA, g.keyB, x].map(passkey => toBase64Url(passkey.spki))
     expect(await take(first, await admin(first, { admin: { ...first.admin, passkeys: keys } }))).toBeNull()
-    expect(await take(first, await admin(first, { admin: { ...first.admin, passkeys: [] } }))).toBeNull()
     expect(await take(first, await admin(first, { admin: { ...first.admin, passkeys: [toBase64Url(y.spki)] } }))).not.toBeNull()
   })
 })

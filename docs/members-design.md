@@ -25,6 +25,7 @@ that made it. A key that gets out is then not enough to get in.
 
 - **A key pair per phone**, not one key per group. A person may have several phones.
 - **The admin passkey is a hardware key: YubiKey A and B, both on the list, either one signs (Norman, 2026-12-20).**
+- **Admin passkeys are optional (Norman, 2026-12-20).** If the list a phone holds names none, an admin action needs only the admin phone's signature; with one or two, an assertion from one of them is needed for every admin action, also to remove the last one, and adding the first needs only the phone's signature. Always the passkeys of the list the phone holds count, never the new list's, so no list can downgrade itself. What is lost without one: whoever holds the admin's unlocked phone, or runs code on it, can add or remove phones; the recovery code undoes that with a Fresh start. No screen yet (M6): a tick box when the group starts and a row in the admin panel to add one later.
 - **One admin** (Norman: two would be too much for game data). What a second one would have given, a way out when the admin's phone is
   gone, comes from the **recovery code** instead. **Only the admin changes the recovery code** (a new list, signed as any admin action).
 - **Joining takes two scans**, one in each direction. Nothing on either screen is of use to anyone else.
