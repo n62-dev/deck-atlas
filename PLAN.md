@@ -32,6 +32,7 @@ Decided with Norman on 2026-12-15: the first game night with the app is Free-for
 | [docs/atlas-design.md](docs/atlas-design.md) | decks and the triangle map; approved, with mockups |
 | [docs/chronicle-design.md](docs/chronicle-design.md) | ranking, list of games, adding a game |
 | [docs/data-and-sync.md](docs/data-and-sync.md) | stored data, sharing, moving over from the old page |
+| [docs/members-design.md](docs/members-design.md) | the security update: members, signed edits; planned |
 
 **The mockups** were cleared on 2026-12-18 once their designs were built; every mockup the docs and comments name is in git at commit
 945d17a (`git show 945d17a:mockups/<file>`). Only `mockups/games-tab.html` stays, for Head A. How home's device and the new-game screen
@@ -273,6 +274,9 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
     yet another Wi-Fi gets it; a new build reaches the Pi after a night (Settings › About); the Pi's connection log shows the relays coming
     back after a drop.
 
+- [ ] **10. Members instead of a shared key** (Norman, 2026-12-20). A secret per phone, a list of members signed by one admin, signed edits. On the
+  branch `members`, in its own folder; the plan and its steps M0 to M7 are in [docs/members-design.md](docs/members-design.md).
+
 ## Later
 
 Statistics from final places (2nd, 3rd, 4th are known for every live game from step 5, but don't count in the ranking), removing a
@@ -285,6 +289,6 @@ recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.
 From the old page: Verified, "This is me", +/− and the "any pilot / owner only" switch, decks that are only a name, the AI prompt, pasted deck
 lists, uploaded pictures, land counts and other numbers, theme, key cards and game plan.
 
-Admin rights, importing old backups in the app, a separate backup format, merging two recordings of the same game, accounts, any
+Admin rights (until the security update: one admin, see step 10), importing old backups in the app, a separate backup format, merging two recordings of the same game, accounts, any
 server that holds or passes on group data (also an encrypted mailbox or relay; decided 2026-12-15), an always-on Raspberry Pi,
 Bluetooth (web apps can't link two phones with it), tournaments, card collections, who caused ordinary life loss.

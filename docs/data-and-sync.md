@@ -44,7 +44,7 @@ game's result.
   (milliseconds since 1970), not to a made-up large number: phones refuse a time above 2^53 − 1, and an edit on top of that largest time
   stays at it (data-5, `later` in `src/db/edit.ts`), so later edits of that field tie and the value decides.
 
-This is about order, not protection: whoever has the group key is trusted.
+This is about order, not protection: whoever has the group key is trusted. [members-design.md](members-design.md) is the plan to change that.
 
 ## Which version wins
 
