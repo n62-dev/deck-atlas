@@ -81,7 +81,8 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   const [candidate, resolveCandidate] = deferred<Candidate>()
   const [went, resolveWent] = deferred<{ rank: Rank | null }>()
   const [stopped, resolveStopped] = deferred<void>()
-  const [gone, resolveGone] = deferred<void>()
+  // Let, not const: a send that failed after the device's leave had resolved it starts it again (bug hunt J1: else the next welcome would leave the room as soon as it is handed off).
+  let [gone, resolveGone] = deferred<void>()
   const [outdated, resolveOutdated] = deferred<'this' | 'other'>()
   const protocol = options.protocol ?? PROTOCOL
   let [arrived, resolveArrived] = deferred<void>()
@@ -211,6 +212,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
       } catch (error) {
         // Not sent: the room stays for another try (asking again), until its time is up or the screen closes it.
         welcomed = false
+        ;[gone, resolveGone] = deferred<void>()
         throw error
       }
       note('joining', `welcome sent, ${text.length} bytes`)
