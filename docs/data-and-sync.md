@@ -302,15 +302,15 @@ Built on 2026-12-15, in `src/sync/connection.ts` and `src/nearby.svelte.ts`.
 - Trystero is pinned to 0.27.0, on which everything here was measured, and Dependabot leaves it out (`.github/dependabot.yml`): phones update one
   at a time, and a release that greets differently would keep updated phones from reaching the others without a word. An upgrade is its own
   change, tried with an old phone against a new one.
-- Both phones must have the app open and be on Wi-Fi, the same or another (2026-12-20, below). The row is called **Wi-Fi** (Norman,
-  2026-12-20; "Local network" before), and its "?" says so.
+- Both phones must have the app open and be on Wi-Fi, the same or another (2026-12-20, below). The "?" beside **People** on the
+  group's page says so (2026-12-21; it was a Wi-Fi row, "Local network" before 2026-12-20).
 - **Older browsers** (2026-12-17): the oldest it is built for are Chrome 111 and Safari 16.4 (Vite and Tailwind 4 go no lower). Trystero calls `Promise.withResolvers` (Chrome 119, Safari 17.4) on every message, so `src/polyfills.ts`, imported first, adds it where missing: without it Chrome 113 failed on every save. Nothing else newer is called on the way: Trystero's `Set.difference` only for video and sound, `AbortSignal.any` only with a signal of our own, `Uint8Array.toBase64` only when it exists.
 - Trystero reconnects when the app becomes visible again. If that fails, "Search again" in Settings reloads the page: leaving and joining again
   on an open page failed every second time with Trystero 0.27.0 (2026-12-15), a fresh page 10 times out of 10. The app
   doesn't reload by itself, because online it can't tell a failure from nobody being there, and a half-filled setup would be lost.
   The reload opens on the group's page again (`startAnew`), not at home (Norman, trial of 2026-12-18).
 - **Offline** (et-16, Norman, 2026-12-17): while the phone says it has no connection (`navigator.onLine`, the `online` and `offline`
-  events), Settings says "No internet." instead of "No other phone found yet." and offers no "Search again", which couldn't help; the usual
+  events), the group's page says "No internet" (a quiet line under People, since 2026-12-21) instead of "Nobody else online" and offers no "Search again", which couldn't help; the usual
   line comes back by itself. A Wi-Fi without internet still counts as online, and then looks like nobody being there.
 - The phones need internet to find each other, since a web app can't search the local network. This goes through public
   relays, which see IP addresses but no group data. Use several: they limit how much one address may send.
@@ -485,7 +485,7 @@ Not tested: the Jelly Star (Firefox) as the provider, an iPhone at either end, t
 provider only, the app installed on the home screen and open all evening, and the failure with the real app instead of the test page; see
 [BACKLOG.md](../BACKLOG.md).
 
-What the app does (Norman, et-26): a hint, no camera step. The "?" beside "Wi-Fi" ("Local network" until 2026-12-20) on the group's page says, for the phone with the
+What the app does (Norman, et-26): a hint, no camera step. The "?" beside "People" (a "Wi-Fi" row until 2026-12-21, "Local network" until 2026-12-20) on the group's page says, for the phone with the
 hotspot: turn on the hotspot and mobile data first, then open the app; if it was already open, close the app or browser completely and open
 it again.
 
