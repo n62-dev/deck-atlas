@@ -6,6 +6,14 @@ removal notice). It read the security core: `crypto/list.ts`, `list-accept.ts`, 
 fixes. It looked for the attacks of docs/members-testing.md section 2. Not read line by line: the screens, the replay rules (covered by
 `replay-random.test.ts`, 1500 histories, now with waiting edits) and Trystero's own handshake (covered by M0/M5).
 
+> **Corrected (2026-12-21 evening): this review's result was wrong.** The independent Opus review
+> (`deck-atlas-tests/2026-12-21-members/opus-security-review.md`) found three high findings that this one missed or misjudged. F4: a member
+> who backdates an edit to before the owner's phone was added can take over that player's decks and name. R3 below misreads the replay: the
+> time decides *whether* an edit is allowed, not only who wins. F1: "Add them" put waiting edits into `kept`, past every rule. F2: the
+> recovery code can't lower a raised cutoff, so "the recovery code can undo that" was false. Not reading the replay rules was the gap:
+> `replay-random.test.ts` checks that phones agree, not that the rules hold against a signer who picks its own times. The fixes are in
+> members-design.md section 8 ("The Opus review's fixes").
+
 ## What holds
 
 - **Forging a list.** A list is judged by the list the phone already holds, never by itself; both admin signatures are needed (the phone
