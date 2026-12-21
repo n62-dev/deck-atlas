@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Info, Pencil, ShieldCheck } from '@lucide/svelte'
+  import { Pencil, ShieldCheck } from '@lucide/svelte'
   import { db, live } from '../../db/database'
   import { holdsDecksOrGames, readGroup } from '../../db/group'
   import { leaveOpenGroup } from '../../db/groups'
@@ -10,7 +10,7 @@
   import ConnectionLog from './ConnectionLog.svelte'
   import GroupName from './GroupName.svelte'
   import type { Nearby } from './nearby'
-  import { joinedGroupName, justJoined, justStarted, startAnew } from './next-start'
+  import { forgetJoined, joinedGroupName, justJoined, justStarted, startAnew } from './next-start'
   import NotSaved from './NotSaved.svelte'
   import Page from './Page.svelte'
   import People from './People.svelte'
@@ -18,8 +18,7 @@
   import ShareFile from './ShareFile.svelte'
 
   /**
-   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; the box that says what was
-   * added; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); "Send or open a file"; a quiet "Scan in with the admin" for a member; Leave, in red; the connection log, a little apart below it (only for debugging, it goes later).
+   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); "Send or open a file"; a quiet "Scan in with the admin" for a member; Leave, in red; the connection log, a little apart below it (only for debugging, it goes later).
    * A device taken off the list sees only that, with Join again and Leave (`RemovedDevice.svelte`). The group's data and its running game go together, so leaving waits until the game
    * is over. Leaving deletes the group's database and starts the app anew with another group or none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
    */
@@ -27,6 +26,8 @@
     nearby: Nearby
     gameRunning: boolean
     onAddDecks: () => void
+    /** Says something for a moment, as a toast ('Wren was added'). */
+    onToast: (text: string) => void
     onBack: () => void
     onLeft: () => void
     /** The admin panel, or for a member the way to take over with the recovery code. */
@@ -35,11 +36,18 @@
     onScanIn: (group: string) => void
   }
 
-  const { nearby, gameRunning, onAddDecks, onBack, onLeft, onAdmin, onScanIn }: Props = $props()
+  const { nearby, gameRunning, onAddDecks, onToast, onBack, onLeft, onAdmin, onScanIn }: Props = $props()
   /** The group has just started, or this phone has just joined it: what to do next, or the box that says so, comes first. */
   const started = justStarted()
   const joined = justJoined()
   const joinedName = joinedGroupName()
+  // This phone has just joined: "Wren was added", once, as soon as the group says who this phone is.
+  $effect(() => {
+    const me = $group?.me
+    if (!joined || !me || !justJoined()) return
+    forgetJoined()
+    onToast(`${me.name} was added`)
+  })
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
@@ -62,11 +70,10 @@
 </script>
 
 {#if $group && adding}
-  <AddDevice group={$group} groupName={$group.name ?? ''} kind="device" onDone={() => (adding = false)} />
+  <AddDevice group={$group} groupName={$group.name ?? ''} kind="device" onDone={text => ((adding = false), text && onToast(text))} />
 {:else if $group}
-  {@const { name, me, admin, removed, outOfStep, lostKeys } = $group}
+  {@const { name, admin, removed, outOfStep, lostKeys } = $group}
   {@const gone = removed || nearby.removed}
-  {@const notices = [...(joined && me ? [`${me.name} was added`] : []), ...(nearby.added ?? [])]}
   <Page title={name ? (started ? `${name} is ready` : name) : (joinedName ?? 'New group')} {onBack}>
     {#snippet action()}
       {#if name && admin && !renaming && !gone}
@@ -83,9 +90,6 @@
       <RemovedDevice adminName={$people?.adminName ?? ''} {gameRunning} {lostKeys} onLeave={() => void askToLeave()} />
     {:else}
       {#if outOfStep}<RemovedDevice adminName={$people?.adminName ?? ''} {gameRunning} outOfStep />{/if}
-      {#each notices as notice (notice)}
-        <div role="status" class="settings-result"><Info aria-hidden="true" /><b>{notice}</b></div>
-      {/each}
       {#if started}
         <div class="settings-actions next">
           <button type="button" class="kit-button primary" onclick={onAddDecks}>Add your decks</button>

@@ -12,7 +12,7 @@ interface NextStart {
   /** Settings' first page, the group's page, or joining (a removed device that has new keys). */
   page: 'settings' | 'group' | 'join'
   started?: boolean
-  /** This device has just joined the group: its page says so until Settings is left. */
+  /** This device has just joined the group: its page says so once, in a toast. */
   joined?: boolean
   /** The group's name as the admin's device said it when this phone joined: shown until the group's own data has arrived. */
   groupName?: string
@@ -69,8 +69,12 @@ export function forgetStarted(): void {
 /** The name of the group this phone has just joined, before its data has arrived. */
 export const joinedGroupName = (): string | undefined => next?.groupName
 
-/** Whether this phone has just joined the open group: its page says it was added until Settings is left. */
+/** Whether this phone has just joined the open group and not said so yet: its page says "… was added" in a toast, once (`forgetJoined`). */
 export const justJoined = (): boolean => next?.joined === true
+
+export function forgetJoined(): void {
+  if (next) next.joined = false
+}
 
 /** Opens another group: the app starts anew with it, on Settings' first page unless told otherwise. Never during a game. */
 export function switchTo(database: string, shown: NextStart = { page: 'settings' }): void {

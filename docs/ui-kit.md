@@ -48,6 +48,7 @@ a circle for icon buttons, circle chips and orbs.
 | Short field | `kit-field short` | drawn 40 px among chips, corners 14, number centred; a 48 px tap area through a clear border | Settings › Battlefield's Starting life |
 | Section head | `kit-head` | 14 px, `--soft`, 600 (C9) | Settings' sections; Atlas's and Chronicle's pages have the same in their own h3 |
 | Step label | `step-label` | 12 px, 800, `--strong`, uppercase, letter-spacing 0.12em, above the step's button or status (see "Step label" below) | joining a group, on both phones |
+| Toast | `Message.svelte` | a short line low on the screen above the way back, `--raised`, corners 14, 15 px 600, gone after 2.6 s, nothing to tap | "Saved" in Atlas; "Tobin was added" in Settings (`added.ts`), with `fixed` where the page is a whole screen |
 
 The members screens (M6b, `src/features/settings/members.css`) add four small kinds, built from the same colours; they are used only there:
 

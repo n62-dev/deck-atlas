@@ -106,6 +106,8 @@ export async function openAddDevice(admin: Page, kind: 'device' | 'server' = 'de
 
 /** From the admin panel back to the group's page. */
 export async function leavePanel(admin: Page) {
+  // "… was added" is a toast that may show while the adding screen is still closing: the panel comes first.
+  await expect(admin.getByRole('heading', { name: 'Admin', exact: true })).toBeVisible({ timeout: 30_000 })
   await admin.getByRole('button', { name: 'Back', exact: true }).last().click()
   await expect(admin.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
 }

@@ -141,10 +141,12 @@ test('two scans, one each way: no check code, the admin picks the player, the ne
   // The screen closes by itself, back in the admin panel, which says what was added.
   await expect(admin.getByText('Tobin was added').first()).toBeVisible({ timeout: 30_000 })
   await expectMe(newcomer, 'Tobin')
-  // The result box, for the new phone, and for the admin.
+  // A toast, for the new phone and for the admin, and then it is gone: nothing stays in a box on the page.
   await expect(newcomer.getByRole('status').filter({ hasText: 'Tobin was added' })).toBeVisible()
   await leavePanel(admin)
-  await expect(admin.getByRole('status').filter({ hasText: 'Tobin was added' })).toBeVisible()
+  await expect(admin.getByRole('status').filter({ hasText: 'Tobin was added' })).toHaveCount(0, { timeout: 10_000 })
+  await expect(newcomer.getByRole('status').filter({ hasText: 'Tobin was added' })).toHaveCount(0, { timeout: 10_000 })
+  await expect(admin.getByText('Tobin was added')).toHaveCount(0)
   // The group's page lists both by name, once each.
   await expect(admin.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveCount(2)
 })

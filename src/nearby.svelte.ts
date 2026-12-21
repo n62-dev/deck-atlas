@@ -42,13 +42,13 @@ void (async () => {
     void link.refresh().catch(() => {})
     settle()
   })
-  // A device that comes onto the list while this phone looks: "Tobin was added", on the group's page until Settings is left.
+  // A device that comes onto the list while this phone looks: Settings says "Tobin was added" for a moment (a toast, which clears it).
   let known: Set<string> | undefined
   live(async () => ((await currentList(db))?.phones ?? []).map(({ id, name, kind, label }) => ({ id, name, kind, label }))).subscribe(phones => {
     if (!phones) return
     // Someone was taken off the list: what was said about who came is old.
     if (known && [...known].some(id => !phones.some(one => one.id === id))) nearby.added = []
-    if (known) for (const one of phones) if (!known.has(one.id)) nearby.added.push(`${one.kind === 'server' ? `${one.label}, a server,` : one.name} was added`)
+    if (known) for (const one of phones) if (!known.has(one.id)) nearby.added.push(one.kind === 'server' ? `${one.label}, a server,` : one.name)
     known = new Set(phones.map(({ id }) => id))
   })
   db.saved.add(ids => void link.share(ids).catch(() => {}))

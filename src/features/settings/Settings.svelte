@@ -17,6 +17,7 @@
 
 <script lang="ts">
   import { onDestroy } from 'svelte'
+  import Message from '../../ui/Message.svelte'
   import type { Preferences } from '../../core/preferences'
   import About from './About.svelte'
   import BattlefieldSettings from './BattlefieldSettings.svelte'
@@ -31,6 +32,7 @@
   import Page from './Page.svelte'
   import PageRow from './PageRow.svelte'
   import PlanechaseSettings from './PlanechaseSettings.svelte'
+  import { addedText } from './added'
   import type { Nearby } from './nearby'
   import { forgetStarted } from './next-start'
   import './settings.css'
@@ -54,7 +56,16 @@
   /** The group whose page "Scan in with the admin" was opened from. */
   let scanInGroup = $state<string>()
   const back = () => (page = pageBelow(page))
-  // "… is ready" and "… was added" stay until Settings is left.
+  /** "Tobin was added" and the like: a toast for a moment, above the way back, then gone; nothing stays on a page. */
+  let toast: Message
+  const say = (text: string) => toast.show(text)
+  // Devices that came onto the list while this phone looked, said once.
+  $effect(() => {
+    if (!nearby.added?.length) return
+    say(addedText(nearby.added))
+    nearby.added = []
+  })
+  // "… is ready" stays until Settings is left.
   onDestroy(() => {
     forgetStarted()
     if (nearby.added) nearby.added = []
@@ -87,13 +98,13 @@
           <StartGroup />
         </Page>
       {:else if page === 'group'}
-        <Group {nearby} {gameRunning} {onAddDecks} onBack={back} onLeft={back} onAdmin={() => (page = 'admin')} onScanIn={id => ((scanInGroup = id), (page = 'scan-in'))} />
+        <Group {nearby} {gameRunning} {onAddDecks} onToast={say} onBack={back} onLeft={back} onAdmin={() => (page = 'admin')} onScanIn={id => ((scanInGroup = id), (page = 'scan-in'))} />
       {:else if page === 'scan-in'}
         <Page title="Scan in with the admin" onBack={back}>
           <JoinGroup group={scanInGroup} {gameRunning} />
         </Page>
       {:else if page === 'admin'}
-        <AdminPanel onBack={back} />
+        <AdminPanel onBack={back} onToast={say} />
       {:else if page === 'battlefield'}
         <Page title="Battlefield" onBack={back}>
           <BattlefieldSettings {prefs} {onChange} onOpenTypes={() => (page = 'game-types')} onOpenPlanechase={() => (page = 'planechase')} />
@@ -118,3 +129,4 @@
     </div>
   </div>
 {/key}
+<Message fixed bind:this={toast} />

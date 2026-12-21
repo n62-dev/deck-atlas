@@ -22,9 +22,9 @@
   /**
    * The admin panel, one tap from the group's page and only on the admin's device (docs/members-design.md sections 1, 4 and 5): add a device, the devices (remove one),
    * passkeys, deleted games, Fresh start, hand over and the recovery code. Each opens in place and Back (and Android's back) closes it; what was done shows once, in a box,
-   * until the panel is left. A red line says when there is no passkey. On a member's device the same page is only the way to take over with the recovery code.
+   * until the panel is left (a device added shows in a toast, as on the group's page). A red line says when there is no passkey. On a member's device the same page is only the way to take over with the recovery code.
    */
-  const { onBack }: { onBack: () => void } = $props()
+  const { onBack, onToast }: { onBack: () => void; onToast: (text: string) => void } = $props()
   // A new version of the app waits until the panel is left (a reload would end what is open in it: adding, handing over, the recovery code).
   onMount(() => holdUpdates())
 
@@ -49,7 +49,7 @@
 
 {#if $group?.admin && (view === 'add' || view === 'server')}
   <!-- A page of its own, with its own top bar. -->
-  <AddDevice group={$group} groupName={$group.name ?? ''} kind={view === 'server' ? 'server' : 'device'} onDone={text => done(text ?? '')} />
+  <AddDevice group={$group} groupName={$group.name ?? ''} kind={view === 'server' ? 'server' : 'device'} onDone={text => ((view = null), text && onToast(text))} />
 {:else if $group}
   {@const { admin, me } = $group}
   <Page title={admin ? (view ? TITLES[view] : 'Admin') : 'Admin recovery'} onBack={view ? () => (view = null) : onBack}>

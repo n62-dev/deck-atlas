@@ -72,10 +72,11 @@ test('the "+" at the end of People’s heading is the admin’s only, opens Add 
   await expect(wren.getByRole('heading', { name: 'Add a device' })).toBeVisible()
   await wren.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(wren.getByRole('list', { name: 'People' })).toBeVisible()
-  // A whole adding from the "+": OK at the end comes back to the group's page, with its result line.
+  // A whole adding from the "+": OK at the end comes back to the group's page, with its result as a toast.
   const mira = await phone(browser, relay.serve.bind(relay))
   await joinGroup(wren, mira, 'Mira', { plus: true })
-  await expect(wren.getByRole('status').filter({ hasText: 'Mira was added' })).toBeVisible()
+  // Back on the group's page the result was a toast, and it goes: no box stays.
+  await expect(wren.getByText('Mira was added')).toHaveCount(0, { timeout: 10_000 })
   await expect(wren.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveCount(3)
 })
 

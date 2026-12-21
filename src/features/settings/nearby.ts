@@ -8,6 +8,6 @@ export interface Nearby {
   removed?: boolean
   /** The ids of the devices on the line now, not this phone's other tab. */
   online?: string[]
-  /** What was added to the group's list while this phone watched ("Tobin was added"); the group's page shows it once as a toast and clears it. */
+  /** Who was added to the group's list while this phone watched ("Tobin", a server as "Cleo, a server,"); Settings says so in a toast (`addedText`) and clears it. */
   added?: string[]
 }
