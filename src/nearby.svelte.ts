@@ -1,4 +1,4 @@
-import { db, ownPhone } from './db/database'
+import { db, live, ownPhone } from './db/database'
 import { currentList } from './db/members-database'
 import { linkGroup, session } from './members-link'
 
@@ -16,13 +16,22 @@ void (async () => {
   if (!(await currentList(db))) return
   nearby.searching = true
   setTimeout(() => (nearby.searching = false), SEARCHING)
-  const link = await linkGroup(db, await ownPhone, {
+  const phone = await ownPhone
+  const link = await linkGroup(db, phone, {
     events: {
       onProblem: () => (nearby.outdated = true),
-      onOnline: phones => (nearby.phones = phones.length),
+      // Another tab of this phone is on the line too, with this phone's id: not another phone.
+      onOnline: phones => (nearby.phones = new Set(phones.filter(id => id !== phone.id)).size),
       onRemoved: () => ((nearby.removed = true), (nearby.phones = 0)),
     },
   })
   session.link = link
+  // Another tab of this phone took in a new list (a device added, one removed): this tab's connection has to hear the room again with it.
+  let held = (await currentList(db))?.version
+  live(async () => (await currentList(db))?.version).subscribe(version => {
+    if (version === held) return
+    held = version
+    void link.refresh().catch(() => {})
+  })
   db.saved.add(ids => void link.share(ids).catch(() => {}))
 })().catch(error => console.error('Sharing is not available', error))

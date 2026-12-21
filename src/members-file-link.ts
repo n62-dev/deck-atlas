@@ -18,7 +18,10 @@ export async function exportMembersFile(db: MembersDatabase): Promise<string> {
 
 export interface Imported {
   lists: number
+  /** How many edits were new to this phone. */
   edits: number
+  /** Their ids, to pass on to the phones that are online (`Link.share`). */
+  fresh: string[]
   /** Edits with a wrong signature from a phone on the list (the file's maker passed on forgeries): none is stored. */
   forged: number
   /** The number of the secret the file's gift brought, if this phone didn't have it. The connection moves to its room (`Link.moveToNewestSecret`). */
@@ -45,5 +48,5 @@ export async function importMembersFile(db: MembersDatabase, phone: MemberPhone,
   let lists = 0
   for (const raw of body.lists) if (await takeList(db, raw, now)) lists++
   const taken = await takeEditsChecked(db, body.edits, now)
-  return { lists, edits: taken.stored, forged: taken.forged, secret: brought }
+  return { lists, edits: taken.fresh.length, fresh: taken.fresh, forged: taken.forged, secret: brought }
 }

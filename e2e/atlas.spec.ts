@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { FRIDAY, groupWith, records, type Mix } from './atlas-group.js'
+import { FRIDAY, groupWith, groupWithApps, records, type Mix } from './atlas-group.js'
 import { ZOOM_200 } from './fit.js'
 import { chosenFilters, clearFilters, filterButton, filterChip, filterWindow, pickFilter, showButton } from './filters.js'
 import { drawnOnTop, expectNoPageOverflow } from './helpers.js'
@@ -203,17 +203,13 @@ test('a group of 60 decks: every one listed, the players wrap in the filter wind
 
 const deckPage = (page: Page) => page.getByRole('region', { name: 'Deck', exact: true })
 const openDeck = (page: Page, name: string) => page.locator('.deck', { hasText: name }).first().click()
-/** The players by name who use the app, and decks with their links, put into the made-up group. */
-const withChanges = (records: { id: string }[], usesApp: string[], links: Record<string, string> = {}) =>
-  records.map(record => ({
-    ...record,
-    ...(usesApp.includes(record.id) && { phones: { [`phone of ${record.id}`]: true } }),
-    ...(links[record.id] && { deckUrl: links[record.id] }),
-  }))
+/** Decks with their links, put into the made-up group. */
+const withChanges = (records: { id: string }[], links: Record<string, string> = {}) =>
+  records.map(record => ({ ...record, ...(links[record.id] && { deckUrl: links[record.id] }) }))
 
 test('a deck’s page: commanders, owner and bracket, style, record, and its last games', async ({ browser }) => {
   const page = await phone(browser)
-  await groupWith(page, withChanges(FRIDAY, [], { 'decks/0': 'https://moxfield.com/decks/example' }))
+  await groupWith(page, withChanges(FRIDAY, { 'decks/0': 'https://moxfield.com/decks/example' }))
   await openDeck(page, 'Krenko')
 
   await expect(deckPage(page).getByRole('heading', { name: 'Krenko' })).toBeVisible()
@@ -250,9 +246,9 @@ test('a deck’s page: commanders, owner and bracket, style, record, and its las
   await expect(deckPage(page).getByRole('heading', { name: 'Last games' })).toHaveCount(0)
 })
 
-test('"Change the deck" only for its owner, or for everyone if the owner doesn’t use the app', async ({ browser }) => {
-  const page = await phone(browser)
-  await groupWith(page, withChanges(FRIDAY, ['players/tobin']))
+test('"Change the deck" only for its owner, or for everyone if the owner doesn’t use the app', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const page = await groupWithApps(browser, FRIDAY, ['players/tobin'])
   await openDeck(page, 'Kess')
   await expect(deckPage(page)).toContainText('Tobin’s deck · Bracket 4')
   await expect(deckPage(page).getByRole('button', { name: 'Change the deck' })).toHaveCount(0)

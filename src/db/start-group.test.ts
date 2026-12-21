@@ -47,7 +47,7 @@ it('starts from a starting file: the records are the first edits, and this phone
       { id: 'decks/one', time: 1, fields: { player: 'players/wren', commander: 'Krenko', secondCommander: '', label: 'K', bracket: null, mix: null, deckUrl: '', description: '', deletedAt: null, goneAt: null, mergedInto: null } },
     ],
   }
-  const picked = await startGroup({ ...(await options()), file, me: 'players/wren' })
+  const picked = await startGroup({ ...(await options()), myName: '', file, me: 'players/wren' })
   expect(await readGroup(picked.db)).toMatchObject({ name: 'Old table', me: { id: 'players/wren' } })
   expect((await readDeckList(picked.db)).listed.map(({ deck }) => deck.id)).toEqual(['decks/one'])
   expect((await currentList(picked.db))!.kept).toHaveLength(3)

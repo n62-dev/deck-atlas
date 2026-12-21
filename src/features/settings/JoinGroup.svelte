@@ -66,7 +66,7 @@
     <p>Send it to the admin, who types it in “Add a device”.</p>
     <label for="admin-code">The admin’s code</label>
     <div>
-      <input id="admin-code" class="kit-field" bind:value={typed} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the admin’s code" />
+      <input id="admin-code" class="kit-field" bind:value={typed} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a code" />
     </div>
     {#if wrong}<p role="alert" class="settings-problem">That isn’t a code.</p>{/if}
     <button class="kit-button primary wide" disabled={!typed.trim() || !own}>Continue</button>

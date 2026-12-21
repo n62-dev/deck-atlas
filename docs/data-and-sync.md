@@ -1,5 +1,7 @@
 # Data, sharing and moving over
 
+> **On the `members` branch (from M6a) this describes the old format, which the app no longer uses.** The current rules are in [members-design.md](members-design.md): one database per group named `deck-atlas-members-<group id>`, signed edits, the admin's member list, the group secret. This file stays as the description of what `main` runs and of the format the moving script (M7) reads.
+
 Simplified with Norman on 2026-12-15: no change history, no signatures, no conflict reports. What is built and what is next is in step 4
 of [the plan](../PLAN.md). These rules are hard to change once phones hold data.
 

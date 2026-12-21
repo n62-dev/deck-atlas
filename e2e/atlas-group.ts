@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test'
-import { openTab, startGroup } from './phones.js'
+import type { Browser, Page } from '@playwright/test'
+import { FakeRelay } from './fake-relay.js'
+import { joinGroup, openTab, phone, startGroup } from './phones.js'
 
 /* A made-up group for Atlas, put straight into a phone's database. */
 
@@ -48,24 +49,37 @@ export const FRIDAY = records(
   ]
 )
 
-/** A phone in a group with these players, decks and games. Its own player, Mira, owns no deck, except those whose ids are in `mine`. */
-export async function groupWith(page: Page, records: { id: string }[], mine: string[] = []) {
-  await startGroup(page, 'Mira')
-  await page.evaluate(async ({ records, mine }) => {
-    const idb = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('deck-atlas')
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
-    })
-    const own = idb.transaction('own').objectStore('own').get('own')
-    const me = await new Promise<string>(resolve => (own.onsuccess = () => resolve(own.result.me)))
-    const kinds = ['players', 'decks', 'games']
-    const writing = idb.transaction(kinds, 'readwrite')
-    for (const record of records) writing.objectStore(record.id.split('/')[0]).put(mine.includes(record.id) ? { ...record, player: me } : record)
-    await new Promise(resolve => (writing.oncomplete = resolve))
-    idb.close()
-  }, { records, mine })
-  // Dexie keeps what it read before and doesn't see changes made beside it.
-  await page.reload()
+/**
+ * The records as a starting file (what the moving script makes): no `edits` or `phones`, each with the time of its newest edit. Its players are those of `records`,
+ * and `me`, who owns no deck except those whose ids are in `mine`.
+ */
+export function startingFile(records: { id: string }[], me = 'Mira', mine: string[] = []): object {
+  const own = (record: { id: string }) => (mine.includes(record.id) ? { ...record, player: `players/${me.toLowerCase()}` } : record)
+  const plain = ({ id, edits: _edits, phones: _phones, ...fields }: Record<string, unknown>) => ({ id: id as string, time: 1, fields })
+  const id = `players/${me.toLowerCase()}`
+  const mira = records.some(record => record.id === id) ? [] : [{ id, name: me, createdAt: 0, deletedAt: null, mergedInto: null }]
+  const record = [...mira, ...records.map(own)]
+  return { format: 'deck-atlas-start/1', suite: 1, records: record.map(entry => plain(entry as Record<string, unknown>)) }
+}
+
+/** A phone in a group with these players, decks and games. Its own player, Mira (or `me`, a player in `records`), owns no deck, except those whose ids are in `mine`. */
+export async function groupWith(page: Page, records: { id: string }[], mine: string[] = [], me = 'Mira') {
+  await startGroup(page, me, 'Friday table', { file: startingFile(records, me, mine), me })
   await openTab(page, 'Atlas')
+}
+
+/**
+ * As `groupWith`, and the players in `usesApp` (ids) each have a phone on the list too, which joined by the two codes: so they "use the app", and only they change their decks.
+ * The phones are opened here and stay open until the test ends. Needs Chromium: the phones meet over a fake relay.
+ */
+export async function groupWithApps(browser: Browser, records: { id: string; name?: string }[], usesApp: string[], mine: string[] = [], me = 'Mira'): Promise<Page> {
+  const relay = new FakeRelay()
+  const page = await phone(browser, relay.serve.bind(relay))
+  await groupWith(page, records, mine, me)
+  for (const id of usesApp) {
+    const name = records.find(record => record.id === id)!.name!
+    await joinGroup(page, await phone(browser, relay.serve.bind(relay)), name)
+  }
+  await openTab(page, 'Atlas')
+  return page
 }

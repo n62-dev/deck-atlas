@@ -9,7 +9,7 @@ import { openTab, openTopic, phone, test } from './phones.js'
  */
 
 // Long enough not to fit beside Back at 393 px in either browser's font (WebKit's fit "Urabrask, Heretic Praetor" alone).
-const LONG = records(['Wren'], [['Wren', 'Urabrask, Heretic Praetor', 'Urabrask, Heretic Praetor of the Long Night', [70, 0, 10, 20], 3]], [])
+const LONG = records(['Wren'], [['Wren', 'Urabrask, Heretic Praetor', 'Urabrask, Heretic Praetor of Long Night', [70, 0, 10, 20], 3]], [])
 const SIZES = [{ width: 360, height: 640 }, { width: 393, height: 852 }, ZOOM_200]
 
 /** Where the bar's parts are: the title beside Back or under it, its lines, and the icons' places against Back's line and the bar's end. */

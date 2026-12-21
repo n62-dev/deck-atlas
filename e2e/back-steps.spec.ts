@@ -140,15 +140,13 @@ test('Settings › the group in one tap (et-26), and its "‹ Settings" and the 
   await openGroups(page)
   await startGroup(page, 'Wren')
   await expect(heading(page, 'Friday table is ready')).toBeVisible()
-  const group = await level(page)
-
-  // Started from the "+": Back goes to Settings' first page, where the group is listed now.
-  await levelIs(page, group, -1, true)
+  // The start begins the app anew on the group's page (its database is new), so the history before it is not this page's: its own Back goes to Settings' first page.
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Topics' })).toBeVisible()
 
   await openGroupRow(page)
   await expect(heading(page, 'Friday table is ready')).toBeVisible()
-  await levelIs(page, group, 0)
+  const group = await level(page)
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Topics' })).toBeVisible()
   await levelIs(page, group, -1)
@@ -158,17 +156,4 @@ test('Settings › the group in one tap (et-26), and its "‹ Settings" and the 
   await expect(exitHint(page)).toBeHidden()
   await page.goBack()
   await expect(exitHint(page)).toBeVisible()
-})
-
-test('a join link never comes back into the history', async ({ page }) => {
-  await page.goto('/#join=not-a-key')
-  await expect(page).not.toHaveURL(/#/)
-  await openTab(page, 'Settings')
-  await openTab(page, 'Atlas')
-  await levelIs(page, 0, 1, true)
-  await expect(home(page)).toBeVisible()
-  await expect(page).not.toHaveURL(/#/)
-  await page.goBack()
-  await expect(exitHint(page)).toBeVisible()
-  await expect(page).not.toHaveURL(/#/)
 })

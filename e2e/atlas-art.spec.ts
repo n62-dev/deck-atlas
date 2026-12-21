@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
+import { savedRecords } from './helpers.js'
 import { openTab, phone, test } from './phones.js'
 
 /* Commander art in Atlas, with Scryfall faked and a made-up group put straight into the phone's database. A test phone can't reach Scryfall
@@ -105,12 +106,7 @@ test('online: art in the list, on the deck page with its artist, and on the mapâ
   expect(asked).toHaveLength(1)
 
   // Nothing of it is stored with a deck, which is what is shared; the phone keeps it apart.
-  const stored = await page.evaluate(async () => {
-    const idb = await new Promise<IDBDatabase>(resolve => (indexedDB.open('deck-atlas').onsuccess = event => resolve((event.target as IDBOpenDBRequest).result)))
-    const decks = await new Promise<unknown[]>(resolve => (idb.transaction('decks').objectStore('decks').getAll().onsuccess = event => resolve((event.target as IDBRequest).result)))
-    idb.close()
-    return JSON.stringify(decks)
-  })
+  const stored = JSON.stringify(await savedRecords(page, 'decks'))
   expect(stored).not.toMatch(/scryfall|Artist of|color/i)
   expect(await page.evaluate(() => localStorage.getItem('deck-atlas-card-art'))).toContain('Artist of krenko, mob boss')
 

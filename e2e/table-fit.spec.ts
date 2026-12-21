@@ -49,7 +49,7 @@ for (const count of [2, 3, 4, 5, 6]) {
 test('Two-Headed Giant: the teams, the teammate cells and 60 life fit from a small phone to a big one', async ({ page }) => {
   await startGame(page, 4)
   await page.evaluate(() => {
-    const key = 'deck-atlas-running-game'
+    const key = Object.keys(localStorage).find(name => name.endsWith('-running-game'))!
     const game = JSON.parse(localStorage.getItem(key)!)
     game.setup.sides = [0, 1, 1, 0]
     game.setup.startingLife = 60
@@ -192,7 +192,7 @@ for (const { count, giant } of [2, 3, 4, 5, 6].map(count => ({ count, giant: fal
     await startGame(page, count)
     if (giant) {
       await page.evaluate(() => {
-        const key = 'deck-atlas-running-game'
+        const key = Object.keys(localStorage).find(name => name.endsWith('-running-game'))!
         const game = JSON.parse(localStorage.getItem(key)!)
         game.setup.sides = [0, 1, 1, 0]
         game.setup.startingLife = 60

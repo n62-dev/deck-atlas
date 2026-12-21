@@ -25,7 +25,7 @@ export interface Group {
 export async function readGroup(db: Database): Promise<Group | null> {
   const list = (await db.list.get('current'))?.list
   if (!list) return null
-  const [phone, all] = [await db.phone, await db.players.toArray()]
+  const [phone, all] = [await db.thisPhone(), await db.players.toArray()]
   const own = await db.getOwn()
   const me = own?.me ? mergeFinder(all)(own.me) : null
   return {

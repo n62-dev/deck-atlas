@@ -1,9 +1,9 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { groupWith, records } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
-import { addPlayersWithDecks, chooseGame, drawnOnTop, expectNoPageOverflow, knockOut, savedGames, seat } from './helpers.js'
+import { chooseGame, drawnOnTop, expectNoPageOverflow, knockOut, playersWithDecks, savedGames, seat } from './helpers.js'
 import { chosenFilters, filterButton, filterWindow, pickFilter } from './filters.js'
-import { join, openTab, phone, startGroup, test } from './phones.js'
+import { joinGroup, openTab, phone, startGroup, test } from './phones.js'
 
 /* Chronicle's Games: the list by night, a game's page, changing the winning move and the note, and the way back. A made-up group. */
 
@@ -259,7 +259,6 @@ test('only the winning move, its type and the note change; they are kept, and Ca
 
   const saved = (await savedGames(page)).find(stored => stored.id === 'games/3')!
   expect(saved).toMatchObject({ winningMove: 'Thassa’s Oracle with an empty library', winningMoveType: 'combo', note: 'Three of us had lethal.' })
-  expect(Object.keys(saved.edits).sort()).toEqual(['note', 'winningMove', 'winningMoveType'])
   // Taking the type away again.
   await move.getByRole('button', { name: 'Change' }).click()
   await move.getByRole('button', { name: 'Combo' }).click()
@@ -382,10 +381,9 @@ test('the winning move and the note written on one phone reach the other', async
   const relay = new FakeRelay()
   const relays = relay.serve.bind(relay)
   const ben = await phone(browser, relays)
-  const key = await startGroup(ben, 'Ben')
-  await addPlayersWithDecks(ben, 3)
+  await startGroup(ben, 'Ben', 'Friday table', playersWithDecks(3, 'Ben'))
   const anna = await phone(browser, relays)
-  await join(anna, key)
+  await joinGroup(ben, anna, 'Anna')
   await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
 
   // Ben plays a game and saves it; Anna wasn't at the table, and may still write how it was won.

@@ -127,7 +127,7 @@ test('decks on exactly the same spot are one bigger dot with their number', asyn
 function many() {
   const players = ['Wren', 'Tobin', 'Isolde', 'Caspian', 'Odette', 'Fenn']
   const decks = Array.from({ length: 60 }, (_, index): [string, string, string, Mix | null, number | null] => {
-    const [aggro, control, combo] = [(index * 37) % 60, (index * 53) % 40, (index * 11) % 30]
+    const [aggro, control, combo] = [(index * 37) % 40, (index * 53) % 30, (index * 11) % 30]
     return [players[index % 6], `Commander ${index + 1}, the Long-Named`, '', index % 7 === 6 ? null : [aggro, control, combo, 100 - aggro - control - combo], 3]
   })
   return records(players, decks, [])

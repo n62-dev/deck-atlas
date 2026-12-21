@@ -164,5 +164,6 @@ export const groupFile = (): Promise<string> => exportMembersFile(db)
 export async function openGroupFile(text: string): Promise<{ lists: number; edits: number; forged: number }> {
   const done = await importMembersFile(db, await ownPhone, text)
   if (done.secret !== null) void session.link?.moveToNewestSecret()
+  else if (done.fresh.length > 0) void session.link?.share(done.fresh).catch(() => {})
   return done
 }

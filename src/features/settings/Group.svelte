@@ -73,7 +73,7 @@
 
     <div class="settings-row settings-item">
       <span class="label">You are</span>
-      <span>{me?.name ?? 'not on the list'}</span>
+      <span>{me?.name ?? (removed ? 'not on the list' : '…')}</span>
     </div>
 
     {#if admin && !removed}

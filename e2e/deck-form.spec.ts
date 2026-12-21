@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { filterButton, filterChip, showButton } from './filters.js'
 import { expectNoPageOverflow, mockScryfall } from './helpers.js'
-import { openGroup, openTab, phone, startGroup, test } from './phones.js'
+import { openTab, phone, startGroup, test } from './phones.js'
 
 /* Adding and changing a deck in Atlas. The phone's own player is Mira, who owns no deck in the made-up group. */
 
@@ -151,37 +151,6 @@ test('a deck for someone new adds them too; a name that is in the list must be c
   await expect(message(page)).toHaveText('Added Yuriko')
   await filterButton(page).click()
   await expect(filterChip(page, 'Player', 'Odette')).toBeVisible()
-})
-
-test('on a phone that hasn’t said who it is, Add without an owner says so and shows the owners', async ({ browser }) => {
-  const page = await phone(browser)
-  await offline(page)
-  await groupWith(page, FRIDAY)
-  // As before an alias is picked: Settings has no way back there (et-26), so straight in the phone's database.
-  await page.evaluate(async () => {
-    const idb = await new Promise<IDBDatabase>(resolve => (indexedDB.open('deck-atlas').onsuccess = event => resolve((event.target as IDBOpenDBRequest).result)))
-    const writing = idb.transaction('own', 'readwrite')
-    const own = writing.objectStore('own')
-    own.get('own').onsuccess = event => own.put({ ...(event.target as IDBRequest).result, me: null, answer: null })
-    await new Promise(resolve => (writing.oncomplete = resolve))
-    idb.close()
-  })
-  await page.reload()
-  await openGroup(page)
-  await expect(page.getByRole('heading', { name: 'Pick your alias' })).toBeVisible()
-  await openTab(page, 'Atlas')
-  await page.getByRole('button', { name: '+ Deck' }).click()
-  await commander(page).fill('Yuriko, the Tiger’s Shadow')
-  await addButton(page).click()
-  await expect(form(page).locator('.problem')).toHaveText('Pick an owner')
-  await expect(ownerName(page)).toHaveText('No owner yet')
-  // The list of owners opens by itself.
-  await expect(owners(page)).toBeInViewport()
-  await owners(page).getByRole('button', { name: 'Tobin', exact: true }).click()
-  await expect(ownerName(page)).toHaveText('Tobin')
-  await expect(form(page).locator('.problem')).toHaveCount(0)
-  await addButton(page).click()
-  await expect(message(page)).toHaveText('Added Yuriko')
 })
 
 test('changing a deck: a new commander keeps it and its games; back goes to its page, then to the list', async ({ browser }) => {

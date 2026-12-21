@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { knockOut, openStart, startGame } from './helpers.js'
-import { expectAlias, openGroupRow, openTab, openTopic, phone, startGroup, test as phoneTest } from './phones.js'
+import { expectMe, openGroupRow, openTab, openTopic, phone, startGroup, test as phoneTest } from './phones.js'
 
 /* Android's back button, as a step back in the history. Chrome on a phone sends it to the app's CloseWatcher instead, and only the press
    that leaves goes to the history; Escape is the same close request on a computer, so the tests of two presses in a row press it in
@@ -214,19 +214,6 @@ test('back with several fingers down on the life counter', async ({ page, browse
   await expect(controls(page)).toBeVisible()
 })
 
-test('a join link never comes back into the history', async ({ page }) => {
-  await page.goto('/#join=not-a-key')
-  await expect(page).not.toHaveURL(/#/)
-  await openTab(page, 'Settings')
-  await openTab(page, 'Atlas')
-  await back(page)
-  await expect(home(page)).toBeVisible()
-  await expect(page).not.toHaveURL(/#/)
-  await back(page)
-  await expect(exitHint(page)).toBeVisible()
-  await expect(page).not.toHaveURL(/#/)
-})
-
 /**
  * Back with no tap before it: in Chromium Escape, the close request that Android's back button also is, which goes to the app's
  * CloseWatcher; in WebKit a step back in the history. (A step back through Playwright doesn't skip entries as Chrome's button does, so
@@ -293,13 +280,13 @@ phoneTest('Settings: each topic opens its page, back goes one level at a time, a
   // The group's page lies right above Settings' first page, which lists the group, then the topics (et-26).
   await press(page, browserName)
   await expect(heading('Settings')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveText(/^Friday table\s*Alias: Wren\s*$/)
+  await expect(page.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveText(/^Friday table\s*You are Wren\s*$/)
   await expect(topics.getByRole('button')).toHaveText(['Battlefield', 'Display', 'About'])
 
   // One tap to the group's page; its own way back goes the same way.
   await openGroupRow(page)
   await expect(page.getByRole('heading', { name: /^Friday table/ })).toBeVisible()
-  await expectAlias(page, 'Wren')
+  await expectMe(page, 'Wren')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(topics).toBeVisible()
 

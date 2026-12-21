@@ -1,4 +1,4 @@
-import { liveQuery } from 'dexie'
+import { Dexie, liveQuery } from 'dexie'
 import type { Kind, Records } from '../core/fields'
 import type { PlayerRecord } from '../core/records'
 import type { MemberList } from '../crypto/list'
@@ -57,10 +57,18 @@ export class Database extends MembersDatabase {
   }
 
   /** This phone's player; undefined while the phone is in no group. null `me` if it is not on the list. */
+  /**
+   * This phone, for the queries a screen follows (`live`). Plain `await this.phone` would end Dexie's following of the reads after it, so the screen would never be
+   * told of a change.
+   */
+  thisPhone(): Promise<Phone> {
+    return Dexie.waitFor(this.phone)
+  }
+
   async getOwn(): Promise<Own | undefined> {
     const list = (await this.list.get('current'))?.list
     if (!list) return undefined
-    const id = (await this.phone).id
+    const id = (await this.thisPhone()).id
     return { me: list.phones.find(phone => phone.id === id)?.player ?? null }
   }
 }

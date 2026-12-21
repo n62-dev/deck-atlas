@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith, records } from './atlas-group.js'
 import { chosenFilters, filterButton, filterChip, filterWindow, pickFilter, showButton } from './filters.js'
 import { expectNoPageOverflow } from './helpers.js'
-import { expectAlias, openGroup, openTab, phone, pickAlias, test } from './phones.js'
+import { openTab, phone, test } from './phones.js'
 
 /* Chronicle's ranking, with a made-up group. (Until moving day the first test compared the old page's standings; in git before step 8.) */
 
@@ -21,11 +21,7 @@ async function inChronicle(page: Page, group: { id: string }[]) {
 test('your own row is framed in blue, without a "you" under the name, and your decks have their owner in blue (Norman, 2026-12-18)', async ({ browser }) => {
   const page = await phone(browser)
   const game = (winner: number): [string[], number] => [['wren:0', 'tobin:3', 'isolde:4'], winner]
-  await groupWith(page, records(FRIDAY_PLAYERS, FRIDAY_DECKS, [game(0), game(0), game(1), game(2), game(0)]))
-  await openGroup(page)
-  await page.getByRole('button', { name: 'Change your alias' }).click()
-  await pickAlias(page, 'Wren')
-  await expectAlias(page, 'Wren')
+  await groupWith(page, records(FRIDAY_PLAYERS, FRIDAY_DECKS, [game(0), game(0), game(1), game(2), game(0)]), [], 'Wren')
   await openTab(page, 'Chronicle')
   await expect(page.locator('.rank.me.player b')).toHaveText('Wren')
   await expect(page.locator('.rank.me.player small')).toHaveCount(0)

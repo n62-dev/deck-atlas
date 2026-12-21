@@ -228,7 +228,7 @@ const BALANCE: Record<number, (string | null)[]> = {
 export async function gameOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise', balance: boolean): Promise<void> {
   const count = await page.locator('.table .seat').count()
   await page.evaluate(([first, direction, bonuses]) => {
-    const key = 'deck-atlas-running-game'
+    const key = Object.keys(localStorage).find(name => name.endsWith('-running-game'))!
     const game = JSON.parse(localStorage.getItem(key)!)
     game.setup.bonuses = bonuses ?? undefined
     game.timeline = [{ at: 1, kind: 'first', seat: first, direction: 'clockwise' }, { at: 2, kind: 'first', seat: first, direction }]

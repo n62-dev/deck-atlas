@@ -79,5 +79,5 @@ test('Settings offers to leave the group only while no game runs, and suggests s
   await other.getByRole('dialog').getByRole('textbox').fill('Friday table')
   await other.getByRole('button', { name: 'Leave', exact: true }).click()
   await expect(other.getByText('Tap + Group to join or start one')).toBeVisible()
-  expect(await other.evaluate(() => [localStorage.getItem('deck-atlas-running-game'), localStorage.getItem('deck-atlas-last-table')])).toEqual([null, null])
+  expect(await other.evaluate(() => [Object.keys(localStorage).find(name => name.endsWith('-running-game')) ?? null, Object.keys(localStorage).find(name => name.endsWith('-last-table')) ?? null])).toEqual([null, null])
 })

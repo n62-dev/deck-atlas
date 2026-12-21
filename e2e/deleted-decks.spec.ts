@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { FRIDAY, groupWith, records } from './atlas-group.js'
+import { FRIDAY, groupWith, groupWithApps, records } from './atlas-group.js'
 import { expectNoPageOverflow } from './helpers.js'
 import { phone, test } from './phones.js'
 
@@ -93,13 +93,10 @@ test('a deck without games, deleted for good, asks without its games; the only d
   await expect(deleted(page)).toHaveCount(0)
 })
 
-test('an owner who uses the app: others see their deleted deck without buttons; a guest’s deck everyone may restore, only its owner delete for good', async ({ browser }) => {
-  const page = await phone(browser)
-  const changed = FRIDAY.map(record =>
-    record.id === 'players/tobin' ? { ...record, phones: { 'Tobin’s phone': true } }
-    : record.id === 'decks/3' || record.id === 'decks/5' ? { ...record, deletedAt: 1 }
-    : record)
-  await groupWith(page, changed)
+test('an owner who uses the app: others see their deleted deck without buttons; a guest’s deck everyone may restore, only its owner delete for good', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const changed = FRIDAY.map(record => (record.id === 'decks/3' || record.id === 'decks/5' ? { ...record, deletedAt: 1 } : record))
+  const page = await groupWithApps(browser, changed, ['players/tobin'])
   await expect(deleted(page).locator('summary')).toHaveText('Deleted decks 2')
   await openDeleted(page, 'Kess')
   await expect(deckPage(page)).toContainText('Tobin’s deck · Bracket 4')

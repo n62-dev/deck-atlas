@@ -66,8 +66,6 @@ jobs:
         run: npm ci
       - name: Build production application
         run: npm run build
-        env:
-          VITE_NEW_GROUPS: 'on'
       - name: Install browser engine
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run mobile browser tests

@@ -100,16 +100,6 @@ function leftovers(page: Page, big: boolean): Inner[] {
       typing: true,
     },
     {
-      name: 'the group’s page with the key',
-      open: async () => {
-        await openGroup(page)
-        await page.getByRole('button', { name: 'Show the key' }).click()
-      },
-      close: back,
-      scroller: () => settings,
-      keep: settingsTop,
-    },
-    {
       name: 'Planechase',
       open: async () => {
         await topic('Battlefield')()

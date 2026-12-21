@@ -48,14 +48,7 @@ test.describe('with art switched on', () => {
 
   test('partners share the tile, half each; who is out has a plain tile', async ({ page }) => {
     const asked = await fakeScryfall(page)
-    await openStart(page, 3)
-    await page.evaluate(async () => {
-      const idb = await new Promise<IDBDatabase>(resolve => (indexedDB.open('deck-atlas').onsuccess = event => resolve((event.target as IDBOpenDBRequest).result)))
-      const decks = idb.transaction('decks', 'readwrite').objectStore('decks')
-      const deck = await new Promise<Record<string, unknown>>(resolve => (decks.get('decks/test-1').onsuccess = event => resolve((event.target as IDBRequest).result)))
-      await new Promise(resolve => (decks.put({ ...deck, secondCommander: 'Partner One' }).onsuccess = resolve))
-      idb.close()
-    })
+    await openStart(page, 3, '/', { 'decks/test-1': { secondCommander: 'Partner One' } })
     await page.reload()
     await openTab(page, 'Battlefield')
     await seatEveryone(page, 3)

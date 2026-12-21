@@ -97,7 +97,7 @@
     <p>Send it to the new device, which types it under “Join a group”.</p>
     <label for="device-code">The new device’s code</label>
     <div>
-      <input id="device-code" class="kit-field" bind:value={typed} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the new device’s code" />
+      <input id="device-code" class="kit-field" bind:value={typed} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a code" />
     </div>
     {#if wrong}<p role="alert" class="settings-problem">That isn’t a code.</p>{/if}
     <button class="kit-button primary wide" disabled={!typed.trim() || !own}>Continue</button>

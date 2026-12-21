@@ -15,8 +15,7 @@ Read docs/emulator-test.md and run the emulator test.
 Before it starts, the coordinator asks Norman (AskUserQuestion, one question at a time, recommendation first):
 1. **What to test:** the live app at `https://atlas.n62.dev` (recommended: it is what the phones run), or the last commit (see "Serving the
    last commit").
-   Since 2026-12-20 the live app starts no new groups (paused until the members update): area 6's "making a group" needs the last commit,
-   built with `VITE_NEW_GROUPS=on npm run build`.
+   The live app starts no new groups until the members version is deployed (M6a): area 6's "making a group" then needs the last commit.
 2. **Which areas:** all seven below (recommended), or a few.
 3. **Time box:** 3 hours (recommended).
 

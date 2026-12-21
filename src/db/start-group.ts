@@ -51,12 +51,14 @@ export async function startGroup({ phone, groupName, myName, origin, rpId, passk
   if (file && !starting) throw new RangeError('This file is for a suite this app does not know')
   if (me !== undefined && !file?.records.some(record => record.id === me)) throw new RangeError('That player is not in the file')
   const player = me ?? newRecordId('players', phone.id)
+  // The phone's name on the list is the player's, which with a file is the one in it.
+  const deviceName = myName || String(file?.records.find(record => record.id === me)?.fields.name ?? '')
 
   const body: ListBody = {
     suite, group, term: 0, version: 1, lowestSuite: suite,
     admin: { phone: phone.id, passkeys: [], origin, rpId },
     recovery: { keys: wireKeys(recovery.keys), box: recovery.box },
-    phones: [{ id: phone.id, keys: wireKeys(phone.publicKeys), player, name: myName, kind: 'device', label: '', added: now }],
+    phones: [{ id: phone.id, keys: wireKeys(phone.publicKeys), player, name: deviceName, kind: 'device', label: '', added: now }],
     removed: [], kept: starting?.kept ?? [], dropped: [],
   }
   const db = new Database(membersDatabaseName(group), Promise.resolve(phone))

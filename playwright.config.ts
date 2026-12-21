@@ -46,8 +46,6 @@ export default defineConfig({
   webServer: {
     command: isCI ? 'npm run preview:test' : 'npm run build && npm run preview:test',
     url: baseURL,
-    // New groups are paused in the deployed app; the tests' build still starts them (add-group.ts NEW_GROUPS).
-    env: { VITE_NEW_GROUPS: 'on' },
     reuseExistingServer: false,
     timeout: 120_000,
   },

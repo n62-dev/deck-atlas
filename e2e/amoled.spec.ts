@@ -35,7 +35,7 @@ const turned = (page: Page) => page.locator('.middle .label').evaluate(label => 
 /** Changes the running game's stored setup and timeline, as after a reload. */
 async function changeGame(page: Page, change: { sides?: number[]; life?: number; entries?: object[] }) {
   await page.evaluate(({ sides, life, entries }) => {
-    const key = 'deck-atlas-running-game'
+    const key = Object.keys(localStorage).find(name => name.endsWith('-running-game'))!
     const game = JSON.parse(localStorage.getItem(key)!)
     if (sides) game.setup.sides = sides
     if (life) game.setup.startingLife = life
@@ -90,16 +90,6 @@ test.describe('the first start', () => {
     await page.reload()
     await expect(page.getByRole('button', { name: 'Battlefield', exact: true })).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Protect from burn-in' })).toBeHidden()
-  })
-
-  test('is not in the way of a QR code link, and asks at the next start', async ({ page }) => {
-    await page.routeWebSocket(/^wss:/, () => {})
-    // Not a key: the link opens joining all the same, which says so (et-35).
-    await page.goto('/#join=not-a-key')
-    await expect(page.getByRole('heading', { name: 'Join a group', exact: true })).toBeVisible()
-    await expect(page.getByRole('dialog', { name: 'Protect from burn-in' })).toBeHidden()
-    await page.goto('/')
-    await expect(page.getByRole('dialog', { name: 'Protect from burn-in' })).toBeVisible()
   })
 })
 

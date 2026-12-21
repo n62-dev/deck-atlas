@@ -96,28 +96,18 @@ export async function openGroup(page: Page) {
   await openGroupRow(page)
 }
 
-/** Settings' "+" and one of its menu's items: Scan a QR code, Type a key, Start a new group (et-28). From any screen but a game. */
-export async function addGroup(page: Page, item: 'Scan a QR code' | 'Type a key' | 'Start a new group') {
+/** Settings' "+" and one of its menu's items: Join a group, Start a new group. From any screen but a game. */
+export async function addGroup(page: Page, item: 'Join a group' | 'Start a new group') {
   const plus = page.getByRole('button', { name: 'Add a group' })
   if (!(await plus.isVisible())) await openTab(page, 'Settings')
   await plus.click()
   await page.getByRole('menuitem', { name: item }).click()
 }
 
-/** The alias shown on the group's page. */
-export async function expectAlias(page: Page, name: string) {
-  await expect(page.getByRole('group', { name: 'Alias' })).toContainText(name)
+/** The name shown after "You are" on the group's page. */
+export async function expectMe(page: Page, name: string) {
+  await expect(page.locator('.settings-row', { hasText: 'You are' })).toContainText(name)
 }
-
-/** Picks an alias on the group's page from the list of names: the name, then "That’s me". */
-export async function pickAlias(page: Page, name: string) {
-  await nameInList(page, name).click()
-  await page.getByRole('button', { name: 'That’s me', exact: true }).click()
-}
-
-/** A name in the alias's list; its button also says "your alias" or "on 1 other phone". */
-export const nameInList = (page: Page, name: string) =>
-  page.getByRole('list', { name: 'Names' }).getByRole('button').filter({ has: page.getByText(name, { exact: true }) })
 
 /** On the group's page: Leave the group, the group's name typed, Leave. */
 export async function leaveGroup(page: Page, groupName: string) {
@@ -126,31 +116,61 @@ export async function leaveGroup(page: Page, groupName: string) {
   await page.getByRole('dialog').getByRole('button', { name: 'Leave', exact: true }).click()
 }
 
-/** Picks a new alias on the group's page, one not in the group yet. */
-export async function newAlias(page: Page, name: string) {
-  await page.getByRole('button', { name: '+ New alias' }).click()
-  await page.getByRole('textbox', { name: 'New alias' }).fill(name)
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+/** A starting file for `startGroup`: what the moving script makes (docs/members-design.md section 7), with the player this phone is. */
+export interface Starting {
+  file: object
+  /** The name of a player in the file that this phone is; absent: a new player with the name given to `startGroup`. */
+  me?: string
 }
 
 /**
- * Starts a group from Settings' "+", the made-up "Friday table" unless another name is given, and returns its key. On a phone in a group the
- * app starts anew with the new one open.
+ * Starts a group from Settings' "+", the made-up "Friday table" unless another name is given, without a passkey (the passkey is a test of its own, passkey.spec.ts), and
+ * leaves the recovery code behind: returns it. On a phone in a group the app starts anew with the new one open, on its page.
  */
-export async function startGroup(page: Page, name: string, groupName = 'Friday table'): Promise<string> {
+export async function startGroup(page: Page, name: string, groupName = 'Friday table', starting?: Starting): Promise<string> {
   await addGroup(page, 'Start a new group')
+  if (starting) {
+    await page.locator('input[type=file]').setInputFiles({ name: 'start.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(starting.file)) })
+    await expect(page.getByText(/^Starting file: \d+ players/)).toBeVisible()
+  }
   await page.getByRole('textbox', { name: 'The group’s name' }).fill(groupName)
   await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Your name' }).fill(name)
-  await page.getByRole('button', { name: 'Start', exact: true }).click()
-  await expectAlias(page, name)
-  await page.getByText('Show the key').click()
-  return (await page.locator('code').textContent())!
+  if (starting?.me) await page.getByLabel('Who are you in the file?').selectOption({ label: starting.me })
+  else await page.getByRole('textbox', { name: 'Your name' }).fill(name)
+  await page.getByRole('button', { name: 'Start without a passkey' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start without one' }).click()
+  const code = (await page.getByRole('status').locator('strong').textContent())!
+  await page.getByLabel('I wrote it down').check()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expectMe(page, starting?.me ?? name)
+  return code
 }
-
-/** Joins a group from Settings' "+", with its key typed; the group's page follows (after a new start, on a phone in a group). */
-export async function join(page: Page, key: string) {
-  await addGroup(page, 'Type a key')
-  await page.getByRole('textbox', { name: 'The group’s key' }).fill(key)
-  await page.getByRole('button', { name: 'Join' }).click()
+/**
+ * `newcomer` joins `admin`'s group by the two codes, as text (docs/members-design.md section 4): the admin's "Add a device" and the newcomer's "Join a group" show a code
+ * each, each takes the other's, the check codes are compared, the newcomer says yes and the admin says whose device it is. Both phones need the same fake relay. The newcomer ends
+ * on the group's page as `player`: a player of the group that the admin picks, or a new one if the name isn't in the list. `check` is called with the check code of each side.
+ */
+export async function joinGroup(admin: Page, newcomer: Page, player: string, deviceName = `${player}’s phone`): Promise<string> {
+  await openGroup(admin)
+  await admin.getByRole('button', { name: 'Add a device' }).first().click()
+  await addGroup(newcomer, 'Join a group')
+  const [adminCode, newCode] = [await admin.getByRole('textbox', { name: 'Your code' }).inputValue(), await newcomer.getByRole('textbox', { name: 'Your code' }).inputValue()]
+  await admin.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)
+  await admin.getByRole('button', { name: 'Continue' }).click()
+  await newcomer.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
+  await newcomer.getByRole('button', { name: 'Continue' }).click()
+  const check = (await admin.getByRole('status').locator('strong').first().textContent())!
+  await expect(newcomer.getByRole('status').locator('strong').first()).toHaveText(check)
+  await newcomer.getByRole('button', { name: /^Join / }).click({ timeout: 30_000 })
+  const known = admin.getByLabel('Whose device is it?').locator('option', { hasText: player })
+  await expect(admin.getByLabel('A name for the device')).toBeVisible({ timeout: 30_000 })
+  if (await known.count()) await admin.getByLabel('Whose device is it?').selectOption({ label: player })
+  else await admin.getByLabel('Or a new player').fill(player)
+  await admin.getByLabel('A name for the device').fill(deviceName)
+  await admin.getByRole('button', { name: 'Add the device' }).click()
+  await expect(admin.getByText('The device is in the group.')).toBeVisible({ timeout: 30_000 })
+  await admin.getByRole('button', { name: 'OK', exact: true }).click()
+  // Its player's record comes over the line after the group page opens.
+  await expect(newcomer.locator('.settings-row', { hasText: 'You are' })).toContainText(player, { timeout: 30_000 })
+  return check
 }

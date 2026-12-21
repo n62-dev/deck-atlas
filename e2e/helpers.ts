@@ -1,20 +1,19 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { openTab, startGroup } from './phones.js'
+import { openTab, startGroup, type Starting } from './phones.js'
 
 /**
  * A phone in a group with `count` players, "Player 1" being its owner, each with a deck "Deck 1" and so on. The group is started in
- * Settings, as a person would; the others are written straight into the database, and the page is loaded again.
+ * Settings from a starting file, as a person would.
  * Doesn't visit the page: `url` null means that it is open already.
  */
-export async function openStart(page: Page, count = 4, url: string | null = '/'): Promise<void> {
+export async function openStart(page: Page, count = 4, url: string | null = '/', changes: Record<string, Record<string, unknown>> = {}): Promise<void> {
   // Nobody to connect to; the public relays aren't reached. Nor is Scryfall (Planechase asks it for its cards when switched on), unless a
   // test answers for it with `page.route`, which goes before the context's routes.
   await page.routeWebSocket(/^wss:/, () => {})
   await page.context().route(/^https:\/\/(api|cards)\.scryfall\.(com|io)\//, route => route.abort('internetdisconnected'))
   if (url !== null) await page.goto(url)
   await openTab(page, 'Settings')
-  await startGroup(page, 'Player 1')
-  await addPlayersWithDecks(page, count)
+  await startGroup(page, 'Player 1', 'Friday table', playersWithDecks(count, 'Player 1', changes))
   await openTab(page, 'Battlefield')
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
 }
@@ -69,29 +68,13 @@ export async function drawFirstAs(page: Page, seat: number, direction: 'clockwis
   await expect(page.locator(`.start [data-seat="${seat}"] .pill`)).toHaveText(/^1st/)
 }
 
-/** Players 2 to `count`, and a deck for every player. */
-export async function addPlayersWithDecks(page: Page, count: number): Promise<void> {
-  await page.evaluate(async count => {
-    const idb = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('deck-atlas')
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
-    })
-    const own = await new Promise<{ me: string }>(resolve => {
-      const request = idb.transaction('own').objectStore('own').get('own')
-      request.onsuccess = () => resolve(request.result)
-    })
-    const transaction = idb.transaction(['players', 'decks'], 'readwrite')
-    const ids = [own.me, ...Array.from({ length: count - 1 }, (_, i) => `players/test-${i + 2}`)]
-    ids.slice(1).forEach((id, i) => transaction.objectStore('players').put(
-      { id, name: `Player ${i + 2}`, createdAt: 0, phones: {}, deletedAt: null, mergedInto: null, edits: {} }))
-    ids.forEach((player, i) => transaction.objectStore('decks').put(
-      { id: `decks/test-${i + 1}`, player, commander: `Commander ${i + 1}`, secondCommander: '', label: `Deck ${i + 1}`, bracket: null, mix: null, deckUrl: '',
-        deletedAt: null, goneAt: null, mergedInto: null, edits: {} }))
-    await new Promise(resolve => (transaction.oncomplete = resolve))
-    idb.close()
-  }, count)
-  await page.reload()
+/** The starting file of a group with `count` players, "Player 1" (or `first`) being this phone's, each with a deck "Deck 1" and so on. */
+export function playersWithDecks(count: number, first = 'Player 1', changes: Record<string, Record<string, unknown>> = {}): Starting {
+  const records = Array.from({ length: count }, (_, i) => [
+    { id: `players/test-${i + 1}`, time: 1, fields: { name: i === 0 ? first : `Player ${i + 1}`, createdAt: 0, deletedAt: null, mergedInto: null } },
+    { id: `decks/test-${i + 1}`, time: 1, fields: { player: `players/test-${i + 1}`, commander: `Commander ${i + 1}`, secondCommander: '', label: `Deck ${i + 1}`, bracket: null, mix: null, deckUrl: '', deletedAt: null, goneAt: null, mergedInto: null, ...changes[`decks/test-${i + 1}`] } },
+  ]).flat()
+  return { file: { format: 'deck-atlas-start/1', suite: 1, records }, me: first }
 }
 
 /** Seats `player` with `deck` at the table, both from the lists. */
@@ -202,27 +185,31 @@ export const drawnOnTop = async (target: Locator): Promise<boolean> => {
   }, [box.x + box.width / 2, box.y + box.height / 2])
 }
 
-/** The games in this phone's database, as stored. */
-export async function savedGames(page: Page): Promise<Record<string, any>[]> {
-  return page.evaluate(async () => {
+/** The games in this phone's group database (the open group's records), as stored. */
+export const savedGames = (page: Page) => savedRecords(page, 'games')
+
+/** The records of one kind (players, decks, games) in this phone's group database, as the replay worked them out. */
+export async function savedRecords(page: Page, kind: 'players' | 'decks' | 'games'): Promise<Record<string, any>[]> {
+  return page.evaluate(async kind => {
+    const names = (await indexedDB.databases()).map(({ name }) => name ?? '').filter(name => /^deck-atlas-members-.+/.test(name))
     const idb = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('deck-atlas')
+      const request = indexedDB.open(localStorage.getItem('deck-atlas-open-group') ?? names[0])
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
     const games = await new Promise<Record<string, unknown>[]>(resolve => {
-      const request = idb.transaction('games').objectStore('games').getAll()
+      const request = idb.transaction('records').objectStore('records').index('kind').getAll(kind)
       request.onsuccess = () => resolve(request.result)
     })
     idb.close()
     return games
-  })
+  }, kind)
 }
 
 /** The running game starts again with `life` each: a three-digit total, say (et-37). */
 export async function startingLife(page: Page, life: number): Promise<void> {
   await page.evaluate(life => {
-    const key = 'deck-atlas-running-game'
+    const key = Object.keys(localStorage).find(name => name.endsWith('-running-game'))!
     const game = JSON.parse(localStorage.getItem(key)!)
     game.setup.startingLife = life
     localStorage.setItem(key, JSON.stringify(game))

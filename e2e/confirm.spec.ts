@@ -64,9 +64,9 @@ test('merging two decks asks in the one look, with the red "Merge for good"', as
   await expectOneLook(page.locator('.merge-flow'), 'Merge these two decks', 'Keep both', 'Merge for good', 'final')
 })
 
-test('Leave and "Are you …?" ask in the one look: Cancel first and main, Leave red', async ({ browser }) => {
+test('Leave asks in the one look: Cancel first and main, Leave red', async ({ browser }) => {
   const page = await phone(browser)
-  await groupWith(page, records(['Wren', 'Tobin'], [], []).map(record => (record.id === 'players/tobin' ? { ...record, phones: { 'Tobin’s phone': true } } : record)))
+  await groupWith(page, records(['Wren', 'Tobin'], [], []))
   await openGroup(page)
   await page.getByRole('button', { name: 'Leave the group' }).click()
   const dialog = page.getByRole('dialog')
@@ -75,14 +75,6 @@ test('Leave and "Are you …?" ask in the one look: Cancel first and main, Leave
   await expect(dialog.getByRole('textbox')).toBeFocused()
   await expect(buttons.last()).toBeDisabled()
   await buttons.first().click()
-
-  await page.getByRole('button', { name: 'Change your alias' }).click()
-  await page.getByRole('list', { name: 'Names' }).getByRole('button').filter({ hasText: 'Tobin' }).click()
-  await page.getByRole('button', { name: 'That’s me', exact: true }).click()
-  await expectOneLook(page, 'This is you: Tobin', 'Cancel', 'Yes, that’s me', 'plain')
-  // Enter on the focused Cancel takes nothing.
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('dialog')).toBeHidden()
 })
 
 test('Start over and Discard in the table’s menu ask in the one look', async ({ page }) => {

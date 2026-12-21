@@ -298,14 +298,7 @@ test('with the "?" open, a tap beside the window closes only the panel, the next
 
 /** A game whose Player 1 plays partners, Thrasios and Tymna, with Player 1 chosen to start. */
 async function partnersGame(page: Page, count: number) {
-  await openStart(page, count)
-  await page.evaluate(async () => {
-    const idb = await new Promise<IDBDatabase>(resolve => (indexedDB.open('deck-atlas').onsuccess = event => resolve((event.target as IDBOpenDBRequest).result)))
-    const decks = idb.transaction('decks', 'readwrite').objectStore('decks')
-    const deck = await new Promise<Record<string, unknown>>(resolve => (decks.get('decks/test-1').onsuccess = event => resolve((event.target as IDBRequest).result)))
-    await new Promise(resolve => (decks.put({ ...deck, commander: 'Thrasios, Triton Hero', secondCommander: 'Tymna the Weaver' }).onsuccess = resolve))
-    idb.close()
-  })
+  await openStart(page, count, '/', { 'decks/test-1': { commander: 'Thrasios, Triton Hero', secondCommander: 'Tymna the Weaver' } })
   await page.reload()
   await openTab(page, 'Battlefield')
   await seatEveryone(page, count)

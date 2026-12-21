@@ -10,6 +10,7 @@
   import { retype } from './features/battlefield/start'
   import { StartSetup } from './features/battlefield/start-setup.svelte'
   import Chronicle, { showDeckGames, showGames } from './features/chronicle/Chronicle.svelte'
+  import { takeStartPage } from './features/settings/next-start'
   import OledQuestion from './features/settings/OledQuestion.svelte'
   import Settings, { pageBelow, type SettingsPage } from './features/settings/Settings.svelte'
   import { HomeLines } from './home-lines.svelte'
@@ -67,6 +68,9 @@
     go('settings')
     settingsPage = page
   }
+  // After a new start for another group, started or joined (et-28): Settings, its first page or the group's page, once.
+  const openedAnew = takeStartPage()
+  if (openedAnew) openGroups(openedAnew === 'settings' ? null : openedAnew)
   $effect(() => {
     if (openDeck === null) chronicle.deckClosed()
   })
@@ -165,7 +169,7 @@
   })
 
   // Whether the phone has an OLED screen, asked once at first start: not during a game.
-  const askOled = $derived(preferences.values.oled === null && !game.running)
+  const askOled = $derived(preferences.values.oled === null && !game.running && !openedAnew)
 </script>
 
 <main

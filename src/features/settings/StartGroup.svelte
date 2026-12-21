@@ -22,7 +22,8 @@
   let written = $state(false)
   let picker = $state<HTMLInputElement>()
   let fileProblem = $state(false)
-  let starter = $state<ReturnType<typeof readStarting>>(null)
+  // Raw: the file goes on to be hashed and signed as plain objects, not through a proxy.
+  let starter = $state.raw<ReturnType<typeof readStarting>>(null)
   let me = $state('')
   const saving = new Attempt()
 
