@@ -15,21 +15,19 @@ const scrolls = (page: Page) =>
     }
   })
 
-/** Whether anything that takes taps on Settings' page lies under the way back, scrolled to the top and to the end. */
+/** Whether anything that takes taps on Settings' page lies under the way back, scrolled to its end (at the top the page runs under the orb, as Atlas's pages do). */
 const underWayBack = (page: Page) =>
   page.evaluate(() => {
     const orb = document.querySelector('.way')!.getBoundingClientRect()
     const scroller = document.querySelector('.settings-scroller')!
     const found: string[] = []
-    for (const top of [0, scroller.scrollHeight]) {
-      scroller.scrollTop = top
-      for (const control of scroller.querySelectorAll('button, input, a')) {
-        const box = control.getBoundingClientRect()
-        // Only the part that shows: where the scroller cuts a control off, its hidden rest lies under nothing (WebKit's fonts put the
-        // shown key's edge right there).
-        const bottom = Math.min(box.bottom, scroller.getBoundingClientRect().bottom)
-        if (box.width && bottom > box.top && bottom > orb.top && box.left < orb.right && box.right > orb.left) found.push(control.textContent!.trim())
-      }
+    scroller.scrollTop = scroller.scrollHeight
+    for (const control of scroller.querySelectorAll('button, input, a')) {
+      const box = control.getBoundingClientRect()
+      // Only the part that shows: where the scroller cuts a control off, its hidden rest lies under nothing (WebKit's fonts put the
+      // shown key's edge right there).
+      const bottom = Math.min(box.bottom, scroller.getBoundingClientRect().bottom)
+      if (box.width && bottom > box.top && bottom > orb.top && box.left < orb.right && box.right > orb.left) found.push(control.textContent!.trim())
     }
     scroller.scrollTop = 0
     return found
@@ -66,7 +64,7 @@ test('Settings lists the group first, one tap opens its page, and Settings’ fi
   expect((await scrolls(page)).document).toBe(false)
 })
 
-test('sideways, the group’s page runs the whole height and scrolls; at its end nothing lies under the way back (E1-3)', async ({ browser }) => {
+test('the group’s page runs the whole height, also sideways; at its end nothing lies under the way back (E1-3)', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
   await openTab(page, 'Settings')

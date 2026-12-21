@@ -11,7 +11,7 @@
   --settings-line: rgb(255 255 255 / 0.08);
   max-width: 620px;
   margin: 0 auto;
-  padding: 22px 18px 24px;
+  padding: 22px 18px max(24px, var(--way-room));
 }
 
 /* An inner page starts with the top bar (TopBar.svelte), which brings its own room above. */
@@ -19,24 +19,12 @@
   padding-top: 0;
 }
 
-/* Above the way back, which lies over the area's last --way-room; where the page goes on, its edge fades. Only a page taller than this
-   scrolls (Chrome's zoom, small phones). */
+/* The page runs to the bottom of its area, under the way back, as Atlas's and Chronicle's pages do, and keeps the way back's room at its end:
+   scrolled to its end, nothing lies under the orb. It used to end above the way back, which left a band of page colour as tall as that room
+   round the orb (Norman, 2026-12-21). Only a page taller than the area scrolls (Chrome's zoom, small phones). */
 .settings-scroller {
-  height: calc(100% - var(--way-room));
-  mask-image: linear-gradient(to bottom, black calc(100% - 0.75rem), transparent);
-}
-
-/* Sideways (landscape and at most 560 px high, as SIDEWAYS in src/ui/fit-map.ts; et-37, E1-3): the way back's room would take 84 of a phone's
-   304 px under Chrome's bar, so there a page runs the whole height, as Atlas and Chronicle do, and ends with that room: scrolled to its end,
-   nothing lies under the orb. Standing is unchanged. */
-@media (orientation: landscape) and (max-height: 560px) {
-  .settings-scroller {
-    height: 100%;
-  }
-
-  .settings {
-    padding-bottom: max(2rem, var(--way-room));
-  }
+  height: 100%;
+  scroll-padding-bottom: var(--way-room);
 }
 
 /* Settings' first page: its title, and "+ Group" at its right (et-28, C2); under the title where both don't fit (Chrome's zoom). */
@@ -218,7 +206,7 @@
   }
 
   .settings {
-    padding-bottom: 12px;
+    padding-bottom: max(12px, var(--way-room));
   }
 }
 
@@ -229,7 +217,7 @@
   .settings.inner-page {
     --top-bar-top: 4px;
     --top-bar-gap: 0px;
-    padding-bottom: 6px;
+    padding-bottom: max(6px, var(--way-room));
   }
 }
 

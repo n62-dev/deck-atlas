@@ -61,7 +61,7 @@
   })
 </script>
 
-<!-- Each page starts at its top. It ends above the way back, so nothing on it ever lies under the orb (et-26); sideways see settings.css. -->
+<!-- Each page starts at its top and runs under the way back, keeping its room at its end, so scrolled to the end nothing lies under the orb (et-26); see settings.css. -->
 {#key page}
   <div class="settings-scroller overflow-y-auto">
     <div class="settings" class:inner-page={page !== null}>
