@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
-import { toBase64Url } from './crypto/bytes'
+import { toBase64Url, type Bytes } from './crypto/bytes'
 import { listKey, makeUpPhone, sent } from './crypto/made-up-list'
-import { makeUpPasskey } from './crypto/made-up-passkey'
+import { makeUpPasskey, type MadeUpPasskey } from './crypto/made-up-passkey'
+import { bodyOf, type AdminPasskey } from './crypto/list'
 import { devicesOf, previewFreshStart, readSnapshots } from './db/admin-panel'
 import { currentList } from './db/members-database'
 import { takeEdits, takeList } from './db/members-store'
@@ -12,6 +13,8 @@ import { aWorld, at, NOW } from './members-test-world'
 /** The admin panel's actions (docs/members-design.md sections 1, 4, 5): passkeys by name, Fresh start, and the device list. Made-up phones and keys only. */
 
 const key = (passkey: { spki: Uint8Array }, name: string) => listKey(passkey, name)
+/** What asks a new key to answer (the app's `proofOf`): the made-up passkey that holds it. */
+const proof = (...held: MadeUpPasskey[]) => (listed: AdminPasskey) => held.find(({ spki }) => toBase64Url(spki) === listed.key)!.assert
 
 it('removes a passkey with one of the listed ones, the last too, and adds the first on the phone alone; the list the phone holds decides, never the new one', async () => {
   const w = await aWorld()
@@ -29,7 +32,7 @@ it('removes a passkey with one of the listed ones, the last too, and adds the fi
   expect(none.admin.passkeys).toEqual([])
   // Now the phone's signature is enough, to add the first, and then it is needed again.
   const fresh = await makeUpPasskey('https://atlas.example', 'atlas.example')
-  const added = await adminSetPasskeys(ada.db, ada.phone, [{ ...key(fresh, 'Passkey on this device'), id: toBase64Url(new Uint8Array([9])) }], null, NOW)
+  const added = await adminSetPasskeys(ada.db, ada.phone, [{ ...key(fresh, 'Passkey on this device'), id: toBase64Url(new Uint8Array([9])) }], null, NOW, proof(fresh))
   await expect(adminSetPasskeys(ada.db, ada.phone, [], null, NOW)).rejects.toThrow('not taken')
   expect((await currentList(ada.db))!.admin.passkeys[0].id).toBe('CQ')
   // Another phone takes the list, as it arrives.
@@ -40,10 +43,10 @@ it('refuses two keys with one name, whatever the case, and a third key', async (
   const w = await aWorld()
   const { ada } = w.phones
   const [a, b] = w.first.admin.passkeys
-  await expect(adminSetPasskeys(ada.db, ada.phone, [a, { ...b, name: ' yubikey a ' }], w.g.keyA.assert, NOW)).rejects.toThrow('not taken')
-  await expect(adminSetPasskeys(ada.db, ada.phone, [a, b, key(w.g.stranger, 'YubiKey C')], w.g.keyA.assert, NOW)).rejects.toThrow('not taken')
+  await expect(adminSetPasskeys(ada.db, ada.phone, [a, { ...b, name: ' yubikey a ' }], w.g.keyA.assert, NOW, proof(w.g.keyA, w.g.keyB))).rejects.toThrow('not taken')
+  await expect(adminSetPasskeys(ada.db, ada.phone, [a, b, key(w.g.stranger, 'YubiKey C')], w.g.keyA.assert, NOW, proof(w.g.stranger))).rejects.toThrow('not taken')
   // Switching kinds is adding the other kind, then removing the first.
-  const both = await adminSetPasskeys(ada.db, ada.phone, [b, key(w.g.stranger, 'Passkey on this device')], w.g.keyA.assert, NOW)
+  const both = await adminSetPasskeys(ada.db, ada.phone, [b, key(w.g.stranger, 'Passkey on this device')], w.g.keyA.assert, NOW, proof(w.g.stranger))
   expect(both.admin.passkeys.map(({ name }) => name)).toEqual(['YubiKey B', 'Passkey on this device'])
   const device = await adminSetPasskeys(ada.db, ada.phone, [both.admin.passkeys[1]], w.g.keyB.assert, NOW)
   expect(device.admin.passkeys.map(({ name }) => name)).toEqual(['Passkey on this device'])
@@ -75,7 +78,8 @@ it('shows what a Fresh start from a snapshot would take back, by kind with names
   expect(await previewFreshStart(ada.db, { snapshot: 123 }, NOW)).toBeNull()
   await expect(adminFreshStart(ada.db, ada.phone, { snapshot }, null, NOW)).rejects.toThrow('not taken')
   const list = (await adminFreshStart(ada.db, ada.phone, { snapshot }, w.g.keyA.assert, NOW))!
-  expect(list.cutoff).toBe(NOW)
+  // Just after the newest edit held, not the clock (review F2).
+  expect(list.cutoff).toBe(at(2) + 1)
 })
 
 it('lists every device, the admin’s first, with a label only for a player with two or more devices (and always for a server)', async () => {
@@ -93,4 +97,45 @@ it('lists every device, the admin’s first, with a label only for a player with
   expect(rows.find(({ name }) => name === 'Ben’s phone')!.label).toBe('')
   expect(rows.find(({ server }) => server)).toMatchObject({ name: 'Pi', label: 'hall' })
   expect(rows.every(({ awaySince }) => awaySince === null)).toBe(true)
+})
+
+it('lists a new passkey only after it has answered the new list’s challenge: a key that does not, or that another key answers for, is refused (review F13)', async () => {
+  const w = await aWorld()
+  const { ada } = w.phones
+  const [a, b] = w.first.admin.passkeys
+  const fresh = await makeUpPasskey('https://atlas.example', 'atlas.example')
+  const newKey = key(fresh, 'Passkey on this device')
+  // No proof, a proof from the wrong key, or one that fails to answer.
+  await expect(adminSetPasskeys(ada.db, ada.phone, [a, newKey], w.g.keyA.assert, NOW)).rejects.toThrow('did not answer')
+  await expect(adminSetPasskeys(ada.db, ada.phone, [a, newKey], w.g.keyA.assert, NOW, () => w.g.stranger.assert)).rejects.toThrow('did not answer')
+  await expect(adminSetPasskeys(ada.db, ada.phone, [a, newKey], w.g.keyA.assert, NOW, () => () => Promise.reject(new Error('cancelled')))).rejects.toThrow('cancelled')
+  expect((await currentList(ada.db))!.admin.passkeys).toEqual([a, b])
+  // A key without user verification does not count either (the list's rule for every passkey).
+  const unverified = await makeUpPasskey('https://atlas.example', 'atlas.example', { verified: false })
+  await expect(adminSetPasskeys(ada.db, ada.phone, [a, key(unverified, 'Passkey on this device')], w.g.keyA.assert, NOW, proof(unverified))).rejects.toThrow('did not answer')
+  // The key that holds it is listed. Removing keys needs no proof.
+  const added = await adminSetPasskeys(ada.db, ada.phone, [a, newKey], w.g.keyA.assert, NOW, proof(fresh))
+  expect(added.admin.passkeys).toEqual([a, newKey])
+  expect((await adminSetPasskeys(ada.db, ada.phone, [newKey], w.g.keyA.assert, NOW)).admin.passkeys).toEqual([newKey])
+})
+
+it('two admin actions at once run one after the other, and one whose list changed while the passkey was asked for is refused (review F5)', async () => {
+  const w = await aWorld(['cleo'])
+  const { ada } = w.phones
+  const [a] = w.first.admin.passkeys
+  // Without the lock both would be signed from version 1 and one would be refused, or the phones would split.
+  const [removed, passkeys] = await Promise.all([
+    adminRemove(ada.db, ada.phone, [w.phones.cleo.made.id], w.g.keyA.assert, NOW),
+    adminSetPasskeys(ada.db, ada.phone, [a], w.g.keyA.assert, NOW),
+  ])
+  const v = w.first.version
+  expect([removed!.version, passkeys.version].sort()).toEqual([v + 1, v + 2])
+  expect((await currentList(ada.db))!.version).toBe(v + 2)
+  // A list from another phone arrives while the lock is asked for: the action says so, and signs nothing.
+  const during = async (challenge: Bytes) => {
+    await takeList(ada.db, sent(await w.g.signAsAdmin({ ...bodyOf((await currentList(ada.db))!), version: 9 })), NOW)
+    return w.g.keyA.assert(challenge)
+  }
+  await expect(adminSetPasskeys(ada.db, ada.phone, [], during, NOW)).rejects.toThrow('The list changed. Try again.')
+  expect((await currentList(ada.db))!.version).toBe(9)
 })

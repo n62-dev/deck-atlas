@@ -62,7 +62,7 @@
 {#if $group && adding}
   <AddDevice group={$group} groupName={$group.name ?? ''} kind="device" onDone={() => (adding = false)} />
 {:else if $group}
-  {@const { name, me, admin, removed } = $group}
+  {@const { name, me, admin, removed, outOfStep } = $group}
   {@const gone = removed || nearby.removed}
   {@const notices = [...(joined && me ? [`${me.name} was added`] : []), ...(nearby.added ?? [])]}
   <Page title={name ? (started ? `${name} is ready` : name) : (joinedName ?? 'New group')} {onBack}>
@@ -80,6 +80,7 @@
     {#if gone}
       <RemovedDevice adminName={$people?.adminName ?? ''} onLeave={() => void askToLeave()} />
     {:else}
+      {#if outOfStep}<RemovedDevice adminName={$people?.adminName ?? ''} outOfStep />{/if}
       {#each notices as notice (notice)}
         <div role="status" class="settings-result"><Info aria-hidden="true" /><b>{notice}</b></div>
       {/each}

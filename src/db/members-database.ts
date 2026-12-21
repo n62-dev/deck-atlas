@@ -28,6 +28,10 @@ export interface ListRow {
   /** The list's hash (`listHash`), so that two writers can tell whether the list changed under them. */
   hash: string
   list: MemberList
+  /** When a listed phone was last seen online while this list was the newest, or it was taken from one; gone with the next list (`noteHeard`). The recovery screen warns without it (review F5). */
+  heard?: number
+  /** How many times a list that ranks above this one, of the same group, was refused (`noteRefused`); gone with the next list. Three or more: this device is out of step (review F6). */
+  refused?: number
 }
 
 /** A record as the replay worked it out, with all its fields, and its kind for the index. */
@@ -54,6 +58,8 @@ export interface SecretRow {
   number: number
   secret: string
   gift?: SecretGift
+  /** When this device (the admin's) made the secret; absent from one that came in a gift. A removal later than this, with no secret after it, is one that was left half done (review F11). */
+  madeAt?: number
 }
 
 /** The door to the old room (docs/members-design.md section 1): the secret whose room it is, when this phone moved on from it, and the phones of the list seen in the new room since. */

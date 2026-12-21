@@ -1,4 +1,5 @@
-import { openGift } from './crypto/gift'
+import { toBase64Url } from './crypto/bytes'
+import { giftIsFromAdmin, openGift } from './crypto/gift'
 import { bodyOf } from './crypto/list'
 import { roomOf } from './crypto/secret'
 import { listedUsers, removedUsers } from './crypto/identity'
@@ -6,7 +7,7 @@ import { currentList, type MembersDatabase } from './db/members-database'
 import { currentDoor, doorIsOpen, markSeen, openDoorRecord } from './db/members-doors'
 import { phoneOf, type Phone } from './db/own-phone'
 import { isForgedList, takeEditsChecked, takeList } from './db/members-store'
-import { allLists, editIds, editsById, listsAbove, newestSecret, putSecret, secretNumbered } from './db/members-sync'
+import { allLists, editIds, editsById, listsAbove, newestSecret, noteHeard, noteRefused, putSecret, replaceSecret, secretNumbered } from './db/members-sync'
 import { takeSnapshot } from './db/snapshots'
 import { openDoor, type Door } from './sync/door'
 import { connectGroup, type GroupConnection, type GroupEvents, type GroupOptions, type GroupStore } from './sync/members-connection'
@@ -26,7 +27,13 @@ export function groupStore(db: MembersDatabase, phone: MemberPhone, now: () => n
   return {
     list: () => currentList(db),
     listsAbove: rank => listsAbove(db, rank),
-    takeList: raw => takeList(db, raw, now()),
+    async takeList(raw) {
+      const list = await takeList(db, raw, now())
+      // A list from another phone that is taken: this phone has met the group. One that is refused though it ranks higher: counted (`noteRefused`).
+      if (list) await noteHeard(db, now())
+      else await noteRefused(db, raw, now())
+      return list
+    },
     forgedList: raw => isForgedList(db, raw),
     editIds: () => editIds(db),
     editsById: ids => editsById(db, ids),
@@ -37,8 +44,14 @@ export function groupStore(db: MembersDatabase, phone: MemberPhone, now: () => n
       const list = await currentList(db)
       const opened = list && await openGift(phone.keys, phone.id, bodyOf(list), raw)
       const have = await newestSecret(db)
-      // Only a newer secret than the one held: an old gift passed on again changes nothing.
-      if (!opened || (have && have.secret.number >= opened.secret.number)) return null
+      if (!opened) return null
+      // Only a newer secret than the one held: an old gift passed on again changes nothing. The same number with another secret (a removal racing a recovery made two, review F14):
+      // the one in a gift of the current list's admin wins over one that isn't, which is what a phone that took the winning list holds.
+      if (have && have.secret.number === opened.secret.number && toBase64Url(have.secret.bytes) !== toBase64Url(opened.secret.bytes) && !(have.gift && await giftIsFromAdmin(bodyOf(list), have.gift))) {
+        await replaceSecret(db, opened.secret, opened.gift)
+        return opened.secret.number
+      }
+      if (have && have.secret.number >= opened.secret.number) return null
       await putSecret(db, opened.secret, opened.gift)
       return opened.secret.number
     },
@@ -70,6 +83,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
   const store = groupStore(db, phone, now)
   let connection: GroupConnection | null = null
   let number = 0
+  let roomSecret = ''
   let queue: Promise<unknown> = Promise.resolve()
 
   // The door to the old room (docs/members-design.md section 1): at most one, kept by the record in the database, which says whether it is still to be open.
@@ -117,6 +131,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
     const [list, have] = [await currentList(db), await newestSecret(db)]
     if (!list || !have) throw new RangeError('This phone has no group yet')
     const room = number = have.secret.number
+    roomSecret = toBase64Url(have.secret.bytes)
     connection = await connectGroup({
       keys: phone.keys, room: await roomOf(list.suite, have.secret, list.group), store, ...options,
       events: {
@@ -127,6 +142,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
         // Whoever is seen in this (new) room is not away: the door closes when everyone has been seen.
         onOnline: phones => {
           events.onOnline?.(phones)
+          if (phones.some(id => id !== phone.id)) void noteHeard(db, clock()).catch(noop)
           void inDoorQueue(async () => {
             await markSeen(db, phones.filter(id => id !== phone.id), room)
             await syncDoor()
@@ -158,11 +174,12 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
       const moved = queue.then(async () => {
         await connection!.refresh()
         await connection!.idle()
-        if ((await newestSecret(db))?.secret.number === number) return
+        const newest = await newestSecret(db)
+        if (newest?.secret.number === number && toBase64Url(newest.secret.bytes) === roomSecret) return
         const left = number
         await connection!.leave()
-        // The record first: whoever is seen in the new room from now on counts.
-        await inDoorQueue(() => openDoorRecord(db, left, clock()))
+        // The record first: whoever is seen in the new room from now on counts. (Not for a replaced secret of the same number: there is no old room to keep a door to.)
+        if (newest?.secret.number !== left) await inDoorQueue(() => openDoorRecord(db, left, clock()))
         await open()
       })
       queue = moved.catch(() => {})

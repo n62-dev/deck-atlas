@@ -36,6 +36,13 @@ export async function passkeyFor(database: Database): Promise<PasskeySigner | nu
   return askPasskey(ids, list.admin.rpId)
 }
 
+/** Asks the key just made to answer a challenge, to show that it is held (review F13): the credential id is in the entry. */
+export function proofOf(key: AdminPasskey): PasskeySigner {
+  const id = key.id ? fromBase64Url(key.id) : null
+  if (!id) throw new Error('This passkey has no credential id')
+  return askPasskey(id, rpId())
+}
+
 /** The lock of this device (fingerprint, PIN or a password manager) makes a passkey, which the list calls "Passkey on this device". Throws if the person cancels. */
 export async function makeDevicePasskey(userName: string): Promise<AdminPasskey> {
   return listed(DEVICE_PASSKEY, await createPasskey(rpId(), userName))
@@ -51,7 +58,7 @@ const listed = (name: string, made: Awaited<ReturnType<typeof createPasskey>>): 
 async function change(next: (listedKeys: AdminPasskey[]) => AdminPasskey[]): Promise<void> {
   const list = await currentList(db)
   if (!list) throw new Error('This phone is in no group')
-  await adminSetPasskeys(db, await ownPhone, next(list.admin.passkeys), await passkeyFor(db))
+  await adminSetPasskeys(db, await ownPhone, next(list.admin.passkeys), await passkeyFor(db), Date.now(), proofOf)
   await session.link?.refresh()
 }
 

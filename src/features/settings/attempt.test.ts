@@ -17,3 +17,12 @@ it('shows no failure when the person cancels the lock’s sheet', async () => {
   expect(await saving.run(() => Promise.reject(new DOMException('cancelled', 'NotAllowedError')))).toBe(false)
   expect(saving.failed).toBe(false)
 })
+
+it('says when the list changed under an admin action, and not for another failure', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const saving = new Attempt()
+  await saving.run(() => Promise.reject(new Error('The list changed. Try again.')))
+  expect([saving.failed, saving.listChanged]).toEqual([true, true])
+  await saving.run(() => Promise.reject(new Error('full')))
+  expect([saving.failed, saving.listChanged]).toEqual([true, false])
+})

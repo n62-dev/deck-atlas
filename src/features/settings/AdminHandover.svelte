@@ -24,6 +24,7 @@
 </script>
 
 <p>Another device becomes the admin, and this one stays a member.</p>
+<p>Devices that are away keep accepting the old admin until they meet the group.</p>
 <div class="adm-card">
   {#each others as device (device.id)}
     <div class="adm-row">

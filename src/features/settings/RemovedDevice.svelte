@@ -10,8 +10,10 @@
   /**
    * What a device that was taken off the list sees on the group's page (docs/members-design.md section 1): its data is hidden and nothing was deleted by itself. It may join
    * again, with new keys (its old ones can't be listed again; they are this phone's for every group on it), or leave the group.
+   * The same card, without Leave, is for a device that is still on the list but keeps refusing the group's newer lists (`outOfStep`: an older admin or recovery code took it over while
+   * it was away, review F6): it can join again with new keys as well.
    */
-  const { adminName, onLeave }: { adminName: string; onLeave: () => void } = $props()
+  const { adminName, onLeave, outOfStep = false }: { adminName: string; onLeave?: () => void; outOfStep?: boolean } = $props()
 
   let asking = $state(false)
   // The keys are this phone's for every group on it: new ones would drop it from the others, so joining again is offered only when this is its one group.
@@ -25,8 +27,13 @@
 </script>
 
 <div class="empty">
-  <h2>{adminName ? `${adminName} removed this device` : 'This device was removed'}</h2>
-  <p>The group’s data is hidden. Nothing was deleted.</p>
+  {#if outOfStep}
+    <h2>This device is out of step</h2>
+    <p>It keeps refusing the group’s newest lists. Join again with new keys, or ask {adminName || 'the admin'}.</p>
+  {:else}
+    <h2>{adminName ? `${adminName} removed this device` : 'This device was removed'}</h2>
+    <p>The group’s data is hidden. Nothing was deleted.</p>
+  {/if}
 </div>
 
 {#if asking}
@@ -47,7 +54,7 @@
     {:else}
       <button type="button" class="kit-button primary wide" onclick={() => (asking = true)}>Join again with new keys</button>
     {/if}
-    <button type="button" class="kit-button red wide" onclick={onLeave}>Leave the group</button>
+    {#if onLeave}<button type="button" class="kit-button red wide" onclick={onLeave}>Leave the group</button>{/if}
   </div>
 {/if}
 <NotSaved {saving} />

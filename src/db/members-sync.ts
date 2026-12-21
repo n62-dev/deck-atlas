@@ -1,3 +1,4 @@
+import { MAX_AHEAD } from '../core/replay'
 import type { StoredEdit } from '../crypto/edit'
 import { fromBase64Url, toBase64Url } from '../crypto/bytes'
 import type { SecretGift } from '../crypto/gift'
@@ -45,6 +46,36 @@ export async function allLists(db: MembersDatabase): Promise<MemberList[]> {
   return current ? [...await chainBelowCurrent(db, (await rankOf(bodyOf(current))).hash, () => true), current] : []
 }
 
+/** How many refused lists make a device out of step with the group (it then offers to join again). */
+export const REFUSALS = 3
+
+/** A listed phone was seen online, or a list came from one: this phone has met the group since its newest list. */
+export async function noteHeard(db: MembersDatabase, now: number): Promise<void> {
+  await db.list.update('current', { heard: now })
+}
+
+/** Whether this phone has met the group since its newest list was taken (the recovery screen warns if not: a recovery from a device that is behind splits the group, review F5). */
+export async function hasHeard(db: MembersDatabase): Promise<boolean> {
+  return (await db.list.get('current'))?.heard !== undefined
+}
+
+/**
+ * A list was refused: if it is of this group and ranks above the one held, it counts (a phone holding a list that names it, but refusing the group's lists, was taken over by an
+ * older authority, review F6). A list held back for its cutoff, or one that ranks lower, does not.
+ */
+export async function noteRefused(db: MembersDatabase, raw: unknown, now: number): Promise<void> {
+  const [row, list] = [await db.list.get('current'), await readList(raw)]
+  const current = row && await readList(row.list)
+  if (!row || !current || !list || list.group !== current.group || (list.cutoff ?? 0) > now + MAX_AHEAD) return
+  if (compareRank(await rankOf(bodyOf(list)), await rankOf(bodyOf(current))) <= 0) return
+  await db.list.update('current', { refused: (row.refused ?? 0) + 1 })
+}
+
+/** Whether this phone is on the list but keeps refusing the group's newer lists. */
+export async function outOfStep(db: MembersDatabase): Promise<boolean> {
+  return ((await db.list.get('current'))?.refused ?? 0) >= REFUSALS
+}
+
 /** The ids of every stored edit, to tell another phone what is held. */
 export async function editIds(db: MembersDatabase): Promise<string[]> {
   return (await db.edits.toCollection().primaryKeys()) as string[]
@@ -64,8 +95,13 @@ const asSecret = (row: SecretRow): GroupSecret | null => {
 }
 
 /** Keeps a secret, and the gift it came in (to pass on), unless this phone holds one of that number already. */
-export async function putSecret(db: MembersDatabase, secret: GroupSecret, gift?: SecretGift): Promise<void> {
+export async function putSecret(db: MembersDatabase, secret: GroupSecret, gift?: SecretGift, madeAt?: number): Promise<void> {
   if (await db.secrets.get(secret.number)) return
+  await db.secrets.put({ number: secret.number, secret: toBase64Url(secret.bytes), ...(gift && { gift }), ...(madeAt !== undefined && { madeAt }) })
+}
+
+/** Replaces the secret of this number, and its gift (`takeGift` decides when: review F14). */
+export async function replaceSecret(db: MembersDatabase, secret: GroupSecret, gift?: SecretGift): Promise<void> {
   await db.secrets.put({ number: secret.number, secret: toBase64Url(secret.bytes), ...(gift && { gift }) })
 }
 
@@ -75,10 +111,10 @@ export async function replaceGift(db: MembersDatabase, number: number, gift: Sec
 }
 
 /** The secret with the highest number this phone holds, and its gift; null if there is none. */
-export async function newestSecret(db: MembersDatabase): Promise<{ secret: GroupSecret; gift: SecretGift | null } | null> {
+export async function newestSecret(db: MembersDatabase): Promise<{ secret: GroupSecret; gift: SecretGift | null; madeAt: number | null } | null> {
   for (const row of (await db.secrets.orderBy('number').reverse().toArray())) {
     const secret = asSecret(row)
-    if (secret) return { secret, gift: row.gift ?? null }
+    if (secret) return { secret, gift: row.gift ?? null, madeAt: row.madeAt ?? null }
   }
   return null
 }

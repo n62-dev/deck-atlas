@@ -2,6 +2,7 @@ import { listed, mergeFinder } from '../core/merged-into'
 import { GROUP_ID, type PlayerRecord } from '../core/records'
 import type { Database } from './database'
 import { edit } from './edit'
+import { REFUSALS } from './members-sync'
 import { clearLastTable, clearRunningGame } from './running-game'
 
 /** Which group this phone is in, and whose phone it is. See "Group" in docs/data-and-sync.md and section 3 of docs/members-design.md. */
@@ -19,6 +20,8 @@ export interface Group {
   admin: boolean
   /** This phone is not on the list any more: its data is hidden and it can join again or leave. */
   removed: boolean
+  /** This phone is on the list but keeps refusing the group's newer lists (an older authority took it over while it was away): it offers to join again (review F6). */
+  outOfStep: boolean
 }
 
 /** The group for the screens; null while this phone is in none. */
@@ -26,7 +29,7 @@ export async function readGroup(db: Database): Promise<Group | null> {
   const list = (await db.list.get('current'))?.list
   if (!list) return null
   const [phone, all] = [await db.thisPhone(), await db.players.toArray()]
-  const own = await db.getOwn()
+  const [own, refused] = [await db.getOwn(), (await db.list.get('current'))?.refused ?? 0]
   const me = own?.me ? mergeFinder(all)(own.me) : null
   return {
     id: list.group,
@@ -35,6 +38,7 @@ export async function readGroup(db: Database): Promise<Group | null> {
     players: listed(all).sort((a, b) => a.name.localeCompare(b.name)),
     admin: list.admin.phone === phone.id,
     removed: !list.phones.some(({ id }) => id === phone.id),
+    outOfStep: refused >= REFUSALS && list.phones.some(({ id }) => id === phone.id),
   }
 }
 

@@ -1,4 +1,5 @@
 import { db, ownPhone } from './db/database'
+import { hasHeard } from './db/members-sync'
 import { adminFreshStart, adminRemove } from './members-admin'
 import { adminHandOver, changeRecoveryCode, codeIsRight, newCode, recoverAdmin, settleAdmin } from './members-handover'
 import { session } from './members-link'
@@ -35,10 +36,15 @@ export const freshCode = newCode
 /** Whether the typed recovery code opens this group's recovery key. */
 export const recoveryCodeIsRight = (code: string): Promise<boolean> => codeIsRight(db, code)
 
-/** This device takes the admin role with the recovery code (and `next` as the new one). False if the code is wrong. */
-export async function takeOver(code: string, next: string): Promise<boolean> {
+/** Whether this device has not met the group since its newest list: a recovery from here may undo what the others took since (review F5), so the screen warns. */
+export async function behindTheGroup(): Promise<boolean> {
+  return !(await hasHeard(db))
+}
+
+/** This device takes the admin role with the recovery code (and `next` as the new one), leaving off the security keys with the public keys in `drop`. False if the code is wrong. */
+export async function takeOver(code: string, next: string, drop: string[] = []): Promise<boolean> {
   const phone = await ownPhone
-  const list = await recoverAdmin(db, phone, code, next, location.origin, rpId())
+  const list = await recoverAdmin(db, phone, code, next, location.origin, rpId(), Date.now(), drop)
   if (!list) return false
   await settleAdmin(db, phone)
   await session.link?.refresh()

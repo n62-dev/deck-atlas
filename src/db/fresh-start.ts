@@ -56,7 +56,8 @@ export async function freshStart(db: MembersDatabase, options: FreshStartOptions
       // What came after is undone, though its signer stays on the list.
       const keep = new Set(kept)
       // Norman, 2026-12-20: an edit made before this restore that isn't kept doesn't count, so a phone that was offline can't bring one back later.
-      cutoff = Math.max(cutoff ?? 0, now)
+      // Not further than just after the newest edit held (review F2): a clock that is wrong would otherwise set a cutoff that no later edit reaches.
+      cutoff = Math.max(cutoff ?? 0, Math.min(now, edits.reduce((newest, { time }) => Math.max(newest, time), 0) + 1))
       dropped = sorted([...list.dropped, ...edits.filter(({ id, signer }) => !keep.has(id) && list.phones.some(({ id: phone }) => phone === signer)).map(({ id }) => id)])
     }
 

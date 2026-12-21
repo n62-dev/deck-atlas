@@ -98,9 +98,10 @@ it('F3: an edit that is taken but does not count is refused with a message, and 
   const deckId = await create(anna, 'decks', { player: ids.anna, commander: 'Tide' })
   await send(anna, ben)
   const snapshot = await takeSnapshot(ben, Date.now()).then(async () => (await ben.snapshots.toArray())[0])
-  // The admin restores a snapshot two hours from now (as if this phone's clock were behind the restore): everything this phone signs now is before the cutoff.
-  const start = (await freshStart(ben, { snapshot: snapshot.at }, Date.now() + 2 * 3600 * 1000))!
-  await takeList(ben, await signList(start.body, (await ben.phone).keys, null))
+  // A restore whose cutoff is half an hour ahead of this phone's clock (as if this phone's clock were behind the admin's): everything this phone signs now is before the
+  // cutoff. A restore caps its cutoff (review F2) and a list more than MAX_AHEAD ahead is held back, so the list is made with the cutoff set by hand.
+  const start = (await freshStart(ben, { snapshot: snapshot.at }, Date.now()))!
+  await takeList(ben, await signList({ ...start.body, cutoff: Date.now() + 30 * 60 * 1000 }, (await ben.phone).keys, null))
   await send(ben, anna)
   const before = await anna.edits.count()
   await expect(edit(anna, deckId, { label: 'Late' })).rejects.toThrow('clock')

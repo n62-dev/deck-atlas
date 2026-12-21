@@ -31,7 +31,7 @@ it('starts a group: this phone is the admin, with its player, the group’s name
 it('starts with the device’s own passkey, named by the app, as the first admin action on the phone’s signature alone', async () => {
   at('12:00')
   const key = await makeUpPasskey('https://atlas.example', 'atlas.example')
-  const { db } = await startGroup({ ...(await options()), passkeys: [{ key: toBase64Url(key.spki), name: 'Passkey on this device' }] })
+  const { db } = await startGroup({ ...(await options()), passkeys: [{ key: toBase64Url(key.spki), name: 'Passkey on this device' }], prove: () => key.assert })
   const list = (await currentList(db))!
   expect(list.admin.passkeys).toEqual([{ key: toBase64Url(key.spki), name: 'Passkey on this device' }])
   expect(list.version).toBe(2)
@@ -41,8 +41,18 @@ it('starts with two security keys, each with the name the admin typed and its cr
   at('12:00')
   const [a, b] = [await makeUpPasskey('https://atlas.example', 'atlas.example'), await makeUpPasskey('https://atlas.example', 'atlas.example')]
   const passkeys = [{ key: toBase64Url(a.spki), name: 'YubiKey A', id: toBase64Url(new Uint8Array([1, 2, 3])) }, { key: toBase64Url(b.spki), name: 'YubiKey B', id: toBase64Url(new Uint8Array([4, 5, 6])) }]
-  const { db } = await startGroup({ ...(await options()), passkeys })
+  const { db } = await startGroup({ ...(await options()), passkeys, prove: ({ key }) => (key === passkeys[0].key ? a : b).assert })
   expect((await currentList(db))!.admin.passkeys).toEqual(passkeys)
+})
+
+it('lists a passkey only if it answers: without a proof, or with the answer of another key, the group is not started and nothing is left behind (review F13)', async () => {
+  at('12:00')
+  const [key, other] = [await makeUpPasskey('https://atlas.example', 'atlas.example'), await makeUpPasskey('https://atlas.example', 'atlas.example')]
+  const passkeys = [{ key: toBase64Url(key.spki), name: 'YubiKey A', id: toBase64Url(new Uint8Array([1])) }]
+  const before = (await indexedDB.databases()).length
+  await expect(startGroup({ ...(await options()), passkeys })).rejects.toThrow('did not answer')
+  await expect(startGroup({ ...(await options()), passkeys, prove: () => other.assert })).rejects.toThrow('did not answer')
+  expect((await indexedDB.databases()).length).toBe(before)
 })
 
 it('starts from a starting file: the records are the first edits, and this phone picks who it is in the file or is new', async () => {
@@ -64,4 +74,14 @@ it('starts from a starting file: the records are the first edits, and this phone
   expect((await readGroup(added.db))?.me?.name).toBe('Ben')
   expect((await readGroup(added.db))?.players.map(player => player.name).sort()).toEqual(['Ben', 'Wren'])
   await expect(startGroup({ ...(await options()), file, me: 'players/nobody' })).rejects.toThrow('not in the file')
+})
+
+it('a phone that is on the list but keeps refusing the group’s newer lists is out of step, and not before (review F6)', async () => {
+  at('12:00')
+  const { db } = await startGroup(await options())
+  expect(await readGroup(db)).toMatchObject({ removed: false, outOfStep: false })
+  await db.list.update('current', { refused: 2 })
+  expect((await readGroup(db))!.outOfStep).toBe(false)
+  await db.list.update('current', { refused: 3 })
+  expect(await readGroup(db)).toMatchObject({ removed: false, outOfStep: true })
 })

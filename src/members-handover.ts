@@ -1,14 +1,15 @@
 import { GROUP_ID } from './core/records'
 import { giftIsFromAdmin, makeGift } from './crypto/gift'
-import { bodyOf, DEVICE_PASSKEY, nextList, recoveredList, wireKeys, type AdminPasskey, type MemberList } from './crypto/list'
+import { bodyOf, DEVICE_PASSKEY, nextList, readList, recoveredList, wireKeys, type AdminPasskey, type MemberList } from './crypto/list'
 import { signList, signListWithRecovery, type PasskeySigner } from './crypto/list-accept'
 import { makeRecoveryKeys, newRecoveryCode, openRecoveryKeys } from './crypto/recovery'
 import type { Database } from './db/database'
+import { takeFrom, underAdminLock } from './db/admin-lock'
 import { edit } from './db/edit'
 import { freshStart } from './db/fresh-start'
 import { currentList, type MembersDatabase } from './db/members-database'
-import { takeList } from './db/members-store'
 import { newestSecret, replaceGift } from './db/members-sync'
+import { makeNextSecret } from './members-admin'
 import type { MemberPhone } from './members-link'
 
 /**
@@ -23,22 +24,19 @@ import type { MemberPhone } from './members-link'
 /** A new recovery code, to be shown and pasted back before it is used (`changeRecoveryCode`, `recoverAdmin`). */
 export const newCode = newRecoveryCode
 
-const keepKeys = (passkeys: AdminPasskey[]): AdminPasskey[] => passkeys.filter(({ name }) => name !== DEVICE_PASSKEY)
-
-async function takeSigned(db: MembersDatabase, signed: MemberList, now: number): Promise<MemberList> {
-  const list = await takeList(db, signed, now)
-  if (!list) throw new RangeError('The list was not taken')
-  return list
-}
+/** The security keys go on; the device's own passkey does not, and nor do the `drop`ped ones (a lost key must not lock the group, review F7). */
+const keepKeys = (passkeys: AdminPasskey[], drop: string[] = []): AdminPasskey[] => passkeys.filter(({ name, key }) => name !== DEVICE_PASSKEY && !drop.includes(key))
 
 /** The admin's device names another device of the list (never a server) as the admin. Signed with the phone and a passkey of the list, as every admin action. */
 export async function adminHandOver(db: MembersDatabase, phone: MemberPhone, to: string, passkey: PasskeySigner | null, now = Date.now()): Promise<MemberList> {
-  const [list, start] = [await currentList(db), await freshStart(db, {}, now)]
-  const target = list?.phones.find(({ id }) => id === to)
-  if (!list || !start || !target || target.kind !== 'device' || to === list.admin.phone) throw new RangeError('That device can’t be the admin')
-  // `kept` is what counts today, so the old admin's own records stay; the new admin writes the group record again on top.
-  const body = nextList(start.body, { admin: { ...list.admin, phone: to, passkeys: keepKeys(list.admin.passkeys) } })
-  return takeSigned(db, await signList(body, phone.keys, passkey), now)
+  return underAdminLock(db, async list => {
+    const start = await freshStart(db, {}, now)
+    const target = list.phones.find(({ id }) => id === to)
+    if (!start || !target || target.kind !== 'device' || to === list.admin.phone) throw new RangeError('That device can’t be the admin')
+    // `kept` is what counts today, so the old admin's own records stay; the new admin writes the group record again on top.
+    const body = nextList(start.body, { admin: { ...list.admin, phone: to, passkeys: keepKeys(list.admin.passkeys) } })
+    return takeFrom(db, list, await signList(body, phone.keys, passkey), now)
+  })
 }
 
 /** Whether `code` opens the list's recovery key. */
@@ -49,28 +47,40 @@ export async function codeIsRight(db: MembersDatabase, code: string): Promise<bo
 
 /**
  * Takes the role of admin with the recovery code, on a device that is on the list: a new term, which outranks every list of the old one. A new code takes the old one's place (it has
- * been typed in, so it is no longer a secret to this device alone). `origin` and `rpId` are for the passkeys this admin will make if the old ones leave none. Null if the code is wrong.
+ * been typed in, so it is no longer a secret to this device alone). `origin` and `rpId` are for the passkeys this admin will make if the old ones leave none. `drop`: the keys (public
+ * keys) of security keys that are left off the new list (review F7). `removed` is what the chain and the current list name together (review F5: a higher term needs no keeping of
+ * them, so this does it), and a cutoff set ahead of this clock comes back to it (F2). Null if the code is wrong.
  */
-export async function recoverAdmin(db: MembersDatabase, phone: MemberPhone, code: string, nextCode: string, origin: string, rpId: string, now = Date.now()): Promise<MemberList | null> {
-  const [list, start] = [await currentList(db), await freshStart(db, {}, now)]
-  if (!list || !start || !list.phones.some(({ id }) => id === phone.id)) throw new RangeError('This device is not on the list')
-  const keys = await openRecoveryKeys(code, list.group, list.recovery.box)
-  if (!keys) return null
-  const recovery = await makeRecoveryKeys(keys.suite, nextCode, list.group)
-  const passkeys = keepKeys(list.admin.passkeys)
-  const admin = { phone: phone.id, passkeys, origin: passkeys.length > 0 ? list.admin.origin : origin, rpId: passkeys.length > 0 ? list.admin.rpId : rpId }
-  const body = { ...recoveredList(bodyOf(list), { admin, recovery: { keys: wireKeys(recovery.keys), box: recovery.box }, kept: start.body.kept, dropped: start.body.dropped }), suite: keys.suite }
-  return takeSigned(db, await signListWithRecovery(body, keys), now)
+export async function recoverAdmin(db: MembersDatabase, phone: MemberPhone, code: string, nextCode: string, origin: string, rpId: string, now = Date.now(), drop: string[] = []): Promise<MemberList | null> {
+  return underAdminLock(db, async list => {
+    const start = await freshStart(db, {}, now)
+    if (!start || !list.phones.some(({ id }) => id === phone.id)) throw new RangeError('This device is not on the list')
+    const keys = await openRecoveryKeys(code, list.group, list.recovery.box)
+    if (!keys) return null
+    const recovery = await makeRecoveryKeys(keys.suite, nextCode, list.group)
+    const passkeys = keepKeys(list.admin.passkeys, drop)
+    const admin = { phone: phone.id, passkeys, origin: passkeys.length > 0 ? list.admin.origin : origin, rpId: passkeys.length > 0 ? list.admin.rpId : rpId }
+    const earlier = (await Promise.all((await db.chain.toArray()).map(row => readList(row.list)))).flatMap(held => held?.removed ?? [])
+    const removed = [...earlier, ...list.removed]
+    // A device behind a removal still lists the removed phone: it does not come back with the recovery.
+    const phones = list.phones.filter(({ id }) => !removed.some(gone => gone.id === id))
+    if (!phones.some(({ id }) => id === phone.id)) throw new RangeError('This device is not on the list')
+    const body = {
+      ...recoveredList(bodyOf(list), { admin, recovery: { keys: wireKeys(recovery.keys), box: recovery.box }, kept: start.body.kept, dropped: start.body.dropped, phones, removed, ...(list.cutoff !== undefined && { cutoff: Math.min(list.cutoff, now) }) }),
+      suite: keys.suite,
+    }
+    return takeFrom(db, list, await signListWithRecovery(body, keys), now)
+  })
 }
 
 /** The admin makes a new recovery code (a leaked one can be taken back by nobody else): a new box in a new list, and a new gift so that the new code opens backups. */
 export async function changeRecoveryCode(db: MembersDatabase, phone: MemberPhone, code: string, passkey: PasskeySigner | null, now = Date.now()): Promise<MemberList> {
-  const list = await currentList(db)
-  if (!list) throw new RangeError('This phone is not the admin of a group yet')
-  const recovery = await makeRecoveryKeys(phone.keys.suite, code, list.group)
-  const taken = await takeSigned(db, await signList(nextList(bodyOf(list), { recovery: { keys: wireKeys(recovery.keys), box: recovery.box } }), phone.keys, passkey), now)
-  await renewGift(db, phone, taken)
-  return taken
+  return underAdminLock(db, async list => {
+    const recovery = await makeRecoveryKeys(phone.keys.suite, code, list.group)
+    const taken = await takeFrom(db, list, await signList(nextList(bodyOf(list), { recovery: { keys: wireKeys(recovery.keys), box: recovery.box } }), phone.keys, passkey), now)
+    await renewGift(db, phone, taken)
+    return taken
+  })
 }
 
 /** A new gift of the newest secret for every phone of the list and the recovery key, signed by this phone, which is the admin's. */
@@ -88,6 +98,14 @@ export async function settleAdmin(db: Database, phone: MemberPhone): Promise<boo
   const list = await currentList(db)
   if (!list || list.admin.phone !== phone.id || !list.phones.some(({ id }) => id === phone.id)) return false
   let did = false
+  // A removal whose new secret was never made (the app stopped between the two, review F11): a device was removed after this device made the newest secret.
+  const stale = await underAdminLock(db, async from => {
+    const newest = await newestSecret(db)
+    if (newest?.madeAt == null || !from.removed.some(({ at }) => at > newest.madeAt!)) return false
+    await makeNextSecret(db, phone, from)
+    return true
+  })
+  if (stale) did = true
   const have = await newestSecret(db)
   if (have && !(have.gift && await giftIsFromAdmin(bodyOf(list), have.gift))) (await renewGift(db, phone, list), (did = true))
   const last = (await db.edits.where('record').equals(GROUP_ID).toArray()).sort((a, b) => b.time - a.time || (a.id < b.id ? -1 : 1))[0]

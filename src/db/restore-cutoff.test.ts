@@ -21,32 +21,46 @@ async function setup() {
 const sign = async (g: Awaited<ReturnType<typeof aMembersGroup>>['g'], body: object) => sent(await g.signAsAdmin(body as never))
 const label = async (db: Parameters<typeof readRecords>[0], deck: string) => (await readRecords(db, 'decks')).find(({ id }) => id === deck)?.label
 
-it('a restore from a snapshot sets the cutoff to the admin’s now, and a removal or today’s Fresh start carries it and leaves none where there was none', async () => {
+it('a restore from a snapshot sets the cutoff to just after the newest edit held (never later than the admin’s now), and a removal or today’s Fresh start carries it and leaves none where there was none', async () => {
   const { g, db, snapshot, takeNext } = await setup()
   const today = (await freshStart(db, {}, NOW))!
   expect('cutoff' in today.body).toBe(false)
   const removal = (await freshStart(db, { remove: [g.cleo.id] }, NOW))!
   expect('cutoff' in removal.body).toBe(false)
 
+  // The newest edit held is Ben's deck, at(2).
+  const newest = at(2) + 1
   const restore = (await freshStart(db, { snapshot: snapshot.at }, NOW))!
-  expect(restore.body.cutoff).toBe(NOW)
-  expect((await takeList(db, await sign(g, restore.body), NOW))!.cutoff).toBe(NOW)
+  expect(restore.body.cutoff).toBe(newest)
+  expect((await takeList(db, await sign(g, restore.body), NOW))!.cutoff).toBe(newest)
 
   const [later, removed] = [await freshStart(db, {}, NOW + 5000), await freshStart(db, { remove: [g.cleo.id] }, NOW + 5000)]
-  expect([later!.body.cutoff, removed!.body.cutoff]).toEqual([NOW, NOW])
-  // It only grows: a second restore a minute later sets the later time.
-  expect((await freshStart(db, { snapshot: snapshot.at }, NOW + 60_000))!.body.cutoff).toBe(NOW + 60_000)
-  expect((await takeNext({}))!.cutoff).toBe(NOW)
-  expect((await db.list.get('current'))!.list.cutoff).toBe(NOW)
+  expect([later!.body.cutoff, removed!.body.cutoff]).toEqual([newest, newest])
+  // The clock can be earlier than the newest edit (a clock set back): then it is the clock.
+  expect((await freshStart(db, { snapshot: snapshot.at }, at(1)))!.body.cutoff).toBe(newest)
+  expect((await takeNext({}))!.cutoff).toBe(newest)
+  expect((await db.list.get('current'))!.list.cutoff).toBe(newest)
+})
+
+it('a clock that is far ahead (a wrong date) does not set a cutoff that no later edit reaches (review F2)', async () => {
+  const { g, db, snapshot, makeDeck, take } = await setup()
+  const yearAhead = NOW + 365 * 24 * 3600 * 1000
+  const restore = (await freshStart(db, { snapshot: snapshot.at }, yearAhead))!
+  expect(restore.body.cutoff).toBe(at(2) + 1)
+  expect((await takeList(db, await sign(g, restore.body), NOW))!.cutoff).toBe(at(2) + 1)
+  // An edit made on the day after the restore still counts.
+  expect(await take([await makeDeck(g.cleo, NOW)])).toBe(1)
 })
 
 it('stores an edit made after the cutoff and skips one made before it that isn’t kept, however it arrives', async () => {
   const { g, db, snapshot, change, deck, take } = await setup()
   const lateEdit = await change(g.ben, deck(g.ben), at(30), { label: 'Late' })
+  // Held before the restore, so the restore undoes it (it is dropped) and the cutoff lies just after it.
+  expect(await take([lateEdit])).toBe(1)
   await takeList(db, await sign(g, (await freshStart(db, { snapshot: snapshot.at }, at(100)))!.body), NOW)
-  expect((await db.list.get('current'))!.list.cutoff).toBe(at(100))
+  expect((await db.list.get('current'))!.list.cutoff).toBe(at(30) + 1)
 
-  const [before, after] = [await change(g.ben, deck(g.ben), at(99), { label: 'Before' }), await change(g.ben, deck(g.ben), at(100), { label: 'After' })]
+  const [before, after] = [await change(g.ben, deck(g.ben), at(29), { label: 'Before' }), await change(g.ben, deck(g.ben), at(31), { label: 'After' })]
   expect(await take([lateEdit, before])).toBe(0)
   expect(await db.edits.count()).toBe(3)
   expect(await label(db, deck(g.ben))).toBe('Tide')
@@ -62,11 +76,11 @@ it('keeps the cutoff through the lists that follow, and refuses a list that lowe
   const first = (await db.list.get('current'))!.list
   await takeList(db, await sign(g, (await freshStart(db, { snapshot: snapshot.at }, at(100)))!.body), NOW)
   const current = bodyOf((await db.list.get('current'))!.list)
-  expect(current.cutoff).toBe(at(100))
-  expect((await takeNext({ phones: current.phones.filter(({ id }) => id !== g.cleo.id) }))!.cutoff).toBe(at(100))
+  expect(current.cutoff).toBe(at(2) + 1)
+  expect((await takeNext({ phones: current.phones.filter(({ id }) => id !== g.cleo.id) }))!.cutoff).toBe(at(2) + 1)
 
   const body = bodyOf((await db.list.get('current'))!.list)
-  expect(await takeList(db, await sign(g, nextList(body, { cutoff: at(50) })), NOW)).toBeNull()
+  expect(await takeList(db, await sign(g, nextList(body, { cutoff: at(1) })), NOW)).toBeNull()
   const { cutoff: _, ...without } = nextList(body, {})
   expect(await takeList(db, await sign(g, without), NOW)).toBeNull()
   expect((await takeList(db, await sign(g, nextList(body, { cutoff: at(200) })), NOW))!.cutoff).toBe(at(200))

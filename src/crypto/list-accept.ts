@@ -1,6 +1,6 @@
 import { fromBase64Url, toBase64Url, type Bytes } from './bytes'
 import type { PhoneKeys } from './keys'
-import { bodyOf, compareRank, decodeKeys, listChallenge, rankOf, readList, type ListBody, type MemberList } from './list'
+import { bodyOf, compareRank, decodeKeys, listChallenge, rankOf, readList, type AdminPasskey, type ListBody, type MemberList } from './list'
 import { verifyPasskeySignature, type PasskeyAssertion } from './passkey'
 import { sign, verify } from './sign'
 
@@ -13,8 +13,10 @@ import { sign, verify } from './sign'
  * - A list with a higher term was signed by the recovery key, which is in the list the phone has. Nothing else raises the term.
  * - Who signs is decided by the list the phone has now, never by the new list itself: else anyone could sign a list for themselves. Only the
  *   first list (`current` null: a new group, or a phone joining, whose hash it checked out of band) stands on its own admin.
- * - A list is taken only if it ranks higher than the one the phone has (term, version, hash), keeps the group, never lowers the lowest suite or the cutoff and
- *   never takes a removed phone back. So lists never go back, and phones that see the same lists in any order end with the same one.
+ * - A list is taken only if it ranks higher than the one the phone has (term, version, hash), keeps the group, never lowers the lowest suite, and, at the same term, never lowers
+ *   the cutoff or takes a removed phone back. So lists never go back, and phones that see the same lists in any order end with the same one.
+ * - The recovery code ranks above everything (Norman, 2026-12-21, review F2): a list at a higher term is exempt from the cutoff and `removed` checks, so it can undo a cutoff
+ *   that was set far ahead or a removal. It still keeps the group and never lowers the lowest suite.
  */
 
 /** Asks for the admin's lock (`navigator.credentials.get` with this challenge); tests make an assertion of their own. */
@@ -31,6 +33,20 @@ export async function signList(body: ListBody, keys: PhoneKeys, passkey: Passkey
       phone: await sign(keys, 'list', body),
       ...(assertion && { passkey: { authenticatorData: toBase64Url(assertion.authenticatorData), clientDataJSON: toBase64Url(assertion.clientDataJSON), signature: toBase64Url(assertion.signature) } }),
     },
+  }
+}
+
+/**
+ * A new passkey proves that it is held before it is listed (review F13): it answers the challenge of the list that names it, and the answer is checked against the key and the
+ * list's origin and host name, as every passkey signature is. `prove` asks the key just made (for its credential id). Throws if there is none or the answer is wrong; a key that
+ * cannot sign would lock every later admin action.
+ */
+export async function provePossession(added: AdminPasskey[], prove: ((key: AdminPasskey) => PasskeySigner) | undefined, body: ListBody): Promise<void> {
+  const challenge = await listChallenge(body)
+  for (const key of added) {
+    const spki = fromBase64Url(key.key)
+    const proved = prove && spki && await verifyPasskeySignature(spki, challenge, body.admin.origin, body.admin.rpId, await prove(key)(challenge)).catch(() => false)
+    if (!proved) throw new RangeError(`The passkey ${key.name} did not answer. Try again.`)
   }
 }
 
@@ -66,21 +82,25 @@ export async function signedByRecovery(anchor: ListBody, list: MemberList, body:
 
 /**
  * The list, if this phone takes it; null if it is malformed, not signed as above, or does not rank higher than `current`. Never a throw.
- * `current` is null only for the first list.
+ * `current` is null only for the first list. `latestCutoff`: a list whose cutoff is later than this is held back (null now, taken when it comes again once this phone's clock
+ * has caught up: lists are sent at every meeting), as an edit dated too far ahead is; a cutoff set far ahead by a wrong clock would otherwise stop every edit (review F2).
  */
-export async function acceptList(current: MemberList | null, raw: unknown): Promise<MemberList | null> {
+export async function acceptList(current: MemberList | null, raw: unknown, latestCutoff = Infinity): Promise<MemberList | null> {
   const list = await readList(raw)
   if (!list) return null
   const body = bodyOf(list)
+  if ((list.cutoff ?? 0) > latestCutoff) return null
   if (current) {
     if (list.group !== current.group || list.lowestSuite < current.lowestSuite || list.suite < current.lowestSuite) return null
-    // The cutoff only grows, like the lowest suite: else a later list could let the late edits back in.
-    if ((list.cutoff ?? 0) < (current.cutoff ?? 0)) return null
     if (compareRank(await rankOf(body), await rankOf(bodyOf(current))) <= 0) return null
-    // A Set: up to MAX_IDS each, and this runs before any signature is checked.
-    // Each removed phone stays removed, with the keys it had (its line identity, and it can't be listed again).
-    const removed = new Map(list.removed.map(({ id, keys }) => [id, JSON.stringify(keys)]))
-    if (!current.removed.every(({ id, keys }) => removed.get(id) === JSON.stringify(keys))) return null
+    if (list.term === current.term) {
+      // The cutoff only grows, like the lowest suite: else a later list could let the late edits back in.
+      if ((list.cutoff ?? 0) < (current.cutoff ?? 0)) return null
+      // A Set: up to MAX_IDS each, and this runs before any signature is checked.
+      // Each removed phone stays removed, with the keys it had (its line identity, and it can't be listed again).
+      const removed = new Map(list.removed.map(({ id, keys }) => [id, JSON.stringify(keys)]))
+      if (!current.removed.every(({ id, keys }) => removed.get(id) === JSON.stringify(keys))) return null
+    }
   }
   const anchor = current ?? list
   if (list.term < anchor.term) return null
