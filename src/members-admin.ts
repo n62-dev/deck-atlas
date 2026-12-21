@@ -83,7 +83,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
   const side = await joinAsAdmin(options)
   const statusOf = async (id: string): Promise<Status> => {
     const list = await currentList(db)
-    return list?.removed.includes(id) ? 'removed' : list?.phones.some(listed => listed.id === id) ? 'listed' : 'new'
+    return list?.removed.some(gone => gone.id === id) ? 'removed' : list?.phones.some(listed => listed.id === id) ? 'listed' : 'new'
   }
   const candidate = side.candidate.then(async found => ({ ...found, status: await statusOf(found.id) }))
   const who = async (wanted: Status) => {

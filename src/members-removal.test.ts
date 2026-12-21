@@ -31,7 +31,7 @@ async function afterRemoval() {
 it('removes a phone: the others get the new list and the new secret in the old room and move to the new one, the removed phone is left alone in the old one', async () => {
   const { w, removed } = await afterRemoval()
   expect(removed.version).toBeGreaterThan(1)
-  expect(removed.removed).toEqual([w.phones.xena.made.id])
+  expect(removed.removed).toEqual([{ id: w.phones.xena.made.id, name: 'Xena', at: NOW }])
   for (const name of ['ada', 'ben', 'cleo'] as const) {
     expect((await w.phones[name].db.list.get('current'))!.list.version).toBe(removed.version)
     expect((await newestSecret(w.phones[name].db))!.secret.number).toBe(2)
@@ -82,7 +82,7 @@ it('brings a listed device that was away up to date by the same two scans, with 
   await adminSide.catchUp()
   const joined = (await side.done)!
   expect(joined).toMatchObject({ caughtUp: true, secret: 2 })
-  expect((await dan.db.list.get('current'))!.list.removed).toEqual([w.phones.xena.made.id])
+  expect((await dan.db.list.get('current'))!.list.removed.map(({ id }) => id)).toEqual([w.phones.xena.made.id])
   await w.connect('dan')
   await w.settle()
   expect(Object.keys(await w.records('dan')).sort()).toEqual([w.deck('ada'), w.player('ada')].sort())
@@ -109,7 +109,7 @@ it('catches a device that was away up from a file made after the removal, and a 
   const imported = await importMembersFile(dan.db, dan.phone, file, NOW)
   expect(imported).toMatchObject({ secret: 2, forged: 0 })
   expect(imported.lists).toBeGreaterThan(0)
-  expect((await dan.db.list.get('current'))!.list.removed).toEqual([xena.made.id])
+  expect((await dan.db.list.get('current'))!.list.removed.map(({ id }) => id)).toEqual([xena.made.id])
   expect((await newestSecret(dan.db))!.secret.number).toBe(2)
   expect(Object.keys(await w.records('dan')).sort()).toEqual([w.deck('ada'), w.player('ada')].sort())
   // Again: nothing new.

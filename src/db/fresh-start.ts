@@ -58,7 +58,7 @@ export async function freshStart(db: MembersDatabase, options: FreshStartOptions
       dropped = sorted([...list.dropped, ...edits.filter(({ id, signer }) => !keep.has(id) && list.phones.some(({ id: phone }) => phone === signer)).map(({ id }) => id)])
     }
 
-    const next = remove.length > 0 ? { ...removePhones(list, remove, kept), dropped, ...(cutoff !== undefined && { cutoff }) } : nextList(list, { kept, dropped, ...(cutoff !== undefined && { cutoff }) })
+    const next = remove.length > 0 ? { ...removePhones(list, remove, kept, now), dropped, ...(cutoff !== undefined && { cutoff }) } : nextList(list, { kept, dropped, ...(cutoff !== undefined && { cutoff }) })
     const after = replay(edits, replayListOf(next), now).records
     const changed = Object.keys({ ...before.records, ...after }).filter(id => canonical(before.records[id]) !== canonical(after[id]))
     return { body: bodyOf({ ...next, signatures: {} }), changed, missing }

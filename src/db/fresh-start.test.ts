@@ -30,10 +30,10 @@ it('removal is a Fresh start of today: the removed phone\'s player, deck and gam
   const before = Object.fromEntries((await readRecords(db)).map(row => [row.id, row]))
   const start = (await freshStart(db, { remove: [g.ben.id] }, NOW))!
   expect(start.changed).toEqual([])
-  expect(start.body.removed).toEqual([g.ben.id])
+  expect(start.body.removed.map(({ id }) => id)).toEqual([g.ben.id])
   expect(start.body.phones.map(({ id }) => id)).not.toContain(g.ben.id)
   const list = (await takeList(db, await sign(g, start.body), NOW))!
-  expect(list.removed).toEqual([g.ben.id])
+  expect(list.removed).toEqual([{ id: g.ben.id, name: expect.any(String), at: expect.any(Number) }])
 
   expect(Object.fromEntries((await readRecords(db)).map(row => [row.id, row]))).toEqual(before)
   expect(await db.edits.count()).toBe(edits.length - 1)
