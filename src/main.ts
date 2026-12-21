@@ -19,6 +19,20 @@ followOtherWindows(db)
 // A phone with a group of the old format says so, until it has scanned in to the new one.
 void hasOldGroup().then(old => (moved.old = old)).catch(() => {})
 setSettles(document.documentElement)
+// No pinch zoom anywhere: an iPhone ignores the page's user-scalable=no. Two fingers anywhere (Atlas's list and map, Chronicle) made the
+// page lift and drop back, the zoom's bounce, after which the way back was drawn clipped and took no taps until the area opened again
+// (Norman, 2026-12-21). WebKit's gesture events, and its touch `scale`, which changes only in a pinch: a scroll or a finger resting while
+// another taps keeps 1. Other browsers keep to the viewport tag and have neither.
+// Only where gesture events exist (WebKit): elsewhere a touchmove listener that isn't passive would hold up every scroll.
+if ('ongesturestart' in window) {
+  const noPinch = (event: Event) => event.preventDefault()
+  document.addEventListener('gesturestart', noPinch)
+  document.addEventListener('gesturechange', noPinch)
+  document.addEventListener('touchmove', event => {
+    const scale = (event as TouchEvent & { scale?: number }).scale
+    if (scale !== undefined && scale !== 1) event.preventDefault()
+  }, { passive: false })
+}
 
 export default mount(App, {
   target: document.getElementById('app')!,

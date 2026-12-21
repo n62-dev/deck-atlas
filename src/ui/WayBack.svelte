@@ -92,6 +92,8 @@
     }
   })
 
+  // Also when the phone took the finger away without an up or a cancel (an iPhone's own gesture, `lostpointercapture`): else every later
+  // press would be ignored (`if (press) return`). After an up there is nothing left to let go.
   function letGo() {
     clearTimeout(press?.wait)
     press = null
@@ -113,6 +115,7 @@
   onpointermove={move}
   onpointerup={up}
   onpointercancel={event => event.pointerId === press?.id && letGo()}
+  onlostpointercapture={event => event.pointerId === press?.id && letGo()}
   oncontextmenu={event => event.preventDefault()}
   onclick={event => event.detail === 0 && back()}
 >

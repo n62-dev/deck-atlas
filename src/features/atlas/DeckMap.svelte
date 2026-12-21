@@ -110,7 +110,9 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    touch-action: manipulation;
+    /* As the list (Atlas.svelte): no pinch. With `manipulation` an iPhone, which ignores the page's user-scalable=no, zoomed the page under
+       two fingers on the map, and the way back ended up off the screen (Norman, 2026-12-21). Sideways moves are swipe.ts's. */
+    touch-action: pan-y;
   }
   svg {
     position: absolute;
