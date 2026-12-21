@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { edit, list, PhoneStore, type List } from './replay-phones'
-import { MAX_AHEAD, replay, type Edit } from './replay'
+import { MAX_AHEAD, MAX_AHEAD_CREATE, replay, winnersOfPlayer, type Edit } from './replay'
 import { GROUP_ID } from './records'
 import { makerOf, newRecordId } from './record-ids'
 
@@ -43,7 +43,7 @@ const deck = 'decks/T.deck', bdeck = 'decks/B.deck'
 // docs/owner-gap.md, story 1: Isolde's phone was added on Tuesday (t=20); Tobin's phone, behind, gives her deck to Caspian on Wednesday (t=30).
 it('owner-gap 1: a deck given away by a phone that had not heard stays with its owner', () => {
   const records = everywhere(first, [
-    makeDeck('T1', 'T', at(10), deck, isolde), list(2, [['A', ada, 0], ['T', tobin, 0], ["I", isolde, at(20)]]),
+    makeDeck('T1', 'T', at(10), deck, isolde), list(2, [['A', ada, 0], ['T', tobin, 0], ["I", isolde, at(20)]], ['T1']),
     edit('I1', 'I', at(25), deck, { label: 'Isolde\'s' }), edit('T2', 'T', at(30), deck, { player: caspian }),
   ])
   expect(records[deck]).toMatchObject({ player: isolde, label: 'Isolde\'s' })
@@ -52,7 +52,7 @@ it('owner-gap 1: a deck given away by a phone that had not heard stays with its 
 // Story 2: the same phone deletes it for good.
 it('owner-gap 2: a deck deleted for good by a phone that had not heard is not deleted', () => {
   const records = everywhere(first, [
-    makeDeck('T1', 'T', at(10), deck, isolde), list(2, [['A', ada, 0], ['T', tobin, 0], ['I', isolde, at(20)]]), edit('T2', 'T', at(30), deck, { goneAt: at(30) }),
+    makeDeck('T1', 'T', at(10), deck, isolde), list(2, [['A', ada, 0], ['T', tobin, 0], ['I', isolde, at(20)]], ['T1']), edit('T2', 'T', at(30), deck, { goneAt: at(30) }),
   ])
   expect(records[deck].goneAt).toBeNull()
 })
@@ -70,7 +70,7 @@ it('owner-gap 3: an answer taken back and given again leaves the new phone\'s ed
 
 it('a guest becomes a member: an edit by a phone that had not heard is left out, wherever it arrives', () => {
   const records = everywhere(list(1, [['A', ada, 0], ['B', ben, 0]]), [
-    makeDeck('B1', 'B', at(10), bdeck, isolde), list(2, [['A', ada, 0], ['B', ben, 0], ['I', isolde, at(20)]]), edit('B2', 'B', at(30), bdeck, { label: 'Ben' }),
+    makeDeck('B1', 'B', at(10), bdeck, isolde), list(2, [['A', ada, 0], ['B', ben, 0], ['I', isolde, at(20)]], ['B1']), edit('B2', 'B', at(30), bdeck, { label: 'Ben' }),
   ])
   expect(records[bdeck].label).toBe('Tide')
 })
@@ -187,8 +187,9 @@ it('lets only the owner delete a deck for good, and then nothing counts', () => 
   expect(gone).toMatchObject({ goneAt: at(11), label: 'Tide' })
 })
 
-it('leaves out an edit dated more than a day ahead of the phone\'s clock, and counts it once the time has come', () => {
+it('leaves out an edit dated more than an hour ahead of the phone\'s clock (a day for making a record), and counts it once the time has come (F15)', () => {
   const made = makeDeck('D1', 'T', at(10), deck, tobin)
+  expect(MAX_AHEAD).toBe(60 * 60 * 1000)
   const ahead = edit('T2', 'T', NOW + MAX_AHEAD, deck, { label: 'exactly a day' })
   const far = edit('T3', 'T', NOW + MAX_AHEAD + 1, deck, { label: 'too far' })
   expect(result([made, ahead])[deck].label).toBe('exactly a day')
@@ -257,4 +258,60 @@ it('does not let the admin delete a deck for good whose owner has a phone, not e
   expect(result([made, edit('A2', 'A', at(20), 'decks/I.d', { goneAt: at(20) })], NOW, on)['decks/I.d'].goneAt).toBeNull()
   // Also not the admin's own player's deck by another phone, and not by a phone that isn't the admin.
   expect(result([makeDeck('D2', 'A', at(10), 'decks/A.d', ada), edit('T2', 'T', at(20), 'decks/A.d', { goneAt: at(20) })], NOW, on)['decks/A.d'].goneAt).toBeNull()
+})
+
+it('F15: making a record may be dated up to a day ahead, changing one only an hour', () => {
+  const early = makeDeck('D1', 'T', NOW + MAX_AHEAD_CREATE, deck, tobin)
+  expect(result([early])[deck]).toBeDefined()
+  expect(result([makeDeck('D2', 'T', NOW + MAX_AHEAD_CREATE + 1, 'decks/T.two', tobin)])['decks/T.two']).toBeUndefined()
+  expect(result([makeDeck('D3', 'T', at(10), 'decks/T.three', tobin), edit('T3', 'T', NOW + 2 * MAX_AHEAD, 'decks/T.three', { label: 'dominating' })])['decks/T.three'].label).toBe('Tide')
+})
+
+// Review F4: what others may change of a player's records no longer depends on the date the signer put on the edit.
+it('F4: once a player has a device, an edit of their records by someone else counts only if it is kept, whatever its date', () => {
+  const on = list(2, [['A', ada, 0], ['T', tobin, 0], ['I', isolde, at(20)]], ['D1'])
+  const made = makeDeck('D1', 'T', at(10), deck, isolde)
+  // Dated before Isolde's phone was added: it is backdated, so it does not count (it did before).
+  const backdated = edit('T2', 'T', at(15), deck, { player: tobin, label: 'Mine' })
+  const renamed = edit('T3', 'T', at(16), isolde, { name: 'Renamed' })
+  const hers = edit('I1', 'I', at(30), deck, { label: 'Hers' })
+  const records = result([made, backdated, renamed, hers], NOW, on)
+  expect(records[deck]).toMatchObject({ player: isolde, label: 'Hers' })
+  expect(records[isolde].name).toBe('isolde')
+  // Still everyone's before that, and kept edits count whoever signed them.
+  expect(result([made, backdated], NOW, list(1, [['A', ada, 0], ['T', tobin, 0]]))[deck]).toMatchObject({ player: tobin, label: 'Mine' })
+  expect(result([made, backdated], NOW, list(2, [['A', ada, 0], ['T', tobin, 0], ['I', isolde, at(20)]], ['D1', 'T2']))[deck]).toMatchObject({ player: tobin })
+})
+
+it('F4: a deck made for a player who has a device, by someone else, counts only if kept; a deck can\'t be moved to such a player either', () => {
+  const on = list(2, [['A', ada, 0], ['T', tobin, 0], ['I', isolde, at(20)]])
+  expect(result([makeDeck('D1', 'T', at(10), deck, isolde)], NOW, on)[deck]).toBeUndefined()
+  const mine = makeDeck('D2', 'T', at(10), 'decks/T.mine', tobin)
+  expect(result([mine, edit('T2', 'T', at(11), 'decks/T.mine', { player: isolde })], NOW, on)['decks/T.mine'].player).toBe(tobin)
+})
+
+it('F4: a non-kept edit dated before its own signer was added does not count; a kept one does', () => {
+  const on = (kept: string[]) => list(2, [['A', ada, 0], ['T', tobin, at(50)]], kept)
+  const made = makeDeck('D1', 'A', at(10), 'decks/A.d', caspian)
+  const early = edit('T2', 'T', at(40), 'decks/A.d', { label: 'before my phone' })
+  const later = edit('T3', 'T', at(60), 'decks/A.d', { label: 'after my phone' })
+  expect(result([made, early], NOW, on([]))['decks/A.d'].label).toBe('Tide')
+  expect(result([made, later], NOW, on([]))['decks/A.d'].label).toBe('after my phone')
+  expect(result([made, early], NOW, on(['T2']))['decks/A.d'].label).toBe('before my phone')
+})
+
+it('F4: adding a player\'s first device keeps the winners of their records (and only theirs), so honest history stays', () => {
+  const hers = makeDeck('D1', 'T', at(10), deck, isolde)
+  const fixed = edit('T2', 'T', at(11), deck, { label: 'Fixed by Tobin' })
+  const other = makeDeck('D2', 'T', at(12), 'decks/T.mine', tobin)
+  const merged = edit('A1', 'A', at(13), caspian, { mergedInto: isolde })
+  const theirs = makeDeck('D3', 'T', at(14), 'decks/T.cas', caspian)
+  const before = replay([...players, hers, fixed, other, merged, theirs, edit('T9', 'T', at(15), deck, { label: 'Final' })], first, NOW)
+  const kept = winnersOfPlayer(before, isolde).sort()
+  // Isolde's player, her deck (made, then the last label), the deck of the guest merged into her, and the merge; not Tobin's own deck, and not the superseded label.
+  expect(kept).toEqual(['A1', 'D1', 'D3', 'P0', 'P2', 'T9'].sort())
+  const after = list(2, [['A', ada, 0], ['T', tobin, 0], ['I', isolde, at(30)]], kept)
+  const records = replay([...players, hers, fixed, other, merged, theirs, edit('T9', 'T', at(15), deck, { label: 'Final' }), edit('T8', 'T', at(16), deck, { label: 'Late' })], after, NOW).records
+  expect(records[deck].label).toBe('Final')
+  expect(records['decks/T.cas']).toBeDefined()
 })

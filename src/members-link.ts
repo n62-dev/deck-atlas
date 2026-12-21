@@ -5,7 +5,7 @@ import { listedUsers, removedUsers } from './crypto/identity'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { currentDoor, doorIsOpen, markSeen, openDoorRecord } from './db/members-doors'
 import { phoneOf, type Phone } from './db/own-phone'
-import { takeEditsChecked, takeList } from './db/members-store'
+import { isForgedList, takeEditsChecked, takeList } from './db/members-store'
 import { allLists, editIds, editsById, listsAbove, newestSecret, putSecret, secretNumbered } from './db/members-sync'
 import { takeSnapshot } from './db/snapshots'
 import { openDoor, type Door } from './sync/door'
@@ -27,6 +27,7 @@ export function groupStore(db: MembersDatabase, phone: MemberPhone, now: () => n
     list: () => currentList(db),
     listsAbove: rank => listsAbove(db, rank),
     takeList: raw => takeList(db, raw, now()),
+    forgedList: raw => isForgedList(db, raw),
     editIds: () => editIds(db),
     editsById: ids => editsById(db, ids),
     takeEdits: raws => takeEditsChecked(db, raws, now()),

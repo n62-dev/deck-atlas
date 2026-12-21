@@ -1,4 +1,5 @@
-import { replay } from '../core/replay'
+import { followMerges } from '../core/merged-into'
+import { replay, winnersOfPlayer } from '../core/replay'
 import { canonical } from '../core/values'
 import { bodyOf, nextList, removePhones, type ListBody } from '../crypto/list'
 import { replayListOf } from '../crypto/list-views'
@@ -66,4 +67,18 @@ export async function freshStart(db: MembersDatabase, options: FreshStartOptions
   } catch {
     return null
   }
+}
+
+/**
+ * What goes into `kept` when a player's first device is added (review F4): the current winners of the player's records, a small Fresh start for that player. From then on
+ * what others sign about them counts only if it is in `kept`, whatever its date, so honest history stays and a backdated edit can't take their decks. Nothing for a server,
+ * or for a player who has a device already (their records are locked).
+ */
+export async function keptForNewDevice(db: MembersDatabase, player: string, now = Date.now()): Promise<string[]> {
+  const list = await currentList(db)
+  if (!list || player.startsWith('servers/')) return []
+  const result = replay(await replayEdits(db), replayListOf(list), now)
+  const find = (id: string) => followMerges(other => result.records[other]?.mergedInto as string | null | undefined, id)
+  if (list.phones.some(phone => find(phone.player) === find(player))) return []
+  return winnersOfPlayer(result, find(player))
 }

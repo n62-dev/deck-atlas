@@ -2,14 +2,14 @@ import { expect, it } from 'vitest'
 import { toBase64Url } from './crypto/bytes'
 import { listKey, makeUpPhone, sent } from './crypto/made-up-list'
 import { makeUpPasskey } from './crypto/made-up-passkey'
-import { devicesOf, previewFreshStart, readSnapshots, readWaiting } from './db/admin-panel'
+import { devicesOf, previewFreshStart, readSnapshots } from './db/admin-panel'
 import { currentList } from './db/members-database'
 import { takeEdits, takeList } from './db/members-store'
 import { takeSnapshot } from './db/snapshots'
-import { adminFreshStart, adminRemove, adminSetPasskeys, adminSettleEdits } from './members-admin'
-import { aWorld, NOW } from './members-test-world'
+import { adminFreshStart, adminRemove, adminSetPasskeys } from './members-admin'
+import { aWorld, at, NOW } from './members-test-world'
 
-/** The admin panel's actions (docs/members-design.md sections 1, 4, 5): passkeys by name, waiting edits, Fresh start, and the device list. Made-up phones and keys only. */
+/** The admin panel's actions (docs/members-design.md sections 1, 4, 5): passkeys by name, Fresh start, and the device list. Made-up phones and keys only. */
 
 const key = (passkey: { spki: Uint8Array }, name: string) => listKey(passkey, name)
 
@@ -49,36 +49,24 @@ it('refuses two keys with one name, whatever the case, and a third key', async (
   expect(device.admin.passkeys.map(({ name }) => name)).toEqual(['Passkey on this device'])
 })
 
-it('lists a removed device’s waiting edits, one row for each device, and keeps or drops them all together with the passkey', async () => {
+it('F1: what a removed device signs after its removal is not stored, not passed on and counts for nothing; there are no waiting edits to add or drop', async () => {
   const w = await aWorld(['cleo', 'xena'])
   const { ada } = w.phones
   await adminRemove(ada.db, ada.phone, [w.phones.xena.made.id], w.g.keyA.assert, NOW)
-  expect(await readWaiting(ada.db)).toEqual([])
-  // What a removed device made that the admin did not have, held as signed edits (how they arrive is in members-waiting.test.ts).
   const game = await w.signed('xena', `games/${w.phones.xena.made.id}.1`, 5_000_000, { playedAt: 1 }, true)
   const deck = await w.signed('xena', w.deck('xena'), 5_000_001, { commander: 'X' }, true)
-  await ada.db.edits.bulkPut([game, deck].map((edit, at) => ({ ...edit, id: `waiting-${at}` })))
-  const [row] = await readWaiting(ada.db)
-  expect(row.device).toBe(w.phones.xena.made.id)
-  expect(row.name).toBe('Xena')
-  expect(row.kinds).toEqual({ games: 1, decks: 1, players: 0 })
-  expect(row.last).toBe(5_000_001)
-
-  await expect(adminSettleEdits(ada.db, ada.phone, row.ids, false, null, NOW)).rejects.toThrow('not taken')
-  const dropped = await adminSettleEdits(ada.db, ada.phone, row.ids, false, w.g.keyB.assert, NOW)
-  expect(dropped.dropped).toEqual(['waiting-0', 'waiting-1'])
-  expect(await readWaiting(ada.db)).toEqual([])
-  // Keeping is the other list change: the ids go into `kept`.
-  const kept = await adminSettleEdits(ada.db, ada.phone, ['one', 'two'], true, w.g.keyA.assert, NOW)
-  expect(kept.kept).toEqual(expect.arrayContaining(['one', 'two']))
+  expect(await takeEdits(ada.db, [game, deck], NOW)).toBe(0)
+  expect((await ada.db.edits.toArray()).filter(edit => edit.signer === w.phones.xena.made.id && edit.time >= 5_000_000)).toEqual([])
+  // Her keys stay on the list, so that she can't come back and her line identity is known.
+  expect((await currentList(ada.db))!.removed.map(({ id }) => id)).toEqual([w.phones.xena.made.id])
 })
 
 it('shows what a Fresh start from a snapshot would take back, by kind with names, and signs it', async () => {
   const w = await aWorld()
   const { ada } = w.phones
-  await takeEdits(ada.db, [await w.makePlayer('ada', 'Ada', 1_000_000_000_000)], NOW)
+  await takeEdits(ada.db, [await w.makePlayer('ada', 'Ada', at(1))], NOW)
   await takeSnapshot(ada.db, NOW)
-  await takeEdits(ada.db, [await w.makeDeck('ada', 1_000_000_000_001)], NOW)
+  await takeEdits(ada.db, [await w.makeDeck('ada', at(2))], NOW)
   const [snapshot] = await readSnapshots(ada.db)
   expect(await previewFreshStart(ada.db, {}, NOW)).toMatchObject({ games: 0, decks: 0, players: 0, names: [] })
   const preview = (await previewFreshStart(ada.db, { snapshot }, NOW))!

@@ -52,35 +52,26 @@ it('keeps the removed friend’s player, deck and game exactly as they were', ()
   expect(now_).toEqual(then)
 })
 
-it('opens the removed phone’s kept edits without a signature, and what it signed later by its kept keys: believed as signed, but only waiting (the replay counts it only once kept)', async () => {
+it('F1: opens the removed phone’s kept edits without a signature, and believes nothing it signs later, however well signed; the admin keeping such an edit is the only way in', async () => {
   const check = editCheckOf(after)
-  // The list keeps the removed phone's keys, so a later edit of it can still be checked (waiting edits, section 4).
-  expect(check.phones.map(({ id }) => id)).toContain(g.ben.id)
+  // Its keys stay in the list (line identity, never listed again), but are no signer of edits.
+  expect(after.removed.map(({ id }) => id)).toEqual([g.ben.id])
+  expect(check.phones.map(({ id }) => id)).not.toContain(g.ben.id)
   for (const edit of all) expect(await openEdit(sent({ ...edit, suite: 1 }), check), 'kept needs no signature').not.toBeNull()
   const lastNight = await change(g.ben, g.ben.keys, `decks/${g.ben.id}.1`, at(500), { label: 'Last night' })
   expect(await openEdit(sent(lastNight), editCheckOf(before))).not.toBeNull()
-  const waiting = await openEdit(sent(lastNight), check)
-  expect(waiting).not.toBeNull()
-  expect(records([...all, waiting!], after).records[`decks/${g.ben.id}.1`].label).toBe('Tide')
-  // Its signature is checked as for any edit: another phone's key, a changed value, a missing signature, a suite below the lowest one.
-  const cleos = await change(g.cleo, g.cleo.keys, `decks/${g.ben.id}.1`, at(501), { label: 'Forged' })
-  const [byOther, changed, unsigned] = [{ ...lastNight, signature: cleos.signature }, { ...lastNight, fields: { label: 'Changed' } }, { ...lastNight, signature: undefined }]
-  for (const bad of [byOther, changed, unsigned]) expect(await openEdit(sent(bad), check)).toBeNull()
-  expect((await checkEdit(sent(byOther), check)).forged).toBe(true)
-  expect(await openEdit(sent(lastNight), { ...check, lowestSuite: 2 })).toBeNull()
-  // The admin may vouch for it with the next list, and then it counts.
+  expect(await openEdit(sent(lastNight), check)).toBeNull()
+  expect((await checkEdit(sent(lastNight), check)).forged).toBe(false)
+  // The admin vouching for it is the one way in (it is then an edit like any kept one: nothing is checked, so the admin looks at what it keeps).
   const vouched = await acceptList(after, sent(await g.signAsAdmin(nextList(bodyOf(after), { kept: [...after.kept, (await opened(lastNight, before)).id] }))))
   expect(await openEdit(sent(lastNight), editCheckOf(vouched!))).not.toBeNull()
-  expect(records([...all, waiting!], vouched!).records[`decks/${g.ben.id}.1`].label).toBe('Last night')
 })
 
-it('keeps a removed phone removed with the keys it had: a list that forgets it or changes its keys is refused, and waiting edits drop out when the admin drops them', async () => {
+it('keeps a removed phone removed with the keys it had: a list that forgets it or changes its keys is refused', async () => {
   const [other] = [g.cleo.entry.keys]
   const swapped = nextList(bodyOf(after), { removed: after.removed.map(gone => ({ ...gone, keys: other })) })
   expect(await acceptList(after, sent(await g.signAsAdmin(swapped)))).toBeNull()
-  const lastNight = await opened(await change(g.ben, g.ben.keys, `decks/${g.ben.id}.1`, at(510), { label: 'Last night' }), after)
-  const dropped = (await acceptList(after, sent(await g.signAsAdmin(nextList(bodyOf(after), { dropped: [lastNight.id] })))))!
-  expect(records([...all, lastNight], dropped).records[`decks/${g.ben.id}.1`].label).toBe('Tide')
+  expect(await acceptList(after, sent(await g.signAsAdmin(nextList(bodyOf(after), { removed: [] }))))).toBeNull()
 })
 
 it('makes the removed friend a guest again: any member changes the deck, the games stay', async () => {

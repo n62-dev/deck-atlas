@@ -15,7 +15,12 @@ async function openPanel(page: Page) {
 }
 /** Backs out of the admin panel's pages to the group's page. */
 async function backToGroupPage(page: Page) {
-  for (let step = 0; step < 4 && !(await page.getByRole('heading', { name: 'Share' }).isVisible()); step++) await page.getByRole('button', { name: 'Back', exact: true }).last().click()
+  const share = page.getByRole('heading', { name: 'Share' })
+  for (let step = 0; step < 4 && !(await share.isVisible()); step++) {
+    await page.getByRole('button', { name: 'Back', exact: true }).last().click()
+    // Give the page it went back to a moment to show, or the next round would go back once too far.
+    await share.waitFor({ timeout: 1500 }).catch(() => {})
+  }
   await expect(page.getByRole('heading', { name: 'Share' })).toBeVisible()
 }
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
@@ -39,8 +44,6 @@ test('only the admin sees the panel; with no passkey it says so in red and offer
   for (const name of ['Add a device', 'Devices', 'Passkeys', 'Deleted games', 'Fresh start', 'Hand over', 'Recovery code']) await expect(row(wren, name)).toBeVisible()
   await expect(row(wren, 'Devices')).toContainText('2 devices')
   await expect(row(wren, 'Passkeys')).toContainText('none')
-  // Waiting edits show a row only while some exist.
-  await expect(row(wren, /waiting edit/)).toHaveCount(0)
 
   await openGroup(tobin)
   await expect(panel(tobin)).toHaveCount(0)
@@ -157,7 +160,7 @@ test('when one person says the check codes differ, the other device is told and 
   await expect(tobin.getByRole('alert')).toContainText('The check codes differ')
 })
 
-test('a Fresh start from today’s data says that nothing is taken back, then signs it; a waiting edits row is not there without any', async ({ browser, browserName }) => {
+test('a Fresh start from today’s data says that nothing is taken back, then signs it', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   const wren = await phone(browser)
   await startGroup(wren, 'Wren')
@@ -246,46 +249,4 @@ test('the admin’s device puts a game in the bin, brings it back and deletes it
   await wren.getByRole('dialog', { name: 'Delete for good' }).getByRole('button', { name: 'Delete for good' }).click()
   await expect(wren.getByRole('status')).toContainText('was deleted for good')
   await expect(wren.getByText('No deleted games.')).toBeVisible()
-})
-
-test('a removed device’s waiting edits show as one row, with Add them and Drop them, which asks first and leaves only a one-time box', async ({ browser, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
-  test.slow()
-  const { wren } = await twoPhones(browser)
-  await openPanel(wren)
-  await row(wren, 'Devices').click()
-  await wren.getByRole('button', { name: 'Remove' }).click()
-  await wren.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
-  await expect(wren.getByRole('status')).toContainText('was removed.')
-  // How real edits arrive is tested over the fake line in src/members-waiting.test.ts; here two are put into the database as the line would hold them, to test the screens.
-  await wren.evaluate(async () => {
-    const name = (await indexedDB.databases()).map(({ name }) => name ?? '').find(name => /^deck-atlas-members-/.test(name))!
-    const request = indexedDB.open(name)
-    const idb = await new Promise<IDBDatabase>(resolve => (request.onsuccess = () => resolve(request.result)))
-    const get = idb.transaction('list').objectStore('list').get('current')
-    const { list } = await new Promise<{ list: { group: string; removed: { id: string }[] } }>(resolve => (get.onsuccess = () => resolve(get.result)))
-    const store = idb.transaction('edits', 'readwrite').objectStore('edits')
-    const edit = (id: string, record: string) => ({ id, suite: 1, group: list.group, record, signer: list.removed[0].id, time: Date.now() - 1000, create: true, fields: {}, signature: '1.x' })
-    store.put(edit('waiting-1', `games/${list.removed[0].id}.1`))
-    store.put(edit('waiting-2', `decks/${list.removed[0].id}.1`))
-    await new Promise(resolve => (store.transaction.oncomplete = resolve))
-    idb.close()
-  })
-  await wren.reload()
-  await openPanel(wren)
-  await expect(row(wren, '2 waiting edits')).toBeVisible()
-  await row(wren, '2 waiting edits').click()
-  await expect(wren.locator('.adm-card')).toHaveCount(1)
-  await expect(wren.locator('.adm-card')).toContainText('a game and a deck change')
-  // The row names the device as the list named it when it was removed.
-  await expect(wren.locator('.adm-card h3')).toContainText('Tobin')
-  await wren.getByRole('button', { name: 'Drop them' }).click()
-  const ask = wren.getByRole('dialog', { name: 'Drop them' })
-  await ask.getByRole('button', { name: 'Cancel' }).click()
-  await expect(wren.locator('.adm-card')).toHaveCount(1)
-  await wren.getByRole('button', { name: 'Drop them' }).click()
-  await ask.getByRole('button', { name: 'Drop them' }).click()
-  // Once, in a box on the panel; the row is gone and stays gone.
-  await expect(wren.getByRole('status')).toContainText('2 edits were dropped.')
-  await expect(row(wren, /waiting edit/)).toHaveCount(0)
 })

@@ -1,5 +1,5 @@
 import { db, ownPhone } from './db/database'
-import { adminFreshStart, adminRemove, adminSettleEdits } from './members-admin'
+import { adminFreshStart, adminRemove } from './members-admin'
 import { adminHandOver, changeRecoveryCode, codeIsRight, newCode, recoverAdmin, settleAdmin } from './members-handover'
 import { session } from './members-link'
 import { passkeyFor, rpId } from './members-passkeys'
@@ -14,12 +14,6 @@ export async function removeDevices(ids: string[]): Promise<void> {
   const list = await adminRemove(db, await ownPhone, ids, await passkeyFor(db))
   if (!list) throw new Error('Nothing was removed')
   await session.link?.moveToNewestSecret()
-}
-
-/** One removed device's waiting edits, all of them: kept (they count again) or dropped (for good). */
-export async function settleWaiting(ids: string[], keep: boolean): Promise<void> {
-  await adminSettleEdits(db, await ownPhone, ids, keep, await passkeyFor(db))
-  await session.link?.refresh()
 }
 
 /** A Fresh start from today's data, or from the snapshot taken at this time. */

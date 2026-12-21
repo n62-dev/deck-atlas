@@ -13,10 +13,9 @@ export const replayListOf = (list: ListBody) => ({
 })
 
 /**
- * What `openEdit` asks of the list. The list has to come from `readList`, which checked the keys. The signers are the listed phones and the removed ones: an edit of a removed
- * phone that the admin hasn't kept is believed as to its signature, and held as waiting (section 4), never counted (the replay knows only the listed phones).
+ * What `openEdit` asks of the list. The list has to come from `readList`, which checked the keys. The signers are the listed phones only: what a removed phone signs is
+ * not believed, not stored and not passed on, unless the admin kept it (review F1; its keys stay in `removed` for its line identity and so that it can't come back).
  */
 export function editCheckOf(list: ListBody): EditCheck {
-  const signers = [...list.phones, ...list.removed]
-  return { group: list.group, lowestSuite: list.lowestSuite, phones: signers.map(({ id, keys }) => ({ id, keys: decodeKeys(keys)! })), kept: new Set(list.kept) }
+  return { group: list.group, lowestSuite: list.lowestSuite, phones: list.phones.map(({ id, keys }) => ({ id, keys: decodeKeys(keys)! })), kept: new Set(list.kept) }
 }

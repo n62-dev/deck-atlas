@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { userIdOf } from './crypto/identity'
 import { publicKeysOf } from './crypto/keys'
-import { addPhone, bodyOf } from './crypto/list'
+import { addPhone, bodyOf, nextList } from './crypto/list'
 import { signList } from './crypto/list-accept'
 import { freshStart } from './db/fresh-start'
 import { firstList, takeEdits, takeList } from './db/members-store'
@@ -153,4 +153,46 @@ it('blocks a listed phone for 10 minutes, over reconnects, that sends a message 
   await w.settle()
   expect(w.phones.ada.seen.problems).toBe(1)
   expect(delivered(newer.user, newerAt)).toEqual([true, true])
+})
+
+it('F17: a list with a wrong signature blocks the sender like a forged edit; a stale list does not', async () => {
+  const w = await aWorld(['cleo'])
+  for (const name of ['ada', 'cleo'] as const) await w.connect(name)
+  const ben = await w.byHand('ben')
+  await w.settle()
+  const [adaUser, benUser] = [await userOf(w, 'ada'), ben.user]
+  const current = (await w.phones.ada.db.list.get('current'))!.list
+  // Ben sends the list Ada already holds (stale): ignored, no harm; and a hello still gets through.
+  await ben.send('lists', message({ list: current }))
+  await ben.send('hello', message({ rank: null, secret: 1 }))
+  await w.settle()
+  expect(w.world.sent(benUser, adaUser).slice(-2).every(line => line.delivered)).toBe(true)
+  // A higher list signed with Ben's own phone key: a forgery. Nothing more is read from him.
+  const forged = await w.g.signAsAdmin(nextList(bodyOf(current), {}), w.g.keyA, w.g.ben.keys)
+  await ben.send('lists', message({ list: forged }))
+  await w.settle()
+  await ben.send('hello', message({ rank: null, secret: 1 }))
+  await ben.send('edits', message({ edits: [await w.makePlayer('ben', 'Ben')] }))
+  await w.settle()
+  expect(w.world.sent(benUser, adaUser).slice(-2).every(line => !line.delivered)).toBe(true)
+  expect((await w.phones.ada.db.list.get('current'))!.list.version).toBe(current.version)
+  expect(await w.records('ada')).toEqual({})
+})
+
+it('F10: edits a phone already holds still count against the minute’s edit allowance, so repeating them blocks the sender', async () => {
+  const w = await aWorld(['cleo'])
+  await w.connect('ada', { limits: { rates: { messages: 100, bytes: 10 ** 9, edits: 250 }, clock: () => 0 } })
+  const ben = await w.byHand('ben')
+  await w.settle()
+  const [adaUser, benUser] = [await userOf(w, 'ada'), ben.user]
+  const same = await w.makePlayer('ben', 'Ben')
+  const batch = message({ edits: Array(100).fill(same) })
+  await ben.send('edits', batch)
+  await ben.send('edits', batch)
+  await w.settle()
+  expect(Object.keys(await w.records('ada'))).toEqual([w.player('ben')])
+  await ben.send('edits', batch)
+  await ben.send('hello', message({ rank: null, secret: 1 }))
+  await w.settle()
+  expect(w.world.sent(benUser, adaUser).slice(-1).every(line => !line.delivered)).toBe(true)
 })
