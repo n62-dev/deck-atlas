@@ -51,7 +51,8 @@ test('check codes that differ stop both sides, and nothing is added', async ({ b
   await expect(wren.getByText('The check codes differ.')).toBeVisible()
   // The admin's side said so: the new device is told, and doesn't wait.
   await expect(newcomer.getByText('The admin stopped.')).toBeVisible({ timeout: 30_000 })
-  await expect(newcomer.getByText('The check codes differ.')).toBeVisible()
+  // It was not necessarily a mismatch (a plain Cancel stops too), so the screen doesn’t say the codes differ.
+  await expect(newcomer.getByText('The check codes differ.')).toHaveCount(0)
   await newcomer.getByRole('button', { name: 'Start again' }).click()
   await expect(newcomer.getByRole('button', { name: 'Show the check code' })).toBeVisible()
   // A garbled code is no code.
