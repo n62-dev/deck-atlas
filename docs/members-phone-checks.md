@@ -67,3 +67,12 @@ storage of its own).
 - **Bug hunt (Opus, read only, `deck-atlas-tests/2026-12-21-members/bug-hunt-report.md`):** H1 a short drop made the admin leave right
   after Add; H2 a welcome that fails leaves a dead listed device and blocks every later Add; H3–H5, H8 joining annoyances. Fixing H1–H5,
   H8 now; H6, H9–H11 after the move.
+
+## Findings (2026-12-21, evening)
+- **A3 ok.** B5 and B6 ok with the YubiKeys. A phone passkey does not work on the fp6 (/e/OS, degoogled): fine, keys only (Norman).
+- **Scan joins ok** on a8331cf (18:27) and 32cb705 (18:57, 19:00): the admin stays until the device has left; both phones online at once.
+- **C7** (remove), **C9a** (remove the old device in the same Add), adding a device that is in already (it stops with "already on this device":
+  18:21 by scan, 19:10 by code) and leaving the group: ok (Norman).
+- **Code mode** is not really tested yet (the 19:10 iPhone was in the group already): D10 with the Pi.
+- **Join screens:** three steps on each phone with Step labels, "+" by People; the new device's expired and other-version screens fixed (3752a12).
+- **Still open:** C8, C9 (away device and the door, on the emulators), C9b, D10, E11 (rehearsal on the emulators), E12.
