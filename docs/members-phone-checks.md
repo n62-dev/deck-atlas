@@ -29,10 +29,18 @@ storage of its own).
    offline; bring it back online within a day: it moves to the new secret by itself (the door) and gets the data. Nothing is shown. Only the admin's device
    and the Pi hold the door now: one of them has to be online (a member's device doesn't help).
 
+9a. **iPhone (a second device for Tobin):** join again as Tobin and tick "Remove Tobin's old device" before scanning. The admin key is
+    asked twice (add, then remove). Afterwards Tobin is listed once, the old device under "Removed".
+9b. **Camera app scan:** scan a join QR code with the phone's own camera app (not inside Deck Atlas). The link opens the app and
+    shows the check code; it matches the other screen.
+
 ## D. The Pi
 10. **Pi (over the SSH tunnel):** fp6 shield › Add a server, label "Pi". Join by text; compare the check code on both screens. The group
-    page shows the Pi as a green dot, not a person.
+    page shows the Pi as a green dot, not a person. While the fp6 still waits for the Pi's text, the Pi shows "Waiting for the other
+    device…" and does not hang after the fp6 has answered.
 
 ## E. The rehearsal
 11. The whole move on made-up data: the moving script on a made-up old group, the starting file, Start on the fp6, both phones scan in,
     a game on the table, a sync, a file saved and opened on the other phone.
+12. **fp6, "Start from a file" after the camera was allowed:** the Android file chooser still offers Files/Downloads and the starting
+    file can be picked (the emulator showed no Files entry, finding r2-2).
