@@ -3,7 +3,9 @@
    * Six sockets on the corners of the device's hexagon, always there, and while a new game is chosen a light in some of them, one for each seat
    * (Norman's J, et-50, mockups/seat-lights.js): all blue, Two-Headed Giant's teams too (et-22). They turn with the ring, in Device.svelte;
    * a light never moves, it only fades in or out in its socket. They don't say where a seat is at the table, they are balanced patterns.
-   * A socket's dark rim (home's background) cuts the beams under it (Sockets.svelte) cleanly.
+   * A socket's rim in home's background colour cuts the device round its hole; outside the device's edge the rim is see-through (masked to
+   * the disc), so a beam to a portal (Sockets.svelte) that a socket turns past stays whole up to the hole (Norman, 2026-12-21: a rim
+   * painted over the beam showed it floating on top).
    */
   const { seats }: { seats: number } = $props()
 
@@ -28,11 +30,22 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    border: 6px solid var(--color-bg);
-    background: #07080a;
+    border: 6px solid transparent;
+    background: #07080a padding-box;
     box-shadow: inset 0 0 0 1px #343840;
     transform: rotate(var(--a)) translateY(calc(var(--d) * -0.5 + 5px));
     pointer-events: none;
+  }
+  /* The rim, only where it lies on the device: the disc's middle is d / 2 - 5 px below the socket's in its own (turned) frame. */
+  .seat-socket::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 6px solid var(--color-bg);
+    border-radius: 50%;
+    --on-disc: radial-gradient(circle calc(var(--d) / 2) at 50% calc(50% + var(--d) / 2 - 5px), #000 calc(100% - 0.75px), transparent);
+    -webkit-mask-image: var(--on-disc);
+    mask-image: var(--on-disc);
   }
   .seat-light {
     position: absolute;
