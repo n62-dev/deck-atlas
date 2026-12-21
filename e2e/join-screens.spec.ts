@@ -128,3 +128,23 @@ test('in text mode there are no step labels and no Join button; the admin’s Ca
   await expect(admin.getByRole('button', { name: 'Show the check code' })).toBeVisible()
   await expect(newcomer.getByText('The admin stopped.')).toBeVisible({ timeout: 30_000 })
 })
+
+test('the new device’s room runs out after ten minutes: it says so and offers to start again (the joining compares equal to the one it made)', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const relay = new FakeRelay()
+  const admin = await phone(browser, relay.serve.bind(relay))
+  await startGroup(admin, 'Wren')
+  const newcomer = await phone(browser, relay.serve.bind(relay))
+  // The clock is the new device's own: the room's ten minutes (`EXPIRES`) are fast-forwarded there, and the admin's side is left alone.
+  await newcomer.clock.install()
+  await openAddDevice(admin)
+  await addGroup(newcomer, 'Join a group')
+  const adminCode = await admin.getByRole('textbox', { name: 'Your code' }).inputValue()
+  await newcomer.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
+  await newcomer.getByRole('button', { name: 'Show the check code' }).click()
+  await expect(newcomer.getByText('Waiting for the admin’s device…')).toBeVisible()
+  await newcomer.clock.fastForward('10:30')
+  await expect(newcomer.getByText('That didn’t work.')).toBeVisible()
+  await newcomer.getByRole('button', { name: 'Start again' }).click()
+  await expect(newcomer.getByRole('button', { name: 'Show the check code' })).toBeVisible()
+})
