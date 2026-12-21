@@ -126,7 +126,7 @@
     <Pairing
       {own}
       textOnly={server}
-      hint="Let the new device scan this code, and scan its code. On the new device, open Settings and tap + Group."
+      first="Scan the device first"
       scan="Scan the new device’s code"
       other="The new device’s code"
       onCode={connect}
@@ -138,7 +138,6 @@
   {:else if !status}
     {#if own && !byText}
       <QrCode text={own.text} label="Your code as a QR code" />
-      <p>Let the new device scan this code.</p>
     {/if}
     <div class="box"><p role="status">Waiting for the new device…</p></div>
   {:else if !confirmed}

@@ -127,11 +127,10 @@
 {:else if joining}
   {#if own && !byText}
     <QrCode text={own.text} label="Your code as a QR code" />
-    <p>Let the admin’s device scan this code.</p>
   {/if}
   <div class="box"><p role="status">Waiting for the admin’s device…</p></div>
 {:else}
-  <Pairing {own} hint="Show this code to the admin of the group. It is of no use to anyone else." scan="Scan the admin’s code" other="The admin’s code" onCode={connect} />
+  <Pairing {own} scan="Scan the admin’s code" other="The admin’s code" onCode={connect} />
 {/if}
 <!-- A phone with no group yet has no other page to send its log from, and the joining is what is looked into. -->
 <ConnectionLog />

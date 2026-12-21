@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Info } from '@lucide/svelte'
+  import './members.css'
   import { readCode } from './read-code'
 
   /**
@@ -43,21 +44,17 @@
 {#if problem}
   <div role="alert" class="settings-result problem"><Info aria-hidden="true" />{problem}</div>
 {:else}
-  <div class="camera">
+  <div class="camera pair-box">
     <!-- playsinline and muted, or an iPhone won't show the camera in the page. -->
     <video {@attach camera} playsinline muted autoplay aria-label="Camera"></video>
   </div>
-  <p role="status" class:other={otherCode}>{otherCode ? 'That isn’t a Deck Atlas code.' : 'Point the camera at the other device’s code.'}</p>
+  {#if otherCode}<p role="status" class="other">That isn’t a Deck Atlas code.</p>{/if}
 {/if}
 
 <style>
   .camera {
     position: relative;
-    margin: 14px 0 6px;
-    aspect-ratio: 1;
-    border-radius: 18px;
     background: #000;
-    overflow: hidden;
   }
 
   .camera::after {

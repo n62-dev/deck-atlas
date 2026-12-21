@@ -1,4 +1,6 @@
 <script lang="ts">
+  import './members.css'
+
   /**
    * A joining code as a QR code: black on white, the quiet zone included, large enough for another phone to read from a dim screen. Loaded only where it is shown, like the
    * scanner's decoder, so the app starts as fast as before.
@@ -6,7 +8,7 @@
   const { text, label }: { text: string; label: string } = $props()
 </script>
 
-<div class="qr">
+<div class="qr pair-box">
   {#await import('./qr-code') then { qrModules, svgPath }}
     {@const modules = qrModules(text)}
     <svg viewBox="0 0 {modules.length} {modules.length}" shape-rendering="crispEdges" role="img" aria-label={label}>
@@ -21,14 +23,7 @@
 
 <style>
   .qr {
-    display: grid;
-    place-items: center;
-    width: min(78%, 260px);
-    aspect-ratio: 1;
-    margin: 14px auto 6px;
-    border-radius: 18px;
     background: #fff;
-    overflow: hidden;
   }
 
   .problem {

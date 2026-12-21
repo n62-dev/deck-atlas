@@ -3,17 +3,19 @@
   import { onMount } from 'svelte'
   import { isCode, type Code } from '../../members-app'
   import QrCode from './QrCode.svelte'
+  import ScanPlaceholder from './ScanPlaceholder.svelte'
   import Scanner from './Scanner.svelte'
 
   /**
-   * The two scans, one side of them (docs/members-design.md section 4): this device's code to be scanned, a button to scan the other's, and for a device without a camera (or a
-   * server, `textOnly`) the same two codes as text, which `onCode` is then told came by text so that the check code follows. `onCode` says whether the text is a joining code.
+   * The two scans, one side of them (docs/members-design.md section 4): this device's code to be scanned, a dashed box that opens the camera to scan the other's, and for a device
+   * without a camera (or a server, `textOnly`) the same two codes as text, which `onCode` is then told came by text so that the check code follows. `onCode` says whether the text is
+   * a joining code. With `first` (the admin's device, which scans first) the camera is open at once and this device's code is a dashed box with that line until the other is scanned.
    */
   interface Props {
     own: Code | undefined
-    /** Under the code. */
-    hint: string
-    /** The button that opens the camera. */
+    /** Set where this device scans first: the line in the place of its code, and the camera starts at once. */
+    first?: string
+    /** The dashed box that opens the camera. */
     scan: string
     /** The field for the other device's code, as text. */
     other: string
@@ -21,11 +23,13 @@
     onCode: (text: string, byText: boolean) => Promise<boolean>
   }
 
-  const { own, hint, scan, other, textOnly = false, onCode }: Props = $props()
+  const { own, first, scan, other, textOnly = false, onCode }: Props = $props()
 
   /** Whether there is a camera to scan with; undefined until the phone has said. */
   let canScan = $state<boolean | undefined>()
-  let mode = $state<'show' | 'scan' | 'text'>('show')
+  // Only where it starts: `first` doesn't change while the screen is open.
+  // svelte-ignore state_referenced_locally
+  let mode = $state<'show' | 'scan' | 'text'>(first ? 'scan' : 'show')
   let typed = $state('')
   let wrong = $state(false)
   let copied = $state(false)
@@ -80,16 +84,16 @@
     <div class="settings-step"><button class="kit-button primary wide" disabled={!typed.trim() || !own}>Show the check code</button></div>
   </form>
   {#if canScan}
-    <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => (mode = 'show')}>Back</button></div>
+    <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => (mode = first ? 'scan' : 'show')}>Back</button></div>
   {/if}
-{:else if mode === 'scan'}
-  <Scanner accept={scanned} onClose={() => (mode = 'show')} />
-  <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => (mode = 'show')}>Show my code</button></div>
 {:else}
-  {#if own}<QrCode text={own.text} label="Your code as a QR code" />{/if}
-  <p>{hint}</p>
+  {#if first}<ScanPlaceholder text={first} />{:else if own}<QrCode text={own.text} label="Your code as a QR code" />{/if}
+  {#if mode === 'scan' && own}
+    <Scanner accept={scanned} onClose={() => (mode = 'show')} />
+  {:else}
+    <ScanPlaceholder text={scan} disabled={!own} onclick={() => (mode = 'scan')} />
+  {/if}
   <div class="settings-step">
-    <button type="button" class="kit-button primary wide" disabled={!own} onclick={() => (mode = 'scan')}>{scan}</button>
     <button type="button" class="kit-button quiet wide" onclick={() => (mode = 'text')}>Join by text</button>
   </div>
 {/if}

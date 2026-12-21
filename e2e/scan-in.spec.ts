@@ -51,10 +51,16 @@ test('two scans, one each way: no check code, the admin picks the player, the ne
   await openAddDevice(admin)
   await addGroup(newcomer, 'Join a group')
 
-  // First scan: the admin scans the new phone's code.
+  // The admin's camera is on and its own code is not shown yet; the new phone shows its code and a box that opens its camera.
+  await expect(admin.getByText('Scan the device first')).toBeVisible()
+  await expect(admin.getByRole('img', { name: 'Your code as a QR code' })).toHaveCount(0)
+  await expect(admin.getByLabel('Camera')).toBeVisible()
+  await expect(newcomer.getByRole('img', { name: 'Your code as a QR code' })).toBeVisible()
+  // First scan: the admin scans the new phone's code, and its own code takes the place of the line.
   await look(admin, newcomer)
-  await admin.getByRole('button', { name: 'Scan the new device’s code' }).click()
   await expect(admin.getByText('Waiting for the new device…')).toBeVisible({ timeout: 20_000 })
+  await expect(admin.getByRole('img', { name: 'Your code as a QR code' })).toBeVisible()
+  await expect(admin.getByText('Scan the device first')).toHaveCount(0)
   // Second scan, the other way.
   await look(newcomer, admin)
   await newcomer.getByRole('button', { name: 'Scan the admin’s code' }).click()
@@ -103,7 +109,6 @@ test('a joining code opened as a link takes it as the other phone’s code', asy
   await expect(opened.getByText('Waiting for the admin’s device…')).toBeVisible()
   // The admin scans its code. A link counts as text (review F9): both screens show the same check code.
   await look(admin, opened)
-  await admin.getByRole('button', { name: 'Scan the new device’s code' }).click()
   const code = /^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/
   await expect(admin.getByRole('status').locator('strong')).toHaveText(code, { timeout: 30_000 })
   const check = (await admin.getByRole('status').locator('strong').textContent())!

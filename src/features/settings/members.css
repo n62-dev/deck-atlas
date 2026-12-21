@@ -108,3 +108,15 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* The room of a joining screen's code, of the camera and of the placeholder that stands for either: one size, so that nothing jumps when one turns into another (QrCode, Scanner, ScanPlaceholder). */
+.pair-box {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: min(78%, 232px);
+  aspect-ratio: 1;
+  margin: 10px auto 4px;
+  border-radius: 18px;
+  overflow: hidden;
+}
