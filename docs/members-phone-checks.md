@@ -76,3 +76,14 @@ storage of its own).
 - **Code mode** is not really tested yet (the 19:10 iPhone was in the group already): D10 with the Pi.
 - **Join screens:** three steps on each phone with Step labels, "+" by People; the new device's expired and other-version screens fixed (3752a12).
 - **Still open:** C8, C9 (away device and the door, on the emulators), C9b, D10, E11 (rehearsal on the emulators), E12.
+
+## Findings (2026-12-21, night)
+- **Group page round** (03d4dd2): no Wi-Fi row (help behind People's "?", a line only when nobody else is online or offline), "Send or open
+  a file", the log below Leave, Removed only for the admin, "was added" as a toast, the admin's first-time window; Settings runs under the way back.
+- **iPhone:** the home indicator's strip was a black panel with the orb drawn over it, higher than on Android. Now the strip is a bar as
+  Android's own: the orb sits on its line, a little more than half showing, and the strip takes no presses (d5e8721, `e2e/way-back-iphone.spec.ts`
+  with a faked inset).
+- **iPhone, two fingers** anywhere in Atlas or Chronicle: the page lifted and dropped, then the orb was clipped and dead until the area
+  opened again. Pinch stopped app-wide on WebKit (see atlas-design.md, "Norman's iPhone test, 2026-12-21"). **To check on the iPhone.**
+- **Map card:** a new deck without a style showed in the card under the map. Fixed.
+- **Still open:** the iPhone check of the two-finger fix, D10 (the Pi by text), E11 and C9 on the emulators.

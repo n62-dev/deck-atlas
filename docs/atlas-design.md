@@ -455,6 +455,17 @@ pressed with several fingers at once (`e2e/filters.spec.ts`, `e2e/atlas.spec.ts`
 - Tested in `e2e/atlas-swipe.spec.ts` (the swipes in Chromium only) and `e2e/deck-map.spec.ts`. Atlas's title and "+ Deck" moved to
   `AtlasHead.svelte` to keep `Atlas.svelte` under 300 lines.
 
+### Norman's iPhone test, 2026-12-21
+
+- **The card under the map shows a deck that is on it.** A deck just added is chosen (so a styled one lights up), but one without a style has
+  no dot, and on a phone its card showed under the map anyway; now the card says "Tap a dot" (`cardDeck` in `Atlas.svelte`). On a computer a
+  click in the list beside the map still shows any deck's card. `e2e/deck-map.spec.ts`.
+- **No pinch on an iPhone.** iOS ignores the page's `user-scalable=no`; two fingers (on the map, the list, Chronicle) made the page lift and
+  drop back, after which the way back was drawn clipped and took no taps until the area opened again. The map takes `pan-y` like the list
+  (it had `manipulation`, which allows pinch), and `src/main.ts` stops WebKit's pinch app-wide (gesture events, a touch `scale` other than 1;
+  only where gesture events exist, so Chrome's scrolling is untouched). The way back also lets go when it loses its finger
+  (`lostpointercapture`). Not testable in Chromium: Norman's iPhone is the test.
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text" in

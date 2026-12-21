@@ -283,3 +283,29 @@ test('a name never covers another name or a dot, on a crowded map on a computer 
   expect(wrong).toBe(0)
   expect(overFaded).toBeGreaterThan(0)
 })
+
+test('a deck just added without a style is not on the map, and its card doesn\u2019t show under it on a phone; one with a style does', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.route('https://api.scryfall.com/**', route => route.abort('internetdisconnected'))
+  await groupWith(page, FRIDAY)
+  const form = page.getByRole('region', { name: 'New deck' })
+  await page.getByRole('button', { name: '+ Deck' }).click()
+  await form.getByRole('textbox', { name: 'Commander', exact: true }).fill('Atla Palani')
+  await form.getByRole('button', { name: 'Add the deck' }).click()
+  await expect(form).toHaveCount(0)
+  await showMap(page)
+  await expect(dots(page)).toHaveCount(7)
+  // "Tap a dot", not the new deck's card (Norman, 2026-12-21).
+  await expect(card(page)).toHaveCount(0)
+  await expect(hint(page)).toBeVisible()
+  // A tap on a dot still shows its card.
+  await tapAt(page, await dotOf(page, 'decks/3'))
+  await expect(card(page)).toContainText('Kess')
+})
+
+test('the map takes no pinch: an iPhone, which ignores the page\u2019s user-scalable=no, zoomed the page under two fingers there', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  await showMap(page)
+  await expect(page.locator('.deck-map')).toHaveCSS('touch-action', 'pan-y')
+})

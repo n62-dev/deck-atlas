@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
+  import { mapShares } from '../../core/style-map'
   import { activeFilter, findDecks, isFiltered, NO_FILTER, type DeckFilter, type ListedDeck } from '../../core/deck-list'
   import type { Preferences } from '../../core/preferences'
   import { db, live } from '../../db/database'
@@ -59,6 +60,9 @@
   let which = $state<string[] | null>(null)
   let pointed = $state<string | null>(null)
   const chosenDeck = $derived(all.find(({ deck }) => deck.id === chosen) ?? null)
+  /** The card under the map shows a deck that is on it; on a computer also one clicked in the list beside it. A deck just added without a
+      style is chosen too, but on a phone's map it has no dot, so the card says "Tap a dot" (Norman, 2026-12-21). */
+  const cardDeck = $derived(chosenDeck && (wide.current || (chosenDeck.deck.mix && mapShares(chosenDeck.deck.mix))) ? chosenDeck : null)
   const whichDecks = $derived(which && all.filter(({ deck }) => which!.includes(deck.id)))
 
   const choose = (id: string | null) => ((chosen = id), (which = null))
@@ -120,8 +124,8 @@
                   onPoint={id => (pointed = id)}
                 />
               </div>
-              <div class="card-place" class:stick={chosenDeck !== null || whichDecks !== null}>
-                <MapCard chosen={chosenDeck} which={whichDecks} {artOf} onOpen={id => (openDeck = id)} onPick={choose} onClose={() => choose(null)} />
+              <div class="card-place" class:stick={cardDeck !== null || whichDecks !== null}>
+                <MapCard chosen={cardDeck} which={whichDecks} {artOf} onOpen={id => (openDeck = id)} onPick={choose} onClose={() => choose(null)} />
               </div>
             </div>
           {/if}
