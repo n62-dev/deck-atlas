@@ -67,15 +67,17 @@
     joining = made
     byText = viaText
     matched = false
-    void Promise.all([made.check, made.compare]).then(([code, comparing]) => ((check = code), (compare = comparing)))
+    void Promise.all([made.check, made.compare]).then(([code, comparing]) => joining === made && ((check = code), (compare = comparing)))
     void made.intro.then(async found => {
       // Set together, so that the group is never shown as something to join before the problem is known.
       const why = await made.problem
+      // A joining that was cancelled meanwhile is not shown (bug hunt J8: this device goes on by itself once the group is known).
+      if (joining !== made) return
       ;[intro, problem] = [found, why ?? undefined]
       if (why) void made.stop()
     })
-    void made.stopped.then(() => ((stopped = true), void made.close()))
-    void made.refused.then(() => (refused = true))
+    void made.stopped.then(() => joining === made && ((stopped = true), void made.close()))
+    void made.refused.then(() => joining === made && (refused = true))
     void made.expired.then(() => joining === made && (expired = true))
     void made.outdated.then(older => joining === made && (outdated = older))
     return true
