@@ -9,7 +9,7 @@ import { isKnownSuite } from './suite'
 /**
  * The gift: a numbered group secret, sealed for some phones of the list and signed by the admin's phone. It is how a new secret reaches the phones after a
  * removal, and how a device that was away gets it back, from the admin or from any phone that holds the gift, or from a file's header (docs/members-design.md
- * section 4, Norman, 2026-12-20: no door in old rooms).
+ * section 4), or, for a while after a removal, from the door in the old room (`sync/door.ts`, M6c).
  *
  * Sealing is anonymous (anyone can seal something for any phone), so the signature is what makes a gift the admin's: a phone checks it against the admin of the
  * list it holds, never against anything in the gift, before it opens its box. A gift the admin signed once may be passed on by anyone, since

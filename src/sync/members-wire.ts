@@ -12,6 +12,10 @@ import { MAX_EDITS_PER_MESSAGE, MAX_IDS_IN_HAVE } from './limits'
  * - `gift` `{ gift }`: the admin's signed gift of the newest secret, to a phone whose hello names an older one.
  */
 
+/** The room's actions, by name. */
+export const ACTIONS = ['hello', 'lists', 'edits', 'have', 'gift'] as const
+export type Name = (typeof ACTIONS)[number]
+
 export interface Hello {
   rank: Rank | null
   secret: number

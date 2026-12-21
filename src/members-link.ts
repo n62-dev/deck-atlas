@@ -1,10 +1,13 @@
 import { openGift } from './crypto/gift'
 import { bodyOf } from './crypto/list'
 import { roomOf } from './crypto/secret'
+import { listedUsers } from './crypto/identity'
 import { currentList, type MembersDatabase } from './db/members-database'
+import { currentDoor, doorIsOpen, markSeen, openDoorRecord } from './db/members-doors'
 import { phoneOf, type Phone } from './db/own-phone'
 import { takeEditsChecked, takeList } from './db/members-store'
-import { editIds, editsById, listsAbove, newestSecret, putSecret } from './db/members-sync'
+import { editIds, editsById, listsAbove, newestSecret, putSecret, secretNumbered } from './db/members-sync'
+import { openDoor, type Door } from './sync/door'
 import { connectGroup, type GroupConnection, type GroupEvents, type GroupOptions, type GroupStore } from './sync/members-connection'
 
 /**
@@ -51,7 +54,7 @@ export interface Link {
   idle: () => Promise<void>
   /**
    * Waits until the lists and the gift have gone out in the room of the old secret, then moves to the room of the newest one. A phone that is given a gift
-   * does this by itself (`onSecret`); the admin, who made the secret, calls it after `adminRemove`.
+   * does this by itself (`onSecret`); the admin, who made the secret, calls it after `adminRemove`. It also opens the door to the old room (`members-doors.ts`).
    */
   moveToNewestSecret: () => Promise<void>
   leave: () => Promise<void>
@@ -61,26 +64,75 @@ type LinkOptions = Pick<GroupOptions, 'join' | 'batchWait' | 'limits'> & { event
 
 /** Joins the room of this group's newest secret. Throws if there is no list or secret yet (the phone isn't in a group). */
 export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { events = {}, now, ...options }: LinkOptions = {}): Promise<Link> {
+  const clock = now ?? Date.now
   const store = groupStore(db, phone, now)
   let connection: GroupConnection | null = null
   let number = 0
   let queue: Promise<unknown> = Promise.resolve()
 
+  // The door to the old room (docs/members-design.md section 1): at most one, kept by the record in the database, which says whether it is still to be open.
+  let door: { number: number; door: Door } | null = null
+  let doorWork: Promise<unknown> = Promise.resolve()
+  const inDoorQueue = <T>(work: () => Promise<T>): Promise<T> => {
+    const done = doorWork.then(work)
+    doorWork = done.catch(() => {})
+    return done
+  }
+  async function stillOpen(wanted: number): Promise<boolean> {
+    const [record, list] = [await currentDoor(db), await currentList(db)]
+    return record?.number === wanted && list !== null && doorIsOpen(record, list, phone.id, clock())
+  }
+  async function syncDoor() {
+    const record = await currentDoor(db)
+    const [list, secret] = [await currentList(db), record && await secretNumbered(db, record.number)]
+    const wanted = record && list && secret && await stillOpen(record.number) ? { number: record.number, list, secret } : null
+    if (door && door.number !== wanted?.number) {
+      const closing = door
+      door = null
+      await closing.door.leave()
+    }
+    if (!wanted || door) return
+    door = {
+      number: wanted.number,
+      door: await openDoor({
+        keys: phone.keys, room: await roomOf(wanted.list.suite, wanted.secret, wanted.list.group), listed: await listedUsers(wanted.list),
+        secretNumber: store.secretNumber, gift: store.gift, join: options.join, limits: options.limits,
+        isOpen: async () => {
+          const open = await stillOpen(wanted.number)
+          if (!open) void inDoorQueue(syncDoor).catch(() => {})
+          return open
+        },
+      }),
+    }
+  }
+
   const noop = () => {}
   const open = async () => {
     const [list, have] = [await currentList(db), await newestSecret(db)]
     if (!list || !have) throw new RangeError('This phone has no group yet')
-    number = have.secret.number
+    const room = number = have.secret.number
     connection = await connectGroup({
       keys: phone.keys, room: await roomOf(list.suite, have.secret, list.group), store, ...options,
       events: {
-        onProblem: events.onProblem ?? noop, onChanged: events.onChanged ?? noop, onOnline: events.onOnline ?? noop, onRemoved: events.onRemoved ?? noop,
+        onProblem: events.onProblem ?? noop, onChanged: events.onChanged ?? noop, onRemoved: () => {
+          events.onRemoved?.()
+          void inDoorQueue(syncDoor).catch(() => {})
+        },
+        // Whoever is seen in this (new) room is not away: the door closes when everyone has been seen.
+        onOnline: phones => {
+          events.onOnline?.(phones)
+          void inDoorQueue(async () => {
+            await markSeen(db, phones.filter(id => id !== phone.id), room)
+            await syncDoor()
+          }).catch(() => {})
+        },
         onSecret: secret => {
           events.onSecret?.(secret)
           void link.moveToNewestSecret()
         },
       },
     })
+    await inDoorQueue(syncDoor)
   }
   await open()
 
@@ -88,19 +140,34 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
     connection: () => connection!,
     refresh: () => connection!.refresh(),
     share: ids => connection!.share(ids),
-    idle: () => connection!.idle(),
+    idle: async () => {
+      await queue
+      await connection!.idle()
+      await doorWork
+      await door?.door.idle()
+    },
     moveToNewestSecret: () => {
       const moved = queue.then(async () => {
         await connection!.refresh()
         await connection!.idle()
         if ((await newestSecret(db))?.secret.number === number) return
+        const left = number
         await connection!.leave()
+        // The record first: whoever is seen in the new room from now on counts.
+        await inDoorQueue(() => openDoorRecord(db, left, clock()))
         await open()
       })
       queue = moved.catch(() => {})
       return moved
     },
-    leave: () => connection!.leave(),
+    leave: async () => {
+      await inDoorQueue(async () => {
+        const closing = door
+        door = null
+        await closing?.door.leave()
+      })
+      await connection!.leave()
+    },
   }
   return link
 }

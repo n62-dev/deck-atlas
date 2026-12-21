@@ -14,7 +14,7 @@ import { readList, type MemberList } from '../crypto/list'
  * - `records`: what the replay works out from the edits and the list, for the screens. Written whenever an edit or list is taken; never by anything else.
  * - `snapshots`: the sets of edit ids that counted, one a week (`snapshots.ts`).
  * - `chain`: the lists that changed who may sign the next one (the admin, the recovery key, the term), so a phone that is behind a handover can be
- *   sent the lists in the order it can take them (`members-sync.ts`). `secrets`: each group secret this phone holds, with the gift it came in (to pass on).
+ *   sent the lists in the order it can take them (`members-sync.ts`). `secrets`: each group secret this phone holds, with the gift it came in (to pass on). `doors`: the one door to an old room that is open or was (`members-doors.ts`).
  * A phone's own state (who it is, its keys) is not here; the keys have a database of their own (`src/crypto/keys.ts`).
  */
 
@@ -56,6 +56,13 @@ export interface SecretRow {
   gift?: SecretGift
 }
 
+/** The door to the old room (docs/members-design.md section 1): the secret whose room it is, when this phone moved on from it, and the phones of the list seen in the new room since. */
+export interface DoorRow {
+  number: number
+  openedAt: number
+  seen: string[]
+}
+
 export class MembersDatabase extends Dexie {
   edits!: EntityTable<EditRow, 'id'>
   list!: EntityTable<ListRow, 'id'>
@@ -63,11 +70,13 @@ export class MembersDatabase extends Dexie {
   snapshots!: EntityTable<Snapshot, 'at'>
   chain!: EntityTable<ChainRow, 'hash'>
   secrets!: EntityTable<SecretRow, 'number'>
+  doors!: EntityTable<DoorRow, 'number'>
 
   constructor(name: string) {
     super(name)
     this.version(1).stores({ edits: 'id, record, signer, time', list: 'id', records: 'id, kind', snapshots: 'at' })
     this.version(2).stores({ chain: 'hash', secrets: 'number' })
+    this.version(3).stores({ doors: 'number' })
   }
 }
 

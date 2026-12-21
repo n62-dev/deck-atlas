@@ -6,7 +6,7 @@ import { batcher } from './batch'
 import { Gate } from './gate'
 import { MAX_RECEIVE, PIECE, RATES, SIZES, type Rates } from './limits'
 import { kindOf, note, short } from './log'
-import { message, readEditsMessage, readGiftMessage, readHave, readHello, readListMessage, type Hello } from './members-wire'
+import { ACTIONS, message, readEditsMessage, readGiftMessage, readHave, readHello, readListMessage, type Hello, type Name } from './members-wire'
 import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
 
 /**
@@ -94,9 +94,6 @@ interface Peer {
   outbox: Promise<unknown>
 }
 
-type Name = 'hello' | 'lists' | 'edits' | 'have' | 'gift'
-const NAMES: Name[] = ['hello', 'lists', 'edits', 'have', 'gift']
-
 export async function connectGroup({ keys, room, store, events, join = joinReal, batchWait = 100, limits = {} }: GroupOptions): Promise<GroupConnection> {
   const publicKeys = await publicKeysOf(keys)
   const ownId = await phoneId(publicKeys)
@@ -126,7 +123,7 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
   await reload()
 
   const port = (join({ appId: APP_ID, password: room.password, identity, maxReceiveBytes: MAX_RECEIVE }, room.name))
-  const actions = Object.fromEntries(NAMES.map(name => [name, port.makeAction(name)])) as Record<Name, Port>
+  const actions = Object.fromEntries(ACTIONS.map(name => [name, port.makeAction(name)])) as Record<Name, Port>
 
   function send(peerId: string, name: Name, body: Record<string, unknown>) {
     const peer = peers.get(peerId)
@@ -244,7 +241,7 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     },
   }
 
-  for (const name of NAMES) {
+  for (const name of ACTIONS) {
     actions[name].onReceive(from => gate.allow(name, from))
     actions[name].onMessage((text, { peerId, userId }) => {
       const peer = peers.get(peerId)
