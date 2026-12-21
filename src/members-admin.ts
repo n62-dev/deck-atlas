@@ -90,6 +90,8 @@ export interface AdminJoining {
   went: Promise<unknown>
   /** The device's person stopped: the check codes differ, or its nonce was not the one it committed to. */
   stopped: Promise<void>
+  /** The room's time is up before the add: nothing is signed any more. Not the device's doing. */
+  expired: Promise<void>
   /** The device runs another protocol version: it is not gone on with. Which of the two is the older one: this device or the other. */
   outdated: Promise<'this' | 'other'>
   /** Stops here (the check codes differ): the device is told, and the room is left. */
@@ -120,9 +122,9 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
   let delivered = false
   /** The new device stopped (or the room's time is up): nothing is signed for it any more. A mere leave is not this: it may come back. */
   let gone = false
-  void side.stopped.then(() => (gone = true))
+  void Promise.race([side.stopped, side.expired]).then(() => (gone = true))
   return {
-    candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, outdated: side.outdated, stop: side.stop, close: side.close,
+    candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, expired: side.expired, outdated: side.outdated, stop: side.stop, close: side.close,
     async add({ player, name, kind, label, relabel, remove }, passkey) {
       // Asked again after the welcome or the removal failed: the device is in already (signed once), only what is left is done (re-review N11). For the same pick: the device is
       // listed for that player, so another one would remove the old device of someone else (bug hunt J3).

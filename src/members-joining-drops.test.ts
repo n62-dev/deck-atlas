@@ -303,13 +303,30 @@ it('H3: the new device ends its first wait when its time is up, or when it is ca
   expect(w.world.joined.at(-1)!.isLeft).toBe(true)
 })
 
-it('H3: the admin’s side ends when the room’s time is up, so that nothing is signed for a device that can’t get the welcome', async () => {
+it('H3, J10: the admin’s side ends when the room’s time is up (as `expired`, not as the new device having stopped), so that nothing is signed for a device that can’t get the welcome', async () => {
   const w = await aWorld([])
   const { rawAdmin } = await ready(w, { expires: 400 })
-  expect(await quiet(rawAdmin.stopped)).toBe('waiting')
+  expect(await quiet(rawAdmin.expired)).toBe('waiting')
   await later(400)
-  expect(await quiet(rawAdmin.stopped)).toBe('came')
+  expect(await quiet(rawAdmin.expired)).toBe('came')
+  expect(await quiet(rawAdmin.stopped)).toBe('waiting')
   await expect(rawAdmin.welcome(NOTHING)).rejects.toThrow()
+})
+
+it('J10: when the room’s time is up, an add signs nothing and the screen is told `expired`, not `stopped`', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const { ada } = w.phones
+  const adminSide = await startAdminJoining(ada.db, ada.phone, null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join, expires: 300 }, () => NOW)
+  const device = await byHand(w, 'cleo', newcomer, admin)
+  await handshake(w, device, admin, newcomer)
+  await adminSide.went
+  await later(350)
+  expect(await quiet(adminSide.expired)).toBe('came')
+  expect(await quiet(adminSide.stopped)).toBe('waiting')
+  const pick = { player: w.phones.ben.made.entry.player, name: 'Ben', kind: 'device' as const, label: '' }
+  await expect(adminSide.add(pick, w.g.keyA.assert)).rejects.toThrow(DEVICE_STOPPED)
+  expect((await ada.db.list.get('current'))!.list.version).toBe(1)
 })
 
 it('H4: a hello again from the same device is sent the intro and the names again, a refused one the refusal again, and the intro keeps its nonce', async () => {

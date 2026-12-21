@@ -198,6 +198,8 @@ export interface Adding {
   confirmed: Promise<unknown>
   /** The new device's person stopped: the check codes differ. */
   stopped: Promise<void>
+  /** The room's time is up: nothing will come (not the new device's doing). */
+  expired: Promise<void>
   /** The new device runs another protocol version: nothing is gone on with. Which of the two is the older one: this device or the other. */
   outdated: Promise<'this' | 'other'>
   /** This side stops (the check codes differ): the new device is told. */
@@ -220,7 +222,7 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
   let made: { name: string; id: string } | null = null
   /** The new device stopped, or this side was closed: no guest is made for it any more (bug hunt J7). */
   let halted = false
-  void side.stopped.then(() => (halted = true))
+  void Promise.race([side.stopped, side.expired]).then(() => (halted = true))
   return {
     check: side.candidate.then(found => found.check),
     compare: side.candidate.then(found => found.compare),
@@ -228,6 +230,7 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
     status: side.candidate.then(found => found.status),
     confirmed: side.went,
     stopped: side.stopped,
+    expired: side.expired,
     outdated: side.outdated,
     stop: side.stop,
     // A new player is made first, as the admin's own record: a guest, until this device is on the list for them.

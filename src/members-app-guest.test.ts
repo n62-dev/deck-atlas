@@ -19,7 +19,7 @@ vi.mock('./members-passkeys', () => ({ passkeyFor: async () => null, proofOf: un
 vi.mock('./members-link', () => ({ session: { link: null } }))
 vi.mock('./members-admin', () => ({
   startAdminJoining: async () => ({
-    candidate: new Promise(() => {}), went: new Promise(() => {}), stopped: new Promise<void>(done => (stopNow = done)), introduce: async () => {}, stop: async () => {}, close: async () => {}, catchUp: async () => {},
+    candidate: new Promise(() => {}), went: new Promise(() => {}), stopped: new Promise<void>(done => (stopNow = done)), expired: new Promise(() => {}), introduce: async () => {}, stop: async () => {}, close: async () => {}, catchUp: async () => {},
     // The first try fails (the new device was not there), the second works.
     add: async ({ player }: { player: string }) => {
       adds.push(player)

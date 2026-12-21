@@ -61,6 +61,8 @@ export interface AdminSide {
   welcome: (welcome: Welcome) => Promise<void>
   /** The new device's person stopped (the check codes differ), or it sent a reveal that is not its commitment: nothing will come. */
   stopped: Promise<void>
+  /** The room's time is up (`expires`, from the start of the joining): nothing will come, and nothing is signed either; not the new device's doing (bug hunt J10). */
+  expired: Promise<void>
   /** The new device runs another protocol version (`protocol.ts`): it is not gone on with. Which of the two is the older one: this device or the other. */
   outdated: Promise<'this' | 'other'>
   /** This side stops: tells the other, and leaves the room. */
@@ -81,6 +83,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   const [candidate, resolveCandidate] = deferred<Candidate>()
   const [went, resolveWent] = deferred<{ rank: Rank | null }>()
   const [stopped, resolveStopped] = deferred<void>()
+  const [expired, resolveExpired] = deferred<void>()
   // Let, not const: a send that failed after the device's leave had resolved it starts it again (bug hunt J1: else the next welcome would leave the room as soon as it is handed off).
   let [gone, resolveGone] = deferred<void>()
   const [outdated, resolveOutdated] = deferred<'this' | 'other'>()
@@ -89,7 +92,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   const halt = () => ((hasStopped = true), resolveStopped())
   const opened = await open(options, () => who?.userId ?? null)
   const { actions, gate } = opened
-  void opened.expired.then(halt)
+  void opened.expired.then(() => ((hasStopped = true), resolveExpired()))
   // A leave before the welcome was sent is only a drop (a phone that locked, an app that was switched away): it may come back, with the same Trystero id, and it is told again (`again`).
   opened.room.onPeerLeave(({ peerId }) => {
     if (peerId !== who?.peerId) return
@@ -192,7 +195,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     }
   })
   return {
-    candidate, went, stopped, outdated, introduce,
+    candidate, went, stopped, expired, outdated, introduce,
     stop: () => stopping(actions, opened),
     welcome: async welcome => {
       if (!who) throw new RangeError('Nobody has joined this room')

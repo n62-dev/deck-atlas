@@ -39,6 +39,8 @@
   let mismatch = $state(false)
   /** The new device's person stopped (the codes differ there). */
   let stopped = $state(false)
+  /** The room's time is up (not the new device's doing): the screen says so, and starts again. */
+  let expired = $state(false)
   /** The new device runs another protocol version: which of the two is the older one. */
   let outdated = $state<'this' | 'other'>()
   let player = $state('')
@@ -89,6 +91,7 @@
     void Promise.all([made.status, made.compare, made.check]).then(([found, comparing, code]) => ((check = code), (compare = comparing), (status = found)))
     void made.confirmed.then(() => adding === made && (confirmed = true))
     void made.stopped.then(() => adding === made && ((stopped = true), void made.close()))
+    void made.expired.then(() => adding === made && ((expired = true), void made.close()))
     void made.outdated.then(older => adding === made && (outdated = older))
     return true
   }
@@ -107,7 +110,7 @@
       .catch(() => {})
       .finally(() => void old.close().catch(() => {}))
     adding = status = check = undefined
-    confirmed = byText = compare = matched = late = false
+    confirmed = byText = compare = matched = late = expired = false
     player = newPlayer = label = oldLabel = ''
     typing = false
     existing = removing = []
@@ -170,6 +173,9 @@
   {:else if mismatch}
     <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
+  {:else if expired}
+    <div role="alert" class="settings-result problem"><b>Time is up.</b> Start again.</div>
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={cancel}>Start again</button></div>
   {:else if stopped}
     <div role="alert" class="settings-result problem"><b>The new device stopped.</b>{saving.undelivered || done ? ' It is on the list but didn’t get the group. Remove it in the admin panel.' : ' Nothing was added and nothing was shared.'}</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
@@ -250,7 +256,7 @@
     <div class="settings-step"><Step n={steps ? 3 : undefined} label={saving.working ? 'Adding…' : lock ? 'Add with the lock' : 'Add'} disabled={!ready || saving.working} onclick={() => void add()} /></div>
     {@render cancelButton()}
   {/if}
-  {#if !stopped}<NotSaved {saving} />{/if}
+  {#if !stopped && !expired}<NotSaved {saving} />{/if}
 </Page>
 
 <style>
