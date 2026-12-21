@@ -5,6 +5,7 @@
   import { keyNameTaken, makeDevicePasskey, makeSecurityKey, MAX_KEY_NAME, MAX_PASSKEYS, type AdminPasskey } from '../../members-passkeys'
   import { Attempt } from './attempt.svelte'
   import NotSaved from './NotSaved.svelte'
+  import RecoveryCode from './RecoveryCode.svelte'
   import { startAnew } from './next-start'
   import './members.css'
 
@@ -22,8 +23,6 @@
   let skipping = $state(false)
   let starting = $state(false)
   let code = $state<string | null>(null)
-  let typed = $state('')
-  let copied = $state(false)
   let picker = $state<HTMLInputElement>()
   let fileProblem = $state(false)
   // Raw: the file goes on to be hashed and signed as plain objects, not through a proxy.
@@ -36,8 +35,6 @@
 
   const nameReady = $derived(me !== '' || myName.trim() !== '')
   const taken = $derived(keyNameTaken(keyName, keys.map(({ name }) => name)))
-  const digits = (text: string) => text.toLowerCase().replace(/[\s-]/g, '')
-  const matches = $derived(code !== null && digits(typed) === digits(code))
 
   async function pickFile() {
     const text = await picker?.files?.[0]?.text()
@@ -63,27 +60,14 @@
     const name = keyName.trim()
     if (await touching.run(async () => (keys = [...keys, await makeSecurityKey(name)]))) keyName = ''
   }
-
-  async function copy() {
-    await navigator.clipboard?.writeText(code ?? '').catch(() => {})
-    copied = true
-  }
 </script>
 
 {#if code !== null}
   <div class="steps" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i></div>
   <h2 class="kit-head">Your recovery code</h2>
-  <form class="settings-form settings-step" onsubmit={event => (event.preventDefault(), matches && startAnew({ page: 'group', started: true }))}>
+  <RecoveryCode {code} label="Continue" onUse={() => startAnew({ page: 'group', started: true })}>
     <p>Keep it in your password manager. It is shown once, and nobody can look it up: with it you take the group back if this device and its passkeys are lost.</p>
-    <p role="status" class="code-groups"><strong aria-label="Recovery code">{code}</strong></p>
-    <div class="settings-actions"><button type="button" class="kit-button" onclick={() => void copy()}>{copied ? 'Copied' : 'Copy the code'}</button></div>
-    <label for="recovery-back">Paste or type the whole code</label>
-    <div>
-      <input id="recovery-back" class="kit-field" bind:value={typed} autocomplete="off" autocapitalize="off" spellcheck="false" aria-invalid={typed !== '' && !matches && digits(typed).length >= digits(code).length} />
-    </div>
-    {#if typed !== '' && !matches && digits(typed).length >= digits(code).length}<p role="alert" class="settings-problem">That is not the code.</p>{/if}
-    <button class="kit-button primary wide" disabled={!matches}>Continue</button>
-  </form>
+  </RecoveryCode>
 {:else if step === 2}
   <div class="steps" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i></div>
   <h2 class="kit-head">Security keys</h2>

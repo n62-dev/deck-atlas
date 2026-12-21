@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { Trash2 } from '@lucide/svelte'
   import { MODES } from '../../core/game-types'
   import { ordinal } from '../../core/player-page'
   import { db, live } from '../../db/database'
+  import { binGame, isAdmin } from '../../db/game-admin'
   import { readGamePage } from '../../db/standings'
+  import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
   import { HOW, listOf } from '../../ui/game-words'
   import GameNotes from './GameNotes.svelte'
   import Page from './Page.svelte'
@@ -18,10 +21,16 @@
 
   // undefined until it has been read, null if this phone doesn't have the game.
   const page = live(() => readGamePage(db, id))
+  // Only the admin's device may put a game in the bin (docs/members-design.md section 1); it comes back, or goes for good, in the admin panel.
+  const admin = live(() => isAdmin(db))
+  let deleting = $state(false)
   const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
 </script>
 
 <Page label="Game" title={$page ? dayOf($page.evening, true) : ''} {onBack}>
+  {#snippet icons()}
+    {#if $admin && $page}<button type="button" class="kit-icon" aria-label="Delete game" onclick={() => (deleting = true)}><Trash2 aria-hidden="true" /></button>{/if}
+  {/snippet}
   {#if $page === null}
     <p class="soft">This game isn’t on this phone.</p>
   {:else if $page}
@@ -68,6 +77,17 @@
 
   {/if}
 </Page>
+
+{#if deleting}
+  <ConfirmDialog
+    title="Delete game"
+    message="The game leaves the lists and the statistics. You can bring it back in the admin panel."
+    confirmLabel="Delete"
+    destructive
+    onCancel={() => (deleting = false)}
+    onConfirm={() => void binGame(db, id).then(onBack)}
+  />
+{/if}
 
 <style>
   .result {

@@ -1,5 +1,5 @@
 import { kindOf } from '../core/fields'
-import type { ListPhone } from '../crypto/list'
+import { DEVICE_PASSKEY, type ListPhone } from '../crypto/list'
 import type { Database } from './database'
 import { freshStart, type FreshStartOptions } from './fresh-start'
 import { awayDevices } from './members-doors'
@@ -39,8 +39,9 @@ export async function devicesOf(db: MembersDatabase, own: string, now = Date.now
 
 /** The edits of one removed device that the admin neither kept nor dropped. */
 export interface WaitingEdits {
-  /** The removed device's id. */
+  /** The removed device's id, and the name the list had for it. */
   device: string
+  name: string
   /** The edits' ids: what "Add them" keeps and "Drop them" drops, all or nothing. */
   ids: string[]
   /** The time of the newest one. */
@@ -56,11 +57,11 @@ export interface WaitingEdits {
 export async function readWaiting(db: MembersDatabase): Promise<WaitingEdits[]> {
   const list = await currentList(db)
   if (!list) return []
-  const [removed, kept, dropped] = [new Set(list.removed), new Set(list.kept), new Set(list.dropped)]
+  const [removed, kept, dropped] = [new Map(list.removed.map(phone => [phone.id, phone])), new Set(list.kept), new Set(list.dropped)]
   const rows = new Map<string, WaitingEdits>()
   for (const edit of await db.edits.toArray()) {
-    if (!removed.has(edit.signer) || kept.has(edit.id) || dropped.has(edit.id)) continue
-    const row = rows.get(edit.signer) ?? { device: edit.signer, ids: [], last: 0, kinds: { games: 0, decks: 0, players: 0 } }
+    if (!removed.get(edit.signer) || kept.has(edit.id) || dropped.has(edit.id)) continue
+    const row = rows.get(edit.signer) ?? { device: edit.signer, name: removed.get(edit.signer)!.name, ids: [], last: 0, kinds: { games: 0, decks: 0, players: 0 } }
     row.ids.push(edit.id)
     row.last = Math.max(row.last, edit.time)
     const kind = kindOf(edit.record)
@@ -101,4 +102,9 @@ export async function previewFreshStart(db: MembersDatabase, options: Omit<Fresh
 /** The weekly snapshots, newest first. */
 export async function readSnapshots(db: MembersDatabase): Promise<number[]> {
   return (await listSnapshots(db)).map(({ at }) => at)
+}
+
+/** The admin's passkeys on the list, by name; `device` is the device's own ("Passkey on this device"), the others are security keys. */
+export async function readPasskeys(db: MembersDatabase): Promise<{ key: string; name: string; device: boolean }[]> {
+  return ((await currentList(db))?.admin.passkeys ?? []).map(({ key, name }) => ({ key, name, device: name === DEVICE_PASSKEY }))
 }

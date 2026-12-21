@@ -48,6 +48,15 @@ a circle for icon buttons, circle chips and orbs.
 | Short field | `kit-field short` | drawn 40 px among chips, corners 14, number centred; a 48 px tap area through a clear border | Settings › Battlefield's Starting life |
 | Section head | `kit-head` | 14 px, `--soft`, 600 (C9) | Settings' sections; Atlas's and Chronicle's pages have the same in their own h3 |
 
+The members screens (M6b, `src/features/settings/members.css`) add four small kinds, built from the same colours; they are used only there:
+
+| Kind | Class | Measures | Where |
+|---|---|---|---|
+| Card with rows | `adm-card`, `adm-row` | `--tile`, corners 18, padding 14; a row 48 px high with a line under it, its name in 600 and a 13 px `--soft` line under that, a button at the end | the admin panel's devices, passkeys, waiting edits, deleted games; the security keys added at the start |
+| Red line | `red-line` | filled #b4231f, white 15 px 700, corners 14, the blue main button right under it | "Admin actions: no passkey" |
+| Steps | `steps` | one 4 px bar for each step, `--strong` where reached | starting a group |
+| Recovery code | `code-groups` | `--tile`, corners 18, 20 px monospace 700, groups of four | the recovery code, shown once (`RecoveryCode.svelte`) |
+
 A card or window sets `--kit-fill: var(--raised)`, so that its fields and chips stand out from it (`confirm.css`, Chronicle's notes).
 
 ## Top bar (C3)

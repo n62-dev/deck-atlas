@@ -26,9 +26,11 @@
     onAddDecks: () => void
     onBack: () => void
     onLeft: () => void
+    /** The admin panel, or for a member the way to take over with the recovery code. */
+    onAdmin: () => void
   }
 
-  const { nearby, gameRunning, onAddDecks, onBack, onLeft }: Props = $props()
+  const { nearby, gameRunning, onAddDecks, onBack, onLeft, onAdmin }: Props = $props()
   /** The group has just started on this phone: what to do next comes first. */
   const started = justStarted()
 
@@ -74,6 +76,7 @@
     <div class="settings-row settings-item">
       <span class="label">You are</span>
       <span>{me?.name ?? (removed ? 'not on the list' : '…')}</span>
+      {#if !removed}<button type="button" class="kit-button" onclick={onAdmin}>{admin ? 'Admin' : 'Admin recovery'}</button>{/if}
     </div>
 
     {#if admin && !removed}

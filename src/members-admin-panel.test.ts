@@ -60,6 +60,7 @@ it('lists a removed device’s waiting edits, one row for each device, and keeps
   await ada.db.edits.bulkPut([game, deck].map((edit, at) => ({ ...edit, id: `waiting-${at}` })))
   const [row] = await readWaiting(ada.db)
   expect(row.device).toBe(w.phones.xena.made.id)
+  expect(row.name).toBe('Xena')
   expect(row.kinds).toEqual({ games: 1, decks: 1, players: 0 })
   expect(row.last).toBe(5_000_001)
 

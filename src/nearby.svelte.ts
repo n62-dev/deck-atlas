@@ -1,6 +1,7 @@
 import { db, live, ownPhone } from './db/database'
 import { currentList } from './db/members-database'
 import { linkGroup, session } from './members-link'
+import { settleAdmin } from './members-handover'
 
 /**
  * Sharing with the phones of the group when they are online: how many are connected, whether it has only just started looking, whether one sent something that
@@ -26,12 +27,16 @@ void (async () => {
     },
   })
   session.link = link
+  // The admin after a handover or the recovery code: the gift and the group record are made again by this device (docs/members-design.md section 1).
+  const settle = () => void settleAdmin(db, phone).catch(error => console.error('Taking over as admin', error))
+  settle()
   // Another tab of this phone took in a new list (a device added, one removed): this tab's connection has to hear the room again with it.
   let held = (await currentList(db))?.version
   live(async () => (await currentList(db))?.version).subscribe(version => {
     if (version === held) return
     held = version
     void link.refresh().catch(() => {})
+    settle()
   })
   db.saved.add(ids => void link.share(ids).catch(() => {}))
 })().catch(error => console.error('Sharing is not available', error))

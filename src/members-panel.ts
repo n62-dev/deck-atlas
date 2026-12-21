@@ -1,7 +1,8 @@
 import { db, ownPhone } from './db/database'
 import { adminFreshStart, adminRemove, adminSettleEdits } from './members-admin'
+import { adminHandOver, changeRecoveryCode, codeIsRight, newCode, recoverAdmin, settleAdmin } from './members-handover'
 import { session } from './members-link'
-import { passkeyFor } from './members-passkeys'
+import { passkeyFor, rpId } from './members-passkeys'
 
 /**
  * What the admin panel's buttons call (docs/members-design.md sections 4 and 5): each is an admin action, so each asks for the passkey the list has, then signs and takes the new list,
@@ -25,5 +26,33 @@ export async function settleWaiting(ids: string[], keep: boolean): Promise<void>
 export async function startFresh(snapshot?: number): Promise<void> {
   const list = await adminFreshStart(db, await ownPhone, snapshot === undefined ? {} : { snapshot }, await passkeyFor(db))
   if (!list) throw new Error('Nothing to start from')
+  await session.link?.refresh()
+}
+
+/** The admin hands the role to another device of the list. */
+export async function handOver(to: string): Promise<void> {
+  await adminHandOver(db, await ownPhone, to, await passkeyFor(db))
+  await session.link?.refresh()
+}
+
+/** A new recovery code, shown and pasted back before `takeOver` or `makeNewCode` uses it. */
+export const freshCode = newCode
+
+/** Whether the typed recovery code opens this group's recovery key. */
+export const recoveryCodeIsRight = (code: string): Promise<boolean> => codeIsRight(db, code)
+
+/** This device takes the admin role with the recovery code (and `next` as the new one). False if the code is wrong. */
+export async function takeOver(code: string, next: string): Promise<boolean> {
+  const phone = await ownPhone
+  const list = await recoverAdmin(db, phone, code, next, location.origin, rpId())
+  if (!list) return false
+  await settleAdmin(db, phone)
+  await session.link?.refresh()
+  return true
+}
+
+/** The admin replaces the recovery code with `code`. */
+export async function makeNewCode(code: string): Promise<void> {
+  await changeRecoveryCode(db, await ownPhone, code, await passkeyFor(db))
   await session.link?.refresh()
 }
