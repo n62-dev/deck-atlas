@@ -24,18 +24,16 @@
   </div>
 {/each}
 
-<div class="head">
-  <div class="title">
-    <h2 class="kit-head">People</h2>
-    <Help label="About sharing">
-      <p>Green: online now. Phones that are online share by themselves.</p>
-      <p>On Wi-Fi, also different ones. Not on mobile data: send a file.</p>
-      <p>Hotspot: turn on the hotspot and mobile data first, then open the app.</p>
-      <p>Not syncing: close the app and the browser fully, then open again.</p>
-      <p>Only the open group shares.</p>
-    </Help>
-  </div>
-  {#if onAdd}<button type="button" class="kit-icon" aria-label="Add a device" onclick={onAdd}><Plus aria-hidden="true" /></button>{/if}
+<div class="head-row">
+  <h2 class="kit-head">People</h2>
+  <Help label="About sharing">
+    <p>Green: online now. Phones that are online share by themselves.</p>
+    <p>On Wi-Fi, also different ones. Not on mobile data: send a file.</p>
+    <p>Hotspot: turn on the hotspot and mobile data first, then open the app.</p>
+    <p>Not syncing: close the app and the browser fully, then open again.</p>
+    <p>Only the open group shares.</p>
+  </Help>
+  {#if onAdd}<button type="button" class="kit-icon head-end" aria-label="Add a device" onclick={onAdd}><Plus aria-hidden="true" /></button>{/if}
 </div>
 <ul aria-label="People">
   {#each view.people as person (person.id)}
@@ -59,39 +57,6 @@
 {/if}
 
 <style>
-  /* The heading with its "+" at the end. The row is as high as the heading alone, with the heading's room (a section's, as `.settings > h2.kit-head`), and the 48 px "+" reaches 14 px above and below it, so the page is as long as without it. It reaches into the page's side padding as the top bar's icons do. */
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 1.225rem;
-    margin: 2rem -10px 8px 2px;
-  }
-
-  .head h2 {
-    margin: 0;
-  }
-
-  .title {
-    display: flex;
-    align-items: center;
-  }
-
-  /* The "?" beside the word, its tap area reaching above and below the heading's height. */
-  .title :global(.help) {
-    margin-block: -14px;
-  }
-
-  .head .kit-icon {
-    margin-block: -14px;
-  }
-
-  @media (max-height: 700px) and (orientation: portrait) {
-    .head {
-      margin-top: 1.25rem;
-    }
-  }
-
   .dot {
     display: inline-block;
     flex: none;

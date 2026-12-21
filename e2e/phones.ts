@@ -107,7 +107,7 @@ export async function openAddDevice(admin: Page, kind: 'device' | 'server' = 'de
 /** From the admin panel back to the group's page. */
 export async function leavePanel(admin: Page) {
   await admin.getByRole('button', { name: 'Back', exact: true }).last().click()
-  await expect(admin.getByRole('heading', { name: 'Share' })).toBeVisible()
+  await expect(admin.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
 }
 
 /** Settings' "+" and one of its menu's items: Join a group, Start a new group. From any screen but a game. */
@@ -205,7 +205,7 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
   // The screen closes by itself: the panel (or the group's page, after "+") says what was added.
   await expect(admin.getByText(`${player} was added`).first()).toBeVisible({ timeout: 30_000 })
-  if (labels.plus) await expect(admin.getByRole('heading', { name: 'Share' })).toBeVisible()
+  if (labels.plus) await expect(admin.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
   else await leavePanel(admin)
   // Its player's record comes over the line after the group page opens.
   await expect(newcomer.locator('.person', { has: newcomer.locator('.tag', { hasText: /^you$/ }) })).toContainText(player, { timeout: 30_000 })

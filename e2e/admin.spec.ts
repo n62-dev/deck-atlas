@@ -15,12 +15,12 @@ async function openPanel(page: Page) {
 }
 /** Backs out of the admin panel's pages to the group's page. */
 async function backToGroupPage(page: Page) {
-  for (let step = 0; step < 4 && !(await page.getByRole('heading', { name: 'Share' }).isVisible()); step++) {
+  for (let step = 0; step < 4 && !(await page.getByRole('heading', { name: 'Send or open a file' }).isVisible()); step++) {
     await page.getByRole('button', { name: 'Back', exact: true }).last().click()
     // The group's page loads a moment after Back: wait for it before deciding to go back once more.
-    await page.getByRole('heading', { name: 'Share' }).waitFor({ timeout: 2000 }).catch(() => {})
+    await page.getByRole('heading', { name: 'Send or open a file' }).waitFor({ timeout: 2000 }).catch(() => {})
   }
-  await expect(page.getByRole('heading', { name: 'Share' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
 }
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
 
@@ -131,7 +131,7 @@ test('a device the admin removed is told through the door of the old room, shows
 
   // The admin's group page lists it in the Removed fold: its name, and the day.
   await wren.getByRole('button', { name: 'Back', exact: true }).click()
-  await expect(wren.getByRole('heading', { name: 'Share' })).toBeVisible()
+  await expect(wren.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
   await wren.locator('summary', { hasText: 'Removed' }).click()
   await expect(wren.getByText(/^Tobin, removed \w{3} \d{1,2} \w{3}$/)).toBeVisible()
 })
@@ -148,7 +148,7 @@ test('a removed device that was not told scans in with the admin, is refused, sa
   await backToGroupPage(wren)
   // With Wren the only device left, the door to the old room closes at once: Tobin is not told. His group page looks as before, and he catches up the way a device that was away does.
   await openGroup(tobin)
-  await expect(tobin.getByRole('heading', { name: 'Share' })).toBeVisible()
+  await expect(tobin.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
   await expect(tobin.getByRole('button', { name: 'Join again with new keys' })).toHaveCount(0)
   await openAddDevice(wren)
   await tobin.getByRole('button', { name: 'Scan in with the admin' }).click()

@@ -19,7 +19,7 @@
 
   /**
    * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; the box that says what was
-   * added; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); Share (Wi-Fi, by file, the connection log); a quiet "Scan in with the admin" for a member; Leave, in red.
+   * added; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); "Send or open a file"; a quiet "Scan in with the admin" for a member; Leave, in red.
    * A device taken off the list sees only that, with Join again and Leave (`RemovedDevice.svelte`). The group's data and its running game go together, so leaving waits until the game
    * is over. Leaving deletes the group's database and starts the app anew with another group or none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
    */
@@ -98,7 +98,6 @@
 
       {#if $people}<People view={$people} {nearby} {admin} onAdd={admin ? () => (adding = true) : undefined} />{/if}
 
-      <h2 class="kit-head">Share</h2>
       <ShareFile groupName={name} />
       <ConnectionLog />
       <!-- For a device that was away past the door to the old room: it catches up with the admin's device (the admin's own has nobody to scan in with). -->
@@ -106,7 +105,7 @@
         <button type="button" class="kit-button quiet wide scan-in" onclick={() => onScanIn($group.id)}>Scan in with the admin</button>
       {/if}
 
-      <!-- Apart from Share, as far as a section. -->
+      <!-- Apart from the sections above, as far as a section. -->
       {#if gameRunning}
         <p class="leave">Leave after the game.</p>
       {:else}
@@ -141,4 +140,5 @@
   .scan-in {
     margin-top: 0.75rem;
   }
+
 </style>

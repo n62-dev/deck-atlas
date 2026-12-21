@@ -59,6 +59,33 @@
   margin-top: 0.5rem;
 }
 
+/* A section's head with a "?" beside the word (People, Send or open a file) and, with `.head-end`, what belongs to the section at the far end (People's "+"). The row is as
+   high as the heading alone, with the heading's room (a section's, as `.settings > h2.kit-head`), and the 48 px icons reach 14 px above and below it, so the page is as
+   long as without them. The last icon reaches into the page's side padding as the top bar's icons do. */
+.settings .head-row {
+  display: flex;
+  align-items: center;
+  height: 1.225rem;
+  margin: 2rem -10px 8px 2px;
+}
+
+.settings .head-row h2 {
+  margin: 0;
+}
+
+.settings .head-row .kit-icon {
+  margin-block: -14px;
+}
+
+.settings .head-row .head-end {
+  margin-left: auto;
+}
+
+/* Buttons right under such a head stay clear of the "?" 's tap area, which reaches 14 px below the head (margins collapse: the larger counts). */
+.settings .head-row + .settings-actions {
+  margin-top: 1.25rem;
+}
+
 .settings .settings-row {
   min-height: 3rem;
   border-bottom: 1px solid var(--settings-line);
@@ -198,6 +225,10 @@
 @media (max-height: 700px) and (orientation: portrait) {
   .settings > h2.kit-head,
   .settings .leave {
+    margin-top: 1.25rem;
+  }
+
+  .settings .head-row {
     margin-top: 1.25rem;
   }
 
