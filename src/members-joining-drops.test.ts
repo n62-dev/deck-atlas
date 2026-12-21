@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { commitTo, joiningRoom, newJoinNonce, newPairCode, pairSuite, type PairCode } from './crypto/joining'
 import { lineIdentity } from './crypto/identity'
 import { publicKeysOf } from './crypto/keys'
@@ -6,11 +6,13 @@ import { wireKeys } from './crypto/list'
 import { DEVICE_STOPPED, NOT_DELIVERED } from './db/admin-lock'
 import { startAdminJoining } from './members-admin'
 import { startJoining } from './members-join'
+import { fakeStorage } from './db/test-phones'
 import { aWorld, NOW, type Name } from './members-test-world'
 import { joinAsAdmin, joinAsNew } from './sync/joining-room'
+import { readLog } from './sync/log'
 import { MAX_RECEIVE } from './sync/limits'
 import { message } from './sync/members-wire'
-import { APP_ID, type Port } from './sync/room-port'
+import { APP_ID, type JoinRoom, type Port } from './sync/room-port'
 
 /** Short drops, giving up and the first wait in the one-time joining room (bug hunt H1 to H5, Norman's phone check of 2026-12-21). Made-up names only. */
 
@@ -87,6 +89,46 @@ it('H1: a drop of the new device before the welcome does not make the admin leav
   expect(device.count('welcome')).toBe(1)
   expect(adminRoom.isLeft).toBe(false)
   // Only now, with the welcome through and the device gone, is the admin's room left.
+  await device.leave()
+  expect(adminRoom.isLeft).toBe(true)
+})
+
+it('J1: a drop while the welcome is on its way, then Add again once the device is back: the room stays until the device has the welcome and leaves', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  // As Trystero's exitPeer: the device's leave is seen first, then the send fails.
+  let drop: (() => Promise<void>) | undefined
+  const join: JoinRoom = (config, roomId) => {
+    const room = w.world.join(config, roomId)
+    const make = room.makeAction
+    room.makeAction = name => {
+      const port = make(name)
+      if (name !== 'welcome') return port
+      return { ...port, send: async (data, options) => {
+        const now = drop
+        drop = undefined
+        if (!now) return port.send(data, options)
+        await now()
+        throw new Error('disconnected')
+      } }
+    }
+    return room
+  }
+  const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join, rejoinWait: 40 })
+  const adminRoom = w.world.joined.at(-1)!
+  const device = await byHand(w, 'cleo', newcomer, admin)
+  const { hello } = await handshake(w, device, admin, newcomer)
+  await rawAdmin.went
+  drop = () => device.leave()
+  await expect(rawAdmin.welcome(NOTHING)).rejects.toThrow('disconnected')
+  await device.rejoin()
+  await hello()
+  await w.settle()
+  await rawAdmin.welcome(NOTHING)
+  await w.settle()
+  expect(device.count('welcome')).toBe(1)
+  // Not left at once (a welcome still on its way to a slow phone would be cut off): only when the device leaves.
+  expect(adminRoom.isLeft).toBe(false)
   await device.leave()
   expect(adminRoom.isLeft).toBe(true)
 })
@@ -243,4 +285,49 @@ it('H4: the new device answers the same admin’s intro again with a reveal, kee
   await hand.send('names', INTRO)
   expect(await side.intro).toEqual(INTRO)
   await side.close()
+})
+
+afterEach(() => void vi.unstubAllGlobals())
+/** The connection log's lines without their times. */
+const logged = () => readLog().map(line => line.replace(/^\S+ /, ''))
+
+it('the log says each time a joining room is opened: once at the start, and again when the phone comes back to the front and enters it anew', async () => {
+  vi.stubGlobal('localStorage', fakeStorage())
+  let shown = () => {}
+  vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: (_: string, handler: () => void) => void (shown = handler), removeEventListener: () => {} })
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const side = await joinAsNew({ keys: w.phones.cleo.phone.keys, own: newcomer, scanned: admin, join: w.world.join })
+  expect(logged().filter(line => line === 'joining room opened')).toHaveLength(1)
+  shown()
+  await later(20)
+  expect(logged().filter(line => line === 'joining room opened')).toHaveLength(2)
+  expect(logged()).toContain('joining rejoined')
+  await side.close()
+})
+
+it('a new device that gives up after it left the room itself (already on this device) sends no second stop', async () => {
+  vi.stubGlobal('localStorage', fakeStorage())
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  // The new device's `stopped` sends are counted (the fake room sends nothing once left, where a real one fails with "disconnected").
+  let stops = 0
+  const join: typeof w.world.join = (config, room) => {
+    const made = w.world.join(config, room)
+    const makeAction = made.makeAction.bind(made)
+    return Object.assign(made, { makeAction: (name: string) => {
+      const port = makeAction(name)
+      return name === 'stopped' ? { ...port, send: (...args: Parameters<typeof port.send>) => (stops++, port.send(...args)) } : port
+    } })
+  }
+  const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join })
+  const rawNew = await joinAsNew({ keys: w.phones.cleo.phone.keys, own: newcomer, scanned: admin, join })
+  await rawAdmin.candidate
+  await rawNew.intro
+  await rawNew.stop()
+  expect(stops).toBe(1)
+  rawNew.giveUp()
+  expect(await rawNew.welcome).toBeNull()
+  expect(stops).toBe(1)
+  expect(logged()).toContain('joining gave up')
 })

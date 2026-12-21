@@ -50,6 +50,8 @@ export interface Opened {
   gate: Gate
   /** Settles when the room's time (`expires`) is up: the room is left then, and nothing more will come through it. */
   expired: Promise<void>
+  /** The room is left, or being left (`close` was called, or its time was up): nothing can be sent through it any more. */
+  isClosed: () => boolean
   close: () => Promise<void>
 }
 
@@ -68,6 +70,7 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
   const messages = Object.fromEntries(NAMES.map(name => [name, new Array<(text: string, from: PeerContext) => unknown>()])) as Record<Name, ((text: string, from: PeerContext) => unknown)[]>
   let ports = {} as Record<Name, Port>
   const enter = () => {
+    note('joining', 'room opened')
     const room = join({ appId: APP_ID, password: place.password, identity, maxReceiveBytes: MAX_RECEIVE }, place.name)
     room.onPeerJoin(peer => joins.forEach(handler => handler(peer)))
     room.onPeerLeave(peer => (note('joining', 'peer left'), leaves.forEach(handler => handler(peer))))
@@ -112,7 +115,7 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
     await current.leave()
     note('joining', 'room left')
   }
-  return { actions, publicKeys, userId: identity.userId, room, gate, expired, close }
+  return { actions, publicKeys, userId: identity.userId, room, gate, expired, isClosed: () => closed, close }
 }
 
 /** Tells whoever is in the room that this side stopped (nothing is sent if nobody is), then leaves. */

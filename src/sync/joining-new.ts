@@ -59,7 +59,8 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   const giveUp = () => {
     if (settled) return
     note('joining', 'gave up')
-    if (who) told = actions.stopped.send(message({}), { target: who.peerId }).catch(error => note('send failed', kindOf(error)))
+    // Not once the room was left (this device stopped itself, e.g. "already on this device"): nobody is there to tell, and the send would only log "disconnected".
+    if (who && !opened.isClosed()) told = actions.stopped.send(message({}), { target: who.peerId }).catch(error => note('send failed', kindOf(error)))
     settle(null)
   }
   // The commitment is worked out before the room is joined: a peer that is there already is announced at once, and the hello is sent then.
