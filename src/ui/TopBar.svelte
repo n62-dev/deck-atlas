@@ -6,12 +6,12 @@
    * The one top bar of an inner page (et-44, C3): "‹ Back" in blue on the left, `icons` (a pen, "?", undo) then `end` (the owner switch) at
    * the right end of Back's line, always (Norman, 2026-12-18). The title, 20 px, sits between them where it fits on one line, else on a line
    * of its own under them, where it may wrap; so a long deck name never pushes the icons away or lands between them. Spoken in that order:
-   * Back, the title, the icons. `back` says "Cancel" where leaving drops what was typed. Where the page scrolls it stays at the top
+   * Back, the title, the icons. `back` says "Cancel" where leaving drops what was typed. `backDisabled` greys Back and takes it out of the tab order while leaving would do harm (an add that runs). Where the page scrolls it stays at the top
    * (et-40), on a window of at least 440 px; lower (Chrome's 200 %, a phone held sideways) it would leave too little room, and it scrolls
    * with the page. It reaches over the page's side padding, `--page-pad` (18 px), has `--top-bar-top` (12 px) above Back and keeps
    * `--top-bar-gap` (8 px) to what follows.
    */
-  const { title = '', back = 'Back', onBack, icons, end }: { title?: string; back?: string; onBack: () => void; icons?: Snippet; end?: Snippet } =
+  const { title = '', back = 'Back', backDisabled = false, onBack, icons, end }: { title?: string; back?: string; backDisabled?: boolean; onBack: () => void; icons?: Snippet; end?: Snippet } =
     $props()
 
   let bar = $state<HTMLElement>()
@@ -44,7 +44,7 @@
 </script>
 
 <div class="top-bar" class:under bind:this={bar}>
-  <button type="button" class="back" onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />{back}</button>
+  <button type="button" class="back" disabled={backDisabled} onclick={onBack}><ChevronLeft size={22} aria-hidden="true" />{back}</button>
   {#if title}<h2 class="title">{title}</h2>{/if}
   {#if icons || end}
     <div class="tools">{#if icons}<span class="icons">{@render icons()}</span>{/if}{@render end?.()}</div>
@@ -84,6 +84,10 @@
     font-size: 16px;
     font-weight: 600;
     white-space: nowrap;
+  }
+  /* The kit's off look (.kit-button:disabled). */
+  .back:disabled {
+    opacity: 0.38;
   }
   .back:focus-visible {
     outline: 2px solid var(--strong);

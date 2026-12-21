@@ -11,11 +11,13 @@
     title: string
     onBack: () => void
     action?: Snippet
+    /** Greys Back while leaving would do harm (an add that runs). */
+    backDisabled?: boolean
     children: Snippet
   }
 
-  const { title, onBack, action, children }: Props = $props()
+  const { title, onBack, action, backDisabled = false, children }: Props = $props()
 </script>
 
-<TopBar {title} {onBack} icons={action} />
+<TopBar {title} {onBack} {backDisabled} icons={action} />
 {@render children()}

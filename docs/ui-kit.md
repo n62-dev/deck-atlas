@@ -76,7 +76,7 @@ owner (`end`), always together at the right end of Back's line (Norman, 2026-12-
 fits on one line, else on a line of its own under them, where it may wrap (a long deck name, Chrome's zoom); nothing lands between the
 icons. Spoken: Back, the title, the icons. Icons at the end reach 10 px into the page's padding, as Back does on the left. Back says **"Cancel"** only where leaving
 drops what was typed (New deck, Change the deck); everywhere else "Back", also in Settings. Where a page scrolls the bar stays at the top
-(sticky, on windows at least 440 px high). `--page-pad` (18 px) is
+(sticky, on windows at least 440 px high). `backDisabled` greys Back (the kit's off look, 38 %, `disabled`) while leaving would do harm: Add a device and Add a server while the add runs (the page's `onBack` keeps its own guard for Android's back and the way back). `--page-pad` (18 px) is
 the page's side padding it reaches over, `--top-bar-top` (12 px) the room above Back, `--top-bar-gap` (8 px) the room below.
 
 Used by: a deck's page, New deck and Change the deck, the style, merging, Chronicle's pages (a game, a player) and every Settings page. The start screen has none (et-44 gave it one, Norman took it back: its

@@ -160,8 +160,8 @@
   <div class="settings-step"><button type="button" class="kit-button quiet wide" disabled={saving.working} onclick={cancel}>Cancel</button></div>
 {/snippet}
 
-<!-- Back does nothing while an add runs (bug hunt J6): leaving would close the room under it. -->
-<Page title={server ? 'Add a server' : 'Add a device'} onBack={() => saving.working || onDone()}>
+<!-- Back does nothing while an add runs (bug hunt J6): leaving would close the room under it. It is greyed, and the guard stays for Android's back and the way back. -->
+<Page title={server ? 'Add a server' : 'Add a device'} backDisabled={saving.working} onBack={() => saving.working || onDone()}>
   {#if outdated}
     <OtherVersion older={outdated} />
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => onDone()}>Close</button></div>
