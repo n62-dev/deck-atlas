@@ -101,9 +101,17 @@ test('a joining code opened as a link takes it as the other phone’s code', asy
   await expect(opened.getByRole('heading', { name: 'Join a group' })).toBeVisible()
   expect(opened.url()).not.toContain('pair')
   await expect(opened.getByText('Waiting for the admin’s device…')).toBeVisible()
-  // The admin scans its code and goes on.
+  // The admin scans its code. A link counts as text (review F9): both screens show the same check code.
   await look(admin, opened)
   await admin.getByRole('button', { name: 'Scan the new device’s code' }).click()
+  const code = /^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/
+  await expect(admin.getByRole('status').locator('strong')).toHaveText(code, { timeout: 30_000 })
+  const check = (await admin.getByRole('status').locator('strong').textContent())!
+  await expect(opened.getByRole('status').locator('strong')).toHaveText(check, { timeout: 30_000 })
+  // The names of the group go to the new device only after the admin says they match.
+  await expect(opened.getByRole('button', { name: 'Join Friday table' })).toHaveCount(0)
+  await admin.getByRole('button', { name: 'Matches', exact: true }).click()
+  await opened.getByRole('button', { name: 'Matches', exact: true }).click()
   await expect(opened.getByRole('button', { name: 'Join Friday table' })).toBeVisible({ timeout: 30_000 })
 })
 

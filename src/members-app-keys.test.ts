@@ -30,14 +30,26 @@ afterEach(async () => {
 const introOf = (group: string) => ({ group, groupName: 'Friday table', adminName: 'Ada' })
 
 /** A device that joins (its code from `newJoinCode`, as the screen makes it), the admin's side that scanned it, and the joining. `named` is the group the admin says. */
-async function aJoining(w: World, group?: string, named = GROUP) {
+async function aJoining(w: World, group?: string, named = GROUP, viaText = false) {
   const own = await newJoinCode(group)
   const admin = newPairCode(w.phones.ada.phone.publicKeys, w.phones.ada.phone.id)
   const db = new MembersDatabase(crypto.randomUUID())
   const adminSide = await startAdminJoining(w.phones.ada.db, w.phones.ada.phone, null, { keys: w.phones.ada.phone.keys, own: admin, scanned: own.pair, intro: introOf(named), join: w.world.join }, () => NOW)
-  const joining = (await joinGroup(own, pairLink(admin), false, { join: w.world.join, openDb: () => db }))!
+  const joining = (await joinGroup(own, pairLink(admin), viaText, { join: w.world.join, openDb: () => db }))!
   return { own, admin, db, adminSide, joining }
 }
+
+it('a link counts as text on the new device: both sides are to compare the check code, and the names wait for the admin', async () => {
+  const w = await aWorld([])
+  const { adminSide, joining } = await aJoining(w, undefined, GROUP, true)
+  const found = await adminSide.candidate
+  expect(await joining.compare).toBe(true)
+  expect(found.compare).toBe(true)
+  expect(await joining.check).toBe(found.check)
+  expect(await Promise.race([joining.intro.then(() => 'names'), new Promise(resolve => setTimeout(() => resolve('waiting'), 50))])).toBe('waiting')
+  await adminSide.introduce()
+  expect((await joining.intro).group).toBe(GROUP)
+})
 
 const wentLog = (w: World) => w.world.log.filter(line => line.action === 'go')
 

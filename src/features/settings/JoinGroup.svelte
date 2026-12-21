@@ -23,7 +23,7 @@
   let own = $state.raw<Code>()
   let joining = $state<Joining>()
   let intro = $state<Intro>()
-  /** The codes came as text: the check code has to match before it goes on. */
+  /** The codes were typed or pasted, not scanned. */
   let byText = $state(false)
   /** Either side got the other's code as text, and the check code, once the admin's device answered. */
   let compare = $state(false)
@@ -41,11 +41,12 @@
   const linked = takePairLink()
   const wrongPlace = linked !== '' && inIphoneBrowser()
 
-  onMount(() => void newJoinCode(group).then(async code => ((own = code), linked && !wrongPlace && (await connect(linked, false)))))
+  onMount(() => void newJoinCode(group).then(async code => ((own = code), linked && !wrongPlace && (await connect(linked, false, true)))))
   onDestroy(() => void joining?.close())
 
-  async function connect(text: string, viaText: boolean): Promise<boolean> {
-    const made = own && (await joinGroup(own, text, viaText))
+  /** `viaText`: typed or pasted, so no QR code is shown. `asText`: the check code is compared; also for a link from the phone's camera (review F9), which still shows its QR code for the admin to scan. */
+  async function connect(text: string, viaText: boolean, asText = viaText): Promise<boolean> {
+    const made = own && (await joinGroup(own, text, asText))
     if (!made) return false
     joining = made
     byText = viaText
