@@ -32,12 +32,15 @@ export interface TestPhone {
 
 /**
  * Ada is the admin; Ben and everyone in `listed` is on the first list and holds secret 1 with its gift. The rest (Cleo, Dan, Xena as not listed) have empty databases.
+ * `servers` (not Ada or Ben): these phones are servers (the Pi: kind `server`, label "Pi", no player) instead of devices.
  */
-export async function aWorld(listed: Name[] = []) {
+export async function aWorld(listed: Name[] = [], servers: Exclude<Name, 'ada' | 'ben'>[] = []) {
   const g = await makeUpGroup()
-  const dan = await makeUpPhone('Dan', DAY + 3000)
-  const xena = await makeUpPhone('Xena', DAY + 4000)
-  const madeBy: Record<Name, MadeUpPhone> = { ada: g.ada, ben: g.ben, cleo: g.cleo, dan, xena }
+  const kindOf = (name: Name) => (servers.includes(name as never) ? { kind: 'server' as const } : {})
+  const dan = await makeUpPhone('Dan', DAY + 3000, 1, kindOf('dan'))
+  const xena = await makeUpPhone('Xena', DAY + 4000, 1, kindOf('xena'))
+  const cleo = servers.includes('cleo') ? await makeUpPhone('Cleo', DAY + 2000, 1, kindOf('cleo')) : g.cleo
+  const madeBy: Record<Name, MadeUpPhone> = { ada: g.ada, ben: g.ben, cleo, dan, xena }
   let body = g.body
   for (const name of listed) body = addPhone(body, madeBy[name].entry)
   const first = sent(await g.signAsAdmin(body)) as MemberList

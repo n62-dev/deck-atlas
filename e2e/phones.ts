@@ -172,8 +172,10 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   await admin.getByRole('button', { name: 'Show the check code' }).click()
   await newcomer.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
   await newcomer.getByRole('button', { name: 'Show the check code' }).click()
+  // The check code needs both devices in the room and the nonces through (review F8): "Waiting for the other device…" until then.
+  await expect(admin.getByRole('status').locator('strong').first()).toHaveText(/^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/, { timeout: 30_000 })
   const check = (await admin.getByRole('status').locator('strong').first().textContent())!
-  await expect(newcomer.getByRole('status').locator('strong').first()).toHaveText(check)
+  await expect(newcomer.getByRole('status').locator('strong').first()).toHaveText(check, { timeout: 30_000 })
   for (const page of [admin, newcomer]) await page.getByRole('button', { name: 'Matches', exact: true }).click()
   await newcomer.getByRole('button', { name: /^Join / }).click({ timeout: 30_000 })
   if (labels.server) {

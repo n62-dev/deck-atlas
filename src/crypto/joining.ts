@@ -4,12 +4,12 @@ import { phoneId, type PhoneKeys, type PublicKeys } from './keys'
 import { bodyOf, decodeKeys, listHash, readWireKeys, type MemberList } from './list'
 import { acceptList } from './list-accept'
 import type { GroupSecret } from './secret'
-import { hashData, isKnownSuite, suiteOf } from './suite'
+import { hashData, isKnownSuite, suiteOf, type Suite } from './suite'
 
 /**
  * Joining (docs/members-design.md section 4, Norman, 2026-12-20): two scans, one in each direction. Each phone shows a code that holds only its suite, the
  * hash of its keys (its phone id) and a random one-time room name: 96 characters in suite 1, as text for a phone with no camera. Nothing in one code is
- * of use alone; with both, the two phones work out the same room (name and password) and the same check code, and meet there. The keys, the list and the
+ * of use alone; with both, the two phones work out the same room (name and password) and meet there, and once each has shown a nonce of its own (the new device's committed to first) the same check code. The keys, the list and the
  * secret travel in that room; each side checks the keys it receives against the hash it scanned.
  */
 
@@ -43,22 +43,40 @@ export function readPairLink(text: string): PairCode | null {
 const together = (a: PairCode, b: PairCode): PairCode[] => [a, b].sort((one, other) => (`${one.hash}.${one.room}` < `${other.hash}.${other.room}` ? -1 : 1))
 
 /** The suite both can speak: the lower one. Throws `UnknownSuiteError` for one this app doesn't know. */
-const suiteOfPair = (a: PairCode, b: PairCode) => suiteOf(Math.min(a.suite, b.suite))
+export const pairSuite = (a: PairCode, b: PairCode): Suite => suiteOf(Math.min(a.suite, b.suite))
 
 /** The one-time room, from both codes. Different from the check code, which is shown: nobody can work either out of the other. */
 export async function joiningRoom(a: PairCode, b: PairCode): Promise<{ name: string; password: string }> {
-  const bits = await hashData(suiteOfPair(a, b), 'joining', together(a, b))
+  const bits = await hashData(pairSuite(a, b), 'joining', together(a, b))
   return { name: toBase64Url(bits.subarray(0, 16)), password: toBase64Url(bits.subarray(16, 32)) }
 }
 
 const CHECK_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 
+// --- The nonces (review F8): the check code depends on one random value from each side, and the new device commits to its own first ---
+
+/** 32 random bytes as base64url: one side's contribution to the check code, kept secret until the other side has shown its own. */
+export const newJoinNonce = (): string => toBase64Url(crypto.getRandomValues(new Uint8Array(32)))
+
+/** What a side sends first to bind itself to its nonce: a hash of it, bound to the pair's suite and to the tag `joining-commit`. Shown before the other nonce is known, so nobody can pick a nonce to suit the other. */
+export async function commitTo(suite: Suite, nonce: string): Promise<string> {
+  return toBase64Url((await hashData(suite, 'joining-commit', nonce)).subarray(0, 32))
+}
+
+const read32 = (raw: unknown): string | null => (typeof raw === 'string' && /^[A-Za-z0-9_-]{43}$/.test(raw) && fromBase64Url(raw)?.length === 32 ? raw : null)
+
+/** A nonce as received: exactly 32 bytes of base64url; null for anything else, never a throw. */
+export const readNonce = read32
+/** A commitment as received: exactly 32 bytes of base64url. */
+export const readCommit = read32
+
 /**
  * The check code, 16 characters of 32 in four groups (80 bits, findings H5): `K7QM-2XRP-9DFA-WT4C`. Both phones show it, and for joining by text two people read it
- * out to each other over a video call; the admin goes on only if it matches. It comes from both codes: a swapped key or room on one side changes it.
+ * out to each other over a video call; the admin goes on only if it matches. It comes from both codes and both nonces (the admin's, and the new device's, which it committed to
+ * before it saw the admin's): a swapped key or room on one side changes it, and nobody can choose a code to make the two sides' codes agree.
  */
-export async function checkCode(a: PairCode, b: PairCode): Promise<string> {
-  const bits = await hashData(suiteOfPair(a, b), 'check', together(a, b))
+export async function checkCode(a: PairCode, b: PairCode, nonces: { admin: string; device: string }): Promise<string> {
+  const bits = await hashData(pairSuite(a, b), 'check', { codes: together(a, b), admin: nonces.admin, device: nonces.device })
   let text = ''
   for (let at = 0; at < 80; at += 5) {
     const [byte, offset] = [at >> 3, at & 7]

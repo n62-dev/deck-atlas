@@ -22,6 +22,10 @@ export interface Joined {
 }
 
 export interface Joining {
+  /** The check code of both codes and both nonces, once the admin's device has answered. */
+  check: Promise<string>
+  /** Either side got the other's code as text: the check codes are compared, and `intro` comes only once the admin's person said they match. */
+  compare: Promise<boolean>
   /** The group and the admin, to show before the user goes on. Nothing of the members' names. */
   intro: Promise<Intro>
   /** The admin's device refused this device: it was removed from the group and has to join with new keys. `intro` doesn't come then. */
@@ -58,6 +62,8 @@ export async function startJoining(phone: MemberPhone, options: Omit<JoinOptions
   }).finally(() => void side.close())
 
   return {
+    check: side.check,
+    compare: side.compare,
     intro: side.intro,
     refused: side.refused,
     stopped: side.stopped,

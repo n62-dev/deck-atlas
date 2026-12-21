@@ -25,6 +25,9 @@
   let intro = $state<Intro>()
   /** The codes came as text: the check code has to match before it goes on. */
   let byText = $state(false)
+  /** Either side got the other's code as text, and the check code, once the admin's device answered. */
+  let compare = $state(false)
+  let check = $state<string>()
   let matched = $state(false)
   let mismatch = $state(false)
   /** The admin's person stopped (the codes differ there). */
@@ -42,11 +45,12 @@
   onDestroy(() => void joining?.close())
 
   async function connect(text: string, viaText: boolean): Promise<boolean> {
-    const made = own && (await joinGroup(own, text))
+    const made = own && (await joinGroup(own, text, viaText))
     if (!made) return false
     joining = made
     byText = viaText
     matched = false
+    void Promise.all([made.check, made.compare]).then(([code, comparing]) => ((check = code), (compare = comparing)))
     void made.intro.then(async found => {
       // Set together, so that the group is never shown as something to join before the problem is known.
       const why = await made.problem
@@ -61,8 +65,8 @@
   async function start() {
     await joining?.close()
     joining = intro = undefined
-    byText = mismatch = stopped = failed = refused = false
-    problem = undefined
+    byText = compare = mismatch = stopped = failed = refused = false
+    check = problem = undefined
   }
 
   async function join() {
@@ -92,8 +96,8 @@
     {/if}
   </div>
   <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void start()}>Start again</button></div>
-{:else if joining && byText && !matched}
-  <CheckCode code={joining.check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.stop())} />
+{:else if joining && (byText || compare) && !matched && !refused}
+  <CheckCode code={check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.stop())} />
 {:else if joining && refused}
   <div role="alert" class="settings-result problem"><b>The admin removed this device.</b> It can’t join with its old keys.</div>
   {#if group}

@@ -32,10 +32,12 @@ test('a server is added by text with the check code, has a label, and shows as a
   await expect(wren.locator('.serverline')).toContainText('hall')
 })
 
-test('check codes that differ stop both sides, and nothing is added', async ({ browser }) => {
-  const wren = await phone(browser)
+test('check codes that differ stop both sides, and nothing is added', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const relay = new FakeRelay()
+  const wren = await phone(browser, relay.serve.bind(relay))
   await startGroup(wren, 'Wren')
-  const newcomer = await phone(browser)
+  const newcomer = await phone(browser, relay.serve.bind(relay))
   await openAddDevice(wren)
   await addGroup(newcomer, 'Join a group')
   const [adminCode, newCode] = [await wren.getByRole('textbox', { name: 'Your code' }).inputValue(), await newcomer.getByRole('textbox', { name: 'Your code' }).inputValue()]
@@ -43,10 +45,12 @@ test('check codes that differ stop both sides, and nothing is added', async ({ b
   await wren.getByRole('button', { name: 'Show the check code' }).click()
   await newcomer.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
   await newcomer.getByRole('button', { name: 'Show the check code' }).click()
-  await expect(wren.getByText('Check code')).toBeVisible()
+  // Both show "Waiting for the other device…" until both are in the room and the nonces are through, then the code.
+  for (const page of [wren, newcomer]) await expect(page.getByRole('status').locator('strong')).toHaveText(/^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/, { timeout: 30_000 })
   await wren.getByRole('button', { name: 'Does not match' }).click()
   await expect(wren.getByText('The check codes differ.')).toBeVisible()
-  await newcomer.getByRole('button', { name: 'Does not match' }).click()
+  // The admin's side said so: the new device is told, and doesn't wait.
+  await expect(newcomer.getByText('The admin stopped.')).toBeVisible({ timeout: 30_000 })
   await expect(newcomer.getByText('The check codes differ.')).toBeVisible()
   await newcomer.getByRole('button', { name: 'Start again' }).click()
   await expect(newcomer.getByRole('button', { name: 'Show the check code' })).toBeVisible()

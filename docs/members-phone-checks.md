@@ -26,7 +26,8 @@ storage of its own).
    data hidden, "Join again with new keys" and "Leave the group". The fp6's group page has it in the "Removed" fold with the date.
 8. **iPhone:** Join again with new keys; scan in with the fp6 as in 2. Same data as the fp6.
 9. **Away device:** with a third device (the Jelly Star, or the iPhone in airplane mode) on the list, remove another one while it is
-   offline; bring it back online within a day: it moves to the new secret by itself (the door) and gets the data. Nothing is shown.
+   offline; bring it back online within a day: it moves to the new secret by itself (the door) and gets the data. Nothing is shown. Only the admin's device
+   and the Pi hold the door now: one of them has to be online (a member's device doesn't help).
 
 ## D. The Pi
 10. **Pi (over the SSH tunnel):** fp6 shield › Add a server, label "Pi". Join by text; compare the check code on both screens. The group

@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest'
 import { lineIdentity, userIdOf } from './crypto/identity'
-import { checkCode, joiningRoom, newPairCode, type PairCode } from './crypto/joining'
+import { commitTo, joiningRoom, newJoinNonce, newPairCode, pairSuite, type PairCode } from './crypto/joining'
 import { publicKeysOf } from './crypto/keys'
 import { wireKeys } from './crypto/list'
 import { makeGift } from './crypto/gift'
 import { addPhone, bodyOf } from './crypto/list'
 import { signList } from './crypto/list-accept'
-import { joinAsAdmin } from './sync/joining-room'
+import { joinAsAdmin, joinAsNew } from './sync/joining-room'
 import { startAdminJoining } from './members-admin'
 import { startJoining } from './members-join'
 import { aWorld, NOW, type Name } from './members-test-world'
@@ -20,14 +20,34 @@ type World = Awaited<ReturnType<typeof aWorld>>
 const codeOf = async (w: World, name: Name): Promise<PairCode> => newPairCode(await publicKeysOf(w.phones[name].made.keys), w.phones[name].made.id)
 const INTRO = { group: 'made-up-group', groupName: 'Friday table', adminName: 'Ada' }
 
-/** Both sides of the two scans: the admin's device (Ada) and the device `name` that joins. */
-async function bothScanned(w: World, name: Name, expires?: number) {
+/** Both sides of the two scans: the admin's device (Ada) and the device `name` that joins. `byText`: which side got the other's code as text (typed or pasted), not scanned. */
+async function bothScanned(w: World, name: Name, expires?: number, byText: { admin?: boolean; device?: boolean } = {}) {
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, name)]
   const { ada } = w.phones
-  const adminSide = await startAdminJoining(ada.db, ada.phone, ada.link ?? null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join, expires }, () => NOW)
-  const side = await startJoining(w.phones[name].phone, { own: newcomer, scanned: admin, join: w.world.join, expires }, () => w.phones[name].db)
+  const adminSide = await startAdminJoining(ada.db, ada.phone, ada.link ?? null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join, expires, byText: byText.admin }, () => NOW)
+  const side = await startJoining(w.phones[name].phone, { own: newcomer, scanned: admin, join: w.world.join, expires, byText: byText.device }, () => w.phones[name].db)
   return { admin, newcomer, adminSide, side }
 }
+
+/** A phone that talks in the one-time room by hand (a device that sends what it likes): what it got is in `got`. */
+async function byHandDevice(w: World, name: Name, admin: PairCode, newcomer: PairCode) {
+  const room = await joiningRoom(admin, newcomer)
+  const { keys } = w.phones[name].made
+  const publicKeys = await publicKeysOf(keys)
+  const port = w.world.join({ appId: APP_ID, password: room.password, identity: await lineIdentity(keys, publicKeys), maxReceiveBytes: MAX_RECEIVE }, room.name)
+  const peers: string[] = []
+  port.onPeerJoin(({ peerId }) => void peers.push(peerId))
+  const actions = Object.fromEntries(['hello', 'reveal', 'go', 'stopped'].map(action => [action, port.makeAction(action)]))
+  const got: Record<string, Record<string, unknown>> = {}
+  const listening = Object.fromEntries(['intro', 'names', 'refused'].map(action => [action, new Promise<Record<string, unknown>>(resolve => port.makeAction(action).onMessage(text => resolve((got[action] = JSON.parse(text) as Record<string, unknown>))))]))
+  await w.settle()
+  const nonce = newJoinNonce()
+  return {
+    got, listening, nonce, keys: wireKeys(publicKeys), commit: await commitTo(pairSuite(admin, newcomer), nonce),
+    send: (action: string, body: Record<string, unknown>) => Promise.all(peers.map(peerId => actions[action].send(message(body), { target: peerId }))),
+  }
+}
+const quiet = (promise: Promise<unknown>) => Promise.race([promise.then(() => 'came'), new Promise(resolve => setTimeout(() => resolve('waiting'), 50))])
 
 it('adds a new device with two scans: the check codes match, the admin picks who it is, and the device types nothing', async () => {
   const w = await aWorld([])
@@ -37,8 +57,11 @@ it('adds a new device with two scans: the check codes match, the admin picks who
   const { admin, newcomer, adminSide, side } = await bothScanned(w, 'cleo')
 
   const found = await adminSide.candidate
-  expect(found).toMatchObject({ id: w.phones.cleo.made.id, status: 'new' })
-  expect(found.check).toBe(await checkCode(admin, newcomer))
+  expect(found).toMatchObject({ id: w.phones.cleo.made.id, status: 'new', compare: false })
+  // Both sides worked out the same check code from both codes and both nonces, and nobody has to compare it when both scanned.
+  expect(found.check).toMatch(/^[2-9A-HJ-NP-Z]{4}(-[2-9A-HJ-NP-Z]{4}){3}$/)
+  expect(await side.check).toBe(found.check)
+  expect(await side.compare).toBe(false)
   expect(await side.intro).toEqual(INTRO)
   await side.confirm()
   await adminSide.went
@@ -53,9 +76,12 @@ it('adds a new device with two scans: the check codes match, the admin picks who
   expect((await joined.db.list.get('current'))!.list).toEqual(list)
   expect((await joined.db.secrets.get(1))!.gift).toMatchObject({ number: 1 })
 
-  // The device sent its keys, and its rank, and nothing else: no name.
+  // The device sent its keys with the commitment to its nonce, then the nonce, then its rank, and nothing else: no name.
   const sent = w.world.log.filter(line => line.from === found.userId)
-  expect(sent.map(line => [line.action, Object.keys(JSON.parse(line.text)).sort()])).toEqual([['hello', ['keys']], ['go', ['rank']]])
+  expect(sent.map(line => [line.action, Object.keys(JSON.parse(line.text)).sort()])).toEqual([['hello', ['commit', 'keys', 'text']], ['reveal', ['nonce']], ['go', ['rank']]])
+  // The admin's side sent its keys with its nonce, then the names once, and nothing before.
+  const fromAdmin = w.world.log.filter(line => line.to === found.userId && ['intro', 'names', 'welcome'].includes(line.action))
+  expect(fromAdmin.map(line => [line.action, line.action === 'welcome' ? 'welcome' : Object.keys(JSON.parse(line.text)).sort()])).toEqual([['intro', ['keys', 'nonce', 'text']], ['names', ['adminName', 'group', 'groupName']], ['welcome', 'welcome']])
 
   // In the group's room it gets what the others have, and they take its list.
   await w.connect('cleo')
@@ -210,4 +236,140 @@ it('leaves the one-time room by itself when nobody finishes in time', async () =
   await side.intro
   await new Promise(resolve => setTimeout(resolve, 80))
   expect(w.world.joined.slice(-2).every(room => room.isLeft)).toBe(true)
+})
+
+it('in text mode the names are sent only once the admin says the codes match, and both sides show the same check code', async () => {
+  for (const byText of [{ admin: true }, { device: true }, { admin: true, device: true }]) {
+    const w = await aWorld([])
+    const { adminSide, side } = await bothScanned(w, 'cleo', undefined, byText)
+    const found = await adminSide.candidate
+    expect(found.compare, JSON.stringify(byText)).toBe(true)
+    expect(await side.compare).toBe(true)
+    expect(await side.check).toBe(found.check)
+    // What the admin sent so far: its keys, its nonce and whether it got the code as text. No names.
+    await w.settle()
+    expect(await quiet(side.intro)).toBe('waiting')
+    const toDevice = w.world.log.filter(line => line.to === found.userId)
+    expect(toDevice.map(line => line.action)).toEqual(['intro'])
+    expect(JSON.parse(toDevice[0].text)).toMatchObject({ text: byText.admin === true })
+    await adminSide.introduce()
+    expect(await side.intro).toEqual(INTRO)
+    expect(w.world.log.filter(line => line.to === found.userId && line.action === 'names')).toHaveLength(1)
+    // Said twice, sent once.
+    await adminSide.introduce()
+    expect(w.world.log.filter(line => line.to === found.userId && line.action === 'names')).toHaveLength(1)
+    await adminSide.close()
+    await side.close()
+  }
+})
+
+it('takes no `go` before the names were sent: the admin does not go on for a device that skipped the comparison', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const { ada } = w.phones
+  const adminSide = await startAdminJoining(ada.db, ada.phone, null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join, byText: true }, () => NOW)
+  const device = await byHandDevice(w, 'cleo', admin, newcomer)
+  await device.send('hello', { keys: device.keys, commit: device.commit, text: true })
+  await device.listening.intro
+  await device.send('reveal', { nonce: device.nonce })
+  expect((await adminSide.candidate).compare).toBe(true)
+  await device.send('go', { rank: null })
+  await w.settle()
+  expect(await quiet(adminSide.went)).toBe('waiting')
+  await adminSide.introduce()
+  await device.listening.names
+  await device.send('go', { rank: null })
+  expect(await quiet(adminSide.went)).toBe('came')
+  await adminSide.close()
+})
+
+it('gives no candidate for a reveal that does not match the commitment, ends there, and blocks the sender', async () => {
+  for (const reveal of [() => ({ nonce: newJoinNonce() }), () => ({ nonce: 'short' }), () => ({}), () => ({ nonce: 5 })]) {
+    const w = await aWorld([])
+    const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+    const { ada } = w.phones
+    const adminSide = await startAdminJoining(ada.db, ada.phone, null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join }, () => NOW)
+    const device = await byHandDevice(w, 'cleo', admin, newcomer)
+    await device.send('hello', { keys: device.keys, commit: device.commit, text: false })
+    await device.listening.intro
+    await device.send('reveal', reveal())
+    expect(await quiet(adminSide.stopped)).toBe('came')
+    expect(await quiet(adminSide.candidate)).toBe('waiting')
+    // Even the right nonce now is not heard, nor anything else from that phone: it was blocked.
+    const mark = w.world.log.length
+    await device.send('reveal', { nonce: device.nonce })
+    await device.send('go', { rank: null })
+    await w.settle()
+    expect(await quiet(adminSide.candidate)).toBe('waiting')
+    expect(await quiet(adminSide.went)).toBe('waiting')
+    expect(w.world.log.slice(mark).filter(line => line.delivered && line.to !== line.from && ['reveal', 'go'].includes(line.action))).toEqual([])
+    await adminSide.close()
+  }
+})
+
+it('does not take a hello without a valid commitment, and does not take two reveals', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const { ada } = w.phones
+  const adminSide = await startAdminJoining(ada.db, ada.phone, null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join }, () => NOW)
+  const device = await byHandDevice(w, 'cleo', admin, newcomer)
+  await device.send('hello', { keys: device.keys, text: false })
+  await device.send('hello', { keys: device.keys, commit: 'x', text: false })
+  await w.settle()
+  expect(await quiet(device.listening.intro)).toBe('waiting')
+  await device.send('hello', { keys: device.keys, commit: device.commit })
+  expect((await device.listening.intro).nonce).toMatch(/^[A-Za-z0-9_-]{43}$/)
+  await device.send('reveal', { nonce: device.nonce })
+  const found = await adminSide.candidate
+  // A second reveal (any) changes nothing.
+  await device.send('reveal', { nonce: newJoinNonce() })
+  await w.settle()
+  expect(await adminSide.candidate).toBe(found)
+  expect(await quiet(adminSide.stopped)).toBe('waiting')
+  await adminSide.close()
+})
+
+it('a device ignores an intro without a nonce, and names that did not come after it', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const room = await joiningRoom(admin, newcomer)
+  // A phone with the admin's identity that says what it likes sits in the room first; the device then joins and says hello to it.
+  const { keys } = w.phones.ada.made
+  const port = w.world.join({ appId: APP_ID, password: room.password, identity: await lineIdentity(keys, await publicKeysOf(keys)), maxReceiveBytes: MAX_RECEIVE }, room.name)
+  const [intro, names] = [port.makeAction('intro'), port.makeAction('names')]
+  const hello = new Promise<string>(resolve => port.makeAction('hello').onMessage(text => resolve(text)))
+  await w.settle()
+  const side = await joinAsNew({ keys: w.phones.cleo.phone.keys, own: newcomer, scanned: admin, join: w.world.join })
+  await w.settle()
+  expect(JSON.parse(await hello)).toMatchObject({ commit: expect.any(String), text: false })
+  const adminKeys = wireKeys(await publicKeysOf(keys))
+  // Names first, then an intro without a nonce, then one with a bad nonce: none of it starts anything.
+  await names.send(message(INTRO))
+  await intro.send(message({ keys: adminKeys, text: false }))
+  await intro.send(message({ keys: adminKeys, nonce: 'short', text: false }))
+  await w.settle()
+  expect(await quiet(side.check)).toBe('waiting')
+  expect(await quiet(side.intro)).toBe('waiting')
+  await side.close()
+})
+
+it('a man in the middle with both codes runs one room with each side and both finish their checks, but the two check codes differ', async () => {
+  const w = await aWorld([])
+  // The admin scanned M's code where the device's should be, and the device scanned M's where the admin's should be. M is Dan's phone.
+  const [admin, device, m1, m2] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo'), await codeOf(w, 'dan'), await codeOf(w, 'dan')]
+  const { ada, cleo, dan } = w.phones
+  const mNonce = newJoinNonce()
+  const adminSide = await joinAsAdmin({ keys: ada.phone.keys, own: admin, scanned: m1, intro: INTRO, join: w.world.join, byText: true })
+  const mAsDevice = await joinAsNew({ keys: dan.phone.keys, own: m1, scanned: admin, join: w.world.join, byText: true, nonce: mNonce })
+  const mAsAdmin = await joinAsAdmin({ keys: dan.phone.keys, own: m2, scanned: device, intro: INTRO, join: w.world.join, byText: true, nonce: mNonce })
+  const deviceSide = await joinAsNew({ keys: cleo.phone.keys, own: device, scanned: m2, join: w.world.join, byText: true })
+  const [adminCheck, mDeviceCheck, mAdminCheck, deviceCheck] = [(await adminSide.candidate).check, await mAsDevice.check, (await mAsAdmin.candidate).check, await deviceSide.check]
+  // Each pair agrees (M can make each of its two rooms work), and the two people read out different codes to each other.
+  expect(mDeviceCheck).toBe(adminCheck)
+  expect(mAdminCheck).toBe(deviceCheck)
+  expect(adminCheck).not.toBe(deviceCheck)
+  // Neither side is told the names unless its person said "Matches"; the people saw the difference first.
+  expect(await quiet(deviceSide.intro)).toBe('waiting')
+  expect(await quiet(mAsDevice.intro)).toBe('waiting')
+  for (const side of [adminSide, mAsAdmin, mAsDevice, deviceSide]) await side.close()
 })

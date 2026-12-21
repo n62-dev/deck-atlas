@@ -1,5 +1,5 @@
 import { readStartingFile, type StartingFile } from './core/starting-file'
-import { checkCode, newPairCode, pairLink, readPairLink, type PairCode } from './crypto/joining'
+import { newPairCode, pairLink, readPairLink, type PairCode } from './crypto/joining'
 import type { AdminPasskey, PhoneKind } from './crypto/list'
 import type { PasskeySigner } from './crypto/list-accept'
 import { askPasskey, createPasskey } from './crypto/passkey'
@@ -103,14 +103,11 @@ export async function newJoinCode(group?: string): Promise<Code> {
 /** Whether a scanned or pasted text is a joining code. */
 export const isCode = (text: string): boolean => readPairLink(text) !== null
 
-/** The check code of both codes, which the two people compare out loud. null if the typed text isn't a code. */
-export async function checkOf(own: Code, otherText: string): Promise<string | null> {
-  const other = readPairLink(otherText)
-  return other ? checkCode(own.pair, other) : null
-}
-
 export interface Joining {
-  check: string
+  /** The check code of both codes and both nonces, once the admin's device answered. */
+  check: Promise<string>
+  /** Either side got the other's code as text: the two people compare the check codes before the group is shown. */
+  compare: Promise<boolean>
   /** Who is admin of which group: shown before the person goes on. */
   intro: Promise<Intro>
   /**
@@ -130,17 +127,18 @@ export interface Joining {
 }
 
 /** The new device's side: null if the text isn't the admin's code. */
-export async function joinGroup(own: Code, adminText: string, testing: Pick<JoinOptions, 'join'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
+export async function joinGroup(own: Code, adminText: string, viaText = false, testing: Pick<JoinOptions, 'join'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
   const scanned = readPairLink(adminText)
   if (!scanned) return null
   const { openDb, ...options } = testing
-  const side = await startJoining(own.phone, { own: own.pair, scanned, ...options }, openDb)
+  const side = await startJoining(own.phone, { own: own.pair, scanned, byText: viaText, ...options }, openDb)
   const problem = side.intro.then(async (intro): Promise<'already-here' | 'other-group' | null> => {
     if (own.group !== null) return intro.group === own.group ? null : 'other-group'
     return (await holdsGroup(intro.group)) ? 'already-here' : null
   })
   return {
-    check: await checkCode(own.pair, scanned),
+    check: side.check,
+    compare: side.compare,
     intro: side.intro,
     problem,
     refused: side.refused,
@@ -162,7 +160,12 @@ export async function joinGroup(own: Code, adminText: string, testing: Pick<Join
 }
 
 export interface Adding {
-  check: string
+  /** The check code of both codes and both nonces, once the new device is in the room and has revealed its nonce. */
+  check: Promise<string>
+  /** Either side got the other's code as text: the two people compare the check codes, and the admin says `matched` before the new device is told the group. Known with `check`. */
+  compare: Promise<boolean>
+  /** The two people said the codes match: the new device is told the group's name and the admin's. */
+  matched: () => Promise<void>
   /** The device in the room, once it has said hello: its status on the list. */
   status: Promise<Status>
   /** The device's person said yes. */
@@ -179,14 +182,16 @@ export interface Adding {
 }
 
 /** The admin's side: null if the text isn't the new device's code. */
-export async function addDevice(own: Code, deviceText: string, groupName: string, adminName: string): Promise<Adding | null> {
+export async function addDevice(own: Code, deviceText: string, groupName: string, adminName: string, viaText = false): Promise<Adding | null> {
   const scanned = readPairLink(deviceText)
   const list = await currentList(db)
   if (!scanned || !list) return null
   const phone = await openPhone()
-  const side = await startAdminJoining(db, phone, session.link, { keys: phone.keys, own: own.pair, scanned, intro: { group: list.group, groupName, adminName } })
+  const side = await startAdminJoining(db, phone, session.link, { keys: phone.keys, own: own.pair, scanned, byText: viaText, intro: { group: list.group, groupName, adminName } })
   return {
-    check: await checkCode(own.pair, scanned),
+    check: side.candidate.then(found => found.check),
+    compare: side.candidate.then(found => found.compare),
+    matched: side.introduce,
     status: side.candidate.then(found => found.status),
     confirmed: side.went,
     stopped: side.stopped,

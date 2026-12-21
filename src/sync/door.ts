@@ -7,8 +7,8 @@ import { ACTIONS, message, readHello, type Name } from './members-wire'
 import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
 
 /**
- * The door to the old room (docs/members-design.md section 1, M6c): a phone that has moved to the room of a newer secret also stays in the room of the one before,
- * to hand a phone of the list that was away the admin's gift of the newest secret. It sends nothing else and takes nothing: of what arrives, only a `hello` of
+ * The door to the old room (docs/members-design.md section 1, M6c): the admin's phone and a server (the Pi) that have moved to the room of a newer secret also stay in the room of the one before
+ * (no other device does; `keepsDoor` in `db/members-doors.ts`), to hand a phone of the list that was away the admin's gift of the newest secret. It sends nothing else and takes nothing: of what arrives, only a `hello` of
  * a listed phone is read, through the same `Gate` and its limits, and only to see that the phone is behind. Everything else is refused before it is put together.
  * A phone that isn't on the list (a stranger) is connected and ignored. The gift is sealed for each phone, so only those on the list it was made for can open it; this
  * sends it to those of the new list only.

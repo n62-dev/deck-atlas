@@ -1,14 +1,19 @@
 import { beforeAll, expect, it } from 'vitest'
+import { toBase64Url } from './bytes'
 import { makeGift } from './gift'
-import { checkCode, joiningRoom, keysOfCode, newPairCode, openWelcome, pairLink, readCheckCode, readPairLink, readWelcome } from './joining'
+import { checkCode, commitTo, joiningRoom, keysOfCode, newJoinNonce, newPairCode, openWelcome, pairLink, pairSuite, readCheckCode, readCommit, readNonce, readPairLink, readWelcome } from './joining'
 import { phoneId, publicKeysOf } from './keys'
 import { addPhone, bodyOf, listHash, wireKeys, type ListBody, type MemberList } from './list'
 import { makeUpGroup, makeUpPhone, sent } from './made-up-list'
 import { newGroupSecret } from './secret'
-import { SUITES } from './suite'
+import { hashData, SUITES, suiteOf } from './suite'
 
 let g: Awaited<ReturnType<typeof makeUpGroup>>
-beforeAll(async () => { g = await makeUpGroup() })
+let nonces: { admin: string; device: string }
+beforeAll(async () => {
+  g = await makeUpGroup()
+  nonces = { admin: newJoinNonce(), device: newJoinNonce() }
+})
 
 const codeOf = async (phone: { keys: Parameters<typeof publicKeysOf>[0] }) => {
   const keys = await publicKeysOf(phone.keys)
@@ -38,10 +43,10 @@ it('makes a new room and so a new code every time', async () => {
 it('gives both phones the same one-time room and check code from the two codes, in either order, and another pair gets others', async () => {
   const [admin, newcomer, other] = [await codeOf(g.ada), await codeOf(g.cleo), await codeOf(g.cleo)]
   expect(await joiningRoom(admin, newcomer)).toEqual(await joiningRoom(newcomer, admin))
-  expect(await checkCode(admin, newcomer)).toBe(await checkCode(newcomer, admin))
+  expect(await checkCode(admin, newcomer, nonces)).toBe(await checkCode(newcomer, admin, nonces))
   expect(await joiningRoom(admin, other)).not.toEqual(await joiningRoom(admin, newcomer))
-  expect(await checkCode(admin, other)).not.toBe(await checkCode(admin, newcomer))
-  const check = await checkCode(admin, newcomer)
+  expect(await checkCode(admin, other, nonces)).not.toBe(await checkCode(admin, newcomer, nonces))
+  const check = await checkCode(admin, newcomer, nonces)
   expect(check).toMatch(/^[2-9A-HJ-NP-Z]{4}(-[2-9A-HJ-NP-Z]{4}){3}$/)
   // The check code can't be worked out from the room, which the relays see.
   const room = await joiningRoom(admin, newcomer)
@@ -51,10 +56,51 @@ it('gives both phones the same one-time room and check code from the two codes, 
 
 it('changes the check code when a key hash or a room is swapped on one side, so the spoken check finds it (H5)', async () => {
   const [admin, newcomer, attacker] = [await codeOf(g.ada), await codeOf(g.cleo), await codeOf(g.ben)]
-  const honest = await checkCode(admin, newcomer)
-  expect(await checkCode(admin, { ...newcomer, hash: attacker.hash })).not.toBe(honest)
-  expect(await checkCode(admin, { ...newcomer, room: attacker.room })).not.toBe(honest)
-  expect(await checkCode({ ...admin, hash: attacker.hash }, newcomer)).not.toBe(honest)
+  const honest = await checkCode(admin, newcomer, nonces)
+  expect(await checkCode(admin, { ...newcomer, hash: attacker.hash }, nonces)).not.toBe(honest)
+  expect(await checkCode(admin, { ...newcomer, room: attacker.room }, nonces)).not.toBe(honest)
+  expect(await checkCode({ ...admin, hash: attacker.hash }, newcomer, nonces)).not.toBe(honest)
+})
+
+it('changes the check code when either nonce changes, and the codes of the two sides stay in one order', async () => {
+  const [admin, newcomer] = [await codeOf(g.ada), await codeOf(g.cleo)]
+  const honest = await checkCode(admin, newcomer, nonces)
+  expect(await checkCode(admin, newcomer, { ...nonces, admin: newJoinNonce() })).not.toBe(honest)
+  expect(await checkCode(admin, newcomer, { ...nonces, device: newJoinNonce() })).not.toBe(honest)
+  // The two nonces are not interchangeable: the admin's is the admin's.
+  expect(await checkCode(admin, newcomer, { admin: nonces.device, device: nonces.admin })).not.toBe(honest)
+  expect(await checkCode(newcomer, admin, nonces)).toBe(honest)
+})
+
+it('makes a nonce of 32 random bytes and a commitment to it that is bound to its suite and its tag', async () => {
+  const [one, two] = [newJoinNonce(), newJoinNonce()]
+  expect(one).not.toBe(two)
+  expect(readNonce(one)).toBe(one)
+  const suite = suiteOf(1)
+  const commit = await commitTo(suite, one)
+  expect(readCommit(commit)).toBe(commit)
+  expect(await commitTo(suite, one)).toBe(commit)
+  expect(await commitTo(suite, two)).not.toBe(commit)
+  // Not the hash under another tag, and not under another suite.
+  expect(commit).not.toBe(toBase64Url((await hashData(suite, 'check', one)).subarray(0, 32)))
+  SUITES[2] = { id: 2, curve: 'P-384', hash: 'SHA-384', order: 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581A0DB248B0A77AECEC196ACCC52973n }
+  try {
+    const other = await commitTo(suiteOf(2), one)
+    expect(other).not.toBe(commit)
+    expect(readCommit(other)).toBe(other)
+    expect(pairSuite({ ...(await codeOf(g.ada)), suite: 2 }, await codeOf(g.cleo)).id).toBe(1)
+  } finally {
+    delete SUITES[2]
+  }
+})
+
+it('reads a nonce or a commitment only as 32 bytes of base64url, and nothing else', async () => {
+  const good = newJoinNonce()
+  expect(good).toMatch(/^[A-Za-z0-9_-]{43}$/)
+  for (const read of [readNonce, readCommit]) {
+    expect(read(good)).toBe(good)
+    for (const bad of [null, undefined, 1, {}, [], '', good.slice(1), `${good}A`, `${good.slice(0, 42)}!`, `${good.slice(0, 42)}=`, Buffer.alloc(31).toString('base64url'), Buffer.alloc(33).toString('base64url'), Buffer.alloc(48).toString('base64url'), good.replace(/^./, ' ')]) expect(read(bad), String(bad)).toBeNull()
+  }
 })
 
 it('spreads the check code over all 80 bits: random pairs never repeat and use every character of the alphabet', async () => {
@@ -62,7 +108,7 @@ it('spreads the check code over all 80 bits: random pairs never repeat and use e
   const letters = new Set<string>()
   const [a, b] = [await codeOf(g.ada), await codeOf(g.ben)]
   for (let round = 0; round < 300; round++) {
-    const check = await checkCode(a, { ...b, room: (await codeOf(g.ben)).room })
+    const check = await checkCode(a, { ...b, room: (await codeOf(g.ben)).room }, nonces)
     seen.add(check)
     for (const letter of check.replaceAll('-', '')) letters.add(letter)
   }
@@ -96,7 +142,7 @@ it('works out a room and check code in the lower of two suites and refuses a sui
     // One phone with keys of both suites shows the code of either; two phones in suite 2 hash with SHA-384 (longer than the room needs).
     const two = { ...other, suite: 2 }
     expect(await joiningRoom(one, two)).toEqual(await joiningRoom(two, one))
-    expect(await checkCode({ ...one, suite: 2 }, two)).toBe(await checkCode(two, { ...one, suite: 2 }))
+    expect(await checkCode({ ...one, suite: 2 }, two, nonces)).toBe(await checkCode(two, { ...one, suite: 2 }, nonces))
     expect((await joiningRoom({ ...one, suite: 2 }, two)).password).toHaveLength(22)
   } finally {
     delete SUITES[2]

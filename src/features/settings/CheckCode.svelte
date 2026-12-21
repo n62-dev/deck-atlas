@@ -1,18 +1,23 @@
 <script lang="ts">
   /**
-   * The check code of joining by text (docs/members-design.md section 4): both devices show the same 16 characters, and the two people read them out to each other over a video
-   * call (or one person compares their own two screens). Only a match goes on; anyone who swapped a code on the way makes them differ.
+   * The check code (docs/members-design.md section 4): both devices show the same 16 characters, and the two people read them out to each other over a video call (or one person
+   * compares their own two screens), whenever either side got the other's code as text. Only a match goes on; anyone who swapped a code on the way makes them differ. The code
+   * depends on both devices' nonces, so it is known only once both are in the room: until then "Waiting for the other device…".
    */
-  const { code, onMatch, onMismatch }: { code: string; onMatch: () => void; onMismatch: () => void } = $props()
+  const { code, onMatch, onMismatch }: { code: string | undefined; onMatch: () => void; onMismatch: () => void } = $props()
 </script>
 
 <h2 class="kit-head">Check code</h2>
-<div role="status" class="check"><small>Read it out to the other side</small><strong>{code}</strong></div>
-<p>Do this over a video call. Go on only if both codes are the same. Anyone who swapped a code on the way shows a different one.</p>
-<div class="settings-step">
-  <button type="button" class="kit-button primary wide" onclick={onMatch}>Matches</button>
-  <button type="button" class="kit-button red wide" onclick={onMismatch}>Does not match</button>
-</div>
+{#if code}
+  <div role="status" class="check"><small>Read it out to the other side</small><strong>{code}</strong></div>
+  <p>Do this over a video call. Go on only if both codes are the same. Anyone who swapped a code on the way shows a different one.</p>
+  <div class="settings-step">
+    <button type="button" class="kit-button primary wide" onclick={onMatch}>Matches</button>
+    <button type="button" class="kit-button red wide" onclick={onMismatch}>Does not match</button>
+  </div>
+{:else}
+  <div class="box"><p role="status">Waiting for the other device…</p></div>
+{/if}
 
 <style>
   .check {

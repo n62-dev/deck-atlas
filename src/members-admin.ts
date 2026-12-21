@@ -78,11 +78,13 @@ export interface Pick {
 export type Status = 'new' | 'listed' | 'removed'
 
 export interface AdminJoining {
-  /** The device in the room, its keys checked, with its check code and what the list says about it. */
+  /** The device in the room, its keys checked and its nonce revealed (a removed device comes at once), with its check code, whether to compare it, and what the list says about it. */
   candidate: Promise<Candidate & { status: Status }>
-  /** The device's user confirmed. */
+  /** The two people said the check codes match: sends the new device the group's name and the admin's (once). Done by itself when there is nothing to compare. */
+  introduce: () => Promise<void>
+  /** The device's user confirmed (it can only after `introduce`). */
   went: Promise<unknown>
-  /** The device's person stopped: the check codes differ. */
+  /** The device's person stopped: the check codes differ, or its nonce was not the one it committed to. */
   stopped: Promise<void>
   /** Stops here (the check codes differ): the device is told, and the room is left. */
   stop: () => Promise<void>
@@ -108,7 +110,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
   }
 
   return {
-    candidate, went: side.went, stopped: side.stopped, stop: side.stop, close: side.close,
+    candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, stop: side.stop, close: side.close,
     async add({ player, name, kind, label, relabel }, passkey) {
       const found = await who('new')
       const { taken, have } = await underAdminLock(db, async list => {

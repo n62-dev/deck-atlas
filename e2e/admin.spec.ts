@@ -130,7 +130,6 @@ test('a removed device that was not told scans in with the admin, is refused, sa
   await wren.getByRole('button', { name: 'Show the check code' }).click()
   await tobin.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
   await tobin.getByRole('button', { name: 'Show the check code' }).click()
-  for (const page of [wren, tobin]) await page.getByRole('button', { name: 'Matches', exact: true }).click()
   // The admin refuses the old keys and says why; the device says it too, and offers new keys.
   await expect(wren.getByRole('alert')).toContainText('It has to join again with new keys', { timeout: 30_000 })
   await expect(tobin.getByRole('alert')).toContainText('The admin removed this device', { timeout: 30_000 })
@@ -158,6 +157,8 @@ test('when one person says the check codes differ, the other device is told and 
   await wren.getByRole('button', { name: 'Show the check code' }).click()
   await tobin.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
   await tobin.getByRole('button', { name: 'Show the check code' }).click()
+  // The check code comes once both devices are in the room and the nonces are through.
+  await expect(tobin.getByRole('status').locator('strong')).toHaveText(/^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/, { timeout: 30_000 })
   await tobin.getByRole('button', { name: 'Does not match' }).click()
   await expect(wren.getByRole('alert')).toContainText('The new device stopped', { timeout: 30_000 })
   await expect(tobin.getByRole('alert')).toContainText('The check codes differ')

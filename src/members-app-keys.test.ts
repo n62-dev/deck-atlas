@@ -35,7 +35,7 @@ async function aJoining(w: World, group?: string, named = GROUP) {
   const admin = newPairCode(w.phones.ada.phone.publicKeys, w.phones.ada.phone.id)
   const db = new MembersDatabase(crypto.randomUUID())
   const adminSide = await startAdminJoining(w.phones.ada.db, w.phones.ada.phone, null, { keys: w.phones.ada.phone.keys, own: admin, scanned: own.pair, intro: introOf(named), join: w.world.join }, () => NOW)
-  const joining = (await joinGroup(own, pairLink(admin), { join: w.world.join, openDb: () => db }))!
+  const joining = (await joinGroup(own, pairLink(admin), false, { join: w.world.join, openDb: () => db }))!
   return { own, admin, db, adminSide, joining }
 }
 
@@ -73,7 +73,7 @@ it('keeps nothing when the welcome is refused: the group is not joined, so the k
   const own = await newJoinCode()
   const admin = newPairCode(w.phones.ada.phone.publicKeys, w.phones.ada.phone.id)
   const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: own.pair, intro: introOf('group-refused-welcome'), join: w.world.join })
-  const joining = (await joinGroup(own, pairLink(admin), { join: w.world.join, openDb: () => new MembersDatabase(crypto.randomUUID()) }))!
+  const joining = (await joinGroup(own, pairLink(admin), false, { join: w.world.join, openDb: () => new MembersDatabase(crypto.randomUUID()) }))!
   await rawAdmin.candidate
   await joining.intro
   const confirmed = joining.confirm()

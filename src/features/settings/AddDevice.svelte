@@ -24,6 +24,9 @@
   let status = $state<Status>()
   let confirmed = $state(false)
   let byText = $state(false)
+  /** Either side got the other's code as text, and the check code, once both devices are in the room. */
+  let compare = $state(false)
+  let check = $state<string>()
   let matched = $state(false)
   let mismatch = $state(false)
   /** The new device's person stopped (the codes differ there). */
@@ -44,15 +47,22 @@
   onDestroy(() => void adding?.close())
 
   async function connect(text: string, viaText: boolean): Promise<boolean> {
-    const made = own && (await addDevice(own, text, groupName, group.me?.name ?? 'The admin'))
+    const made = own && (await addDevice(own, text, groupName, group.me?.name ?? 'The admin', viaText))
     if (!made) return false
     adding = made
     byText = viaText
     matched = false
-    void made.status.then(found => (status = found))
+    // Together, so that the screen never shows a device that is in the room with the way to compare it still unknown.
+    void Promise.all([made.status, made.compare, made.check]).then(([found, comparing, code]) => ((check = code), (compare = comparing), (status = found)))
     void made.confirmed.then(() => (confirmed = true))
     void made.stopped.then(() => ((stopped = true), void made.close()))
     return true
+  }
+
+  /** The two people said the codes match: the new device is told the group's name and the admin's. */
+  function match() {
+    matched = true
+    void adding?.matched().catch(() => {})
   }
 
   async function pick(id: string) {
@@ -87,7 +97,7 @@
     <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
   {:else if stopped}
-    <div role="alert" class="settings-result problem"><b>The new device stopped.</b> Its check code differs. Nothing was added and nothing was shared.</div>
+    <div role="alert" class="settings-result problem"><b>The new device stopped.</b> Nothing was added and nothing was shared.</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
   {:else if !adding}
     <Pairing
@@ -98,16 +108,16 @@
       other="The new device’s code"
       onCode={connect}
     />
-  {:else if byText && !matched}
-    <CheckCode code={adding.check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void adding?.stop())} />
+  {:else if status === 'removed'}
+    <div role="alert" class="settings-result problem">This device was taken off the list. It has to join again with new keys.</div>
+  {:else if (byText || compare) && !matched}
+    <CheckCode code={check} onMatch={match} onMismatch={() => ((mismatch = true), void adding?.stop())} />
   {:else if !status}
     {#if own && !byText}
       <QrCode text={own.text} label="Your code as a QR code" />
       <p>Let the new device scan this code.</p>
     {/if}
     <div class="box"><p role="status">Waiting for the new device…</p></div>
-  {:else if status === 'removed'}
-    <div role="alert" class="settings-result problem">This device was taken off the list. It has to join again with new keys.</div>
   {:else if !confirmed}
     <div class="box"><p role="status">Waiting for the new device’s person to confirm…</p></div>
   {:else if status === 'listed'}

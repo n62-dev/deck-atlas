@@ -1,7 +1,8 @@
 import { Dexie } from 'dexie'
 import { expect, it } from 'vitest'
 import { bodyOf } from '../crypto/list'
-import { DOOR_MS, awayDevices, currentDoor, doorIsOpen, markSeen, openDoorRecord } from './members-doors'
+import { makeUpPhone } from '../crypto/made-up-list'
+import { DOOR_MS, awayDevices, currentDoor, doorIsOpen, keepsDoor, markSeen, openDoorRecord } from './members-doors'
 import { MembersDatabase } from './members-database'
 import { aMembersGroup, NOW } from './members-test-group'
 
@@ -58,6 +59,33 @@ it('stays open until the 30 days are up or every other phone of the list has bee
   expect(doorIsOpen({ ...door, seen: [ben, cleo] }, list, ada, NOW)).toBe(false)
   expect(doorIsOpen(door, list, 'someone-else', NOW)).toBe(false)
   expect(await awayDevices(db, ada, NOW)).toEqual([])
+})
+
+it('keeps the door only on the admin’s phone and on a server, never on a member’s device, with the same 30 days and all-seen closing', async () => {
+  const { list, ada, ben, cleo } = await listed()
+  const pi = await makeUpPhone('Norman', NOW, 1, { kind: 'server', label: 'Pi' })
+  const withServer = { ...list, phones: [...list.phones, pi.entry] }
+  const door = { number: 1, openedAt: NOW, seen: [] as string[] }
+  expect(keepsDoor(withServer, ada)).toBe(true)
+  expect(keepsDoor(withServer, pi.id)).toBe(true)
+  for (const member of [ben, cleo]) {
+    expect(keepsDoor(withServer, member)).toBe(false)
+    expect(doorIsOpen(door, withServer, member, NOW)).toBe(false)
+  }
+  expect(keepsDoor(withServer, 'someone-else')).toBe(false)
+  // The same rules as the admin's: open until the 30 days are up or everyone else has been seen.
+  expect(doorIsOpen(door, withServer, pi.id, NOW + DOOR_MS - 1)).toBe(true)
+  expect(doorIsOpen(door, withServer, pi.id, NOW + DOOR_MS)).toBe(false)
+  expect(doorIsOpen({ ...door, seen: [ada, ben, cleo] }, withServer, pi.id, NOW)).toBe(false)
+  // A server that has been taken off the list holds no door.
+  expect(doorIsOpen(door, list, pi.id, NOW)).toBe(false)
+})
+
+it('still names the away phones on a member’s device (the record is kept everywhere), without it holding a door', async () => {
+  const { db, ben } = await listed()
+  await openDoorRecord(db, 1, NOW)
+  expect((await awayDevices(db, ben, NOW + DOOR_MS)).map(({ phone }) => phone.id).length).toBe(2)
+  expect(await awayDevices(db, ben, NOW + 1000)).toEqual([])
 })
 
 it('names the phones that were not seen once the door has closed, with the day it opened, and only those', async () => {
