@@ -80,11 +80,11 @@ it('F3: a far-ahead edit stored by a member does not make the owner’s later ed
   expect(Math.max(...times)).toBeLessThan(Date.now() + 1000)
 })
 
-it('F3: an edit is dated no earlier than this phone was added, even if its clock is behind the admin’s', async () => {
+it('F3: an edit is dated no earlier than this phone was added, even if its clock is behind the admin’s (by less than the hour that an edit may be ahead)', async () => {
   at('12:00')
   const { ben, anna, ids } = await group()
   const mine = (await anna.list.get('current'))!.list.phones.find(({ player }) => player === ids.anna)!
-  at('11:00')
+  at('11:30')
   const id = await create(anna, 'players', { name: 'Anna 2' })
   const edited = (await replayEdits(anna)).find(({ record }) => record === id)!
   expect(edited.time).toBeGreaterThanOrEqual(mine.added)

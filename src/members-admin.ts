@@ -1,8 +1,9 @@
+import { mergeFinder } from './core/merged-into'
 import { makeGift } from './crypto/gift'
 import { addPhone, bodyOf, nextList, serverPlayer, wireKeys, type AdminPasskey, type ListPhone, type MemberList, type PhoneKind } from './crypto/list'
 import { provePossession, signList, type PasskeySigner } from './crypto/list-accept'
 import { newGroupSecret } from './crypto/secret'
-import { takeFrom, underAdminLock } from './db/admin-lock'
+import { REMOVAL_LEFT, takeFrom, underAdminLock } from './db/admin-lock'
 import { freshStart, keptForNewDevice, type FreshStartOptions } from './db/fresh-start'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { listsAbove, newestSecret, putSecret } from './db/members-sync'
@@ -111,35 +112,43 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
     return found
   }
 
+  /** The list that has the new device, once it was added. */
+  let added: MemberList | null = null
   return {
     candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, stop: side.stop, close: side.close,
     async add({ player, name, kind, label, relabel, remove }, passkey) {
-      const found = await who('new')
-      // Checked first: nothing is added if the removal can't follow.
-      if (remove?.length) {
-        const list = await currentList(db)
-        const bad = remove.find(id => id === phone.id || id === found.id || kind === 'server' || !list?.phones.some(listed => listed.id === id && listed.kind === 'device'))
-        if (bad !== undefined) throw new RangeError('Only another device of the player can be removed here')
+      // Asked again after the removal failed (the second passkey ask was cancelled): the device is in already, only the removal is left (re-review N11).
+      if (!added) {
+        const found = await who('new')
+        // Checked first: nothing is added if the removal can't follow.
+        if (remove?.length) {
+          const list = await currentList(db)
+          const find = mergeFinder((await db.records.where('kind').equals('players').toArray()).map(({ id, mergedInto }) => ({ id, mergedInto: (mergedInto as string | null) ?? null })))
+          // Devices of the picked player only (after merges), so a late or wrong pick on the screen can't remove another player's device (re-review N3).
+          const bad = remove.find(id => id === phone.id || id === found.id || kind === 'server' || !list?.phones.some(listed => listed.id === id && listed.kind === 'device' && find(listed.player) === find(player)))
+          if (bad !== undefined) throw new RangeError('Only another device of the player can be removed here')
+        }
+        const { taken, have } = await underAdminLock(db, async list => {
+          const have = await newestSecret(db)
+          if (!have) throw new RangeError('This phone is not the admin of a group yet')
+          const entry: ListPhone = { id: found.id, keys: wireKeys(found.keys), player: kind === 'server' ? serverPlayer(found.id) : player, name, kind, label, added: now() }
+          // The player's first device locks their records: the current winners are kept, so that what others sign about them later counts only if it is kept too (review F4).
+          const body = addPhone(bodyOf(list), entry, kind === 'server' ? [] : await keptForNewDevice(db, player, now()))
+          const relabelled = relabel ? { ...body, phones: body.phones.map(listed => (listed.id === relabel.id ? { ...listed, label: relabel.label } : listed)) } : body
+          return { taken: await signAndTake(db, list, phone, relabelled, passkey, now()), have }
+        })
+        const gift = await makeGift({ keys: phone.keys, list: bodyOf(taken), secret: have.secret, to: [found.id] })
+        await side.welcome({ lists: [taken], gift })
+        await link?.refresh()
+        added = taken
       }
-      const { taken, have } = await underAdminLock(db, async list => {
-        const have = await newestSecret(db)
-        if (!have) throw new RangeError('This phone is not the admin of a group yet')
-        const entry: ListPhone = { id: found.id, keys: wireKeys(found.keys), player: kind === 'server' ? serverPlayer(found.id) : player, name, kind, label, added: now() }
-        // The player's first device locks their records: the current winners are kept, so that what others sign about them later counts only if it is kept too (review F4).
-        const added = addPhone(bodyOf(list), entry, kind === 'server' ? [] : await keptForNewDevice(db, player, now()))
-        const body = relabel ? { ...added, phones: added.phones.map(listed => (listed.id === relabel.id ? { ...listed, label: relabel.label } : listed)) } : added
-        return { taken: await signAndTake(db, list, phone, body, passkey, now()), have }
-      })
-      const gift = await makeGift({ keys: phone.keys, list: bodyOf(taken), secret: have.secret, to: [found.id] })
-      await side.welcome({ lists: [taken], gift })
-      await link?.refresh()
       // The old device goes after the new one is in, so that the player is never without one if this fails: the normal removal, which also makes the new secret (sealed for the new device too).
       if (remove?.length) {
-        const removed = await adminRemove(db, phone, remove, passkey, now())
+        const removed = await adminRemove(db, phone, remove, passkey, now()).catch(() => { throw new Error(REMOVAL_LEFT) })
         await link?.moveToNewestSecret()
-        return removed ?? taken
+        return removed ?? added
       }
-      return taken
+      return added
     },
     async catchUp() {
       const found = await who('listed')

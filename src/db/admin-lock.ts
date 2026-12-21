@@ -11,6 +11,9 @@ import { takeList } from './members-store'
 /** Said when the list changed under the action; the screens show it as it is. */
 export const LIST_CHANGED = 'The list changed. Try again.'
 
+/** Said when a device was added but the removal of the old one in the same step did not go through (the second passkey ask was cancelled, say); asking again finishes it. */
+export const REMOVAL_LEFT = 'The new device is in the group, but the old one is still on the list. Tap Add again to remove it.'
+
 const queues = new Map<string, Promise<unknown>>()
 
 /** `navigator.locks` where there is one (the app), else a queue of our own (tests, which run in Node). */

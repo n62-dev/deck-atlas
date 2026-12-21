@@ -7,6 +7,7 @@ import { makeGift } from './crypto/gift'
 import { addPhone, bodyOf } from './crypto/list'
 import { signList } from './crypto/list-accept'
 import { joinAsAdmin, joinAsNew } from './sync/joining-room'
+import { REMOVAL_LEFT } from './db/admin-lock'
 import { startAdminJoining } from './members-admin'
 import { startJoining } from './members-join'
 import { aWorld, NOW, type Name } from './members-test-world'
@@ -417,4 +418,41 @@ it('removes nothing unless asked, and refuses to remove the admin’s own device
   const list = await adminSide.add(pick, w.g.keyA.assert)
   expect(list.phones.map(({ id }) => id)).toContain(w.phones.ben.made.id)
   expect((await w.phones.ada.db.list.get('current'))!.list.version).toBe(2)
+})
+
+it('refuses to remove a device of another player in the same step, before anything is added (re-review N3)', async () => {
+  const w = await aWorld(['dan'])
+  const { adminSide, side } = await bothScanned(w, 'cleo')
+  await adminSide.candidate
+  await side.intro
+  await side.confirm()
+  const pick = { player: w.phones.ben.made.entry.player, name: 'Ben', kind: 'device' as const, label: '' }
+  const before = (await w.phones.ada.db.list.get('current'))!.list.version
+  await expect(adminSide.add({ ...pick, remove: [w.phones.dan.made.id] }, w.g.keyA.assert)).rejects.toThrow('another device of the player')
+  expect((await w.phones.ada.db.list.get('current'))!.list.version).toBe(before)
+  // Ben's own device is still the player's: that one goes.
+  const list = await adminSide.add({ ...pick, remove: [w.phones.ben.made.id] }, w.g.keyA.assert)
+  expect(list.removed.map(({ id }) => id)).toEqual([w.phones.ben.made.id])
+  expect(list.phones.some(({ id }) => id === w.phones.dan.made.id)).toBe(true)
+})
+
+it('when the removal after an add fails, the device is in, the message says so, and asking again only removes the old device (re-review N11)', async () => {
+  const w = await aWorld([])
+  const { adminSide, side } = await bothScanned(w, 'cleo')
+  await adminSide.candidate
+  await side.intro
+  await side.confirm()
+  const pick = { player: w.phones.ben.made.entry.player, name: 'Ben', kind: 'device' as const, label: '', remove: [w.phones.ben.made.id] }
+  // The second passkey ask is cancelled: the first one answers, the second does not.
+  let asks = 0
+  const passkey: typeof w.g.keyA.assert = async challenge => (++asks === 2 ? Promise.reject(new DOMException('cancelled', 'NotAllowedError')) : w.g.keyA.assert(challenge))
+  await expect(adminSide.add(pick, passkey)).rejects.toThrow(REMOVAL_LEFT)
+  const between = (await w.phones.ada.db.list.get('current'))!.list
+  expect(between.phones.map(({ id }) => id)).toContain(w.phones.cleo.made.id)
+  expect(between.phones.map(({ id }) => id)).toContain(w.phones.ben.made.id)
+  // Again: no second add, only the removal.
+  const list = await adminSide.add(pick, passkey)
+  expect(list.version).toBe(3)
+  expect(list.phones.map(({ id }) => id)).not.toContain(w.phones.ben.made.id)
+  expect(list.phones.map(({ id }) => id)).toContain(w.phones.cleo.made.id)
 })

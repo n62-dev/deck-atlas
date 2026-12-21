@@ -260,10 +260,11 @@ it('does not let the admin delete a deck for good whose owner has a phone, not e
   expect(result([makeDeck('D2', 'A', at(10), 'decks/A.d', ada), edit('T2', 'T', at(20), 'decks/A.d', { goneAt: at(20) })], NOW, on)['decks/A.d'].goneAt).toBeNull()
 })
 
-it('F15: making a record may be dated up to a day ahead, changing one only an hour', () => {
+it('F15, N4: making a record and changing one may both be dated up to an hour ahead, no more', () => {
   const early = makeDeck('D1', 'T', NOW + MAX_AHEAD_CREATE, deck, tobin)
   expect(result([early])[deck]).toBeDefined()
   expect(result([makeDeck('D2', 'T', NOW + MAX_AHEAD_CREATE + 1, 'decks/T.two', tobin)])['decks/T.two']).toBeUndefined()
+  expect(MAX_AHEAD_CREATE).toBe(MAX_AHEAD)
   expect(result([makeDeck('D3', 'T', at(10), 'decks/T.three', tobin), edit('T3', 'T', NOW + 2 * MAX_AHEAD, 'decks/T.three', { label: 'dominating' })])['decks/T.three'].label).toBe('Tide')
 })
 

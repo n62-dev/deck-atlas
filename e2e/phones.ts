@@ -148,7 +148,7 @@ export async function startGroup(page: Page, name: string, groupName = 'Friday t
   }
   await page.getByRole('textbox', { name: 'The group’s name' }).fill(groupName)
   await page.getByRole('button', { name: 'Next', exact: true }).click()
-  if (starting?.me) await page.getByLabel('Who are you in the file?').selectOption({ label: starting.me })
+  if (starting?.me) await page.getByLabel('Who you are in the file').selectOption({ label: starting.me })
   else await page.getByRole('textbox', { name: 'Your name' }).fill(name)
   await page.getByRole('button', { name: 'Start without a passkey' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Start without one' }).click()
@@ -193,7 +193,7 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
     await admin.getByRole('button', { name: '+ New player' }).click()
     await admin.getByLabel('New player’s name').fill(player)
   }
-  if (labels.removeOld) await admin.getByRole('button', { name: 'Remove the old device' }).click()
+  if (labels.removeOld) await admin.getByRole('button', { name: /^Remove .+’s old device$/ }).click()
   if (labels.old) await admin.locator('#old-label').fill(labels.old)
   if (labels.new) await admin.getByLabel('Label for the new device').fill(labels.new)
   await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()

@@ -18,6 +18,8 @@
    */
   const { group, groupName, kind = 'device', onDone }: { group: Group; groupName: string; kind?: 'device' | 'server'; onDone: () => void } = $props()
 
+  /** How long the admin waits for the new device's person before the screen says it may have stopped, in milliseconds. */
+  const WAITS = 60_000
   const server = $derived(kind === 'server')
   let own = $state<Code>()
   let adding = $state<Adding>()
@@ -43,6 +45,15 @@
   let lock = $state(false)
   let done = $state(false)
   const saving = new Attempt()
+  /** The new device has not answered for a while after the check: it may have stopped (round 2 tester, r2-7). */
+  let late = $state(false)
+  const waiting = $derived(status !== undefined && status !== 'removed' && !confirmed && ((!byText && !compare) || matched))
+  $effect(() => {
+    late = false
+    if (!waiting) return
+    const timer = setTimeout(() => (late = true), WAITS)
+    return () => clearTimeout(timer)
+  })
 
   onMount(() => void newCode().then(code => (own = code)))
   onMount(() => void groupHasPasskey().then(has => (lock = has)))
@@ -71,7 +82,10 @@
     typing = false
     player = id
     removing = []
-    existing = await devicesOf(id)
+    existing = []
+    const found = await devicesOf(id)
+    // A late answer for a player that is no longer picked is dropped (re-review N3).
+    if (!typing && player === id) existing = found
   }
 
   function toggle(id: string) {
@@ -117,10 +131,10 @@
       other="The new device’s code"
       onCode={connect}
     />
-  {:else if status === 'removed'}
-    <div role="alert" class="settings-result problem">This device was taken off the list. It has to join again with new keys.</div>
   {:else if (byText || compare) && !matched}
     <CheckCode code={check} onMatch={match} onMismatch={() => ((mismatch = true), void adding?.stop())} />
+  {:else if status === 'removed'}
+    <div role="alert" class="settings-result problem">This device was taken off the list. It has to join again with new keys.</div>
   {:else if !status}
     {#if own && !byText}
       <QrCode text={own.text} label="Your code as a QR code" />
@@ -128,7 +142,10 @@
     {/if}
     <div class="box"><p role="status">Waiting for the new device…</p></div>
   {:else if !confirmed}
-    <div class="box"><p role="status">Waiting for the new device’s person to confirm…</p></div>
+    <div class="box">
+      <p role="status">Waiting for the new device’s person to confirm…</p>
+      {#if late}<p>The new device may have stopped. Go back and start again.</p>{/if}
+    </div>
   {:else if status === 'listed'}
     <div class="box"><h3>Already in the group</h3><p>This device was away. It only needs to catch up.</p></div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void add()}>Catch it up</button></div>
@@ -157,7 +174,7 @@
       <div class="chips" role="group" aria-label="Old device">
         {#each existing.filter(one => !one.own) as one (one.id)}
           <button type="button" class="kit-chip" aria-pressed={removing.includes(one.id)} onclick={() => toggle(one.id)}>
-            {existing.length === 1 ? 'Remove the old device' : `Remove ${one.label || 'a device'}`}
+            {existing.length === 1 ? `Remove ${who}’s old device` : `Remove ${who}’s ${one.label || 'device'}`}
           </button>
         {/each}
       </div>

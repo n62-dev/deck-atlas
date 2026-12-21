@@ -49,10 +49,11 @@ export interface Replayed {
 
 /**
  * An edit dated further ahead than this, by the phone's own clock, is left out until the time has come (A4). A member who dates every edit a day ahead would win
- * every last-writer conflict on what anyone may edit (a game's note), so for an edit of an existing record it is an hour (review F15); making a record keeps the day.
+ * every last-writer conflict on what anyone may edit (a game's note), so it is an hour (review F15). Making a record is the same hour: a record made a day ahead would count at
+ * once, and every later edit of it, dated after it, would then be too far ahead to count (re-review N4). A phone more than an hour ahead is wrong anyway.
  */
 export const MAX_AHEAD = 60 * 60 * 1000
-export const MAX_AHEAD_CREATE = 24 * 60 * 60 * 1000
+export const MAX_AHEAD_CREATE = MAX_AHEAD
 
 /** Of a game, only these can change once it is saved. */
 const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
