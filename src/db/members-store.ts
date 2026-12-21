@@ -2,7 +2,8 @@ import { kindOf, type Kind } from '../core/fields'
 import { replay, wellFormed, type Edit } from '../core/replay'
 import { isFields } from '../core/values'
 import { checkEdit, type StoredEdit } from '../crypto/edit'
-import { bodyOf, editCheckOf, listHash, readList, replayListOf, type MemberList } from '../crypto/list'
+import { bodyOf, listHash, readList, type MemberList } from '../crypto/list'
+import { editCheckOf, replayListOf } from '../crypto/list-views'
 import { acceptList } from '../crypto/list-accept'
 import { noteChain } from './members-chain'
 import { currentList, type EditRow, type ListRow, type MembersDatabase, type RecordRow } from './members-database'
@@ -37,14 +38,21 @@ export async function readRecords(db: MembersDatabase, kind?: Kind): Promise<Rec
   return kind ? db.records.where('kind').equals(kind).toArray() : db.records.toArray()
 }
 
-/** What to keep of the stored edits under this list: in `kept` (and then without a signature), or signed by a listed phone, not dropped and not dated before the cutoff. */
-async function prune(db: MembersDatabase, list: MemberList): Promise<void> {
-  const [kept, dropped, listed] = [new Set(list.kept), new Set(list.dropped), new Set(list.phones.map(({ id }) => id))]
+/**
+ * What to keep of the stored edits under this list: in `kept` (and then without a signature); signed by a listed phone; or signed by a removed phone, which is a waiting edit
+ * (section 4: neither kept nor dropped; it counts for nothing, but is held and passed on so that it reaches the admin). Not dropped, and not dated before the cutoff.
+ * `superseded`: when the list removes phones now, the edits the list before it counted that no longer decide anything (not `winners`): what a newly removed phone made of
+ * those is history the admin had, since the removal's `kept` holds what still decides something, so it is not waiting and goes. What was a winner here and isn't in `kept` is
+ * waiting, since the admin did not have it. (A phone that was behind may hold an edit the admin had counted and superseded as a winner of its own: harmless, the admin adds or drops it.)
+ */
+async function prune(db: MembersDatabase, list: MemberList, superseded: ReadonlySet<string> = new Set(), newlyRemoved: ReadonlySet<string> = new Set()): Promise<void> {
+  const [kept, dropped, listed, removed] = [new Set(list.kept), new Set(list.dropped), new Set(list.phones.map(({ id }) => id)), new Set(list.removed.map(({ id }) => id))]
   const [remove, change]: [string[], EditRow[]] = [[], []]
   for (const row of await db.edits.toArray()) {
     if (kept.has(row.id)) {
       if (row.signature !== undefined) change.push(row)
-    } else if (dropped.has(row.id) || !listed.has(row.signer) || row.signature === undefined || (list.cutoff !== undefined && row.time < list.cutoff)) remove.push(row.id)
+    } else if (dropped.has(row.id) || row.signature === undefined || (list.cutoff !== undefined && row.time < list.cutoff)) remove.push(row.id)
+    else if (!listed.has(row.signer) && (!removed.has(row.signer) || (newlyRemoved.has(row.signer) && superseded.has(row.id)))) remove.push(row.id)
   }
   await db.edits.bulkDelete(remove)
   // The signatures of vouched edits are not kept (section 5).
@@ -93,8 +101,8 @@ export async function firstList(db: MembersDatabase, raw: unknown, now = Date.no
 
 /**
  * A later list: taken only if `acceptList` takes it against the one stored (signed as the admin or the recovery key of that list, ranking
- * higher, never lowering the suite, never taking a removed phone back). It then drops what it no longer needs: the edits of a removed phone that
- * the new list doesn't keep, those it dropped, and the signatures of those it keeps. A Fresh start and a removal both end here.
+ * higher, never lowering the suite, never taking a removed phone back). It then drops what it no longer needs: the edits those it dropped, what a newly removed
+ * phone made that the old list counted and the new one doesn't keep, and the signatures of those it keeps. The other edits of a removed phone wait (`prune`). A Fresh start and a removal both end here.
  */
 export async function takeList(db: MembersDatabase, raw: unknown, now = Date.now()): Promise<MemberList | null> {
   try {
@@ -110,7 +118,10 @@ export async function takeList(db: MembersDatabase, raw: unknown, now = Date.now
         if ((await db.list.get('current'))?.hash !== row.hash) return false
         await db.list.put(next)
         await noteChain(db, current, list, next.hash)
-        await prune(db, list)
+        const already = new Set(current.removed.map(({ id }) => id))
+        const newly = new Set(list.removed.filter(({ id }) => !already.has(id)).map(({ id }) => id))
+        const earlier = newly.size > 0 ? replay(await replayEdits(db), replayListOf(current), now) : null
+        await prune(db, list, earlier ? new Set(earlier.counted.map(({ id }) => id).filter(id => !earlier.winners.has(id))) : undefined, newly)
         await rebuild(db, list, now)
         return true
       })

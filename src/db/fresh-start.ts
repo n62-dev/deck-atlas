@@ -1,6 +1,7 @@
 import { replay } from '../core/replay'
 import { canonical } from '../core/values'
-import { bodyOf, nextList, removePhones, replayListOf, type ListBody } from '../crypto/list'
+import { bodyOf, nextList, removePhones, type ListBody } from '../crypto/list'
+import { replayListOf } from '../crypto/list-views'
 import { currentList, type MembersDatabase } from './members-database'
 import { replayEdits } from './members-store'
 

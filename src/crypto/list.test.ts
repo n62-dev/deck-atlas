@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { toBase64Url } from './bytes'
 import { acceptList, signList, signListWithRecovery } from './list-accept'
-import { addPhone, bodyOf, compareRank, listChallenge, listHash, nextList, rankOf, readList, recoveredList, removePhones, sameName, wireKeys, type MemberList } from './list'
+import { addPhone, bodyOf, compareRank, MAX_REMOVED, listChallenge, listHash, nextList, rankOf, readList, recoveredList, removePhones, sameName, wireKeys, type MemberList } from './list'
 import { DAY, GROUP, makeUpGroup, makeUpPhone, listKey, ORIGIN, RP_ID, sent } from './made-up-list'
 import { makeUpPasskey } from './made-up-passkey'
 import { makeRecoveryKeys, newRecoveryCode, openRecoveryKeys } from './recovery'
@@ -67,7 +67,7 @@ describe('signing and checking', () => {
       { version: next.version + 1 }, { kept: ['made-up'] }, { dropped: ['made-up'] }, { lowestSuite: 1.5 },
       { phones: [...next.phones, stranger.entry].sort((a, b) => (a.id < b.id ? -1 : 1)) }, { phones: next.phones.map(phone => ({ ...phone, player: 'players/x.1' })) },
       { phones: next.phones.map(phone => ({ ...phone, added: 0 })) }, { admin: { ...next.admin, rpId: 'other.example' } },
-      { recovery: { ...next.recovery, box: first.recovery.box.slice(1) } }, { removed: [{ id: 'made-up', name: 'Gone', at: 5 }] }, { group: 'another-group' }, { term: 1 },
+      { recovery: { ...next.recovery, box: first.recovery.box.slice(1) } }, { removed: [{ id: 'made-up', name: 'Gone', at: 5, keys: g.ben.entry.keys }] }, { group: 'another-group' }, { term: 1 },
     ]
     for (const change of changes) expect(await take(first, { ...next, ...change }), JSON.stringify(change).slice(0, 60)).toBeNull()
   })
@@ -154,16 +154,21 @@ describe('the admin’s hardware keys', () => {
   })
 
   it('names each removed device (id, name, time), in order of id, and refuses a removed entry that is malformed or out of order', async () => {
-    const next = await admin(first, { phones: first.phones.filter(({ id }) => id !== g.ben.id), removed: [{ id: g.ben.id, name: 'Ben’s phone', at: 5 }] })
-    expect((await readList(sent(next)))!.removed).toEqual([{ id: g.ben.id, name: 'Ben’s phone', at: 5 }])
+    const next = await admin(first, { phones: first.phones.filter(({ id }) => id !== g.ben.id), removed: [{ id: g.ben.id, name: 'Ben’s phone', at: 5, keys: g.ben.entry.keys }] })
+    expect((await readList(sent(next)))!.removed).toEqual([{ id: g.ben.id, name: 'Ben’s phone', at: 5, keys: g.ben.entry.keys }])
     const withRemoved = (removed: unknown) => sent({ ...next, removed })
-    const [a, b] = [{ id: 'aaa', name: 'A', at: 1 }, { id: 'bbb', name: 'B', at: 2 }]
+    const made = [g.ben, g.cleo].map(({ id, entry }) => ({ id, name: entry.name, at: 1, keys: entry.keys })).sort((x, y) => (x.id < y.id ? -1 : 1))
+    const [a, b] = made
     expect(await readList(withRemoved([a, b]))).not.toBeNull()
-    for (const bad of [[b, a], [a, a], [{ ...a, name: '' }], [{ ...a, name: ' padded ' }], [{ ...a, name: 'x'.repeat(41) }], [{ ...a, at: -1 }], [{ ...a, at: 1.5 }], [{ id: 'aaa' }], ['aaa'], [{ ...a, id: 'not an id' }]]) {
+    // The keys have to be the ones the id is the hash of (the id is then a hash of what the list holds), and in a form a listed phone's keys have.
+    for (const bad of [[b, a], [a, a], [{ ...a, name: '' }], [{ ...a, name: ' padded ' }], [{ ...a, name: 'x'.repeat(41) }], [{ ...a, at: -1 }], [{ ...a, at: 1.5 }], [{ id: a.id }], ['aaa'], [{ ...a, id: 'not an id' }],
+      [{ ...a, keys: b.keys }], [{ ...a, keys: undefined }], [{ ...a, keys: { ...a.keys, sign: 'AQID' } }], [{ ...a, keys: { ...a.keys, suite: 99 } }], [{ ...a, keys: { ...a.keys, extra: 'x', sign: 5 } }]]) {
       expect(await readList(withRemoved(bad)), JSON.stringify(bad)).toBeNull()
     }
+    // Not more than `MAX_REMOVED`: every read checks each entry's keys against its id.
+    expect(await readList(withRemoved(Array.from({ length: MAX_REMOVED + 1 }, () => a)))).toBeNull()
     // The name is signed: a changed one is a changed list.
-    expect(await take(first, sent({ ...next, removed: [{ id: g.ben.id, name: 'Other', at: 5 }] }))).toBeNull()
+    expect(await take(first, sent({ ...next, removed: [{ id: g.ben.id, name: 'Other', at: 5, keys: g.ben.entry.keys }] }))).toBeNull()
   })
 
   it('refuses three keys', async () => {
@@ -212,7 +217,7 @@ describe('ranking and rollback', () => {
   })
 
   it('refuses a list of another group even if it ranks higher, and never takes a removed phone back (H9)', async () => {
-    const removed = await admin(first, { phones: first.phones.filter(({ id }) => id !== g.ben.id), removed: [{ id: g.ben.id, name: 'Ben’s phone', at: 5 }] })
+    const removed = await admin(first, { phones: first.phones.filter(({ id }) => id !== g.ben.id), removed: [{ id: g.ben.id, name: 'Ben’s phone', at: 5, keys: g.ben.entry.keys }] })
     expect(await take(first, removed)).not.toBeNull()
     expect(() => addPhone(bodyOf(removed), g.ben.entry)).toThrow('removed')
     // A hand-made list that lists Ben again, or forgets that he was removed.
@@ -276,7 +281,7 @@ describe('the lowest suite', () => {
     const recovery2 = await makeRecoveryKeys(2, g.code, GROUP)
     // Signed by the suite 1 admin, naming the same person's suite 2 phone as the new admin.
     const raised = await g.signAsAdmin(nextList(g.body, {
-      lowestSuite: 2, phones: [ada2.entry], removed: [g.ada, g.ben].map(({ id }) => ({ id, name: 'Gone', at: 5 })).sort((a, b) => (a.id < b.id ? -1 : 1)), admin: { ...g.body.admin, phone: ada2.id },
+      lowestSuite: 2, phones: [ada2.entry], removed: [g.ada, g.ben].map(({ id, entry }) => ({ id, name: 'Gone', at: 5, keys: entry.keys })).sort((a, b) => (a.id < b.id ? -1 : 1)), admin: { ...g.body.admin, phone: ada2.id },
       recovery: { keys: wireKeys(recovery2.keys), box: recovery2.box },
     }))
     expect(await take(first, raised)).not.toBeNull()

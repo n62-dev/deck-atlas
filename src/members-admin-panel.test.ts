@@ -54,7 +54,7 @@ it('lists a removed device’s waiting edits, one row for each device, and keeps
   const { ada } = w.phones
   await adminRemove(ada.db, ada.phone, [w.phones.xena.made.id], w.g.keyA.assert, NOW)
   expect(await readWaiting(ada.db)).toEqual([])
-  // What a removed device made that the admin did not have, held as signed edits (nothing brings them yet: see docs/members-m6b-admin.md).
+  // What a removed device made that the admin did not have, held as signed edits (how they arrive is in members-waiting.test.ts).
   const game = await w.signed('xena', `games/${w.phones.xena.made.id}.1`, 5_000_000, { playedAt: 1 }, true)
   const deck = await w.signed('xena', w.deck('xena'), 5_000_001, { commander: 'X' }, true)
   await ada.db.edits.bulkPut([game, deck].map((edit, at) => ({ ...edit, id: `waiting-${at}` })))

@@ -213,7 +213,7 @@ test('a removed device’s waiting edits show as one row, with Add them and Drop
   await wren.getByRole('button', { name: 'Remove' }).click()
   await wren.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(wren.getByRole('status')).toContainText('was removed.')
-  // Nothing brings edits of a removed device to the admin yet (docs/members-m6b-admin.md), so two are put into the database as the line would hold them.
+  // How real edits arrive is tested over the fake line in src/members-waiting.test.ts; here two are put into the database as the line would hold them, to test the screens.
   await wren.evaluate(async () => {
     const name = (await indexedDB.databases()).map(({ name }) => name ?? '').find(name => /^deck-atlas-members-/.test(name))!
     const request = indexedDB.open(name)

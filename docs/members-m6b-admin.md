@@ -49,7 +49,7 @@ had no mockup and are plain, built from `docs/ui-kit.md`.
 
 ## Open questions for Norman
 
-- **Waiting edits can't arrive yet.** The panel, "Add them" and "Drop them" are built and tested with edits put into the database by hand. But what a removed device made and the admin
+- **Waiting edits can't arrive yet** (done after this, 2026-12-21: see members-design.md section 9, item 10; the text below is how it was found). The panel, "Add them" and "Drop them" are built and tested with edits put into the database by hand. But what a removed device made and the admin
   didn't have never reaches the admin: `checkEdit` refuses an edit of a device that is no longer on the list (the list keeps only its id, not its keys, so the signature can't be checked), and
   every new list's `prune` deletes the edits of removed devices that aren't kept (section 5 says so; also, one "Drop them" or "Add them" list then deletes the other devices' waiting edits).
   To make the row real, the list or the removal has to keep the removed device's public keys and the store has to hold such edits aside, without passing them on. That changes M4 and M5

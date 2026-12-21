@@ -33,7 +33,7 @@ it('removal is a Fresh start of today: the removed phone\'s player, deck and gam
   expect(start.body.removed.map(({ id }) => id)).toEqual([g.ben.id])
   expect(start.body.phones.map(({ id }) => id)).not.toContain(g.ben.id)
   const list = (await takeList(db, await sign(g, start.body), NOW))!
-  expect(list.removed).toEqual([{ id: g.ben.id, name: expect.any(String), at: expect.any(Number) }])
+  expect(list.removed).toEqual([{ id: g.ben.id, name: expect.any(String), at: expect.any(Number), keys: g.ben.entry.keys }])
 
   expect(Object.fromEntries((await readRecords(db)).map(row => [row.id, row]))).toEqual(before)
   expect(await db.edits.count()).toBe(edits.length - 1)
@@ -42,11 +42,11 @@ it('removal is a Fresh start of today: the removed phone\'s player, deck and gam
   expect(rows.some(edit => edit.fields.label === 'Eel')).toBe(false)
   expect(rows.some(edit => edit.fields.label === 'Fox')).toBe(true)
   expect(rows.every(edit => edit.signature === undefined)).toBe(true)
-  // Ben's phone can't get anything more in, and an edit he signed before is not a second time.
-  expect(await take([await change(g.ben, deck(g.ben), at(900), { label: 'Late' })])).toBe(0)
-  // Sent again by another phone: all but the overridden label edit of the removed phone, which only its signature could have vouched for.
-  expect(await take(edits)).toBe(edits.length - 1)
-  expect(await db.edits.count()).toBe(edits.length - 1)
+  // An edit Ben signed later is held as waiting (his keys are in the list), counted for nothing.
+  expect(await take([await change(g.ben, deck(g.ben), at(900), { label: 'Late' })])).toBe(1)
+  // Sent again by another phone: the overridden label edit comes back too, as waiting, since only the admin's `kept` would have vouched for it.
+  expect(await take(edits)).toBe(edits.length)
+  expect(await db.edits.count()).toBe(edits.length + 1)
   expect((await readRecords(db, 'decks')).find(({ id }) => id === deck(g.ben))!.label).toBe('Fox')
 })
 
@@ -56,8 +56,8 @@ it('Norman, 2026-12-20: the admin deletes the removed friend\'s deck for good, a
   await takeList(db, await sign(g, start.body), NOW)
   const decks = async () => Object.fromEntries((await readRecords(db, 'decks')).map(row => [row.id, row]))
 
-  // Cleo's edit is signed by a listed phone, so it is stored; the replay does not count it. Ben's is not stored at all: he is not listed.
-  expect(await take([await change(g.cleo, deck(g.ben), at(950), { goneAt: at(950) }), await change(g.ben, deck(g.ben), at(951), { goneAt: at(951) })])).toBe(1)
+  // Cleo's edit is signed by a listed phone, so it is stored; the replay does not count it. Ben's is stored as waiting and doesn't count either: he is not listed.
+  expect(await take([await change(g.cleo, deck(g.ben), at(950), { goneAt: at(950) }), await change(g.ben, deck(g.ben), at(951), { goneAt: at(951) })])).toBe(2)
   expect((await decks())[deck(g.ben)].goneAt).toBeNull()
   expect(await take([await change(g.cleo, deck(g.ben), at(952), { deletedAt: at(952) })])).toBe(1)
   expect((await decks())[deck(g.ben)]).toMatchObject({ goneAt: null, deletedAt: at(952) })

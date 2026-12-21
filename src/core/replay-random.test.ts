@@ -31,7 +31,7 @@ const shuffled = <T>(random: Random, from: T[]) => {
   return all
 }
 
-const happenedAtStart = () => ({ became: 0, removed: 0, rollback: 0, moved: 0, gone: 0, backdated: 0, future: 0, forged: 0, merged: 0 })
+const happenedAtStart = () => ({ became: 0, removed: 0, rollback: 0, moved: 0, gone: 0, backdated: 0, future: 0, forged: 0, merged: 0, waiting: 0, added: 0, undone: 0 })
 
 /** One random history: honest phones sign only what the rules let them, the phone D cheats, the admin A adds, removes and starts afresh. */
 function history(seed: number, steps: number) {
@@ -121,11 +121,24 @@ function history(seed: number, steps: number) {
       happened.became++
     } else if (what < 0.9 && admin.store.list.phones.length > 2) {
       const out = pick(random, admin.store.list.phones.filter(other => other.id !== 'A'))
+      // Last night's game: the phone made an edit that reached another phone but not the admin before it was removed.
+      const holders = admin.store.list.phones.filter(other => other.id !== 'A' && other !== out)
+      const mine = Object.keys(sees(out.id).result().records).filter(record => record.startsWith('decks/'))
+      if (holders.length && mine.length && random() < 0.6) {
+        const made = sign(out.id, pick(random, mine), { label: `late${serial}` })
+        if (made) sees(pick(random, holders).id).take(made)
+      }
       const kept = keep(admin.store)
       const dropped = admin.store.edits().map(one => one.id).filter(one => !kept.includes(one))
-      newList({ phones: admin.store.list.phones.filter(other => other !== out), kept, dropped: [...new Set([...admin.store.list.dropped, ...dropped])] })
+      newList({ phones: admin.store.list.phones.filter(other => other !== out), removed: [...(admin.store.list.removed ?? []), out.id], kept, dropped: [...new Set([...admin.store.list.dropped, ...dropped])] })
       phones.get(out.id)!.gone = true
       happened.removed++
+    } else if (what < 0.91 && admin.store.waiting().length) {
+      // What a removed phone made that the admin hadn't got (it reached the admin from a phone that held it): all of it kept, or all dropped, as a list change.
+      const ids = admin.store.waiting().filter(one => !admin.store.list.dropped.includes(one.id)).map(one => one.id)
+      happened.waiting += ids.length
+      if (random() < 0.5) { newList({ kept: [...admin.store.list.kept, ...ids] }); happened.added++ }
+      else { newList({ dropped: [...admin.store.list.dropped, ...ids] }); happened.undone++ }
     } else if (what < 0.92 && snapshots.length) {
       // Fresh start from an old snapshot: what came later is undone, though its signers stay.
       const kept = pick(random, snapshots).filter(one => admin.store.edits().some(other => other.id === one))
@@ -145,7 +158,7 @@ function observe(random: Random, lists: List[], edits: Edit[], now: () => number
   return JSON.stringify(store.result().records)
 }
 
-it('replays to the same records in every order, with owners changing, deletes for good, merges, guests becoming members, removals, Fresh starts and a cheating phone', () => {
+it('replays to the same records in every order, with owners changing, deletes for good, merges, guests becoming members, removals, waiting edits kept or dropped, Fresh starts and a cheating phone', () => {
   const total = { ...happenedAtStart(), edits: 0, orders: 0 }
   for (let seed = 1; seed <= RUNS; seed++) {
     const { all, phones, happened, now } = history(seed, 80)
@@ -164,5 +177,5 @@ it('replays to the same records in every order, with owners changing, deletes fo
   }
   console.log('replay', JSON.stringify(total))
   // The histories really did all of it.
-  for (const name of ['became', 'removed', 'rollback', 'moved', 'gone', 'backdated', 'future', 'forged', 'merged'] as const) expect(total[name], name).toBeGreaterThan(0)
+  for (const name of ['became', 'removed', 'rollback', 'moved', 'gone', 'backdated', 'future', 'forged', 'merged', 'waiting', 'added', 'undone'] as const) expect(total[name], name).toBeGreaterThan(0)
 }, 600_000)

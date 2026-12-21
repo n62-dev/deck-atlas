@@ -1,5 +1,5 @@
 import { replay } from '../core/replay'
-import { replayListOf } from '../crypto/list'
+import { replayListOf } from '../crypto/list-views'
 import { currentList, type MembersDatabase, type Snapshot } from './members-database'
 import { replayEdits } from './members-store'
 

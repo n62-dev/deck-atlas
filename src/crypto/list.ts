@@ -1,5 +1,4 @@
 import { fromBase64Url, toBase64Url, type Bytes } from './bytes'
-import type { EditCheck } from './edit'
 import { phoneId, type PublicKeys } from './keys'
 import { hasOwnConnectionKey, hashData, isKnownSuite, suiteOf } from './suite'
 
@@ -57,8 +56,11 @@ export const DEVICE_PASSKEY = 'Passkey on this device'
 /** The longest passkey name (a little over `MAX_LABEL`, so that `DEVICE_PASSKEY` fits). */
 export const MAX_PASSKEY_NAME = 24
 
-/** A removed device: its id, the name the list had for it, and when it was removed (milliseconds since 1970 on the admin's clock). */
-export interface RemovedPhone { id: string; name: string; at: number }
+/**
+ * A removed device: its id, the name the list had for it, when it was removed (milliseconds since 1970 on the admin's clock) and the public keys it had. The keys stay so
+ * that an edit it signed that the admin didn't have (waiting, section 4) can still be checked by every phone, and so that its line identity is known (the door sends it the list).
+ */
+export interface RemovedPhone { id: string; name: string; at: number; keys: WireKeys }
 
 export interface ListBody {
   /** The suite of the key that signed the list. */
@@ -81,7 +83,7 @@ export interface ListBody {
   /** The recovery key's public keys, and its private keys locked with the recovery code (`makeRecoveryKeys`). Travels with every list. */
   recovery: { keys: WireKeys; box: string }
   phones: ListPhone[]
-  /** Phones that were removed, for good: their ids can't be listed again (H9), and the admin panel and the group's "Removed" fold name them. Only grows; in ascending order of `id`. */
+  /** Phones that were removed, for good: their ids can't be listed again (H9), and the admin panel and the group's "Removed" fold name them. Only grows; in ascending order of `id`; at most `MAX_REMOVED`. */
   removed: RemovedPhone[]
   /** Edits the admin vouched for: they count without a listed signer or a signature. Sorted. */
   kept: string[]
@@ -115,8 +117,10 @@ export interface MemberList extends ListBody {
 }
 
 export const MAX_PHONES = 100
-/** In `kept`, `dropped` and `removed` each. */
+/** In `kept` and `dropped` each. */
 export const MAX_IDS = 500_000
+/** The most removed devices a list names (each carries its keys, and every read checks that they fit the id). A group has at most `MAX_PHONES` devices at a time. */
+export const MAX_REMOVED = 1000
 
 export const bodyOf = (list: MemberList): ListBody => {
   const { signatures: _, ...body } = list
@@ -131,20 +135,6 @@ export const wireKeys = (keys: PublicKeys): WireKeys => ({
 export function decodeKeys(keys: WireKeys): PublicKeys | null {
   const [sign, seal, connection] = [fromBase64Url(keys.sign), fromBase64Url(keys.seal), keys.connection === undefined ? undefined : fromBase64Url(keys.connection)]
   return sign && seal && connection !== null ? { suite: keys.suite, sign, seal, ...(connection && { connection }) } : null
-}
-
-/** What the replay asks of the list (the same shape as `ReplayList` in `src/core/replay.ts`, which this folder may not import). */
-export const replayListOf = (list: ListBody) => ({
-  admin: list.admin.phone,
-  phones: list.phones.map(({ id, player, added }) => ({ id, player, added })),
-  kept: list.kept,
-  dropped: list.dropped,
-  ...(list.cutoff !== undefined && { cutoff: list.cutoff }),
-})
-
-/** What `openEdit` asks of the list. The list has to come from `readList`, which checked the keys. */
-export function editCheckOf(list: ListBody): EditCheck {
-  return { group: list.group, lowestSuite: list.lowestSuite, phones: list.phones.map(({ id, keys }) => ({ id, keys: decodeKeys(keys)! })), kept: new Set(list.kept) }
 }
 
 // --- Hash and rank ---
@@ -183,11 +173,21 @@ function readIds(value: unknown): string[] | null {
   return value.every((id, at) => isId(id) && (at === 0 || value[at - 1] < id)) ? value : null
 }
 
-/** The removed devices, in strictly ascending order of id (one spelling for one list); null if one is malformed. */
-function readRemoved(value: unknown): RemovedPhone[] | null {
-  if (!Array.isArray(value) || value.length > MAX_IDS) return null
-  const ok = value.every((entry, at) => isObject(entry) && isId(entry.id) && isPlain(entry.name, 40) && isWhole(entry.at) && (at === 0 || value[at - 1].id < entry.id))
-  return ok ? value.map(({ id, name, at }) => ({ id, name, at })) : null
+/**
+ * The removed devices, in strictly ascending order of id (one spelling for one list); null if one is malformed. The keys are read as a listed phone's are (a connection key where
+ * the suite has one of its own), and the id has to be the hash of them. Their suite may be below the lowest one: such an edit is refused anyway (`checkEdit`).
+ */
+async function readRemoved(value: unknown): Promise<RemovedPhone[] | null> {
+  if (!Array.isArray(value) || value.length > MAX_REMOVED) return null
+  const removed: RemovedPhone[] = []
+  for (const entry of value as unknown[]) {
+    if (!isObject(entry) || !isId(entry.id) || !isPlain(entry.name, 40) || !isWhole(entry.at) || (removed.length > 0 && removed[removed.length - 1].id >= entry.id)) return null
+    const keys = readWireKeys(entry.keys, 1, true)
+    const decoded = keys && decodeKeys(keys)
+    if (!keys || !decoded || entry.id !== await phoneId(decoded)) return null
+    removed.push({ id: entry.id, name: entry.name, at: entry.at, keys })
+  }
+  return removed
 }
 
 /** A phone's keys in a suite with a connection key of its own have to include it, and without one may not. The recovery key never connects (`connects` false): it has none. */
@@ -229,7 +229,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   if (!isWhole(suite, 1) || !isKnownSuite(suite) || !isId(group) || !isWhole(term) || !isWhole(version, 1) || !isWhole(lowestSuite, 1) || !isKnownSuite(lowestSuite)) return null
   if (raw.cutoff !== undefined && !isWhole(raw.cutoff)) return null
   if (!isObject(admin) || !isObject(recovery) || !Array.isArray(raw.phones) || raw.phones.length > MAX_PHONES) return null
-  const [removed, kept, dropped, signatures] = [readRemoved(raw.removed), readIds(raw.kept), readIds(raw.dropped), readSignatures(raw.signatures)]
+  const [removed, kept, dropped, signatures] = [await readRemoved(raw.removed), readIds(raw.kept), readIds(raw.dropped), readSignatures(raw.signatures)]
   const recoveryKeys = readWireKeys(recovery.keys, lowestSuite, false)
   if (!removed || !kept || !dropped || !signatures || !recoveryKeys || !isText(recovery.box, 16_384)) return null
   const { phone, passkeys, origin, rpId } = admin
@@ -292,6 +292,7 @@ export function addPhone(list: ListBody, phone: ListPhone): ListBody {
  */
 export function removePhones(list: ListBody, ids: string[], winners: Iterable<string>, at = Date.now()): ListBody {
   if (ids.includes(list.admin.phone)) throw new RangeError('The admin phone can’t be removed: hand the role on first')
-  const gone = list.phones.filter(({ id }) => ids.includes(id)).map(({ id, name }) => ({ id, name, at }))
+  const gone = list.phones.filter(({ id }) => ids.includes(id)).map(({ id, name, keys }) => ({ id, name, at, keys }))
+  if (new Set([...list.removed.map(({ id }) => id), ...gone.map(({ id }) => id)]).size > MAX_REMOVED) throw new RangeError('Too many removed devices')
   return nextList(list, { phones: list.phones.filter(({ id }) => !ids.includes(id)), removed: [...list.removed, ...gone], kept: [...winners] })
 }

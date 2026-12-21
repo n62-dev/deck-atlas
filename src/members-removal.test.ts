@@ -31,7 +31,7 @@ async function afterRemoval() {
 it('removes a phone: the others get the new list and the new secret in the old room and move to the new one, the removed phone is left alone in the old one', async () => {
   const { w, removed } = await afterRemoval()
   expect(removed.version).toBeGreaterThan(1)
-  expect(removed.removed).toEqual([{ id: w.phones.xena.made.id, name: 'Xena', at: NOW }])
+  expect(removed.removed).toEqual([{ id: w.phones.xena.made.id, name: 'Xena', at: NOW, keys: w.phones.xena.made.entry.keys }])
   for (const name of ['ada', 'ben', 'cleo'] as const) {
     expect((await w.phones[name].db.list.get('current'))!.list.version).toBe(removed.version)
     expect((await newestSecret(w.phones[name].db))!.secret.number).toBe(2)

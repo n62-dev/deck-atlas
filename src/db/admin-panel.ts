@@ -51,8 +51,10 @@ export interface WaitingEdits {
 }
 
 /**
- * The edits stored from devices that were removed and are neither in `kept` nor in `dropped`, one row per device. A removed device's edits that the admin had stay as they are
- * (a removal keeps them); the others are held here until the admin keeps or drops them. They count for nothing in the meantime (the replay does not know the device any more).
+ * The edits stored from devices that were removed and are neither in `kept` nor in `dropped`, one row per device (section 4). What the admin had when it removed the device
+ * is in `kept` or was history that goes (`takeList`); what is left is what some other phone held and passes on to the admin, signed (the list keeps the removed device's keys).
+ * They count for nothing in the meantime (the replay does not know the device any more). "Add them" puts the ids into `kept`, "Drop them" into `dropped` (`adminSettleEdits`);
+ * the row stays until one of the two.
  */
 export async function readWaiting(db: MembersDatabase): Promise<WaitingEdits[]> {
   const list = await currentList(db)
