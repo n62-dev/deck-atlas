@@ -5,6 +5,7 @@ import { publicKeysOf } from './crypto/keys'
 import { wireKeys } from './crypto/list'
 import { DEVICE_STOPPED, NOT_DELIVERED } from './db/admin-lock'
 import { startAdminJoining } from './members-admin'
+import type { PasskeySigner } from './crypto/list-accept'
 import { startJoining } from './members-join'
 import { fakeStorage } from './db/test-phones'
 import { aWorld, NOW, type Name } from './members-test-world'
@@ -131,6 +132,25 @@ it('J1: a drop while the welcome is on its way, then Add again once the device i
   expect(adminRoom.isLeft).toBe(false)
   await device.leave()
   expect(adminRoom.isLeft).toBe(true)
+})
+
+it('J6: closing the admin side while an add is signing: nothing is taken, and the add says the device stopped', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const { ada } = w.phones
+  const adminSide = await startAdminJoining(ada.db, ada.phone, null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join }, () => NOW)
+  const device = await byHand(w, 'cleo', newcomer, admin)
+  await handshake(w, device, admin, newcomer)
+  await adminSide.went
+  const pick = { player: w.phones.ben.made.entry.player, name: 'Ben', kind: 'device' as const, label: '' }
+  // The person taps Back while the lock's sheet is up.
+  const passkey: PasskeySigner = async challenge => {
+    await adminSide.close()
+    return w.g.keyA.assert(challenge)
+  }
+  await expect(adminSide.add(pick, passkey)).rejects.toThrow(DEVICE_STOPPED)
+  expect((await ada.db.list.get('current'))!.list.version).toBe(1)
+  expect(device.count('welcome')).toBe(0)
 })
 
 it('H2: a device that is not in the room is sent nothing, the room stays, and asking again once it is back sends the welcome', async () => {

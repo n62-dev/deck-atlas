@@ -222,6 +222,11 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
       void gone.then(() => clearTimeout(limit)).then(opened.close).catch(error => note('send failed', kindOf(error)))
     },
     // The admin's screen closes right after Add: once the welcome is on its way, that waits for the stay above instead of cutting it short.
-    close: () => (welcomed ? gone.then(opened.close) : opened.close()),
+    // Before the welcome a close is a stop (bug hunt J6): an Add that is still signing finds it and takes nothing.
+    close: () => {
+      if (welcomed) return gone.then(opened.close)
+      halt()
+      return opened.close()
+    },
   }
 }
