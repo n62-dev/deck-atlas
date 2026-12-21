@@ -130,6 +130,8 @@ test('a removed device that was not told scans in with the admin, is refused, sa
   await wren.getByRole('button', { name: 'Show the check code' }).click()
   await tobin.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
   await tobin.getByRole('button', { name: 'Show the check code' }).click()
+  // A removed device gets the check code like any device, and is told only after both said "Matches" (re-review N5).
+  for (const page of [wren, tobin]) await page.getByRole('button', { name: 'Matches', exact: true }).click({ timeout: 30_000 })
   // The admin refuses the old keys and says why; the device says it too, and offers new keys.
   await expect(wren.getByRole('alert')).toContainText('It has to join again with new keys', { timeout: 30_000 })
   await expect(tobin.getByRole('alert')).toContainText('The admin removed this device', { timeout: 30_000 })
