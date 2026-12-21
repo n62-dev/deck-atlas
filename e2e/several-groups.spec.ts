@@ -84,5 +84,6 @@ test('a phone joins a second group by the two codes while its first is open, wit
   await openGroupRow(ben)
   await expect(heading(ben, 'Friday table')).toBeVisible()
   await expectMe(ben, 'Ben')
-  await expect(ben.getByText('You are the admin.')).toBeVisible()
+  await expect(ben.locator('.person', { has: ben.locator('.tag', { hasText: /^you$/ }) }).locator('.tag.admin')).toBeVisible()
+  await expect(ben.getByText('You are the admin.')).toHaveCount(0)
 })

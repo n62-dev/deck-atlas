@@ -92,9 +92,7 @@
           <button type="button" class="kit-button" onclick={() => (adding = true)}>Add a device</button>
         </div>
       {/if}
-      {#if admin}
-        <p>You are the admin.</p>
-      {:else if $people?.adminName}
+      {#if !admin && $people?.adminName}
         <p><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</p>
       {/if}
 
