@@ -21,7 +21,7 @@
    * A device that was on the list and was away is only caught up. Three steps with the camera (docs/ui-kit.md, "Step label"): 1 scan the new device (`Pairing.svelte`), 2 wait while it scans
    * this device's code, 3 pick the player and add. Cancel at steps 2 and 3 stops the joining (the new device is told) and goes back to step 1; none of it in text mode.
    */
-  const { group, groupName, kind = 'device', onDone }: { group: Group; groupName: string; kind?: 'device' | 'server'; onDone: () => void } = $props()
+  const { group, groupName, kind = 'device', onDone }: { group: Group; groupName: string; kind?: 'device' | 'server'; onDone: (text?: string) => void } = $props()
 
   /** How long the admin waits for the new device's person before the screen says it may have stopped, in milliseconds. */
   const WAITS = 60_000
@@ -53,7 +53,6 @@
   /** The player's old devices to take off the list in the same step. */
   let removing = $state<string[]>([])
   let lock = $state(false)
-  let done = $state(false)
   const saving = new Attempt()
   /** The new device has not answered for a while after the check: it may have stopped (round 2 tester, r2-7). */
   let late = $state(false)
@@ -153,7 +152,7 @@
         const relabel = needsOld ? { id: staying[0].id, label: oldLabel.trim() } : undefined
         await adding!.add({ kind, player: typing ? '' : player, newPlayer: typing ? newPlayer.trim() : '', label: server || staying.length ? label.trim() : '', relabel, remove: removing.length ? removing : undefined })
       }
-    })) done = true
+    })) onDone(status === 'listed' ? 'The device caught up' : server ? `${label.trim()}, a server, was added` : `${who} was added`)
   }
 </script>
 
@@ -163,22 +162,18 @@
 
 <!-- Back does nothing while an add runs (bug hunt J6): leaving would close the room under it. -->
 <Page title={server ? 'Add a server' : 'Add a device'} onBack={() => saving.working || onDone()}>
-  <!-- A stop that comes after the welcome (within the room's stay) still means the device did not get it (bug hunt J4). -->
-  {#if done && !stopped}
-    <div role="status" class="settings-result"><span>The {server ? 'server' : 'device'} is in the group.</span></div>
-    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>OK</button></div>
-  {:else if outdated}
+  {#if outdated}
     <OtherVersion older={outdated} />
-    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => onDone()}>Close</button></div>
   {:else if mismatch}
     <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
-    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => onDone()}>Close</button></div>
   {:else if expired}
     <div role="alert" class="settings-result problem"><b>Time is up.</b> Start again.</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={cancel}>Start again</button></div>
   {:else if stopped}
-    <div role="alert" class="settings-result problem"><b>The new device stopped.</b>{saving.undelivered || done ? ' It is on the list but didn’t get the group. Remove it in the admin panel.' : ' Nothing was added and nothing was shared.'}</div>
-    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
+    <div role="alert" class="settings-result problem"><b>The new device stopped.</b>{saving.undelivered ? ' It is on the list but didn’t get the group. Remove it in the admin panel.' : ' Nothing was added and nothing was shared.'}</div>
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => onDone()}>Close</button></div>
   {:else if !adding}
     <Pairing
       {own}

@@ -182,8 +182,8 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   if (labels.server) {
     await admin.getByLabel('Label', { exact: true }).fill(labels.server)
     await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
-    await expect(admin.getByText('The server is in the group.')).toBeVisible({ timeout: 30_000 })
-    await admin.getByRole('button', { name: 'OK', exact: true }).click()
+    // The screen closes by itself; the panel says what was added.
+    await expect(admin.getByText(`${labels.server}, a server, was added`).first()).toBeVisible({ timeout: 30_000 })
     await leavePanel(admin)
     return check
   }
@@ -198,8 +198,8 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   if (labels.old) await admin.locator('#old-label').fill(labels.old)
   if (labels.new) await admin.getByLabel('Label for the new device').fill(labels.new)
   await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
-  await expect(admin.getByText('The device is in the group.')).toBeVisible({ timeout: 30_000 })
-  await admin.getByRole('button', { name: 'OK', exact: true }).click()
+  // The screen closes by itself: the panel (or the group's page, after "+") says what was added.
+  await expect(admin.getByText(`${player} was added`).first()).toBeVisible({ timeout: 30_000 })
   if (labels.plus) await expect(admin.getByRole('heading', { name: 'Share' })).toBeVisible()
   else await leavePanel(admin)
   // Its player's record comes over the line after the group page opens.

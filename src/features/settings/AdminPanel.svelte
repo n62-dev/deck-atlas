@@ -49,7 +49,7 @@
 
 {#if $group?.admin && (view === 'add' || view === 'server')}
   <!-- A page of its own, with its own top bar. -->
-  <AddDevice group={$group} groupName={$group.name ?? ''} kind={view === 'server' ? 'server' : 'device'} onDone={() => (view = null)} />
+  <AddDevice group={$group} groupName={$group.name ?? ''} kind={view === 'server' ? 'server' : 'device'} onDone={text => done(text ?? '')} />
 {:else if $group}
   {@const { admin, me } = $group}
   <Page title={admin ? (view ? TITLES[view] : 'Admin') : 'Admin recovery'} onBack={view ? () => (view = null) : onBack}>

@@ -138,8 +138,8 @@ test('two scans, one each way: no check code, the admin picks the player, the ne
   await expect(admin.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
   await shot(admin, 'steps-admin-4-player')
   await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
-  await expect(admin.getByText('The device is in the group.')).toBeVisible({ timeout: 30_000 })
-  await admin.getByRole('button', { name: 'OK', exact: true }).click()
+  // The screen closes by itself, back in the admin panel, which says what was added.
+  await expect(admin.getByText('Tobin was added').first()).toBeVisible({ timeout: 30_000 })
   await expectMe(newcomer, 'Tobin')
   // The result box, for the new phone, and for the admin.
   await expect(newcomer.getByRole('status').filter({ hasText: 'Tobin was added' })).toBeVisible()
