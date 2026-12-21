@@ -3,7 +3,7 @@ import { groupWith, records } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
 import { chooseGame, drawnOnTop, expectNoPageOverflow, knockOut, playersWithDecks, savedGames, seat } from './helpers.js'
 import { chosenFilters, filterButton, filterWindow, pickFilter } from './filters.js'
-import { joinGroup, openTab, phone, startGroup, test } from './phones.js'
+import { expectOnline, joinGroup, openTab, phone, startGroup, test } from './phones.js'
 
 /* Chronicle's Games: the list by night, a game's page, changing the winning move and the note, and the way back. A made-up group. */
 
@@ -384,7 +384,7 @@ test('the winning move and the note written on one phone reach the other', async
   await startGroup(ben, 'Ben', 'Friday table', playersWithDecks(3, 'Ben'))
   const anna = await phone(browser, relays)
   await joinGroup(ben, anna, 'Anna')
-  await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
+  await expectOnline(anna, 'Ben')
 
   // Ben plays a game and saves it; Anna wasn't at the table, and may still write how it was won.
   await openTab(ben, 'Battlefield')

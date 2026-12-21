@@ -1,14 +1,18 @@
 <script lang="ts">
   import { Plus } from '@lucide/svelte'
   import Fold from '../../ui/Fold.svelte'
+  import Help from '../../ui/Help.svelte'
+  import NearbyNote from './NearbyNote.svelte'
+  import type { Nearby } from './nearby'
   import type { People } from '../../db/people'
   import { dayOf } from '../../ui/when'
 
   /**
    * Who is in the group, for everyone (docs/members-design.md sections 1 and 8): people by name, once each, online or not; a server as a green dot, never a person; the devices
-   * taken off the list in a fold, for the admin only (`admin`). `online` are the ids of the devices on the line now; this phone's person is always online. With `onAdd` (the admin) a "+" at the end of the heading opens "Add a device".
+   * taken off the list in a fold, for the admin only (`admin`). `nearby.online` are the ids of the devices on the line now; this phone's person is always online. A "?" beside the heading says how sharing works; under the list a quiet line only when something is off (`NearbyNote.svelte`). With `onAdd` (the admin) a "+" at the end of the heading opens "Add a device".
    */
-  const { view, online, admin, onAdd }: { view: People; online: string[]; admin: boolean; onAdd?: () => void } = $props()
+  const { view, nearby, admin, onAdd }: { view: People; nearby: Nearby; admin: boolean; onAdd?: () => void } = $props()
+  const online = $derived(nearby.online ?? [])
 
   const on = (person: People['people'][number]) => person.me || person.phones.some(id => online.includes(id))
 </script>
@@ -21,7 +25,16 @@
 {/each}
 
 <div class="head">
-  <h2 class="kit-head">People</h2>
+  <div class="title">
+    <h2 class="kit-head">People</h2>
+    <Help label="About sharing">
+      <p>Green: online now. Phones that are online share by themselves.</p>
+      <p>On Wi-Fi, also different ones. Not on mobile data: send a file.</p>
+      <p>Hotspot: turn on the hotspot and mobile data first, then open the app.</p>
+      <p>Not syncing: close the app and the browser fully, then open again.</p>
+      <p>Only the open group shares.</p>
+    </Help>
+  </div>
   {#if onAdd}<button type="button" class="kit-icon" aria-label="Add a device" onclick={onAdd}><Plus aria-hidden="true" /></button>{/if}
 </div>
 <ul aria-label="People">
@@ -35,6 +48,7 @@
     </li>
   {/each}
 </ul>
+<NearbyNote {nearby} />
 
 {#if admin && view.removed.length}
   <Fold label="Removed" count={view.removed.length}>
@@ -56,6 +70,16 @@
 
   .head h2 {
     margin: 0;
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+  }
+
+  /* The "?" beside the word, its tap area reaching above and below the heading's height. */
+  .title :global(.help) {
+    margin-block: -14px;
   }
 
   .head .kit-icon {

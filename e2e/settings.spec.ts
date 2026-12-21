@@ -165,12 +165,12 @@ test('About: the build, the credits, and Wizards’ fan content notice, its poli
   await expect(page.getByRole('link', { name: 'Fan Content Policy' })).toHaveAttribute('href', 'https://company.wizards.com/en/legal/fancontentpolicy')
 })
 
-test('what needs explaining is behind a "?": burn-in protection, Wi-Fi and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
+test('what needs explaining is behind a "?": burn-in protection, sharing (beside People) and sharing by file, each closed by a tap beside its panel', async ({ page }) => {
   await openStart(page, 4)
-  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'leave a shadow'], ['Group', 'About Wi-Fi', 'Settings → Apps → Chrome → Force stop'], ['Group', 'About sharing by file', 'nothing is lost']]) {
+  for (const [topic, name, words] of [['Display', 'About burn-in protection', 'leave a shadow'], ['Group', 'About sharing', 'Only the open group shares'], ['Group', 'About sharing by file', 'nothing is lost']]) {
     if (topic === 'Group') await openGroup(page)
     else await openSettingsTopic(page, topic)
-    const help = page.getByRole('button', { name })
+    const help = page.getByRole('button', { name, exact: true })
     expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(48)
     await help.click()
     await expect(page.getByRole('dialog', { name })).toContainText(words)

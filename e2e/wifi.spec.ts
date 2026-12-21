@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
 import { chooseGame, knockOut, playersWithDecks, savedGames, seat } from './helpers.js'
-import { joinGroup, openGroup, openTab, phone, startGroup, test } from './phones.js'
+import { expectOnline, joinGroup, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 // Several phones meet over the (fake) relay, each wait up to 20 s: on a busy machine the whole test passes 30 s.
 test.describe.configure({ timeout: 90_000 })
@@ -14,13 +14,15 @@ test('phones on Wi-Fi share by themselves, also during a game', async ({ browser
   const ben = await phone(browser, relays)
   // Two more players, so that there is a table. Ben is the first of them.
   await startGroup(ben, 'Ben', 'Friday table', playersWithDecks(3, 'Ben'))
-  // "Searching…" for the first seconds, then this.
-  await expect(ben.getByText('Searching…')).toBeVisible()
-  await expect(ben.getByText('None found')).toBeVisible({ timeout: 15_000 })
+  // Nothing is said for the first seconds of looking, then that nobody else is online.
+  await expect(ben.getByText('Nobody else online')).toHaveCount(0)
+  await expect(ben.getByText('Nobody else online')).toBeVisible({ timeout: 15_000 })
   const [anna, gorge] = [await phone(browser, relays), await phone(browser, relays)]
   await joinGroup(ben, anna, 'Anna')
   await joinGroup(ben, gorge, 'Gorge')
-  await expect(gorge.getByText('Connected to 2 phones')).toBeVisible({ timeout: 20_000 })
+  await expectOnline(gorge, 'Ben', 'Anna')
+  // While others are online the line is gone.
+  await expect(gorge.getByText('Nobody else online')).toHaveCount(0)
 
   // Anna's phone has Ben's data; his game, started after that, goes on while the others come and go.
   await openTab(ben, 'Battlefield')
@@ -50,14 +52,18 @@ test('a second tab of the same phone does not count as a phone', async ({ browse
 
   const anna = await phone(browser, relays)
   await joinGroup(ben, anna, 'Anna')
-  for (const page of [ben, secondTab]) await expect(page.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
-  await expect(anna.getByText('Connected to 1 phone')).toBeVisible()
+  for (const page of [ben, secondTab]) await expectOnline(page, 'Anna')
+  await expectOnline(anna, 'Ben')
   // Time for Ben's tabs to find each other too.
   await anna.waitForTimeout(3000)
-  for (const page of [ben, secondTab, anna]) await expect(page.getByText('Connected to 1 phone')).toBeVisible()
+  await expectOnline(ben, 'Anna')
+  await expectOnline(secondTab, 'Anna')
+  await expectOnline(anna, 'Ben')
+  // Ben's other tab is no second phone: Anna sees one person online besides herself.
+  await expect(anna.locator('.person .state', { hasText: /^online$/ })).toHaveCount(2)
 
   await anna.context().close()
-  for (const page of [ben, secondTab]) await expect(page.getByText('None found')).toBeVisible({ timeout: 30_000 })
+  for (const page of [ben, secondTab]) await expect(page.getByText('Nobody else online')).toBeVisible({ timeout: 30_000 })
 })
 
 test('a game that is saved with Done reaches the other phone by itself', async ({ browser, browserName }) => {
@@ -69,7 +75,7 @@ test('a game that is saved with Done reaches the other phone by itself', async (
   await startGroup(ben, 'Ben', 'Friday table', playersWithDecks(3, 'Ben'))
   const anna = await phone(browser, relays)
   await joinGroup(ben, anna, 'Anna')
-  await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
+  await expectOnline(anna, 'Ben')
   await openTab(ben, 'Battlefield')
   await chooseGame(ben, { players: 3 })
   for (const [i, player] of ['Ben', 'Player 2', 'Player 3'].entries()) await seat(ben, i, player, `Deck ${i + 1}`)
@@ -94,7 +100,7 @@ test('a deck added in Atlas reaches the other phone by itself, and so do its cha
   await startGroup(ben, 'Ben')
   const anna = await phone(browser, relays)
   await joinGroup(ben, anna, 'Anna')
-  await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
+  await expectOnline(anna, 'Ben')
   await ben.route('https://api.scryfall.com/**', route => route.abort('internetdisconnected'))
 
   await openTab(ben, 'Atlas')
@@ -127,16 +133,16 @@ test('a deck added in Atlas reaches the other phone by itself, and so do its cha
   await expect(anna.getByRole('heading', { name: 'No decks yet' })).toBeVisible({ timeout: 20_000 })
 })
 
-test('offline, Settings says "No internet" instead of looking for phones, and the usual line comes back by itself', async ({ browser }) => {
+test('offline, the group’s page says "No internet" instead of looking for phones, and the usual line comes back by itself', async ({ browser }) => {
   const page = await phone(browser)
   await startGroup(page, 'Wren')
-  await expect(page.getByText('None found')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Nobody else online')).toBeVisible({ timeout: 15_000 })
   await page.context().setOffline(true)
   await expect(page.getByText('No internet')).toBeVisible()
-  await expect(page.getByText('None found')).toBeHidden()
+  await expect(page.getByText('Nobody else online')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Search again' })).toBeHidden()
   await page.context().setOffline(false)
-  await expect(page.getByText('None found')).toBeVisible()
+  await expect(page.getByText('Nobody else online')).toBeVisible()
   await expect(page.getByText('No internet')).toBeHidden()
 })
 
@@ -146,6 +152,6 @@ test('Search again starts the app anew on the group’s page, not at home', asyn
   const started = page.waitForEvent('load')
   await page.getByRole('button', { name: 'Search again' }).click({ timeout: 15_000 })
   await started
-  await expect(page.getByText('Wi-Fi', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Searching…|None found/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'People' })).toBeVisible()
+  await expect(page.getByText('Nobody else online')).toBeVisible({ timeout: 15_000 })
 })

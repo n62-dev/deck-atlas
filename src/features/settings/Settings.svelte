@@ -31,7 +31,7 @@
   import Page from './Page.svelte'
   import PageRow from './PageRow.svelte'
   import PlanechaseSettings from './PlanechaseSettings.svelte'
-  import type { Nearby } from './WiFi.svelte'
+  import type { Nearby } from './nearby'
   import { forgetStarted } from './next-start'
   import './settings.css'
 

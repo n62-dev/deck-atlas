@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { joinGroup, phone, startGroup, test } from './phones.js'
+import { expectOnline, joinGroup, phone, startGroup, test } from './phones.js'
 
 /** What the log's one button, Send, puts on the clipboard on a phone without a share menu (a test phone has none), and says so. */
 async function copied(page: Page): Promise<string> {
@@ -19,7 +19,7 @@ test('each phone logs the relays, the phones that joined and the connection, wit
   await startGroup(ben, 'Bartholomew', 'Moonlit Cellar')
   const anna = await phone(browser, relays)
   await joinGroup(ben, anna, 'Anna')
-  await expect(anna.getByText('Connected to 1 phone')).toBeVisible({ timeout: 20_000 })
+  await expectOnline(anna, 'Bartholomew')
 
   for (const page of [ben, anna]) {
     const log = await copied(page)

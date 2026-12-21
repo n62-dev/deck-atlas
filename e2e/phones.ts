@@ -123,6 +123,11 @@ export async function expectMe(page: Page, name: string) {
   await expect(page.locator('.person', { has: page.locator('.tag', { hasText: /^you$/ }) })).toContainText(name)
 }
 
+/** On the group's page: these people are shown online, so this phone is connected to theirs (they find each other over the fake relay, up to 20 s). */
+export async function expectOnline(page: Page, ...names: string[]) {
+  for (const name of names) await expect(page.locator('.person', { hasText: name }).locator('.state')).toHaveText('online', { timeout: 20_000 })
+}
+
 /** On the group's page: Leave the group, the group's name typed, Leave. */
 export async function leaveGroup(page: Page, groupName: string) {
   await page.getByRole('button', { name: 'Leave the group' }).click()

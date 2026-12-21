@@ -9,7 +9,7 @@
   import { Attempt } from './attempt.svelte'
   import ConnectionLog from './ConnectionLog.svelte'
   import GroupName from './GroupName.svelte'
-  import WiFi, { type Nearby } from './WiFi.svelte'
+  import type { Nearby } from './nearby'
   import { joinedGroupName, justJoined, justStarted, startAnew } from './next-start'
   import NotSaved from './NotSaved.svelte'
   import Page from './Page.svelte'
@@ -96,10 +96,9 @@
         <p><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</p>
       {/if}
 
-      {#if $people}<People view={$people} online={nearby.online ?? []} {admin} onAdd={admin ? () => (adding = true) : undefined} />{/if}
+      {#if $people}<People view={$people} {nearby} {admin} onAdd={admin ? () => (adding = true) : undefined} />{/if}
 
       <h2 class="kit-head">Share</h2>
-      <WiFi {nearby} />
       <ShareFile groupName={name} />
       <ConnectionLog />
       <!-- For a device that was away past the door to the old room: it catches up with the admin's device (the admin's own has nobody to scan in with). -->
