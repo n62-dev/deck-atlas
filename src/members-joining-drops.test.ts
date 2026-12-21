@@ -229,6 +229,36 @@ it('H2: when the welcome fails after the list was signed, asking again signs not
   expect((await ada.db.list.get('current'))!.list.version).toBe(2)
 })
 
+it('J3: asked again after a failed welcome with another player picked, the add is refused and nothing is removed; the same pick, with its own removal, goes on', async () => {
+  const w = await aWorld(['dan'])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const { ada } = w.phones
+  const adminSide = await startAdminJoining(ada.db, ada.phone, null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join, rejoinWait: 40 }, () => NOW)
+  const device = await byHand(w, 'cleo', newcomer, admin)
+  const { hello } = await handshake(w, device, admin, newcomer)
+  await adminSide.went
+  await device.leave()
+  const [ben, dan] = [w.phones.ben, w.phones.dan]
+  const pick = { player: ben.made.entry.player, name: 'Ben', kind: 'device' as const, label: '' }
+  await expect(adminSide.add(pick, w.g.keyA.assert)).rejects.toThrow(NOT_DELIVERED)
+  const version = (await ada.db.list.get('current'))!.list.version
+  await device.rejoin()
+  await hello()
+  // The admin picked Dan instead and ticked his old device: that is Dan's device, so the N3 check alone lets it through.
+  await expect(adminSide.add({ ...pick, player: dan.made.entry.player, name: 'Dan', remove: [dan.made.id] }, w.g.keyA.assert)).rejects.toThrow('another player')
+  const held = (await ada.db.list.get('current'))!.list
+  expect([held.version, held.removed.length]).toEqual([version, 0])
+  expect(held.phones.map(({ id }) => id)).toContain(dan.made.id)
+  expect(device.count('welcome')).toBe(0)
+  // A removal of another player's device with the same pick is refused as well, on this call too.
+  await expect(adminSide.add({ ...pick, remove: [dan.made.id] }, w.g.keyA.assert)).rejects.toThrow('another device of the player')
+  expect((await ada.db.list.get('current'))!.list.version).toBe(version)
+  // The same pick goes on: only the welcome.
+  await adminSide.add(pick, w.g.keyA.assert)
+  await w.settle()
+  expect(device.count('welcome')).toBe(1)
+})
+
 it('H3: the new device ends its first wait when its time is up, or when it is cancelled', async () => {
   const w = await aWorld([])
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]

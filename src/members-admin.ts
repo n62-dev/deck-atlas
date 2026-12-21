@@ -116,7 +116,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
   }
 
   /** The list that has the new device, once it was signed and taken, and the secret to seal for it: asking again only sends the welcome again if that failed. */
-  let added: { list: MemberList; have: NonNullable<Awaited<ReturnType<typeof newestSecret>>> } | null = null
+  let added: { list: MemberList; have: NonNullable<Awaited<ReturnType<typeof newestSecret>>>; pick: { player: string; kind: PhoneKind } } | null = null
   let delivered = false
   /** The new device stopped (or the room's time is up): nothing is signed for it any more. A mere leave is not this: it may come back. */
   let gone = false
@@ -124,18 +124,20 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
   return {
     candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, outdated: side.outdated, stop: side.stop, close: side.close,
     async add({ player, name, kind, label, relabel, remove }, passkey) {
-      // Asked again after the welcome or the removal failed: the device is in already (signed once), only what is left is done (re-review N11).
+      // Asked again after the welcome or the removal failed: the device is in already (signed once), only what is left is done (re-review N11). For the same pick: the device is
+      // listed for that player, so another one would remove the old device of someone else (bug hunt J3).
+      if (added && (added.pick.player !== player || added.pick.kind !== kind)) throw new RangeError('The device was added for another player')
+      if (!added && gone) throw new Error(DEVICE_STOPPED)
+      const found = await who('new')
+      // Checked first: nothing is added if the removal can't follow. Again on every call, for the removal that is left.
+      if (remove?.length) {
+        const list = await currentList(db)
+        const find = mergeFinder((await db.records.where('kind').equals('players').toArray()).map(({ id, mergedInto }) => ({ id, mergedInto: (mergedInto as string | null) ?? null })))
+        // Devices of the picked player only (after merges), so a late or wrong pick on the screen can't remove another player's device (re-review N3).
+        const bad = remove.find(id => id === phone.id || id === found.id || kind === 'server' || !list?.phones.some(listed => listed.id === id && listed.kind === 'device' && find(listed.player) === find(player)))
+        if (bad !== undefined) throw new RangeError('Only another device of the player can be removed here')
+      }
       if (!added) {
-        if (gone) throw new Error(DEVICE_STOPPED)
-        const found = await who('new')
-        // Checked first: nothing is added if the removal can't follow.
-        if (remove?.length) {
-          const list = await currentList(db)
-          const find = mergeFinder((await db.records.where('kind').equals('players').toArray()).map(({ id, mergedInto }) => ({ id, mergedInto: (mergedInto as string | null) ?? null })))
-          // Devices of the picked player only (after merges), so a late or wrong pick on the screen can't remove another player's device (re-review N3).
-          const bad = remove.find(id => id === phone.id || id === found.id || kind === 'server' || !list?.phones.some(listed => listed.id === id && listed.kind === 'device' && find(listed.player) === find(player)))
-          if (bad !== undefined) throw new RangeError('Only another device of the player can be removed here')
-        }
         const { taken, have } = await underAdminLock(db, async list => {
           const have = await newestSecret(db)
           if (!have) throw new RangeError('This phone is not the admin of a group yet')
@@ -148,7 +150,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
           if (gone) throw new Error(DEVICE_STOPPED)
           return { taken: await takeFrom(db, list, signed, now()), have }
         })
-        added = { list: taken, have }
+        added = { list: taken, have, pick: { player, kind } }
       }
       if (!delivered) {
         const gift = await makeGift({ keys: phone.keys, list: bodyOf(added.list), secret: added.have.secret, to: [(await candidate).id] })

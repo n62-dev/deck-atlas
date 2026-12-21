@@ -138,6 +138,9 @@
     status === 'new' && (server ? label.trim() !== '' : who !== '' && (staying.length === 0 || (label.trim() !== '' && (!needsOld || oldLabel.trim() !== ''))))
   )
 
+  /** The player is fixed once the device is on the list for them (a failed welcome or removal): asking again with another pick is refused (bug hunt J3). */
+  const locked = $derived(saving.working || saving.undelivered || saving.removalLeft)
+
   /** One add at a time (bug hunt J2): a second tap while it runs would sign twice, ask for the lock twice, or make a second new player. */
   async function add() {
     if (saving.working) return
@@ -212,13 +215,13 @@
     <h2 class="kit-head">Player</h2>
     <div class="chips" role="group" aria-label="Player">
       {#each group.players as one (one.id)}
-        <button type="button" class="kit-chip" aria-pressed={!typing && player === one.id} onclick={() => void pick(one.id)}>{one.name}</button>
+        <button type="button" class="kit-chip" aria-pressed={!typing && player === one.id} disabled={locked} onclick={() => void pick(one.id)}>{one.name}</button>
       {/each}
-      <button type="button" class="kit-chip" aria-pressed={typing} onclick={() => ((typing = true), (existing = []), (removing = []))}>+ New player</button>
+      <button type="button" class="kit-chip" aria-pressed={typing} disabled={locked} onclick={() => ((typing = true), (existing = []), (removing = []))}>+ New player</button>
     </div>
     {#if typing}
       <div class="settings-form">
-        <div><input class="kit-field" bind:value={newPlayer} maxlength="40" autocomplete="off" placeholder="Name" aria-label="New player’s name" /></div>
+        <div><input class="kit-field" bind:value={newPlayer} maxlength="40" autocomplete="off" placeholder="Name" disabled={locked} aria-label="New player’s name" /></div>
       </div>
     {/if}
     {#if existing.some(one => !one.own)}

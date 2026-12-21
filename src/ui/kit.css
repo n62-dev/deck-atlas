@@ -48,7 +48,9 @@
 .kit-button.add {
   border-radius: 99px;
 }
-.kit-button:disabled {
+.kit-button:disabled,
+.kit-chip:disabled,
+.kit-field:disabled {
   opacity: 0.38;
 }
 .kit-button:focus-visible,
