@@ -138,7 +138,9 @@
     status === 'new' && (server ? label.trim() !== '' : who !== '' && (staying.length === 0 || (label.trim() !== '' && (!needsOld || oldLabel.trim() !== ''))))
   )
 
+  /** One add at a time (bug hunt J2): a second tap while it runs would sign twice, ask for the lock twice, or make a second new player. */
   async function add() {
+    if (saving.working) return
     if (await saving.run(async () => {
       if (status === 'listed') await adding!.catchUp()
       else {
@@ -195,7 +197,7 @@
     {@render cancelButton()}
   {:else if status === 'listed'}
     <div class="box"><h3>Already in the group</h3><p>This device was away. It only needs to catch up.</p></div>
-    <div class="settings-step"><Step n={steps ? 3 : undefined} label="Catch it up" onclick={() => void add()} /></div>
+    <div class="settings-step"><Step n={steps ? 3 : undefined} label={saving.working ? 'Adding…' : 'Catch it up'} disabled={saving.working} onclick={() => void add()} /></div>
     {@render cancelButton()}
   {:else if server}
     <div class="settings-form">
@@ -203,7 +205,7 @@
       <div><input id="server-label" class="kit-field" bind:value={label} maxlength="20" autocomplete="off" placeholder="Pi" /></div>
       <p>A server keeps the data in sync. It shows as a green dot on the group’s page, never as a person.</p>
     </div>
-    <div class="settings-step"><Step n={steps ? 3 : undefined} label={lock ? 'Add with the lock' : 'Add'} disabled={!ready} onclick={() => void add()} /></div>
+    <div class="settings-step"><Step n={steps ? 3 : undefined} label={saving.working ? 'Adding…' : lock ? 'Add with the lock' : 'Add'} disabled={!ready || saving.working} onclick={() => void add()} /></div>
     {@render cancelButton()}
   {:else}
     <h2 class="kit-head">Player</h2>
@@ -240,7 +242,7 @@
         <p>{needsOld ? `${who} has a device already, so both are labelled.` : `${who} has ${staying.length} devices already.`} A label tells them apart in the admin panel.</p>
       </div>
     {/if}
-    <div class="settings-step"><Step n={steps ? 3 : undefined} label={lock ? 'Add with the lock' : 'Add'} disabled={!ready} onclick={() => void add()} /></div>
+    <div class="settings-step"><Step n={steps ? 3 : undefined} label={saving.working ? 'Adding…' : lock ? 'Add with the lock' : 'Add'} disabled={!ready || saving.working} onclick={() => void add()} /></div>
     {@render cancelButton()}
   {/if}
   {#if !stopped}<NotSaved {saving} />{/if}
