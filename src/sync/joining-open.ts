@@ -5,7 +5,7 @@ import { Gate } from './gate'
 import { MAX_RECEIVE } from './limits'
 import { kindOf, note } from './log'
 import { message } from './members-wire'
-import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
+import { APP_ID, joinReal, type JoinRoom, type PeerContext, type Port, type RoomPort } from './room-port'
 
 /** What both sides of the one-time joining room (`joining-room.ts`) use: the room itself with its gate and actions, its limits, and the small helpers. */
 
@@ -43,29 +43,70 @@ export interface Opened {
   actions: Record<Name, Port>
   publicKeys: PublicKeys
   userId: string
-  room: ReturnType<JoinRoom>
+  room: Joined
   gate: Gate
   /** Settles when the room's time (`expires`) is up: the room is left then, and nothing more will come through it. */
   expired: Promise<void>
   close: () => Promise<void>
 }
 
+/** The room as the two sides use it: it can be left and entered again (`open`), so only handlers are registered here, not on a Trystero room. */
+export interface Joined {
+  onPeerJoin: RoomPort['onPeerJoin']
+  onPeerLeave: RoomPort['onPeerLeave']
+}
+
 export async function open({ keys, own, scanned, join = joinReal, expires = EXPIRES }: JoinOptions, locked: () => string | null): Promise<Opened> {
   const [publicKeys, place] = [await publicKeysOf(keys), await joiningRoom(own, scanned)]
   const identity = await lineIdentity(keys, publicKeys)
   const gate = new Gate(userId => userId !== identity.userId && (locked() === null || locked() === userId), SIZES, undefined)
-  const room = join({ appId: APP_ID, password: place.password, identity, maxReceiveBytes: MAX_RECEIVE }, place.name)
-  room.onPeerLeave(() => note('joining', 'peer left'))
-  const actions = Object.fromEntries(NAMES.map(name => [name, room.makeAction(name)])) as Record<Name, Port>
-  for (const name of NAMES) actions[name].onReceive(from => gate.allow(name, from))
+  // The handlers of both sides are kept here and put on each room that is entered: the same name, password and identity again (`rejoin`).
+  const [joins, leaves] = [new Array<(peer: PeerContext) => unknown>(), new Array<(peer: PeerContext) => unknown>()]
+  const messages = Object.fromEntries(NAMES.map(name => [name, new Array<(text: string, from: PeerContext) => unknown>()])) as Record<Name, ((text: string, from: PeerContext) => unknown)[]>
+  let ports = {} as Record<Name, Port>
+  const enter = () => {
+    const room = join({ appId: APP_ID, password: place.password, identity, maxReceiveBytes: MAX_RECEIVE }, place.name)
+    room.onPeerJoin(peer => joins.forEach(handler => handler(peer)))
+    room.onPeerLeave(peer => (note('joining', 'peer left'), leaves.forEach(handler => handler(peer))))
+    ports = Object.fromEntries(NAMES.map(name => [name, room.makeAction(name)])) as Record<Name, Port>
+    for (const name of NAMES) {
+      ports[name].onReceive(from => gate.allow(name, from))
+      ports[name].onMessage((text, from) => messages[name].forEach(handler => handler(text, from)))
+    }
+    return room
+  }
+  let current = enter()
+  const portOf = (name: Name): Port => ({
+    send: (data, options) => ports[name].send(data, options),
+    onMessage: handler => void messages[name].push(handler),
+    onReceive: () => {},
+  })
+  const actions = Object.fromEntries(NAMES.map(name => [name, portOf(name)])) as Record<Name, Port>
+  const room: Joined = { onPeerJoin: handler => void joins.push(handler), onPeerLeave: handler => void leaves.push(handler) }
   let closed = false
   const [expired, resolveExpired] = deferred<void>()
   const timer = setTimeout(() => (resolveExpired(), void close()), expires)
+  // Trystero announces itself in a room quickly at first and then only once a minute, and a phone that was hidden may have missed the quick ones: while nobody was found
+  // (`locked()` is null), coming back to the front leaves the room and enters it again, so that the quick announcements start again.
+  let queue: Promise<unknown> | null = null
+  const rejoin = () => {
+    queue = (queue ?? Promise.resolve()).then(async () => {
+      if (closed || locked() !== null) return
+      await current.leave()
+      if (closed) return
+      current = enter()
+      note('joining', 'rejoined')
+    }).catch(error => note('send failed', kindOf(error)))
+  }
+  const shown = () => globalThis.document?.visibilityState === 'visible' && rejoin()
+  globalThis.document?.addEventListener('visibilitychange', shown)
   const close = async () => {
     clearTimeout(timer)
     if (closed) return
     closed = true
-    await room.leave()
+    globalThis.document?.removeEventListener('visibilitychange', shown)
+    if (queue) await queue
+    await current.leave()
     note('joining', 'room left')
   }
   return { actions, publicKeys, userId: identity.userId, room, gate, expired, close }
