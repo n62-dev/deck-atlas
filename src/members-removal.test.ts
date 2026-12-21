@@ -31,7 +31,7 @@ async function afterRemoval() {
 it('removes a phone: the others get the new list and the new secret in the old room and move to the new one, the removed phone is left alone in the old one', async () => {
   const { w, removed } = await afterRemoval()
   expect(removed.version).toBeGreaterThan(1)
-  expect(removed.removed).toEqual([{ id: w.phones.xena.made.id, name: 'Xena', at: NOW, keys: w.phones.xena.made.entry.keys }])
+  expect(removed.removed).toEqual([{ id: w.phones.xena.made.id, name: 'Xena', at: NOW, keys: w.phones.xena.made.entry.keys, player: w.phones.xena.made.entry.player }])
   for (const name of ['ada', 'ben', 'cleo'] as const) {
     expect((await w.phones[name].db.list.get('current'))!.list.version).toBe(removed.version)
     expect((await newestSecret(w.phones[name].db))!.secret.number).toBe(2)
@@ -97,6 +97,23 @@ it('brings a listed device that was away up to date by the same two scans, with 
   expect(await Promise.race([xenaSide.intro.then(() => 'intro'), new Promise(resolve => setTimeout(() => resolve('none'), 50))])).toBe('none')
   await expect(again.add({ player: 'x', name: 'x', kind: 'device', label: '' }, w.g.keyA.assert)).rejects.toThrow('removed')
   await expect(again.catchUp()).rejects.toThrow('removed')
+  await again.close()
+  await xenaSide.close()
+})
+
+it('a removed phone that scans in by text gets the check code like any device, and is told it was removed only after its reveal (re-review N5)', async () => {
+  const { w } = await afterRemoval()
+  const adminCode = newPairCode(await publicKeysOf(w.phones.ada.made.keys), w.phones.ada.made.id)
+  const xenaCode = newPairCode(await publicKeysOf(w.phones.xena.made.keys), w.phones.xena.made.id)
+  const again = await startAdminJoining(w.phones.ada.db, w.phones.ada.phone, w.phones.ada.link!, { keys: w.phones.ada.phone.keys, own: adminCode, scanned: xenaCode, intro: { group: w.first.group, groupName: 'Friday table', adminName: 'Ada' }, join: w.world.join, byText: true }, () => NOW)
+  const xenaSide = await startJoining(w.phones.xena.phone, { own: xenaCode, scanned: adminCode, join: w.world.join, byText: true }, () => w.phones.xena.db)
+  const found = await again.candidate
+  expect(found).toMatchObject({ status: 'removed', compare: true })
+  expect(found.check).not.toBe('')
+  // Both people can compare: the codes are the same, and the screen of the removed device shows the refusal only after "Matches".
+  expect(await xenaSide.compare).toBe(true)
+  expect(await xenaSide.check).toBe(found.check)
+  await xenaSide.refused
   await again.close()
   await xenaSide.close()
 })

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { readPasskeys } from '../../db/admin-panel'
   import { db, live } from '../../db/database'
-  import { behindTheGroup, freshCode, recoveryCodeIsRight, takeOver } from '../../members-panel'
+  import { behindTheGroup, freshCode, recoveryCodeIsRight, removedToBringBack, takeOver } from '../../members-panel'
   import { Attempt } from './attempt.svelte'
   import Choice from './Choice.svelte'
   import NotSaved from './NotSaved.svelte'
@@ -12,6 +12,7 @@
    * A member's device takes the admin role with the recovery code (docs/members-design.md section 3): for when the admin's device and its passkeys are lost. The whole code is pasted or
    * typed, a new code is shown and pasted back, and this device signs the list at a higher term with the recovery key. The lost device is removed afterwards, in the admin panel.
    * The security keys on the list stay unless dropped here, so that a lost key can't lock the group (review F7); a device that hasn't met the group since its newest list is warned (F5).
+   * A removed device stays removed unless "Bring back" is chosen here (re-review N1).
    */
   const { onDone }: { onDone: (text: string) => void } = $props()
 
@@ -25,7 +26,13 @@
   /** The public keys of the security keys to leave off. */
   let dropped = $state<string[]>([])
   let behind = $state(false)
-  onMount(() => void behindTheGroup().then(is => (behind = is)))
+  let removed = $state<{ id: string; name: string }[]>([])
+  /** The ids of the removed devices to bring back: none unless chosen. */
+  let bring = $state<string[]>([])
+  onMount(() => {
+    void behindTheGroup().then(is => (behind = is))
+    void removedToBringBack().then(found => (removed = found))
+  })
 
   async function check(event: SubmitEvent) {
     event.preventDefault()
@@ -36,7 +43,7 @@
 
   async function take() {
     let done = false
-    if (await saving.run(async () => (done = await takeOver(code!, next, dropped))) && done) onDone('You are the admin now. Remove the lost device in the admin panel.')
+    if (await saving.run(async () => (done = await takeOver(code!, next, dropped, bring))) && done) onDone('You are the admin now. Remove the lost device in the admin panel.')
     else if (!saving.failed) wrong = true
   }
 </script>
@@ -61,6 +68,17 @@
           options={[{ value: 'keep', label: 'Keep' }, { value: 'drop', label: 'Drop' }]}
           value={dropped.includes(key.key) ? 'drop' : 'keep'}
           onChange={value => (dropped = value === 'drop' ? [...dropped, key.key] : dropped.filter(other => other !== key.key))}
+        />
+      {/each}
+    {/if}
+    {#if removed.length > 0}
+      <p>Removed devices stay removed. Bring back one only if it was taken off by mistake.</p>
+      {#each removed as device (device.id)}
+        <Choice
+          label={device.name}
+          options={[{ value: 'stay', label: 'Stay removed' }, { value: 'back', label: 'Bring back' }]}
+          value={bring.includes(device.id) ? 'back' : 'stay'}
+          onChange={value => (bring = value === 'back' ? [...bring, device.id] : bring.filter(other => other !== device.id))}
         />
       {/each}
     {/if}

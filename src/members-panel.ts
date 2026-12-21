@@ -1,7 +1,7 @@
 import { db, openPhone } from './db/database'
 import { hasHeard } from './db/members-sync'
 import { adminFreshStart, adminRemove } from './members-admin'
-import { adminHandOver, changeRecoveryCode, codeIsRight, newCode, recoverAdmin, settleAdmin } from './members-handover'
+import { adminHandOver, changeRecoveryCode, codeIsRight, newCode, recoverAdmin, removedDevices, settleAdmin } from './members-handover'
 import { session } from './members-link'
 import { passkeyFor, rpId } from './members-passkeys'
 
@@ -41,10 +41,13 @@ export async function behindTheGroup(): Promise<boolean> {
   return !(await hasHeard(db))
 }
 
-/** This device takes the admin role with the recovery code (and `next` as the new one), leaving off the security keys with the public keys in `drop`. False if the code is wrong. */
-export async function takeOver(code: string, next: string, drop: string[] = []): Promise<boolean> {
+/** The removed devices the recovery can bring back, by id and name. */
+export const removedToBringBack = (): Promise<{ id: string; name: string }[]> => removedDevices(db)
+
+/** This device takes the admin role with the recovery code (and `next` as the new one), leaving off the security keys with the public keys in `drop` and bringing back the removed devices in `bring`. False if the code is wrong. */
+export async function takeOver(code: string, next: string, drop: string[] = [], bring: string[] = []): Promise<boolean> {
   const phone = await openPhone()
-  const list = await recoverAdmin(db, phone, code, next, location.origin, rpId(), Date.now(), drop)
+  const list = await recoverAdmin(db, phone, code, next, location.origin, rpId(), Date.now(), drop, bring)
   if (!list) return false
   await settleAdmin(db, phone)
   await session.link?.refresh()

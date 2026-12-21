@@ -33,7 +33,7 @@ it('removal is a Fresh start of today: the removed phone\'s player, deck and gam
   expect(start.body.removed.map(({ id }) => id)).toEqual([g.ben.id])
   expect(start.body.phones.map(({ id }) => id)).not.toContain(g.ben.id)
   const list = (await takeList(db, await sign(g, start.body), NOW))!
-  expect(list.removed).toEqual([{ id: g.ben.id, name: expect.any(String), at: expect.any(Number), keys: g.ben.entry.keys }])
+  expect(list.removed).toEqual([{ id: g.ben.id, name: expect.any(String), at: expect.any(Number), keys: g.ben.entry.keys, player: g.ben.entry.player }])
 
   expect(Object.fromEntries((await readRecords(db)).map(row => [row.id, row]))).toEqual(before)
   expect(await db.edits.count()).toBe(edits.length - 1)

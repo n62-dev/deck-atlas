@@ -15,8 +15,9 @@ import { sign, verify } from './sign'
  *   first list (`current` null: a new group, or a phone joining, whose hash it checked out of band) stands on its own admin.
  * - A list is taken only if it ranks higher than the one the phone has (term, version, hash), keeps the group, never lowers the lowest suite, and, at the same term, never lowers
  *   the cutoff or takes a removed phone back. So lists never go back, and phones that see the same lists in any order end with the same one.
- * - The recovery code ranks above everything (Norman, 2026-12-21, review F2): a list at a higher term is exempt from the cutoff and `removed` checks, so it can undo a cutoff
- *   that was set far ahead or a removal. It still keeps the group and never lowers the lowest suite.
+ * - The recovery code ranks above everything (Norman, 2026-12-21, review F2): a list at a higher term is exempt from the cutoff check, so it can undo a cutoff that was set far ahead.
+ *   It still keeps the group and never lowers the lowest suite. It may not list a phone this phone has removed, unless it names it in `restored` (Norman, 2026-12-21, re-review N1):
+ *   a recovery from a device that missed a removal would else put the removed phone back on every phone, quietly.
  */
 
 /** Asks for the admin's lock (`navigator.credentials.get` with this challenge); tests make an assertion of their own. */
@@ -100,6 +101,10 @@ export async function acceptList(current: MemberList | null, raw: unknown, lates
       // Each removed phone stays removed, with the keys it had (its line identity, and it can't be listed again).
       const removed = new Map(list.removed.map(({ id, keys }) => [id, JSON.stringify(keys)]))
       if (!current.removed.every(({ id, keys }) => removed.get(id) === JSON.stringify(keys))) return null
+    } else if (list.term > current.term) {
+      const back = new Set(list.restored)
+      const gone = new Set(current.removed.map(({ id }) => id))
+      if (list.phones.some(({ id }) => gone.has(id) && !back.has(id))) return null
     }
   }
   const anchor = current ?? list

@@ -3,6 +3,7 @@ import type { StoredEdit } from '../crypto/edit'
 import { fromBase64Url, toBase64Url } from '../crypto/bytes'
 import type { SecretGift } from '../crypto/gift'
 import { bodyOf, compareRank, rankOf, readList, type MemberList, type Rank } from '../crypto/list'
+import { signedByAdmin, signedByRecovery } from '../crypto/list-accept'
 import { SECRET_BYTES, type GroupSecret } from '../crypto/secret'
 import { currentList, type ChainRow, type MembersDatabase, type SecretRow } from './members-database'
 import { asEdit } from './members-store'
@@ -60,15 +61,24 @@ export async function hasHeard(db: MembersDatabase): Promise<boolean> {
 }
 
 /**
- * A list was refused: if it is of this group and ranks above the one held, it counts (a phone holding a list that names it, but refusing the group's lists, was taken over by an
- * older authority, review F6). A list held back for its cutoff, or one that ranks lower, does not.
+ * A list was refused: it counts only if it is of this group, ranks above the one held, and is signed validly by a former authority of this phone: an admin phone's key, or a recovery key
+ * that is not the held list's, from the held list or the chain (a phone holding a list that names it, but refusing the group's lists, was taken over by an older authority, review F6).
+ * A list held back for its cutoff, one that ranks lower, one signed by a member's own key (any member can make those), and anything at all on the held list's own admin device don't
+ * (re-review N2). `own`: this phone's id.
  */
-export async function noteRefused(db: MembersDatabase, raw: unknown, now: number): Promise<void> {
+export async function noteRefused(db: MembersDatabase, raw: unknown, now: number, own?: string): Promise<void> {
   const [row, list] = [await db.list.get('current'), await readList(raw)]
   const current = row && await readList(row.list)
-  if (!row || !current || !list || list.group !== current.group || (list.cutoff ?? 0) > now + MAX_AHEAD) return
-  if (compareRank(await rankOf(bodyOf(list)), await rankOf(bodyOf(current))) <= 0) return
-  await db.list.update('current', { refused: (row.refused ?? 0) + 1 })
+  if (!row || !current || !list || list.group !== current.group || (list.cutoff ?? 0) > now + MAX_AHEAD || current.admin.phone === own) return
+  const [body, held] = [bodyOf(list), bodyOf(current)]
+  if (compareRank(await rankOf(body), await rankOf(held)) <= 0) return
+  const chain = (await Promise.all((await db.chain.toArray()).map(link => readList(link.list)))).flatMap(link => link ?? [])
+  const keys = (anchor: MemberList) => JSON.stringify(anchor.recovery.keys)
+  let former = false
+  for (const anchor of [current, ...chain]) {
+    former ||= await signedByAdmin(bodyOf(anchor), list, body) || (keys(anchor) !== keys(current) && await signedByRecovery(bodyOf(anchor), list, body))
+  }
+  if (former) await db.list.update('current', { refused: (row.refused ?? 0) + 1 })
 }
 
 /** Whether this phone is on the list but keeps refusing the group's newer lists. */

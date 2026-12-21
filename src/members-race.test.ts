@@ -31,22 +31,19 @@ it('a gift of the current admin replaces a secret of the same number that came a
   expect(await store.takeGift(gift)).toBeNull()
 })
 
-it('a phone that is on the list but keeps refusing lists that rank higher is out of step; a list taken, an old one, or one held back for its cutoff does not count (review F6)', async () => {
+it('a member’s own forged lists never make a phone out of step, however high they rank; neither does a list that ranks lower or is held back for its cutoff (reviews F6, N2)', async () => {
   const w = await aWorld(['cleo'])
   const { ben } = w.phones
   const store = groupStore(ben.db, ben.phone, () => NOW)
   const held = bodyOf((await currentList(ben.db))!)
-  // Cleo is not the admin: her list is never taken, however high it ranks.
+  // Cleo is not the admin: her list is never taken, however high it ranks, and (re-review N2) it is not counted either: any member can make those. Lists from a former authority
+  // do count: `refusals.test.ts`.
   const forged = async (version: number, changes = {}) => sent(await (await import('./crypto/list-accept')).signList(nextList({ ...held, version: version - 1 }, changes), w.phones.cleo.made.keys, null))
   expect(await outOfStep(ben.db)).toBe(false)
-  for (let n = 0; n < REFUSALS - 1; n++) expect(await store.takeList(await forged(held.version + 1 + n))).toBeNull()
-  expect(await outOfStep(ben.db)).toBe(false)
-  // A list that ranks lower, or one held back for a cutoff far ahead, is not a refusal.
+  for (let n = 0; n < REFUSALS + 2; n++) expect(await store.takeList(await forged(held.version + 1 + n))).toBeNull()
   expect(await store.takeList(await forged(1))).toBeNull()
   expect(await store.takeList(await forged(held.version + 5, { cutoff: NOW * 2 }))).toBeNull()
   expect(await outOfStep(ben.db)).toBe(false)
-  expect(await store.takeList(await forged(held.version + 9))).toBeNull()
-  expect(await outOfStep(ben.db)).toBe(true)
   // The admin's list is taken, and the count starts again.
   expect(await store.takeList(sent(await w.g.signAsAdmin(nextList(held, {}))))).not.toBeNull()
   expect(await outOfStep(ben.db)).toBe(false)

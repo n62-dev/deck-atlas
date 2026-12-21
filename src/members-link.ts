@@ -31,7 +31,7 @@ export function groupStore(db: MembersDatabase, phone: MemberPhone, now: () => n
       const list = await takeList(db, raw, now())
       // A list from another phone that is taken: this phone has met the group. One that is refused though it ranks higher: counted (`noteRefused`).
       if (list) await noteHeard(db, now())
-      else await noteRefused(db, raw, now())
+      else await noteRefused(db, raw, now(), phone.id)
       return list
     },
     forgedList: raw => isForgedList(db, raw),

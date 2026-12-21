@@ -60,7 +60,7 @@ export const MAX_PASSKEY_NAME = 24
  * A removed device: its id, the name the list had for it, when it was removed (milliseconds since 1970 on the admin's clock) and the public keys it had. The keys stay so
  * that its line identity is known (the door sends it the list) and it can't be listed again; what it signs afterwards is not believed (no waiting edits, review F1).
  */
-export interface RemovedPhone { id: string; name: string; at: number; keys: WireKeys }
+export interface RemovedPhone { id: string; name: string; at: number; keys: WireKeys; /** Its player, so that a recovery can bring it back (`restored`); absent from a server. */ player?: string }
 
 export interface ListBody {
   /** The suite of the key that signed the list. */
@@ -95,14 +95,12 @@ export interface ListBody {
    * never restored one, so that list is the same bytes and the same hash as before this field existed.
    */
   cutoff?: number
+  /** Only a recovery sets it: removed phones that this list lists again on purpose ("Bring back"); any other list at a higher term that lists one is refused (`acceptList`). Not carried on. */
+  restored?: string[]
 }
 
 /** What `navigator.credentials.get` gave, as text. */
-export interface PasskeyProof {
-  authenticatorData: string
-  clientDataJSON: string
-  signature: string
-}
+export interface PasskeyProof { authenticatorData: string; clientDataJSON: string; signature: string }
 
 export interface ListSignatures {
   /** The admin phone's key over the body. With `passkey`: an admin action. */
@@ -112,9 +110,7 @@ export interface ListSignatures {
   recovery?: string
 }
 
-export interface MemberList extends ListBody {
-  signatures: ListSignatures
-}
+export interface MemberList extends ListBody { signatures: ListSignatures }
 
 export const MAX_PHONES = 100
 /** In `kept` and `dropped` each. */
@@ -122,10 +118,7 @@ export const MAX_IDS = 500_000
 /** The most removed devices a list names (each carries its keys, and every read checks that they fit the id). A group has at most `MAX_PHONES` devices at a time. */
 export const MAX_REMOVED = 1000
 
-export const bodyOf = (list: MemberList): ListBody => {
-  const { signatures: _, ...body } = list
-  return body
-}
+export const bodyOf = (list: MemberList): ListBody => (({ signatures: _, ...body }) => body)(list)
 
 export const wireKeys = (keys: PublicKeys): WireKeys => ({
   suite: keys.suite, sign: toBase64Url(keys.sign), seal: toBase64Url(keys.seal), ...(keys.connection && { connection: toBase64Url(keys.connection) }),
@@ -185,7 +178,8 @@ async function readRemoved(value: unknown): Promise<RemovedPhone[] | null> {
     const keys = readWireKeys(entry.keys, 1, true)
     const decoded = keys && decodeKeys(keys)
     if (!keys || !decoded || entry.id !== await phoneId(decoded)) return null
-    removed.push({ id: entry.id, name: entry.name, at: entry.at, keys })
+    if (entry.player !== undefined && !isText(entry.player, 100)) return null
+    removed.push({ id: entry.id, name: entry.name, at: entry.at, keys, ...(entry.player !== undefined && { player: entry.player }) })
   }
   return removed
 }
@@ -231,7 +225,8 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   if (!isObject(admin) || !isObject(recovery) || !Array.isArray(raw.phones) || raw.phones.length > MAX_PHONES) return null
   const [removed, kept, dropped, signatures] = [await readRemoved(raw.removed), readIds(raw.kept), readIds(raw.dropped), readSignatures(raw.signatures)]
   const recoveryKeys = readWireKeys(recovery.keys, lowestSuite, false)
-  if (!removed || !kept || !dropped || !signatures || !recoveryKeys || !isText(recovery.box, 16_384)) return null
+  const restored = raw.restored === undefined ? undefined : readIds(raw.restored)
+  if (!removed || !kept || !dropped || !signatures || !recoveryKeys || restored === null || !isText(recovery.box, 16_384)) return null
   const { phone, passkeys, origin, rpId } = admin
   if (!isId(phone) || !Array.isArray(passkeys) || passkeys.length > 2) return null
   const keys: AdminPasskey[] = []
@@ -262,6 +257,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
     recovery: { keys: recoveryKeys, box: recovery.box },
     phones, removed, kept, dropped, signatures,
     ...(raw.cutoff !== undefined && { cutoff: raw.cutoff as number }),
+    ...(restored !== undefined && { restored }),
   }
 }
 
@@ -269,11 +265,12 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
 
 const sortedSet = (ids: Iterable<string>): string[] => [...new Set(ids)].sort()
 
-type Changes = Partial<Pick<ListBody, 'suite' | 'admin' | 'recovery' | 'lowestSuite' | 'phones' | 'removed' | 'kept' | 'dropped' | 'cutoff'>>
+type Changes = Partial<Pick<ListBody, 'suite' | 'admin' | 'recovery' | 'lowestSuite' | 'phones' | 'removed' | 'kept' | 'dropped' | 'cutoff' | 'restored'>>
 
 /** The body of the next version: the same, with the changes, the sets in order. To be signed by the admin (`signList`). */
 export function nextList(list: ListBody, changes: Changes): ListBody {
-  const next = { ...bodyOf({ ...list, signatures: {} }), ...changes, version: list.version + 1 }
+  const { restored: _, ...before } = bodyOf({ ...list, signatures: {} })
+  const next = { ...before, ...changes, version: list.version + 1 }
   return { ...next, phones: [...next.phones].sort((a, b) => (a.id < b.id ? -1 : 1)), removed: [...new Map(next.removed.map(phone => [phone.id, phone])).values()].sort((a, b) => (a.id < b.id ? -1 : 1)), kept: sortedSet(next.kept), dropped: sortedSet(next.dropped) }
 }
 
@@ -293,7 +290,7 @@ export function addPhone(list: ListBody, phone: ListPhone, keep: string[] = []):
  */
 export function removePhones(list: ListBody, ids: string[], winners: Iterable<string>, at = Date.now()): ListBody {
   if (ids.includes(list.admin.phone)) throw new RangeError('The admin phone can’t be removed: hand the role on first')
-  const gone = list.phones.filter(({ id }) => ids.includes(id)).map(({ id, name, keys }) => ({ id, name, at, keys }))
+  const gone = list.phones.filter(({ id }) => ids.includes(id)).map(({ id, name, keys, player, kind }) => ({ id, name, at, keys, ...(kind === 'device' && { player }) }))
   if (new Set([...list.removed.map(({ id }) => id), ...gone.map(({ id }) => id)]).size > MAX_REMOVED) throw new RangeError('Too many removed devices')
   return nextList(list, { phones: list.phones.filter(({ id }) => !ids.includes(id)), removed: [...list.removed, ...gone], kept: [...winners] })
 }
