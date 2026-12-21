@@ -2,33 +2,22 @@
 import { access, readFile, writeFile } from 'node:fs/promises'
 import { isTime, kindOf, type Kind } from '../../src/core/fields'
 import { merge, readStored, type Stored } from '../../src/core/merge'
+import { STARTING_FORMAT, type StartingFile, type StartingRecord } from '../../src/core/starting-file'
+import { SUITE_1 } from '../../src/crypto/suite'
 import { FileProblem, unpack } from './old-file'
-import { groupId, readKey } from './old-key'
+import { readKey } from './old-key'
 
 /**
- * The reading half of moving the group (section 7 of docs/members-design.md): the old backup file and the old key in, a plain file of the
- * group's records out. It uses the app's own `unpack` and `readStored`. Nothing here may print what is in a record, or the key.
+ * Moving the group (section 7 of docs/members-design.md): the old backup file and the old key in, the starting file out (`deck-atlas-start/1`,
+ * read by the app's "Start a group" with `readStartingFile`). It uses the app's own `unpack` and `readStored`. Nothing here may print what is
+ * in a record, or the key.
  */
 
 /** What can go wrong, in words for Norman. Any other error is reported without its message, which could quote the data. */
 export class Problem extends Error {}
 
-/** A record as the new version will start from: its values, and for each field only when it was last edited. */
-interface Moved {
-  id: string
-  edits: Record<string, number>
-  [field: string]: unknown
-}
-
-export interface Output {
-  format: 'move-to-members/1'
-  from: string
-  madeAt: number
-  players: Moved[]
-  decks: Moved[]
-  games: Moved[]
-  group: Moved | null
-}
+/** The starting file, with the suite of the new group's keys. */
+export type Output = StartingFile
 
 /** Fields the new version doesn't have, left out with their edit times. */
 const DROPPED_FIELDS = ['phones']
@@ -54,13 +43,13 @@ export async function moveToMembers(
     throw error
   })
 
-  const { output, lines } = convert(raw, await groupId(key))
+  const { output, lines } = convert(raw)
   await writeFile(outputPath, JSON.stringify(output), { flag: 'wx', mode: 0o600 })
   lines.forEach(print)
 }
 
 /** Only counts in `lines`, never content. */
-function convert(raw: unknown[], from: string): { output: Output; lines: string[] } {
+function convert(raw: unknown[]): { output: Output; lines: string[] } {
   const stored = new Map<string, Stored>()
   const unreadable = new Map<string, number>()
   let joined = 0
@@ -77,37 +66,44 @@ function convert(raw: unknown[], from: string): { output: Output; lines: string[
     stored.set(record.id, before ? merge(before, record) : record)
   }
 
-  const output: Output = { format: 'move-to-members/1', from, madeAt: Date.now(), players: [], decks: [], games: [], group: null }
-  const dropped = { byOwner: 0, since: 0, phones: 0 }
+  // A record's time is its newest edit's, never later than now: the app refuses a starting file with a record dated after the reading phone's
+  // clock, so one old edit from a phone whose clock was ahead must not turn the whole file down.
+  const now = Date.now()
+  const records: StartingRecord[] = []
+  const perKind: Record<Kind, number> = { players: 0, decks: 0, games: 0, group: 0 }
+  const dropped = { byOwner: 0, since: 0, phones: 0, ahead: 0 }
   for (const record of stored.values()) {
     const kind = kindOf(record.id) as Kind
-    const moved: Moved = { id: record.id, edits: {} }
+    const fields: Record<string, unknown> = {}
     for (const [name, value] of Object.entries(record)) {
       if (name === 'id' || name === 'edits') continue
       if (DROPPED_FIELDS.includes(name)) {
         if (Object.keys(value as object).length > 0) dropped.phones++
         continue
       }
-      moved[name] = value
-      const edit = record.edits[name]
-      if (edit) moved.edits[name] = edit.time
+      fields[name] = value
     }
+    let time = 0
     for (const [name, edit] of Object.entries(record.edits)) {
       if (DROPPED_FIELDS.includes(name)) continue
       if (edit.byOwner) dropped.byOwner++
       if (edit.since !== undefined) dropped.since++
+      time = Math.max(time, edit.time)
     }
-    if (kind === 'group') output.group = moved
-    else output[kind].push(moved)
+    if (time > now) dropped.ahead++
+    records.push({ id: record.id, time: Math.min(time, now), fields: fields as StartingRecord['fields'] })
+    perKind[kind]++
   }
+  const output: Output = { format: STARTING_FORMAT, suite: SUITE_1.id, records: records.sort((a, b) => (a.id < b.id ? -1 : 1)) }
 
-  const kept = output.players.length + output.decks.length + output.games.length + (output.group ? 1 : 0)
+  const kept = records.length
   const lines = [
     `Records read: ${raw.length}`,
-    `Kept: ${output.players.length} players, ${output.decks.length} decks, ${output.games.length} games, ${output.group ? 'the group record' : 'no group record'} (${kept} in all)`,
+    `Kept: ${perKind.players} players, ${perKind.decks} decks, ${perKind.games} games, ${perKind.group ? 'the group record' : 'no group record'} (${kept} in all)`,
     ...(joined ? [`Joined into one because their id came twice: ${joined}`] : []),
     `Unreadable and left out: ${raw.length - kept - joined}${[...unreadable].map(([reason, n]) => `\n  ${n} × ${reason}`).join('')}`,
     `Dropped from the kept records: ${dropped.byOwner} “edited by the owner” marks, ${dropped.since} “since” marks, the phones of ${dropped.phones} players`,
+    ...(dropped.ahead ? [`Dated in the future, set to now: ${dropped.ahead}`] : []),
   ]
   return { output, lines }
 }

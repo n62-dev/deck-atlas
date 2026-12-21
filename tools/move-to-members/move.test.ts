@@ -7,6 +7,8 @@ import { pack } from './old-file'
 import { newKey } from './old-key'
 import { madeUpGroup } from '../measure-sharing/made-up-group'
 import { Problem, moveToMembers, type Output } from './move'
+import { STARTING_FORMAT, readStartingFile } from '../../src/core/starting-file'
+import { SUITE_1 } from '../../src/crypto/suite'
 
 // Made-up data only: a made-up group packed with a made-up key, the way the app does.
 let folder: string, input: string, output: string
@@ -29,27 +31,26 @@ async function run(records: unknown[], key: string, typed = key) {
 }
 const written = async () => JSON.parse(await readFile(output, 'utf8')) as Output
 
-it('keeps the records and their edit times, and drops byOwner, since, phones', async () => {
+it('writes the starting file the app reads: every record with its fields and newest edit time, without byOwner, since, phones', async () => {
   const key = await newKey()
   const { lines, error } = await run(group, key)
   expect(error).toBeNull()
 
   const result = await written()
-  expect(result.format).toBe('move-to-members/1')
-  expect(result.from).toMatch(/^[0-9a-f]{16}$/)
-  expect(result.madeAt).toBeGreaterThan(Date.now() - 60_000)
-  expect(result.players).toHaveLength(10)
-  expect(result.decks).toHaveLength(60)
-  expect(result.games).toHaveLength(5)
-  expect(result.group).toEqual({ id: 'group/this', name: 'Made-up Group Name', edits: { name: 7 } })
+  expect(result.format).toBe(STARTING_FORMAT)
+  expect(result.suite).toBe(SUITE_1.id)
+  const read = readStartingFile(result, Date.now())
+  expect(read).not.toBeNull()
+  expect(read!.records).toHaveLength(76)
+  expect(read!.records.filter(record => record.id.startsWith('decks/'))).toHaveLength(60)
+  expect(read!.records.find(record => record.id === 'group/this')).toEqual({ id: 'group/this', time: 7, fields: { name: 'Made-up Group Name' } })
 
-  const expected = group.map(({ edits, ...record }): { id: string; edits: unknown } => ({
-    ...Object.fromEntries(Object.entries(record).filter(([name]) => name !== 'phones')),
-    id: record.id,
-    edits: Object.fromEntries(Object.entries(edits).filter(([name]) => name !== 'phones').map(([name, edit]) => [name, edit.time])),
-  }))
-  const kept = [...result.players, ...result.decks, ...result.games, result.group]
-  expect(kept.sort((a, b) => a!.id.localeCompare(b!.id))).toEqual(expected.sort((a, b) => a.id.localeCompare(b.id)))
+  for (const old of group) {
+    const record = read!.records.find(record => record.id === old.id)!
+    const times = Object.entries(old.edits).filter(([name]) => name !== 'phones').map(([, edit]) => edit.time)
+    expect(record.time).toBe(Math.max(0, ...times))
+    for (const [name, value] of Object.entries(old)) if (!['id', 'edits', 'phones'].includes(name)) expect(record.fields[name]).toEqual(value)
+  }
   expect(JSON.stringify(result)).not.toMatch(/byOwner|since|phones/)
 
   expect(lines).toContain('Records read: 76')
@@ -107,7 +108,7 @@ it('counts an unreadable record, by reason, and goes on with the rest', async ()
   expect(text).toMatch(/1 × a kind of record this version doesn’t know/)
   expect(text).toMatch(/1 × no edit times/)
   expect(text).toMatch(/1 × a field value that isn’t allowed/)
-  expect((await written()).games).toHaveLength(5)
+  expect((await written()).records.filter(record => record.id.startsWith('games/'))).toHaveLength(5)
 })
 
 it('prints no name, note or key, nor anything worked out from them', async () => {
@@ -118,11 +119,22 @@ it('prints no name, note or key, nor anything worked out from them', async () =>
   const result = await written()
   const all = lines.join('\n')
   expect(JSON.stringify(result)).toContain('Zebulon Quux')
-  for (const secret of ['Zebulon', 'Quux', 'Made-up', 'Player ', result.from, key, key.replaceAll(' ', ''), 'secret-id']) expect(all).not.toContain(secret)
+  for (const secret of ['Zebulon', 'Quux', 'Made-up', 'Player ', key, key.replaceAll(' ', ''), 'secret-id']) expect(all).not.toContain(secret)
 
   // The messages of a failure too.
   const other = await newKey()
   const failed = await run(named, key, other)
   expect((failed.error as Problem).message).not.toContain(key)
   expect((failed.error as Problem).message).not.toContain(other)
+})
+
+it('sets an edit dated in the future to now, so the app doesn’t turn the whole file down', async () => {
+  const key = await newKey()
+  const ahead = Date.now() + 7 * 24 * 3600_000
+  const { lines, error } = await run([...group.slice(0, -1), { id: 'group/this', name: 'Made-up Group Name', edits: { name: { time: ahead, byOwner: true } } }], key)
+  expect(error).toBeNull()
+  expect(lines.join('\n')).toContain('Dated in the future, set to now: 1')
+  const read = readStartingFile(await written(), Date.now())
+  expect(read).not.toBeNull()
+  expect(read!.records.find(record => record.id === 'group/this')!.time).toBeLessThanOrEqual(Date.now())
 })

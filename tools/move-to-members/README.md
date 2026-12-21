@@ -1,7 +1,7 @@
 # move-to-members
 
-The reading half of moving the group to the members version (section 7 of `docs/members-design.md`). It opens the old backup file with
-the old group key and writes the group's records to one plain JSON file. It is run once, by Norman, on his own laptop.
+Moving the group to the members version (section 7 of `docs/members-design.md`). It opens the old backup file with the old group key and
+writes the **starting file**, which "Start a group" in the app reads. It is run once, by Norman, on his own laptop.
 
 ## Run it
 
@@ -19,19 +19,16 @@ npm run move-to-members -- <old backup file> <output file>
 
 ## What it writes
 
-`{ format: "move-to-members/1", from, madeAt, players, decks, games, group }`:
+The starting file, `{ format: "deck-atlas-start/1", suite: 1, records }` (`src/core/starting-file.ts`, read by `readStartingFile`):
 
-- `from` is the old group's id, `madeAt` the time it was made (milliseconds since 1970, like every time in a record), `group` the
-  group's record or `null` if the file has none.
-- Each record keeps its `id`, its values and `edits`: for each field only the time of its last edit.
+- One entry per record: its `id` unchanged, `fields` (all its values) and `time`, the time of its newest edit. A time later than the
+  moment the file is made is set to that moment and counted ("Dated in the future, set to now"): the app turns down a whole file with a
+  record dated after the phone's clock.
 - Dropped: `byOwner` and `since` of every edit, a player's `phones`, and anything that isn't a field of the record.
 - The file has mode 0600 (only you can read it).
 
 **The output holds the group's data unencrypted. Delete it after the move** (and the old backup file, if it isn't needed any more). Don't
 commit it, send it or leave it in a synced folder.
-
-The new format doesn't exist yet, so nothing here invents it. The second half, turning this file into the new starting file, waits until
-it does.
 
 ## How it reuses the app's code
 
@@ -44,5 +41,5 @@ says nothing of its content, and left out; the rest goes on. A record whose id c
 
 ## Tests
 
-`npm test` runs `move.test.ts` on a made-up group and a made-up key. Never run the script on the group's real backup anywhere but on
+`npm test` runs `move.test.ts` on a made-up group and a made-up key, and checks that the app's `readStartingFile` takes the output. Never run the script on the group's real backup anywhere but on
 Norman's own laptop, by Norman.
