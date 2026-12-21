@@ -6,7 +6,7 @@ import { awayDevices } from './members-doors'
 import { currentList, type MembersDatabase } from './members-database'
 import { listSnapshots } from './snapshots'
 
-/** What the admin panel shows (docs/members-design.md sections 1, 4 and 5): the devices, the waiting edits, and what a Fresh start would change. Reading only. */
+/** What the admin panel shows (docs/members-design.md sections 1, 4 and 5): the devices and what a Fresh start would change. Reading only. */
 
 export interface DeviceRow {
   id: string
@@ -35,42 +35,6 @@ export async function devicesOf(db: MembersDatabase, own: string, now = Date.now
     label: phone.kind === 'server' || count(phone.player) >= 2 ? phone.label : '',
   })
   return [...list.phones].sort((a, b) => Number(b.id === own) - Number(a.id === own) || a.name.localeCompare(b.name)).map(row)
-}
-
-/** The edits of one removed device that the admin neither kept nor dropped. */
-export interface WaitingEdits {
-  /** The removed device's id, and the name the list had for it. */
-  device: string
-  name: string
-  /** The edits' ids: what "Add them" keeps and "Drop them" drops, all or nothing. */
-  ids: string[]
-  /** The time of the newest one. */
-  last: number
-  /** What they are, by kind: `games`, `decks`, `players`. */
-  kinds: { games: number; decks: number; players: number }
-}
-
-/**
- * The edits stored from devices that were removed and are neither in `kept` nor in `dropped`, one row per device (section 4). What the admin had when it removed the device
- * is in `kept` or was history that goes (`takeList`); what is left is what some other phone held and passes on to the admin, signed (the list keeps the removed device's keys).
- * They count for nothing in the meantime (the replay does not know the device any more). "Add them" puts the ids into `kept`, "Drop them" into `dropped` (`adminSettleEdits`);
- * the row stays until one of the two.
- */
-export async function readWaiting(db: MembersDatabase): Promise<WaitingEdits[]> {
-  const list = await currentList(db)
-  if (!list) return []
-  const [removed, kept, dropped] = [new Map(list.removed.map(phone => [phone.id, phone])), new Set(list.kept), new Set(list.dropped)]
-  const rows = new Map<string, WaitingEdits>()
-  for (const edit of await db.edits.toArray()) {
-    if (!removed.get(edit.signer) || kept.has(edit.id) || dropped.has(edit.id)) continue
-    const row = rows.get(edit.signer) ?? { device: edit.signer, name: removed.get(edit.signer)!.name, ids: [], last: 0, kinds: { games: 0, decks: 0, players: 0 } }
-    row.ids.push(edit.id)
-    row.last = Math.max(row.last, edit.time)
-    const kind = kindOf(edit.record)
-    if (kind === 'games' || kind === 'decks' || kind === 'players') row.kinds[kind]++
-    rows.set(edit.signer, row)
-  }
-  return [...rows.values()].sort((a, b) => a.last - b.last)
 }
 
 export interface FreshPreview {

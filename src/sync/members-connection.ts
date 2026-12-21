@@ -35,6 +35,8 @@ export interface GroupStore {
   /** Lists ranking above `rank`, in the order they can be taken, the newest last. */
   listsAbove: (rank: Rank | null) => Promise<MemberList[]>
   takeList: (raw: unknown) => Promise<MemberList | null>
+  /** Asked of a list that was not taken: does its signature not fit (a sender passing on forgeries)? */
+  forgedList: (raw: unknown) => Promise<boolean>
   editIds: () => Promise<string[]>
   editsById: (ids: string[]) => Promise<StoredEdit[]>
   takeEdits: (raws: unknown[]) => Promise<EditsTaken>
@@ -202,7 +204,7 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     if (!peer) senders.delete(sender)
     if (taken.forged > 0 && owner) gate.block(owner)
     for (const id of taken.ids) peer?.known.add(id)
-    if (taken.stored > 0) events.onChanged()
+    if (taken.fresh.length > 0) events.onChanged()
     await passOn(taken.fresh, sender)
   }, batchWait)
 
@@ -216,13 +218,13 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
       ensureHello(peerId)
       await reconcile(peerId)
     },
-    async lists(_, __, text) {
+    async lists(_, peer, text) {
       const raw = readListMessage(text)
       if (raw === null) return events.onProblem()
       if (await store.takeList(raw)) {
         await afterStateChange()
         events.onChanged()
-      }
+      } else if (await store.forgedList(raw)) gate.block(peer.userId)
     },
     async have(peerId, peer, text) {
       const have = readHave(text)

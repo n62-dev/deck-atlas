@@ -30,7 +30,7 @@ export interface ReplayList {
   /** The id of the admin's phone (`admin.phone` in the member list), which is on `phones`. */
   admin: string
   phones: readonly { id: string; player: string; /** When the phone was added. */ added: number }[]
-  /** Edit ids the admin vouched for: they count, signed by anyone, and need no check. */
+  /** Edit ids the admin vouched for: they count, signed by anyone, and need no check. Adding a player's first device puts the current winners of their records here. */
   kept: readonly string[]
   /** Edit ids that were undone, though their signer stays on the list. */
   dropped: readonly string[]
@@ -47,8 +47,12 @@ export interface Replayed {
   winners: Set<string>
 }
 
-/** An edit dated further ahead than this, by the phone's own clock, is left out until the time has come (A4). */
-export const MAX_AHEAD = 24 * 60 * 60 * 1000
+/**
+ * An edit dated further ahead than this, by the phone's own clock, is left out until the time has come (A4). A member who dates every edit a day ahead would win
+ * every last-writer conflict on what anyone may edit (a game's note), so for an edit of an existing record it is an hour (review F15); making a record keeps the day.
+ */
+export const MAX_AHEAD = 60 * 60 * 1000
+export const MAX_AHEAD_CREATE = 24 * 60 * 60 * 1000
 
 /** Of a game, only these can change once it is saved. */
 const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
@@ -80,20 +84,24 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
 
   /** The owner of a player or deck, after merges. */
   const ownerOf = (record: string, fields: Fields) => find(kindOf(record) === 'decks' ? fields.player : record)
-  /** Anyone may change what belongs to a player until a phone of theirs has been added; after that only they. */
   const isOwner = (owner: string, signer: string) => {
     const mine = phones.get(signer)
     return mine !== undefined && find(mine.player) === owner
   }
-  const mayChange = (owner: string, signer: string, time: number) =>
-    isOwner(owner, signer) || !list.phones.some(phone => phone.added <= time && find(phone.player) === owner)
-
   /** Is this player (after merges) one who uses the app, by any phone on the newest list? */
   const hasPhone = (player: string) => list.phones.some(phone => find(phone.player) === player)
+  /**
+   * Anyone may change what belongs to a player who has no phone on the newest list; once one is added, only they (review F4: not by the edit's date, which the signer
+   * chooses). What others did before is in `kept`, put there when the phone was added.
+   */
+  const mayChange = (owner: string, signer: string) => isOwner(owner, signer) || !hasPhone(owner)
 
   /** May this edit be made, by the list and what came before it? Not asked of an edit in `kept`. */
   function mayMake(edit: Edit, kind: Kind): boolean {
-    if (!phones.has(edit.signer) || dropped.has(edit.id) || edit.time > now + MAX_AHEAD) return false
+    const signer = phones.get(edit.signer)
+    if (!signer || dropped.has(edit.id) || edit.time > now + (edit.create ? MAX_AHEAD_CREATE : MAX_AHEAD)) return false
+    // Nothing honest is signed before the phone was added (review F4).
+    if (edit.time < signer.added) return false
     // A late edit from a phone that was offline when a snapshot was restored (made before the restore, not vouched for) stays out.
     if (list.cutoff !== undefined && edit.time < list.cutoff) return false
     // Only guests are merged. A player with a phone merged into another would make that phone the other's owner, with all their decks.
@@ -104,7 +112,7 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
       // The group record too is the admin's (else a member could backdate its making and name the group).
       if (kind === 'group') return edit.signer === list.admin
       // The record's id names its maker (H10); a deck is made for its player, who may be one who uses the app only if they make it themselves.
-      return makerOf(edit.record) === edit.signer && (kind !== 'decks' || mayChange(find(edit.fields.player), edit.signer, edit.time))
+      return makerOf(edit.record) === edit.signer && (kind !== 'decks' || mayChange(find(edit.fields.player), edit.signer))
     }
     if (!record) return false
     if (kind === 'games') {
@@ -121,8 +129,8 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
     // Only the owner deletes for good; for a record whose owner has no phone on the newest list (a removed friend's decks), only the admin (Norman, 2026-12-20).
     if ('goneAt' in edit.fields) return isOwner(owner, edit.signer) || (edit.signer === list.admin && !hasPhone(owner))
     // A deck goes only to a player one may change, as when it is made: else a deck could be pushed into someone's account by moving it.
-    if (kind === 'decks' && 'player' in edit.fields && !mayChange(find(edit.fields.player), edit.signer, edit.time)) return false
-    return mayChange(owner, edit.signer, edit.time)
+    if (kind === 'decks' && 'player' in edit.fields && !mayChange(find(edit.fields.player), edit.signer)) return false
+    return mayChange(owner, edit.signer)
   }
 
   const all = new Map<string, Edit>()
@@ -148,4 +156,17 @@ function withDefaults(id: string, fields: Fields): Fields {
   const complete: Fields = { id }
   for (const [name, { empty }] of fieldsOf(kind)) if (!NOT_IN_EDITS.includes(name)) complete[name] = name in fields ? fields[name] : empty
   return complete
+}
+
+/**
+ * The winners among the records that belong to a player (after merges): the player's own record and their decks. When the player's first device is added these go into `kept`
+ * (a small Fresh start for that player), so that what others did for them before stays, and nothing others sign afterwards counts (review F4).
+ */
+export function winnersOfPlayer(result: Replayed, player: string): string[] {
+  const find = (id: string) => followMerges(other => result.records[other]?.mergedInto as string | null | undefined, id)
+  const mine = (record: string) => {
+    const kind = kindOf(record)
+    return kind === 'players' ? find(record) === player : kind === 'decks' && typeof result.records[record]?.player === 'string' && find(result.records[record].player as string) === player
+  }
+  return result.counted.filter(edit => result.winners.has(edit.id) && mine(edit.record)).map(edit => edit.id)
 }

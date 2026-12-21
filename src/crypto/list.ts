@@ -58,7 +58,7 @@ export const MAX_PASSKEY_NAME = 24
 
 /**
  * A removed device: its id, the name the list had for it, when it was removed (milliseconds since 1970 on the admin's clock) and the public keys it had. The keys stay so
- * that an edit it signed that the admin didn't have (waiting, section 4) can still be checked by every phone, and so that its line identity is known (the door sends it the list).
+ * that its line identity is known (the door sends it the list) and it can't be listed again; what it signs afterwards is not believed (no waiting edits, review F1).
  */
 export interface RemovedPhone { id: string; name: string; at: number; keys: WireKeys }
 
@@ -280,10 +280,11 @@ export function nextList(list: ListBody, changes: Changes): ListBody {
 /** A list at a higher term, for the recovery code to sign (`signListWithRecovery`): whoever has the code makes a new admin. */
 export const recoveredList = (list: ListBody, changes: Changes): ListBody => ({ ...nextList(list, changes), term: list.term + 1 })
 
-export function addPhone(list: ListBody, phone: ListPhone): ListBody {
+/** `keep`: edits the admin vouches for in the same list; for a player's first device, the winners of their records (`keptForNewDevice`, review F4). */
+export function addPhone(list: ListBody, phone: ListPhone, keep: string[] = []): ListBody {
   if (list.removed.some(({ id }) => id === phone.id)) throw new RangeError('This phone was removed; it has to join with new keys')
   if (list.phones.some(listed => listed.id === phone.id)) throw new RangeError('This phone is on the list already')
-  return nextList(list, { phones: [...list.phones, phone] })
+  return nextList(list, { phones: [...list.phones, phone], ...(keep.length > 0 && { kept: [...list.kept, ...keep] }) })
 }
 
 /**

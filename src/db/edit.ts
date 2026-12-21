@@ -6,7 +6,10 @@ import { newRecordId } from '../core/record-ids'
 import type { Fields } from '../core/values'
 import { signEdit } from '../crypto/edit'
 import type { Database } from './database'
-import { takeEditsChecked } from './members-store'
+import { currentList } from './members-database'
+import { replayEdits, takeEditsChecked } from './members-store'
+import { replay } from '../core/replay'
+import { replayListOf } from '../crypto/list-views'
 
 type Values<K extends Kind> = Partial<Omit<Records[K], 'id' | 'phones'>>
 
@@ -91,11 +94,15 @@ async function allowed(db: Database, record: Fields, values: Fields): Promise<vo
   if (typeof to === 'string' && !isMe(to, person, players) && usesApp(to, players)) throw new NotOwner(players.find(player => player.id === to)?.name ?? '')
 }
 
-/** The edit's time: now, but after the record's last edit, so that an edit always beats what its author saw, also when this phone's clock is behind. */
-async function timeFor(db: Database, record: string): Promise<number> {
+/**
+ * The edit's time: now, but after the record's last counted edit (so that an edit always beats what its author saw, also when this phone's clock is behind), and not
+ * before this phone was added (an edit dated earlier would not count). Edits that don't count, a far-ahead one a member stored, steer nothing (review F3).
+ */
+async function timeFor(db: Database, record: string, added: number): Promise<number> {
   let last = 0
-  for (const { time } of await db.edits.where('record').equals(record).toArray()) last = Math.max(last, time)
-  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(Date.now(), last + 1))
+  const list = await currentList(db)
+  if (list) for (const edit of replay(await replayEdits(db), replayListOf(list), Date.now()).counted) if (edit.record === record) last = Math.max(last, edit.time)
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(Date.now(), last + 1, added))
 }
 
 async function sign(db: Database, record: string, fields: Fields, create: boolean): Promise<void> {
@@ -103,11 +110,16 @@ async function sign(db: Database, record: string, fields: Fields, create: boolea
   // A game finished after leaving would otherwise go to the next group the phone joins.
   if (!list) throw new Error('This phone is in no group.')
   if (!list.phones.some(({ id }) => id === phone.id)) throw new Error('This phone is not on the group’s list.')
-  const edit = await signEdit(phone.keys, { group: list.group, record, time: await timeFor(db, record), fields, ...(create && { create: true as const }) })
+  const added = list.phones.find(({ id }) => id === phone.id)!.added
+  const edit = await signEdit(phone.keys, { group: list.group, record, time: await timeFor(db, record, added), fields, ...(create && { create: true as const }) })
   const taken = await takeEditsChecked(db, [JSON.parse(JSON.stringify(edit))])
-  if (taken.stored === 0) throw new Error('The edit was not taken.')
-  // Taken, but left out by the replay (its rules, or a time ahead): the screens' own checks should have said so first.
-  if (create && !(await db.records.get(record))) throw new NotOwner('')
+  // Not stored (dated before a restore's cutoff, say), or stored and left out by the replay (its rules, or a time ahead): the screens' own checks should have said so first.
+  // It is not kept, so that it can't count later by surprise (review F3).
+  if (taken.stored === 0 || !taken.counted.includes(taken.ids[0])) {
+    if (taken.fresh.includes(taken.ids[0])) await db.edits.delete(taken.ids[0])
+    if (create && taken.stored > 0) throw new NotOwner('')
+    throw new Error('The change was left out. Is this phone’s clock right?')
+  }
   for (const listener of db.saved) listener(taken.ids)
 }
 

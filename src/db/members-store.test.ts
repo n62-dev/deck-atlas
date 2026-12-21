@@ -5,7 +5,7 @@ import { bodyOf, nextList } from '../crypto/list'
 import { GROUP, sent } from '../crypto/made-up-list'
 import { isGroupDatabase } from './database'
 import { MembersDatabase, membersDatabaseName } from './members-database'
-import { firstList, readRecords, refresh, replayEdits, storedEdits, takeEdits, takeList } from './members-store'
+import { firstList, isForgedList, MAX_STORED_AHEAD, readRecords, refresh, replayEdits, storedEdits, takeEdits, takeEditsChecked, takeList } from './members-store'
 import { aMembersGroup, at, NOW } from './members-test-group'
 
 it('uses a database of its own, which an old group database never matches, and leaves the old one alone', async () => {
@@ -105,4 +105,48 @@ it('keeps an edit dated ahead but does not count it until its time has come', as
   expect(await db.edits.count()).toBe(3)
   await refresh(db, NOW + 2 * 24 * 3600 * 1000)
   expect((await readRecords(db, 'decks'))[0].label).toBe('Later')
+})
+
+it('F3: an edit dated more than a week ahead is not stored at all, one dated less is stored and counts when its time has come', async () => {
+  const { g, db, makePlayer, makeDeck, change, take, deck } = await aMembersGroup()
+  await take([await makePlayer(g.ben, 'Ben'), await makeDeck(g.ben)])
+  const [far, near] = [await change(g.ben, deck(g.ben), NOW + MAX_STORED_AHEAD + 1, { label: 'x' }), await change(g.ben, deck(g.ben), NOW + MAX_STORED_AHEAD, { label: 'y' })]
+  expect(await take([far])).toBe(0)
+  expect(await take([near])).toBe(1)
+  expect(await db.edits.count()).toBe(3)
+  await refresh(db, NOW + MAX_STORED_AHEAD)
+  expect((await readRecords(db, 'decks'))[0].label).toBe('y')
+})
+
+it('F10: edits that are held already are not written again and start no replay, whoever sends them', async () => {
+  const { g, db, makePlayer, makeDeck, change, deck, take } = await aMembersGroup()
+  const edits = [await makePlayer(g.ben, 'Ben'), await makeDeck(g.ben)]
+  expect(await take(edits)).toBe(2)
+  // A row that only a rebuild would remove: if the second batch replays, it is gone.
+  await db.records.put({ id: 'players/marker', kind: 'players' } as never)
+  const again = await takeEditsChecked(db, edits, NOW)
+  expect(again).toMatchObject({ stored: 2, fresh: [], counted: [] })
+  expect(await db.records.get('players/marker')).toBeDefined()
+  // A new edit among them does rebuild, and says which edits count.
+  const next = await change(g.ben, deck(g.ben), at(3), { label: 'Eel' })
+  const more = await takeEditsChecked(db, [...edits, next], NOW)
+  expect(more.fresh).toHaveLength(1)
+  expect(more.counted).toHaveLength(3)
+  expect(await db.records.get('players/marker')).toBeUndefined()
+})
+
+it('F17: a list whose signature does not fit is called forged; a stale, foreign or unreadable one is not', async () => {
+  const { g, db, takeNext, first } = await aMembersGroup()
+  const current = (await db.list.get('current'))!.list
+  const next = nextList(bodyOf(current), {})
+  // Signed by Ben's phone key instead of the admin's: ranks higher, signature doesn't fit.
+  expect(await isForgedList(db, sent(await g.signAsAdmin(next, g.keyA, g.ben.keys)))).toBe(true)
+  // The admin's own is fine; the same list again, a lower one, another group, junk.
+  const real = sent(await g.signAsAdmin(next))
+  expect(await isForgedList(db, real)).toBe(false)
+  await takeNext({})
+  expect(await isForgedList(db, sent(await g.signAsAdmin(next, g.keyA, g.ben.keys))), 'no longer ranks higher').toBe(false)
+  expect(await isForgedList(db, sent(first))).toBe(false)
+  expect(await isForgedList(db, { ...(sent(await g.signAsAdmin(nextList(bodyOf((await db.list.get('current'))!.list), {}), g.keyA, g.ben.keys)) as object), group: 'another' })).toBe(false)
+  expect(await isForgedList(db, 'junk')).toBe(false)
 })

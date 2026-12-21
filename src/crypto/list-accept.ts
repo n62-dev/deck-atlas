@@ -41,7 +41,7 @@ export async function signListWithRecovery(body: ListBody, keys: PhoneKeys): Pro
 }
 
 /** Both of the admin's signatures, checked with the keys of `anchor`'s admin (the list the phone has). */
-async function signedByAdmin(anchor: ListBody, list: MemberList, body: ListBody): Promise<boolean> {
+export async function signedByAdmin(anchor: ListBody, list: MemberList, body: ListBody): Promise<boolean> {
   const admin = anchor.phones.find(({ id }) => id === anchor.admin.phone)
   const keys = admin && decodeKeys(admin.keys)
   const { phone, passkey } = list.signatures
@@ -59,7 +59,7 @@ async function signedByAdmin(anchor: ListBody, list: MemberList, body: ListBody)
   return false
 }
 
-async function signedByRecovery(anchor: ListBody, list: MemberList, body: ListBody): Promise<boolean> {
+export async function signedByRecovery(anchor: ListBody, list: MemberList, body: ListBody): Promise<boolean> {
   const keys = decodeKeys(anchor.recovery.keys)
   return keys !== null && list.signatures.recovery !== undefined && keys.suite === body.suite && await verify(keys, 'list', body, list.signatures.recovery)
 }
@@ -78,7 +78,7 @@ export async function acceptList(current: MemberList | null, raw: unknown): Prom
     if ((list.cutoff ?? 0) < (current.cutoff ?? 0)) return null
     if (compareRank(await rankOf(body), await rankOf(bodyOf(current))) <= 0) return null
     // A Set: up to MAX_IDS each, and this runs before any signature is checked.
-    // Each removed phone stays removed, with the keys it had: waiting edits are checked against them.
+    // Each removed phone stays removed, with the keys it had (its line identity, and it can't be listed again).
     const removed = new Map(list.removed.map(({ id, keys }) => [id, JSON.stringify(keys)]))
     if (!current.removed.every(({ id, keys }) => removed.get(id) === JSON.stringify(keys))) return null
   }

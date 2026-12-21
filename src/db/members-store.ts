@@ -2,9 +2,9 @@ import { kindOf, type Kind } from '../core/fields'
 import { replay, wellFormed, type Edit } from '../core/replay'
 import { isFields } from '../core/values'
 import { checkEdit, type StoredEdit } from '../crypto/edit'
-import { bodyOf, listHash, readList, type MemberList } from '../crypto/list'
+import { bodyOf, compareRank, listHash, rankOf, readList, type MemberList } from '../crypto/list'
 import { editCheckOf, replayListOf } from '../crypto/list-views'
-import { acceptList } from '../crypto/list-accept'
+import { acceptList, signedByAdmin, signedByRecovery } from '../crypto/list-accept'
 import { noteChain } from './members-chain'
 import { currentList, type EditRow, type ListRow, type MembersDatabase, type RecordRow } from './members-database'
 
@@ -39,31 +39,28 @@ export async function readRecords(db: MembersDatabase, kind?: Kind): Promise<Rec
 }
 
 /**
- * What to keep of the stored edits under this list: in `kept` (and then without a signature); signed by a listed phone; or signed by a removed phone, which is a waiting edit
- * (section 4: neither kept nor dropped; it counts for nothing, but is held and passed on so that it reaches the admin). Not dropped, and not dated before the cutoff.
- * `superseded`: when the list removes phones now, the edits the list before it counted that no longer decide anything (not `winners`): what a newly removed phone made of
- * those is history the admin had, since the removal's `kept` holds what still decides something, so it is not waiting and goes. What was a winner here and isn't in `kept` is
- * waiting, since the admin did not have it. (A phone that was behind may hold an edit the admin had counted and superseded as a winner of its own: harmless, the admin adds or drops it.)
+ * What to keep of the stored edits under this list: in `kept` (and then without a signature), or signed by a listed phone; not dropped, and not dated before the cutoff.
+ * What a removed phone signed that the admin did not keep goes, and later ones are not taken (review F1: no waiting edits).
  */
-async function prune(db: MembersDatabase, list: MemberList, superseded: ReadonlySet<string> = new Set(), newlyRemoved: ReadonlySet<string> = new Set()): Promise<void> {
-  const [kept, dropped, listed, removed] = [new Set(list.kept), new Set(list.dropped), new Set(list.phones.map(({ id }) => id)), new Set(list.removed.map(({ id }) => id))]
+async function prune(db: MembersDatabase, list: MemberList): Promise<void> {
+  const [kept, dropped, listed] = [new Set(list.kept), new Set(list.dropped), new Set(list.phones.map(({ id }) => id))]
   const [remove, change]: [string[], EditRow[]] = [[], []]
   for (const row of await db.edits.toArray()) {
     if (kept.has(row.id)) {
       if (row.signature !== undefined) change.push(row)
-    } else if (dropped.has(row.id) || row.signature === undefined || (list.cutoff !== undefined && row.time < list.cutoff)) remove.push(row.id)
-    else if (!listed.has(row.signer) && (!removed.has(row.signer) || (newlyRemoved.has(row.signer) && superseded.has(row.id)))) remove.push(row.id)
+    } else if (dropped.has(row.id) || row.signature === undefined || (list.cutoff !== undefined && row.time < list.cutoff) || !listed.has(row.signer)) remove.push(row.id)
   }
   await db.edits.bulkDelete(remove)
   // The signatures of vouched edits are not kept (section 5).
   await db.edits.bulkPut(change.map(({ signature: _, ...row }) => row))
 }
 
-/** The records again from the edits and the list, in the open transaction. `now` decides which edits are too far ahead to count yet. */
-async function rebuild(db: MembersDatabase, list: MemberList, now: number): Promise<void> {
-  const { records } = replay(await replayEdits(db), replayListOf(list), now)
+/** The records again from the edits and the list, in the open transaction; the ids of the edits that count. `now` decides which edits are too far ahead to count yet. */
+async function rebuild(db: MembersDatabase, list: MemberList, now: number): Promise<Set<string>> {
+  const { records, counted } = replay(await replayEdits(db), replayListOf(list), now)
   await db.records.clear()
   await db.records.bulkPut(Object.values(records).map(record => ({ ...record, kind: kindOf(record.id as string)! }) as RecordRow))
+  return new Set(counted.map(({ id }) => id))
 }
 
 const TABLES = (db: MembersDatabase) => [db.edits, db.list, db.records, db.chain]
@@ -101,8 +98,8 @@ export async function firstList(db: MembersDatabase, raw: unknown, now = Date.no
 
 /**
  * A later list: taken only if `acceptList` takes it against the one stored (signed as the admin or the recovery key of that list, ranking
- * higher, never lowering the suite, never taking a removed phone back). It then drops what it no longer needs: the edits those it dropped, what a newly removed
- * phone made that the old list counted and the new one doesn't keep, and the signatures of those it keeps. The other edits of a removed phone wait (`prune`). A Fresh start and a removal both end here.
+ * higher, never lowering the suite, never taking a removed phone back). It then drops what it no longer needs (`prune`): the edits it dropped, what a removed phone signed
+ * that the list doesn't keep, and the signatures of those it keeps. A Fresh start and a removal both end here.
  */
 export async function takeList(db: MembersDatabase, raw: unknown, now = Date.now()): Promise<MemberList | null> {
   try {
@@ -118,10 +115,7 @@ export async function takeList(db: MembersDatabase, raw: unknown, now = Date.now
         if ((await db.list.get('current'))?.hash !== row.hash) return false
         await db.list.put(next)
         await noteChain(db, current, list, next.hash)
-        const already = new Set(current.removed.map(({ id }) => id))
-        const newly = new Set(list.removed.filter(({ id }) => !already.has(id)).map(({ id }) => id))
-        const earlier = newly.size > 0 ? replay(await replayEdits(db), replayListOf(current), now) : null
-        await prune(db, list, earlier ? new Set(earlier.counted.map(({ id }) => id).filter(id => !earlier.winners.has(id))) : undefined, newly)
+        await prune(db, list)
         await rebuild(db, list, now)
         return true
       })
@@ -131,6 +125,23 @@ export async function takeList(db: MembersDatabase, raw: unknown, now = Date.now
     // Storage that fails or holds nonsense is no list.
   }
   return null
+}
+
+/**
+ * Is this a list whose signature doesn't fit: well formed, of this group, ranking above the stored one, and not signed as the stored list asks (review F17)? A sender passing
+ * on such lists is blocked like one passing on forged edits. A stale list, one for another group or a malformed one is not this.
+ */
+export async function isForgedList(db: MembersDatabase, raw: unknown): Promise<boolean> {
+  try {
+    const row = await db.list.get('current')
+    const [current, list] = [row ? await readList(row.list) : null, await readList(raw)]
+    if (!current || !list || list.group !== current.group || list.term < current.term) return false
+    const body = bodyOf(list)
+    if (compareRank(await rankOf(body), await rankOf(bodyOf(current))) <= 0) return false
+    return !(list.term > current.term ? await signedByRecovery(current, list, body) : await signedByAdmin(current, list, body))
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -153,7 +164,12 @@ export interface Taken {
   ids: string[]
   /** The ids of those that were new here: what to pass on to other phones. */
   fresh: string[]
+  /** Of `ids`, those that count now (the replay's answer, asked only when something new was stored): one that doesn't was stored but left out by its rules, or is dated too far ahead. */
+  counted: string[]
 }
+
+/** An edit dated further ahead than this, by this phone's clock, is not stored at all (review F3); between this and `MAX_AHEAD` it is stored and counts once the time has come. */
+export const MAX_STORED_AHEAD = 7 * 24 * 60 * 60 * 1000
 
 /**
  * Stores the edits that `openEdit` believes under the stored list and that are well formed, however many a sender made up; the rest is skipped
@@ -161,7 +177,7 @@ export interface Taken {
  * and is skipped. A phone gets at most `cap` (`MAX_EDITS_PER_PHONE`; a test passes a small one) signed edits. Records are worked out once, after the whole batch.
  */
 export async function takeEditsChecked(db: MembersDatabase, raws: unknown[], now = Date.now(), cap = MAX_EDITS_PER_PHONE): Promise<Taken> {
-  const none: Taken = { stored: 0, forged: 0, capped: 0, ids: [], fresh: [] }
+  const none: Taken = { stored: 0, forged: 0, capped: 0, ids: [], fresh: [], counted: [] }
   try {
     for (let tries = 0; tries < 3; tries++) {
       const row = await db.list.get('current')
@@ -175,6 +191,7 @@ export async function takeEditsChecked(db: MembersDatabase, raws: unknown[], now
         if (bad) forged++
         if (!edit || dropped.has(edit.id) || !wellFormed(edit)) continue
         if (list.cutoff !== undefined && edit.time < list.cutoff && !kept.has(edit.id)) continue
+        if (edit.time > now + MAX_STORED_AHEAD && !kept.has(edit.id)) continue
         const { suite, signature } = raw as StoredEdit
         const { group, record, signer, time, create, fields } = edit
         rows.push({ id: edit.id, suite, group, record, signer, time, ...(create && { create }), fields, ...(!kept.has(edit.id) && { signature }) })
@@ -184,9 +201,12 @@ export async function takeEditsChecked(db: MembersDatabase, raws: unknown[], now
         // Another window may take a list while the signatures are checked; then they are checked again against the newer one.
         if ((await db.list.get('current'))?.hash !== row.hash) return null
         const [allowed, capped, have] = await withinCap(db, rows, cap)
-        await db.edits.bulkPut(allowed)
-        await rebuild(db, list, now)
-        return { stored: allowed.length, forged, capped, ids: allowed.map(({ id }) => id), fresh: allowed.filter(({ id }) => !have.has(id)).map(({ id }) => id) }
+        const fresh = allowed.filter(({ id }) => !have.has(id)).map(({ id }) => id)
+        // Edits we hold already change nothing: no new write and no replay (review F10), whoever sends them again.
+        if (fresh.length > 0) await db.edits.bulkPut(allowed)
+        const counted = fresh.length > 0 ? await rebuild(db, list, now) : new Set<string>()
+        const ids = allowed.map(({ id }) => id)
+        return { stored: allowed.length, forged, capped, ids, fresh, counted: ids.filter(id => counted.has(id)) }
       })
       if (result) return result
     }

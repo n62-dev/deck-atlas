@@ -1,7 +1,7 @@
 <script lang="ts">
   import { count } from './count'
   import { readBinnedGames } from '../../db/game-admin'
-  import { readDevices, readPasskeys, readWaiting } from '../../db/admin-panel'
+  import { readDevices, readPasskeys } from '../../db/admin-panel'
   import { db, live } from '../../db/database'
   import { readGroup } from '../../db/group'
   import { closeOnBack } from '../../ui/close-on-back'
@@ -12,22 +12,21 @@
   import AdminGames from './AdminGames.svelte'
   import AdminHandover from './AdminHandover.svelte'
   import AdminPasskeys from './AdminPasskeys.svelte'
-  import AdminWaiting from './AdminWaiting.svelte'
   import Page from './Page.svelte'
   import PageRow from './PageRow.svelte'
   import RecoverAdmin from './RecoverAdmin.svelte'
   import './members.css'
 
   /**
-   * The admin panel, one tap from the group's page and only on the admin's device (docs/members-design.md sections 1, 4 and 5): add a device, the devices (remove one), waiting
-   * edits, passkeys, deleted games, Fresh start, hand over and the recovery code. Each opens in place and Back (and Android's back) closes it; what was done shows once, in a box,
+   * The admin panel, one tap from the group's page and only on the admin's device (docs/members-design.md sections 1, 4 and 5): add a device, the devices (remove one),
+   * passkeys, deleted games, Fresh start, hand over and the recovery code. Each opens in place and Back (and Android's back) closes it; what was done shows once, in a box,
    * until the panel is left. A red line says when there is no passkey. On a member's device the same page is only the way to take over with the recovery code.
    */
   const { onBack }: { onBack: () => void } = $props()
 
-  type View = 'add' | 'server' | 'devices' | 'waiting' | 'passkeys' | 'games' | 'fresh' | 'handover' | 'code'
+  type View = 'add' | 'server' | 'devices' | 'passkeys' | 'games' | 'fresh' | 'handover' | 'code'
   const TITLES: Record<View, string> = {
-    add: 'Add a device', server: 'Add a server', devices: 'Devices', waiting: 'Waiting edits', passkeys: 'Passkeys', games: 'Deleted games', fresh: 'Fresh start', handover: 'Hand over', code: 'Recovery code',
+    add: 'Add a device', server: 'Add a server', devices: 'Devices', passkeys: 'Passkeys', games: 'Deleted games', fresh: 'Fresh start', handover: 'Hand over', code: 'Recovery code',
   }
 
   let view = $state<View | null>(null)
@@ -35,7 +34,6 @@
   const group = live(() => readGroup(db))
   const devices = live(() => readDevices(db))
   const passkeys = live(() => readPasskeys(db))
-  const waiting = live(() => readWaiting(db))
   const binned = live(() => readBinnedGames(db))
 
   // Android's back and Safari's swipe close the open view before they leave the panel.
@@ -43,7 +41,6 @@
   // What was done shows once, on the panel's first page: opening another page lets go of it.
   $effect(() => void (view !== null && (note = '')))
   const done = (text: string) => ((note = text), (view = null))
-  const waitingCount = $derived(($waiting ?? []).reduce((sum, row) => sum + row.ids.length, 0))
 </script>
 
 {#if $group?.admin && (view === 'add' || view === 'server')}
@@ -56,8 +53,6 @@
       <RecoverAdmin onDone={text => (note = text)} />
     {:else if view === 'devices'}
       <AdminDevices onDone={done} />
-    {:else if view === 'waiting'}
-      <AdminWaiting onDone={done} />
     {:else if view === 'passkeys'}
       <AdminPasskeys myName={me?.name ?? 'Admin'} />
     {:else if view === 'games'}
@@ -80,7 +75,6 @@
         <PageRow label="Add a device" onOpen={() => (view = 'add')} />
         <PageRow label="Add a server" onOpen={() => (view = 'server')} />
         <PageRow label="Devices" value={count($devices?.length ?? 0, 'device')} onOpen={() => (view = 'devices')} />
-        {#if waitingCount > 0}<PageRow label={count(waitingCount, 'waiting edit')} onOpen={() => (view = 'waiting')} />{/if}
         <PageRow label="Passkeys" value={$passkeys?.length ? count($passkeys.length, 'passkey') : 'none'} onOpen={() => (view = 'passkeys')} />
         <PageRow label="Deleted games" value={String($binned?.length ?? 0)} onOpen={() => (view = 'games')} />
         <PageRow label="Fresh start" onOpen={() => (view = 'fresh')} />

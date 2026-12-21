@@ -4,8 +4,6 @@ import { replay, type Edit, type ReplayList } from './replay'
 
 export interface List extends ReplayList {
   version: number
-  /** The ids of phones the admin removed: their edits that aren't kept or dropped are held and passed on (waiting, section 4), but count for nothing. */
-  removed?: string[]
 }
 
 export function edit(id: string, signer: string, time: number, record: string, fields: Edit['fields'], create?: true): Edit {
@@ -21,13 +19,8 @@ export class PhoneStore {
   /** `now` is the phones' shared clock in the tests, so that all of them see an edit dated just ahead become valid at the same time. */
   constructor(public list: List, readonly now: () => number) {}
 
-  /** Kept if the list has its id, or its signer is on the list or was removed (waiting) and it isn't dropped; others aren't stored or passed on. */
-  #acceptable = (edit: Edit) => this.list.kept.includes(edit.id) || ((this.list.phones.some(phone => phone.id === edit.signer) || (this.list.removed ?? []).includes(edit.signer)) && !this.list.dropped.includes(edit.id))
-
-  /** The edits of removed phones that the list neither keeps nor drops: what the admin's panel shows. */
-  waiting() {
-    return this.edits().filter(edit => (this.list.removed ?? []).includes(edit.signer) && !this.list.kept.includes(edit.id))
-  }
+  /** Kept if the list has its id, or its signer is on the list and it isn't dropped; others (a removed phone's, too) aren't stored or passed on. */
+  #acceptable = (edit: Edit) => this.list.kept.includes(edit.id) || (this.list.phones.some(phone => phone.id === edit.signer) && !this.list.dropped.includes(edit.id))
 
   /** A list ranks higher by its version; a phone that has the newer one first throws away what it no longer keeps. */
   takeList(list: List) {

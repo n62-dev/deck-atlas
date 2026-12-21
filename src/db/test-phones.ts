@@ -5,6 +5,7 @@ import { signList } from '../crypto/list-accept'
 import { makePhoneKeys } from '../crypto/keys'
 import { Database } from './database'
 import { create } from './edit'
+import { keptForNewDevice } from './fresh-start'
 import { firstList, readRecords, storedEdits, takeEditsChecked, takeList } from './members-store'
 import { currentList } from './members-database'
 import { phoneOf, type Phone } from './own-phone'
@@ -50,7 +51,8 @@ export async function addDevice(admin: Database, player: string, name: string, p
   if (vi.isFakeTimers()) vi.setSystemTime(Date.now() + 1000)
   const list = (await currentList(admin))!
   const entry = { id: made.id, keys: wireKeys(made.publicKeys), player, name, kind: more.kind ?? 'device', label: more.label ?? '', added: Date.now() }
-  await takeList(admin, await signList(addPhone(bodyOf(list), entry), (await admin.phone).keys, null))
+  // As the admin's add does (members-admin.ts): the player's first device keeps the winners of their records.
+  await takeList(admin, await signList(addPhone(bodyOf(list), entry, more.kind === 'server' ? [] : await keptForNewDevice(admin, player)), (await admin.phone).keys, null))
   const db = inGroup(made)
   await send(admin, db)
   return db

@@ -2,7 +2,7 @@ import { makeGift } from './crypto/gift'
 import { addPhone, bodyOf, nextList, serverPlayer, wireKeys, type AdminPasskey, type ListPhone, type MemberList, type PhoneKind } from './crypto/list'
 import { signList, type PasskeySigner } from './crypto/list-accept'
 import { newGroupSecret } from './crypto/secret'
-import { freshStart, type FreshStartOptions } from './db/fresh-start'
+import { freshStart, keptForNewDevice, type FreshStartOptions } from './db/fresh-start'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { takeList } from './db/members-store'
 import { listsAbove, newestSecret, putSecret } from './db/members-sync'
@@ -41,13 +41,6 @@ export async function adminSetPasskeys(db: MembersDatabase, phone: MemberPhone, 
   const list = await currentList(db)
   if (!list) throw new RangeError('This phone is not the admin of a group yet')
   return signAndTake(db, phone, nextList(bodyOf(list), { admin: { ...list.admin, passkeys } }), passkey, now)
-}
-
-/** Waiting edits (those of a removed device that the admin did not have): all of them kept, or all dropped, as a list change that asks for the passkey if there is one. */
-export async function adminSettleEdits(db: MembersDatabase, phone: MemberPhone, ids: string[], keep: boolean, passkey: PasskeySigner | null, now = Date.now()): Promise<MemberList> {
-  const list = await currentList(db)
-  if (!list) throw new RangeError('This phone is not the admin of a group yet')
-  return signAndTake(db, phone, nextList(bodyOf(list), keep ? { kept: [...list.kept, ...ids] } : { dropped: [...list.dropped, ...ids] }), passkey, now)
 }
 
 /** A Fresh start from today's data or a snapshot (no phone removed; that is `adminRemove`), signed and taken. Null if there is nothing to start from. */
@@ -106,7 +99,8 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
       const [list, have] = [await currentList(db), await newestSecret(db)]
       if (!list || !have) throw new RangeError('This phone is not the admin of a group yet')
       const entry: ListPhone = { id: found.id, keys: wireKeys(found.keys), player: kind === 'server' ? serverPlayer(found.id) : player, name, kind, label, added: now() }
-      const added = addPhone(bodyOf(list), entry)
+      // The player's first device locks their records: the current winners are kept, so that what others sign about them later counts only if it is kept too (review F4).
+      const added = addPhone(bodyOf(list), entry, kind === 'server' ? [] : await keptForNewDevice(db, player, now()))
       const body = relabel ? { ...added, phones: added.phones.map(listed => (listed.id === relabel.id ? { ...listed, label: relabel.label } : listed)) } : added
       const taken = await takeList(db, await signList(body, phone.keys, passkey), now())
       if (!taken) throw new RangeError('The list was not taken')
