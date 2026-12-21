@@ -16,6 +16,7 @@ import { startJoining } from './members-join'
 import { session } from './members-link'
 import { passkeyFor, proofOf, rpId } from './members-passkeys'
 import type { Intro, JoinOptions } from './sync/joining-room'
+import { note } from './sync/log'
 
 /**
  * What the screens of Settings call to start a group, join one, add a device and move a file (docs/members-design.md sections 4, 5 and 8). The screens may not use
@@ -127,7 +128,7 @@ export interface Joining {
 }
 
 /** The new device's side: null if the text isn't the admin's code. */
-export async function joinGroup(own: Code, adminText: string, viaText = false, testing: Pick<JoinOptions, 'join'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
+export async function joinGroup(own: Code, adminText: string, viaText = false, testing: Pick<JoinOptions, 'join' | 'welcomeWait'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
   const scanned = readPairLink(adminText)
   if (!scanned) return null
   const { openDb, ...options } = testing
@@ -144,17 +145,29 @@ export async function joinGroup(own: Code, adminText: string, viaText = false, t
     refused: side.refused,
     stopped: side.stopped,
     stop: side.stop,
-    close: side.close,
+    // Also the user's Cancel: a welcome that is waited for is given up at once (so `confirm` ends and forgets the new keys), and the room is left in the background.
+    close: async () => {
+      side.giveUp()
+      await side.close().catch(() => {})
+    },
     async confirm() {
       if (await problem) return false
-      // New keys are kept for the group the admin named right before `go`, so that no list is taken without them; they are forgotten again if the joining then fails. If this
-      // phone has keys there already, another window joined first: they stay (re-review N6).
+      // New keys are kept for the group the admin named right before `go`, so that no list is taken without them; they are forgotten again if the joining then fails.
       const { group } = await side.intro
       const fresh = own.group === null
-      if (fresh && !(await keepGroupPhone(group, own.phone))) return false
+      if (fresh && !(await keepGroupPhone(group, own.phone))) {
+        // Keys are there already. Without a list for the group on this phone they are the leftovers of a joining that did not finish (the app was closed while it waited for the
+        // welcome), which nothing names: they are replaced. With a list they are the phone's own, and stay. The rare case that goes wrong: another window of the app is joining the
+        // same group at this very moment, between keeping its keys and taking the welcome; its keys are then taken for leftovers here, and that window ends without a way in (re-review N6).
+        if (await holdsGroup(group)) return false
+        note('joining', 'leftover keys replaced')
+        await forgetGroupPhone(group)
+        if (!(await keepGroupPhone(group, own.phone))) return false
+      }
       const joined = await side.confirm().then(() => side.done, () => null)
       if (!joined) {
-        if (fresh) await forgetGroupPhone(group)
+        // Not joined: the new keys belong to no group, unless a list for it got in after all.
+        if (fresh && !(await holdsGroup(group))) await forgetGroupPhone(group)
         return false
       }
       chooseGroup(membersDatabaseName(joined.group))

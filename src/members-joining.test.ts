@@ -239,6 +239,67 @@ it('leaves the one-time room by itself when nobody finishes in time', async () =
   expect(w.world.joined.slice(-2).every(room => room.isLeft)).toBe(true)
 })
 
+/** Both sides by hand, up to the admin having `went`: the new side has not left, the admin has not sent a welcome. */
+async function readyForWelcome(w: World, options: { stay?: number; welcomeWait?: number } = {}) {
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join, stay: options.stay })
+  const rawNew = await joinAsNew({ keys: w.phones.cleo.phone.keys, own: newcomer, scanned: admin, join: w.world.join, welcomeWait: options.welcomeWait })
+  await rawAdmin.candidate
+  await rawNew.intro
+  await rawNew.go(null)
+  await rawAdmin.went
+  const [adminRoom, newRoom] = w.world.joined.slice(-2)
+  return { rawAdmin, rawNew, adminRoom, newRoom }
+}
+const NOTHING = { lists: [], gift: {} }
+
+it('the admin’s side stays in the room after the welcome until the new device has left, so that a welcome still on its way is not lost', async () => {
+  const w = await aWorld([])
+  const { rawAdmin, rawNew, adminRoom, newRoom } = await readyForWelcome(w)
+  await rawAdmin.welcome(NOTHING)
+  expect(await rawNew.welcome).not.toBeNull()
+  await w.settle()
+  expect(adminRoom.isLeft).toBe(false)
+  await rawNew.close()
+  await w.settle()
+  expect([newRoom.isLeft, adminRoom.isLeft]).toEqual([true, true])
+})
+
+it('the admin’s side leaves after its time at the latest when the new device never does', async () => {
+  const w = await aWorld([])
+  const { rawAdmin, adminRoom } = await readyForWelcome(w, { stay: 60 })
+  await rawAdmin.welcome(NOTHING)
+  await new Promise(resolve => setTimeout(resolve, 20))
+  expect(adminRoom.isLeft).toBe(false)
+  await new Promise(resolve => setTimeout(resolve, 100))
+  expect(adminRoom.isLeft).toBe(true)
+})
+
+it('a new device gives up waiting for the welcome after its time: `welcome` and `done` are null, and the room is left', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join })
+  const side = await startJoining(w.phones.cleo.phone, { own: newcomer, scanned: admin, join: w.world.join, welcomeWait: 150 }, () => w.phones.cleo.db)
+  await rawAdmin.candidate
+  await side.intro
+  await side.confirm()
+  await rawAdmin.went
+  expect(await quiet(side.done)).toBe('waiting')
+  expect(await side.done).toBeNull()
+  expect(w.world.joined.at(-1)!.isLeft).toBe(true)
+  expect(await w.phones.cleo.db.list.count()).toBe(0)
+})
+
+it('giving up ends the wait at once, and a welcome that comes later is not taken', async () => {
+  const w = await aWorld([])
+  const { rawAdmin, rawNew } = await readyForWelcome(w)
+  rawNew.giveUp()
+  expect(await rawNew.welcome).toBeNull()
+  await rawAdmin.welcome(NOTHING)
+  await w.settle()
+  expect(await rawNew.welcome).toBeNull()
+})
+
 it('in text mode the names are sent only once the admin says the codes match, and both sides show the same check code', async () => {
   for (const byText of [{ admin: true }, { device: true }, { admin: true, device: true }]) {
     const w = await aWorld([])

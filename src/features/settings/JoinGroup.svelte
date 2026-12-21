@@ -3,6 +3,7 @@
   import { joinGroup, newJoinCode, type Code, type Joining } from '../../members-app'
   import type { Intro } from '../../sync/joining-room'
   import CheckCode from './CheckCode.svelte'
+  import ConnectionLog from './ConnectionLog.svelte'
   import JoinAgain from './JoinAgain.svelte'
   import { startAnew } from './next-start'
   import Pairing from './Pairing.svelte'
@@ -63,18 +64,23 @@
     return true
   }
 
-  async function start() {
-    await joining?.close()
+  /** Back to the start. While it waits for the group (`confirming`) the wait ends at once and the room is left in the background: Cancel never waits for the room. */
+  function start() {
+    void joining?.close().catch(() => {})
     joining = intro = undefined
-    byText = compare = mismatch = stopped = failed = refused = false
+    byText = compare = mismatch = stopped = failed = refused = confirming = false
     check = problem = undefined
   }
 
   async function join() {
+    const mine = joining!
     confirming = true
     // The admin may have gone (its phone off, the app closed): that is "didn’t work", not a failure to save.
-    failed = !(await joining!.confirm().catch(() => false))
-    if (!failed) startAnew({ page: 'group', joined: true, groupName: intro?.groupName })
+    const joined = await mine.confirm().catch(() => false)
+    // Cancelled meanwhile: the screen has been reset, and it is not this joining's any more.
+    if (joining !== mine) return
+    failed = !joined
+    if (joined) startAnew({ page: 'group', joined: true, groupName: intro?.groupName })
     confirming = false
   }
 </script>
@@ -84,10 +90,10 @@
 {:else if mismatch}
   <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
   <p>Someone may have swapped a code on the way. Start again, or scan side by side instead.</p>
-  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void start()}>Start again</button></div>
+  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
 {:else if stopped}
   <div role="alert" class="settings-result problem"><b>The admin stopped.</b> The check codes differ. Nothing was added and nothing was shared.</div>
-  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void start()}>Start again</button></div>
+  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
 {:else if problem}
   <div role="alert" class="settings-result problem">
     {#if problem === 'already-here'}
@@ -96,17 +102,17 @@
       <b>That admin is in {intro?.groupName}, not in this group.</b> Nothing was added and nothing was shared.
     {/if}
   </div>
-  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void start()}>Start again</button></div>
+  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
 {:else if joining && (byText || compare) && !matched}
   <CheckCode code={check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.stop())} />
 {:else if joining && refused}
   <div role="alert" class="settings-result problem"><b>The admin removed this device.</b> It can’t join with its old keys.</div>
   {#if group}
     <JoinAgain {gameRunning}>
-      <button type="button" class="kit-button quiet wide" onclick={() => void start()}>Cancel</button>
+      <button type="button" class="kit-button quiet wide" onclick={() => start()}>Cancel</button>
     </JoinAgain>
   {:else}
-    <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => void start()}>Start again</button></div>
+    <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => start()}>Start again</button></div>
   {/if}
 {:else if joining && intro}
   <div class="box">
@@ -115,7 +121,7 @@
   </div>
   <div class="settings-step">
     <button type="button" class="kit-button primary wide" disabled={confirming} onclick={() => void join()}>Join {intro.groupName}</button>
-    <button type="button" class="kit-button quiet wide" onclick={() => void start()}>Cancel</button>
+    <button type="button" class="kit-button quiet wide" onclick={() => start()}>Cancel</button>
   </div>
   {#if failed}<div role="alert" class="settings-result problem">That didn’t work. Cancel and start again.</div>{/if}
 {:else if joining}
@@ -127,4 +133,6 @@
 {:else}
   <Pairing {own} hint="Show this code to the admin of the group. It is of no use to anyone else." scan="Scan the admin’s code" other="The admin’s code" onCode={connect} />
 {/if}
+<!-- A phone with no group yet has no other page to send its log from, and the joining is what is looked into. -->
+<ConnectionLog />
 

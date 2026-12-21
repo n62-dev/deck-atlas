@@ -5,7 +5,8 @@ import { deleteGroupKeys, loadGroupKeys } from './crypto/keys'
 import { makeGift } from './crypto/gift'
 import { addPhone, bodyOf, wireKeys } from './crypto/list'
 import { signList } from './crypto/list-accept'
-import { MembersDatabase } from './db/members-database'
+import Dexie from 'dexie'
+import { MembersDatabase, membersDatabaseName } from './db/members-database'
 import { keepGroupPhone, loadGroupPhone } from './db/own-phone'
 import { newGroupId, startGroup } from './db/start-group'
 import { fakeStorage } from './db/test-phones'
@@ -97,6 +98,71 @@ it('forgets the keys again when the welcome is refused: the group is not joined,
   expect(await confirmed).toBe(false)
   expect(await loadGroupKeys('group-refused-welcome', 1)).toBeUndefined()
   expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
+})
+
+/** A joining that said go and waits for the welcome, which the admin's side (by hand) does not send yet. */
+async function waitingForWelcome(w: World, welcomeWait?: number) {
+  const own = await newJoinCode()
+  const admin = newPairCode(w.phones.ada.phone.publicKeys, w.phones.ada.phone.id)
+  const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: own.pair, intro: introOf(GROUP), join: w.world.join })
+  const joining = (await joinGroup(own, pairLink(admin), false, { join: w.world.join, openDb: () => new MembersDatabase(crypto.randomUUID()), welcomeWait }))!
+  await rawAdmin.candidate
+  await joining.intro
+  await joining.problem
+  return { own, rawAdmin, joining }
+}
+
+it('forgets the new keys and says it did not work when no welcome comes in time', async () => {
+  const w = await aWorld([])
+  const { rawAdmin, joining } = await waitingForWelcome(w, 40)
+  const confirmed = joining.confirm()
+  await rawAdmin.went
+  expect(await loadGroupKeys(GROUP, 1)).toBeDefined()
+  expect(await confirmed).toBe(false)
+  expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
+})
+
+it('forgets the new keys at once when the person cancels while the device waits for the welcome, without waiting for the room', async () => {
+  const w = await aWorld([])
+  const { rawAdmin, joining } = await waitingForWelcome(w)
+  const confirmed = joining.confirm()
+  await rawAdmin.went
+  expect(await loadGroupKeys(GROUP, 1)).toBeDefined()
+  await joining.close()
+  expect(await confirmed).toBe(false)
+  expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
+  expect(w.world.joined.at(-1)!.isLeft).toBe(true)
+})
+
+it('replaces keys left by a joining that did not finish when the phone holds no list for the group, so that the next joining can go on', async () => {
+  const w = await aWorld([])
+  const leftover = (await newJoinCode()).phone
+  expect(await keepGroupPhone(GROUP, leftover)).toBe(true)
+  const { own, db, adminSide, joining } = await aJoining(w)
+  await joining.intro
+  const confirmed = joining.confirm()
+  await adminSide.went
+  expect((await loadGroupPhone(GROUP))?.id).toBe(own.phone.id)
+  await adminSide.add({ player: w.player('cleo'), name: 'Cleo', kind: 'device', label: '' }, w.g.keyA.assert)
+  expect(await confirmed).toBe(true)
+  await db.open()
+  expect((await db.list.get('current'))?.list.phones.some(({ id }) => id === own.phone.id)).toBe(true)
+})
+
+it('keeps the keys of a phone that holds a list for the group, and does not go on', async () => {
+  const w = await aWorld([])
+  const kept = (await newJoinCode()).phone
+  expect(await keepGroupPhone(GROUP, kept)).toBe(true)
+  const { rawAdmin, joining } = await waitingForWelcome(w)
+  // Another window made the group here after this one was shown the intro.
+  await startGroup({ phone: kept, group: GROUP, groupName: 'Here table', myName: 'Ben', origin: 'https://atlas.example', rpId: 'atlas.example', passkeys: [] })
+  try {
+    expect(await joining.confirm()).toBe(false)
+    expect((await loadGroupPhone(GROUP))?.id).toBe(kept.id)
+    expect(await Promise.race([rawAdmin.went.then(() => 'went'), new Promise(resolve => setTimeout(() => resolve('quiet'), 50))])).toBe('quiet')
+  } finally {
+    await Dexie.delete(membersDatabaseName(GROUP))
+  }
 })
 
 it('stops a joining from "+" whose admin names a group that is on this phone already, before it says go', async () => {
