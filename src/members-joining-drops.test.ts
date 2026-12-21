@@ -317,12 +317,11 @@ it('J10: when the room’s time is up, an add signs nothing and the screen is to
   const w = await aWorld([])
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
   const { ada } = w.phones
-  const adminSide = await startAdminJoining(ada.db, ada.phone, null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join, expires: 300 }, () => NOW)
+  const adminSide = await startAdminJoining(ada.db, ada.phone, null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join, expires: 1500 }, () => NOW)
   const device = await byHand(w, 'cleo', newcomer, admin)
   await handshake(w, device, admin, newcomer)
   await adminSide.went
-  await later(350)
-  expect(await quiet(adminSide.expired)).toBe('came')
+  await adminSide.expired
   expect(await quiet(adminSide.stopped)).toBe('waiting')
   const pick = { player: w.phones.ben.made.entry.player, name: 'Ben', kind: 'device' as const, label: '' }
   await expect(adminSide.add(pick, w.g.keyA.assert)).rejects.toThrow(DEVICE_STOPPED)

@@ -1,4 +1,4 @@
-import { updatesHeld, whenUpdatesFree } from './ui/hold-updates'
+import { updatesHeld, whenUpdatesFree, whenUpdateWanted } from './ui/hold-updates'
 
 /**
  * `ready` is true once a new version has been downloaded. It starts after `install`, or when the app is next opened. The app asks for a new version when it starts and whenever it comes
@@ -25,6 +25,12 @@ function takeIfIdle(): void {
 }
 
 whenUpdatesFree(() => takeIfIdle())
+whenUpdateWanted(() => {
+  if (!appUpdate.ready) return false
+  reloading = true
+  install()
+  return true
+})
 
 const ready = () => {
   appUpdate.ready = true

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 /** Starting the app anew with a page to show (bug hunt J9): with a new version waiting, one reload takes it and keeps what was to be shown. */
 
 const update = vi.hoisted(() => ({ ready: false, install: vi.fn() }))
-vi.mock('../../app-update.svelte', () => ({ appUpdate: update }))
+vi.mock('../../ui/hold-updates', () => ({ takeWaitingUpdate: () => (update.ready ? (update.install(), true) : false) }))
 vi.mock('../../db/groups', () => ({ chooseGroup: () => {} }))
 
 const reload = vi.fn()

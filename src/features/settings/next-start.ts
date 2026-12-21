@@ -3,8 +3,8 @@
  * there, or "… is ready" after Start.
  */
 
-import { appUpdate } from '../../app-update.svelte'
 import { chooseGroup } from '../../db/groups'
+import { takeWaitingUpdate } from '../../ui/hold-updates'
 
 const KEY = 'deck-atlas-next-start'
 
@@ -32,7 +32,7 @@ function read(): NextStart | null {
 }
 
 /**
- * Starts the app anew, which opens the group chosen for it (`chooseGroup`), and shows this. With a new version waiting it is taken by this one reload (`install`): a plain reload
+ * Starts the app anew, which opens the group chosen for it (`chooseGroup`), and shows this. With a new version waiting it is taken by this one reload (`takeWaitingUpdate`): a plain reload
  * would only start the old version again, which then reloads for the update and has used up what is shown (bug hunt J9).
  */
 export function startAnew(shown: NextStart): void {
@@ -41,8 +41,7 @@ export function startAnew(shown: NextStart): void {
   } catch {
     // Without storage the app starts at home.
   }
-  if (appUpdate.ready) appUpdate.install()
-  else location.reload()
+  if (!takeWaitingUpdate()) location.reload()
 }
 
 /** Shows this without a new start, on the group's page, which reads it as it opens. */

@@ -18,6 +18,16 @@ export function holdUpdates(): () => void {
 
 export const updatesHeld = (): boolean => holds > 0
 
+let takeWaiting: () => boolean = () => false
+
+/** The app's way to take a waiting version now (`src/app-update.svelte.ts`): true if one was waiting and is being taken. One handler. */
+export function whenUpdateWanted(handler: () => boolean): void {
+  takeWaiting = handler
+}
+
+/** Takes a waiting new version now, as a reload (what an app start that reloads anyway uses, so it reloads once). False if none is waiting: the caller reloads. */
+export const takeWaitingUpdate = (): boolean => takeWaiting()
+
 /** Calls `handler` whenever the last hold is released. One handler. */
 export function whenUpdatesFree(handler: () => void): void {
   onFree = handler
