@@ -75,7 +75,6 @@ export async function openDoor({ keys, room, listed, removed, lists, secretNumbe
     void work.finally(() => pending.delete(work))
   })
   port.onPeerLeave(({ peerId }) => {
-    gate.forget(peerId)
     given.delete(peerId)
     told.delete(peerId)
   })

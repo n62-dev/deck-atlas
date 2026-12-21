@@ -111,7 +111,7 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     userId, hello: null, sentHello: null, listsFor: null, giftFor: null, haveFor: null, known: new Set(), inbox: Promise.resolve(), outbox: Promise.resolve(),
   })
   const stateKey = () => `${rank?.hash ?? ''}.${secret}`
-  const heard = (peer: Peer | undefined, peerId: string): peer is Peer => peer !== undefined && listed.has(peer.userId) && !gate.isBlocked(peerId)
+  const heard = (peer: Peer | undefined, peerId: string): peer is Peer => peer !== undefined && listed.has(peer.userId) && !gate.isBlocked(peer.userId)
   const online = () => [...peers].filter(([peerId, peer]) => heard(peer, peerId)).map(([, peer]) => listed.get(peer.userId)!)
 
   async function reload() {
@@ -192,11 +192,15 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     }
   }
 
+  /** Who a sender id was, for a batch that is taken after the phone left. */
+  const senders = new Map<string, string>()
   const batch = batcher<unknown>(async (sender, items) => {
     const taken = await store.takeEdits(items)
     const peer = peers.get(sender)
-    // One forged signature from a phone on the list: nothing more is read from it for this connection (A10).
-    if (taken.forged > 0) gate.block(sender)
+    // One forged signature from a phone on the list: nothing more is read from it for 10 minutes, also if it left meanwhile and comes back (A10, R1).
+    const owner = peer?.userId ?? senders.get(sender)
+    if (!peer) senders.delete(sender)
+    if (taken.forged > 0 && owner) gate.block(owner)
     for (const id of taken.ids) peer?.known.add(id)
     if (taken.stored > 0) events.onChanged()
     await passOn(taken.fresh, sender)
@@ -227,10 +231,11 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
       for (const id of have.ids) peer.known.add(id)
       await sendEdits(peerId, (await store.editIds()).filter(id => !peer.known.has(id)))
     },
-    async edits(peerId, _, text) {
+    async edits(peerId, peer, text) {
       const read = readEditsMessage(text)
       if (!read) return events.onProblem()
-      if ('tooMany' in read || !gate.charge(peerId, read.edits.length)) return gate.block(peerId)
+      if ('tooMany' in read || !gate.charge(peer.userId, read.edits.length)) return gate.block(peer.userId)
+      senders.set(peerId, peer.userId)
       batch.add(peerId, read.edits)
     },
     async gift(_, __, text) {
@@ -260,7 +265,6 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
   })
   port.onPeerLeave(({ peerId }) => {
     peers.delete(peerId)
-    gate.forget(peerId)
     events.onOnline(online())
   })
 

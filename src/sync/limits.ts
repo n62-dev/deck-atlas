@@ -34,7 +34,7 @@ export const MAX_EDITS_PER_MESSAGE = 4 * PIECE
 /** Edit ids in one `have`. */
 export const MAX_IDS_IN_HAVE = 100_000
 
-/** What one listed phone may send in a minute before it is blocked for the connection: enough for a new phone to fetch years of games in pieces, with room to spare. */
+/** What one listed phone may send in a minute before it is blocked (`BLOCK`): enough for a new phone to fetch years of games in pieces, with room to spare. */
 export interface Rates {
   messages: number
   bytes: number
@@ -43,3 +43,5 @@ export interface Rates {
 }
 export const RATES: Rates = { messages: 600, bytes: 64 * MiB, edits: 20_000 }
 export const MINUTE = 60_000
+/** How long a phone that floods or sends a forged signature stays blocked, over reconnects (R1). */
+export const BLOCK = 10 * MINUTE

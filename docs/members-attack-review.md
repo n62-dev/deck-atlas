@@ -27,7 +27,7 @@ fixes. It looked for the attacks of docs/members-testing.md section 2. Not read 
 ### R1 (low): a blocked device is let in again as soon as it reconnects
 `Gate.forget` runs when a peer leaves, so a listed device that floods (or sends a forged signature) is blocked only until it reconnects
 with a new peer id. A stolen or broken member phone can repeat its minute's budget (600 messages, 64 MiB, 20,000 edits to check) after
-every reconnect. This is written as intended in `gate.ts` (a phone with a passing bug gets back in), so it is not changed.
+every reconnect. This was written as intended in `gate.ts` (a phone with a passing bug gets back in). **Fixed (Norman, 2026-12-21: "Block 10 min per device"):** the block now follows the device's user id for 10 minutes over reconnects (`BLOCK`, design section 9 item 12).
 **Proposed fix:** keep the block per user id for 10 minutes across reconnects. Norman decides (it changes how long a buggy phone stays out).
 
 ### R2 (info): the passkey's signature counter isn't checked

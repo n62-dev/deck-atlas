@@ -66,7 +66,7 @@ it('hears a phone that was added to the list after it connected, once the list a
   expect(Object.keys(await w.records('ben'))).toEqual([w.player('ada')])
 })
 
-it('stops reading from a listed phone for the connection after one forged signature, and still hears the others', async () => {
+it('stops reading from a listed phone for 10 minutes, also after it connects again, after one forged signature, and still hears the others', async () => {
   const w = await aWorld(['cleo'])
   for (const name of ['ada', 'cleo'] as const) await w.connect(name)
   const ben = await w.byHand('ben')
@@ -83,6 +83,12 @@ it('stops reading from a listed phone for the connection after one forged signat
   const lines = w.world.sent(benUser, adaUser)
   expect(lines.slice(-2).every(line => !line.delivered)).toBe(true)
   expect(Object.keys(await w.records('ada'))).toEqual([w.player('ben')])
+  // Not lifted when it connects again: the block is the phone's, for 10 minutes.
+  const again = await w.byHand('ben')
+  await w.settle()
+  await again.send('edits', message({ edits: [await w.makeDeck('ben')] }))
+  await w.settle()
+  expect(w.world.sent(benUser, adaUser).at(-1)!.delivered).toBe(false)
   // Ada sends it nothing more either, and Cleo is untouched by it.
   const toBen = w.world.sent(adaUser, benUser).length
   await takeEdits(w.phones.cleo.db, [await w.makePlayer('cleo', 'Cleo')], NOW)
@@ -92,9 +98,10 @@ it('stops reading from a listed phone for the connection after one forged signat
   expect(Object.keys(await w.records('ada')).sort()).toEqual([w.player('ben'), w.player('cleo')].sort())
 })
 
-it('blocks a listed phone for the connection that sends a message over the limit of its action, too many edits at once or too many messages in a minute, and not one that is only unreadable', async () => {
-  const w = await aWorld([])
-  await w.connect('ada', { limits: { rates: { messages: 8, bytes: 10 ** 9, edits: 10 ** 6 } } })
+it('blocks a listed phone for 10 minutes, over reconnects, that sends a message over the limit of its action, too many edits at once or too many messages in a minute, and not one that is only unreadable', async () => {
+  const w = await aWorld(['cleo', 'dan', 'xena'])
+  let now = 0
+  await w.connect('ada', { limits: { rates: { messages: 8, bytes: 10 ** 9, edits: 10 ** 6 }, clock: () => now } })
   const adaUser = await userOf(w, 'ada')
   /** What `user` sent Ada since log line `from`, whether it got through. */
   const delivered = (user: string, from: number, action?: string) => w.world.sent(user, adaUser, action).filter(line => w.world.log.indexOf(line) >= from).map(line => line.delivered)
@@ -107,9 +114,20 @@ it('blocks a listed phone for the connection that sends a message over the limit
   await big.send('hello', hello)
   await w.settle()
   expect(delivered(big.user, bigAt)).toEqual([false, false])
+  // It connects again (a new peer id) and is still blocked; ten minutes after the block it is let in again.
+  const again = await w.byHand('ben')
+  await w.settle()
+  const againAt = w.world.log.length
+  await again.send('hello', hello)
+  await w.settle()
+  expect(delivered(again.user, againAt)).toEqual([false])
+  now = 10 * 60_000
+  await again.send('hello', hello)
+  await w.settle()
+  expect(delivered(again.user, againAt)).toEqual([false, true])
 
-  const edits = await w.makePlayer('ben', 'Ben')
-  const many = await w.byHand('ben')
+  const edits = await w.makePlayer('cleo', 'Cleo')
+  const many = await w.byHand('cleo')
   await w.settle()
   const manyAt = w.world.log.length
   await many.send('edits', message({ edits: Array(201).fill(edits) }))
@@ -119,7 +137,7 @@ it('blocks a listed phone for the connection that sends a message over the limit
   expect(delivered(many.user, manyAt, 'edits')).toEqual([true])
   expect(Object.keys(await w.records('ada'))).toEqual([])
 
-  const flood = await w.byHand('ben')
+  const flood = await w.byHand('dan')
   await w.settle()
   const floodAt = w.world.log.length
   for (let round = 0; round < 12; round++) await flood.send('hello', hello)
@@ -127,7 +145,7 @@ it('blocks a listed phone for the connection that sends a message over the limit
   expect(delivered(flood.user, floodAt, 'hello').filter(Boolean)).toHaveLength(8)
 
   // Unreadable is not hostile (it may be a newer version): the screens are told, and the next message is read.
-  const newer = await w.byHand('ben')
+  const newer = await w.byHand('xena')
   await w.settle()
   const newerAt = w.world.log.length
   await newer.send('hello', 'not json')
