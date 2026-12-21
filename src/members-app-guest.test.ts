@@ -6,19 +6,24 @@ import { addDevice } from './members-app'
 
 const made: string[] = []
 const adds: string[] = []
+/** The players the made-up database holds, and the phones of the made-up list. */
+let players: { id: string; name: string; deletedAt: number | null; mergedInto: string | null; phones: Record<string, boolean> }[] = []
+let listed: { player: string }[] = []
+let failFirst = true
+let stopNow: () => void = () => {}
 
-vi.mock('./db/database', () => ({ db: { name: 'deck-atlas' }, openPhone: async () => ({ id: 'phone-1', keys: {}, publicKeys: {} }) }))
-vi.mock('./db/members-database', () => ({ currentList: async () => ({ group: 'made-up-group' }), groupOfDatabase: () => 'made-up-group', membersDatabaseName: () => 'x', MembersDatabase: class {} }))
+vi.mock('./db/database', () => ({ db: { name: 'deck-atlas', players: { toArray: async () => players } }, openPhone: async () => ({ id: 'phone-1', keys: {}, publicKeys: {} }) }))
+vi.mock('./db/members-database', () => ({ currentList: async () => ({ group: 'made-up-group', phones: listed }), groupOfDatabase: () => 'made-up-group', membersDatabaseName: () => 'x', MembersDatabase: class {} }))
 vi.mock('./db/edit', () => ({ create: async (_: unknown, __: string, fields: { name: string }) => (made.push(fields.name), `players/${made.length}`) }))
 vi.mock('./members-passkeys', () => ({ passkeyFor: async () => null, proofOf: undefined, rpId: () => 'localhost' }))
 vi.mock('./members-link', () => ({ session: { link: null } }))
 vi.mock('./members-admin', () => ({
   startAdminJoining: async () => ({
-    candidate: new Promise(() => {}), went: new Promise(() => {}), stopped: new Promise(() => {}), introduce: async () => {}, stop: async () => {}, close: async () => {}, catchUp: async () => {},
+    candidate: new Promise(() => {}), went: new Promise(() => {}), stopped: new Promise<void>(done => (stopNow = done)), introduce: async () => {}, stop: async () => {}, close: async () => {}, catchUp: async () => {},
     // The first try fails (the new device was not there), the second works.
     add: async ({ player }: { player: string }) => {
       adds.push(player)
-      if (adds.length === 1) throw new Error('The new device is on the list but didn’t get the group.')
+      if (failFirst && adds.length === 1) throw new Error('The new device is on the list but didn’t get the group.')
     },
   }),
 }))
@@ -34,4 +39,35 @@ it('keeps the guest it made for "+ New player" across a failed Add, and makes a 
   // Another name is another guest.
   await adding.add({ ...pick, newPlayer: 'Tilda' })
   expect(made).toEqual(['Tobin', 'Tilda'])
+})
+
+const open = async () => {
+  const device = pairLink(newPairCode({ suite: 1 }, 'A'.repeat(43)))
+  return (await addDevice({ pair: newPairCode({ suite: 1 }, 'B'.repeat(43)), text: '', phone: {} as never, group: null }, device, 'Friday table', 'Ada'))!
+}
+const guest = (id: string, name: string, phones: Record<string, boolean> = {}) => ({ id, name, deletedAt: null, mergedInto: null, phones })
+
+it('J7: makes no guest once the new device has stopped, and a new start takes the guest of that name that has no device instead of making another', async () => {
+  failFirst = false
+  made.length = adds.length = 0
+  players = []
+  listed = []
+  const pick = { kind: 'device' as const, player: '', label: '', newPlayer: 'Tobin' }
+  // The device stopped while the admin was at the passkey request: no guest.
+  const stopped = await open()
+  stopNow()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  await expect(stopped.add(pick)).rejects.toThrow()
+  expect(made).toEqual([])
+  expect(adds).toEqual([])
+  // A guest of that name, with no device: used, not made again. One with a device, or one that uses the app: not.
+  players = [guest('players/tobin', 'Tobin'), guest('players/tilda', 'Tilda'), guest('players/finn', 'Finn', { phone: true })]
+  listed = [{ player: 'players/tilda' }]
+  const adding = await open()
+  await adding.add(pick)
+  expect(made).toEqual([])
+  expect(adds.at(-1)).toBe('players/tobin')
+  await adding.add({ ...pick, newPlayer: 'Tilda' })
+  await adding.add({ ...pick, newPlayer: 'Finn' })
+  expect(made).toEqual(['Tilda', 'Finn'])
 })

@@ -4,7 +4,9 @@ import type { AdminPasskey, PhoneKind } from './crypto/list'
 import type { PasskeySigner } from './crypto/list-accept'
 import { askPasskey, createPasskey } from './crypto/passkey'
 import { mergeFinder } from './core/merged-into'
+import { usesApp } from './core/permission'
 import { db, openPhone } from './db/database'
+import { DEVICE_STOPPED } from './db/admin-lock'
 import { create } from './db/edit'
 import { forgetGroupPhone, keepGroupPhone, loadGroupPhone, newPhone, type Phone } from './db/own-phone'
 import { chooseGroup, holdsGroup, leaveOpenGroup } from './db/groups'
@@ -216,6 +218,9 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
   const side = await startAdminJoining(db, phone, session.link, { keys: phone.keys, own: own.pair, scanned, byText: viaText, intro: { group: list.group, groupName, adminName } })
   /** The player made for "+ New player", kept for a second try: a failed Add must not make a second guest of the same name. */
   let made: { name: string; id: string } | null = null
+  /** The new device stopped, or this side was closed: no guest is made for it any more (bug hunt J7). */
+  let halted = false
+  void side.stopped.then(() => (halted = true))
   return {
     check: side.candidate.then(found => found.check),
     compare: side.candidate.then(found => found.compare),
@@ -230,13 +235,23 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
       const passkey = await passkeyFor(db)
       // The list's `name` is the player's name, what the group page shows (a server's is its label); the new device types nothing.
       const name = kind === 'server' ? label : newPlayer || ((await db.players.get(player))?.name ?? '')
-      if (kind !== 'server' && newPlayer && made?.name !== newPlayer) made = { name: newPlayer, id: await create(db, 'players', { name: newPlayer }) }
+      if (kind !== 'server' && newPlayer && made?.name !== newPlayer) {
+        if (halted) throw new Error(DEVICE_STOPPED)
+        made = { name: newPlayer, id: (await guestWithoutDevice(newPlayer)) ?? (await create(db, 'players', { name: newPlayer })) }
+      }
       const id = kind === 'server' ? '' : newPlayer && made ? made.id : player
       await side.add({ player: id, name, kind, label, relabel, remove }, passkey)
     },
     catchUp: side.catchUp,
     close: side.close,
   }
+}
+
+/** A guest of this name that has no device and does not use the app: a second try, or a new start, takes it instead of making another (bug hunt J7). */
+async function guestWithoutDevice(name: string): Promise<string | null> {
+  const [players, list] = [await db.players.toArray(), await currentList(db)]
+  const find = mergeFinder(players)
+  return players.find(player => player.name === name && !player.deletedAt && !player.mergedInto && !usesApp(player.id, players) && !list?.phones.some(listed => find(listed.player) === find(player.id)))?.id ?? null
 }
 
 /** The devices the list gives this player, with their labels: when a second one is added, the admin labels both. `own`: this phone (the admin's), which can't be removed. */
