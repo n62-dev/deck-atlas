@@ -10,7 +10,7 @@
   import ConnectionLog from './ConnectionLog.svelte'
   import GroupName from './GroupName.svelte'
   import WiFi, { type Nearby } from './WiFi.svelte'
-  import { justJoined, justStarted, startAnew } from './next-start'
+  import { joinedGroupName, justJoined, justStarted, startAnew } from './next-start'
   import NotSaved from './NotSaved.svelte'
   import Page from './Page.svelte'
   import People from './People.svelte'
@@ -37,6 +37,7 @@
   /** The group has just started, or this phone has just joined it: what to do next, or the box that says so, comes first. */
   const started = justStarted()
   const joined = justJoined()
+  const joinedName = joinedGroupName()
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
@@ -64,7 +65,7 @@
   {@const { name, me, admin, removed } = $group}
   {@const gone = removed || nearby.removed}
   {@const notices = [...(joined && me ? [`${me.name} was added`] : []), ...(nearby.added ?? [])]}
-  <Page title={name ? (started ? `${name} is ready` : name) : 'New group'} {onBack}>
+  <Page title={name ? (started ? `${name} is ready` : name) : (joinedName ?? 'New group')} {onBack}>
     {#snippet action()}
       {#if name && admin && !renaming && !gone}
         <button type="button" class="kit-icon" aria-label="Rename the group" onclick={() => (renaming = true)}><Pencil aria-hidden="true" /></button>

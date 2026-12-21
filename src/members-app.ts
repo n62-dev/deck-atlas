@@ -89,6 +89,10 @@ export interface Joining {
   intro: Promise<Intro>
   /** The admin's device refused this device, which it had removed: it has to join with new keys. */
   refused: Promise<void>
+  /** The admin's person stopped: the check codes differ. */
+  stopped: Promise<void>
+  /** This side stops (the check codes differ): the admin is told. */
+  stop: () => Promise<void>
   /** The person said yes: true once this device is in the group, which is now the chosen one (start the app anew). */
   confirm: () => Promise<boolean>
   close: () => Promise<void>
@@ -103,6 +107,8 @@ export async function joinGroup(own: Code, adminText: string): Promise<Joining |
     check: await checkCode(own.pair, scanned),
     intro: side.intro,
     refused: side.refused,
+    stopped: side.stopped,
+    stop: side.stop,
     close: side.close,
     async confirm() {
       await side.confirm()
@@ -121,6 +127,10 @@ export interface Adding {
   status: Promise<Status>
   /** The device's person said yes. */
   confirmed: Promise<unknown>
+  /** The new device's person stopped: the check codes differ. */
+  stopped: Promise<void>
+  /** This side stops (the check codes differ): the new device is told. */
+  stop: () => Promise<void>
   /** Adds a new device to the list (asks for the passkey if the group has any), and sends it the group. A server needs its `label` and has no player. */
   add: (pick: { kind: PhoneKind; player: string; newPlayer: string; label: string; relabel?: { id: string; label: string } }) => Promise<void>
   /** A listed device that was away: sends it what it lacks. */
@@ -138,6 +148,8 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
     check: await checkCode(own.pair, scanned),
     status: side.candidate.then(found => found.status),
     confirmed: side.went,
+    stopped: side.stopped,
+    stop: side.stop,
     // A new player is made first, as the admin's own record: a guest, until this device is on the list for them.
     add: async ({ kind, player, newPlayer, label, relabel }) => {
       const passkey = await passkeyFor(db)

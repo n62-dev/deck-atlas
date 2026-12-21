@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { count } from './count'
   import { readWaiting, type WaitingEdits } from '../../db/admin-panel'
   import { db, live } from '../../db/database'
   import { settleWaiting } from '../../members-panel'
@@ -24,14 +25,14 @@
 
   async function settle(row: WaitingEdits, keep: boolean) {
     dropping = null
-    if (await saving.run(() => settleWaiting(row.ids, keep))) onDone(`${row.ids.length} edits ${keep ? 'were added' : 'were dropped'}.`)
+    if (await saving.run(() => settleWaiting(row.ids, keep))) onDone(`${count(row.ids.length, 'edit')} ${keep ? (row.ids.length === 1 ? 'was added' : 'were added') : row.ids.length === 1 ? 'was dropped' : 'were dropped'}.`)
   }
 </script>
 
 <p>Edits that a removed device made and you had not got yet.</p>
 {#each $waiting ?? [] as row (row.device)}
   <div class="adm-card">
-    <h3>{row.ids.length} waiting edits from {row.name}</h3>
+    <h3>{count(row.ids.length, 'waiting edit')} from {row.name}</h3>
     <p>{what(row)}; the last one on {dayOf(new Date(row.last))}.</p>
     <div class="settings-actions">
       <button type="button" class="kit-button primary" onclick={() => void settle(row, true)}>Add them</button>
@@ -46,7 +47,7 @@
 {#if dropping}
   <ConfirmDialog
     title="Drop them"
-    message="The {dropping.ids.length} waiting edits are left out of the group for good."
+    message="The {count(dropping.ids.length, 'waiting edit')} {dropping.ids.length === 1 ? 'is' : 'are'} left out of the group for good."
     confirmLabel="Drop them"
     destructive
     onCancel={() => (dropping = null)}

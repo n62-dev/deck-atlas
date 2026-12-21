@@ -7,6 +7,7 @@ import { currentDoor, doorIsOpen, markSeen, openDoorRecord } from './db/members-
 import { phoneOf, type Phone } from './db/own-phone'
 import { takeEditsChecked, takeList } from './db/members-store'
 import { allLists, editIds, editsById, listsAbove, newestSecret, putSecret, secretNumbered } from './db/members-sync'
+import { takeSnapshot } from './db/snapshots'
 import { openDoor, type Door } from './sync/door'
 import { connectGroup, type GroupConnection, type GroupEvents, type GroupOptions, type GroupStore } from './sync/members-connection'
 
@@ -106,6 +107,10 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
     }
   }
 
+  // The weekly snapshot (docs/members-design.md section 5): checked when the link starts and whenever the data changes; `takeSnapshot` does nothing until the newest is a week old.
+  let snapshotting: Promise<unknown> | null = null
+  const snapshot = () => (snapshotting ??= takeSnapshot(db, clock()).finally(() => (snapshotting = null)))
+
   const noop = () => {}
   const open = async () => {
     const [list, have] = [await currentList(db), await newestSecret(db)]
@@ -114,7 +119,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
     connection = await connectGroup({
       keys: phone.keys, room: await roomOf(list.suite, have.secret, list.group), store, ...options,
       events: {
-        onProblem: events.onProblem ?? noop, onChanged: events.onChanged ?? noop, onRemoved: () => {
+        onProblem: events.onProblem ?? noop, onChanged: () => (events.onChanged?.(), void snapshot()), onRemoved: () => {
           events.onRemoved?.()
           void inDoorQueue(syncDoor).catch(() => {})
         },
@@ -135,6 +140,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
     await inDoorQueue(syncDoor)
   }
   await open()
+  void snapshot()
 
   const link: Link = {
     connection: () => connection!,
@@ -142,6 +148,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
     share: ids => connection!.share(ids),
     idle: async () => {
       await queue
+      await snapshotting
       await connection!.idle()
       await doorWork
       await door?.door.idle()

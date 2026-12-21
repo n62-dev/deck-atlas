@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { count } from './count'
   import { readBinnedGames } from '../../db/game-admin'
   import { readDevices, readPasskeys, readWaiting } from '../../db/admin-panel'
   import { db, live } from '../../db/database'
@@ -39,8 +40,9 @@
 
   // Android's back and Safari's swipe close the open view before they leave the panel.
   $effect(() => (view === null ? undefined : closeOnBack(() => (view = null))))
+  // What was done shows once, on the panel's first page: opening another page lets go of it.
+  $effect(() => void (view !== null && (note = '')))
   const done = (text: string) => ((note = text), (view = null))
-  const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
   const waitingCount = $derived(($waiting ?? []).reduce((sum, row) => sum + row.ids.length, 0))
 </script>
 

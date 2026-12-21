@@ -155,6 +155,33 @@ it('does not believe a refusal that is not the scanned admin’s: a new device i
   await adminSide.close()
 })
 
+it('tells the other side when one person says the check codes differ, so that neither waits for nothing, and does not believe anyone else saying it', async () => {
+  const w = await aWorld([])
+  const first = await bothScanned(w, 'cleo')
+  await first.adminSide.candidate
+  await first.side.intro
+  // Dan, in the room with the codes but not the scanned phone, says "stopped": nobody listens.
+  const room = await joiningRoom(first.admin, first.newcomer)
+  const { keys } = w.phones.dan.made
+  const port = w.world.join({ appId: APP_ID, password: room.password, identity: await lineIdentity(keys, await publicKeysOf(keys)), maxReceiveBytes: MAX_RECEIVE }, room.name)
+  await w.settle()
+  await port.makeAction('stopped').send(message({}))
+  await w.settle()
+  const quiet = (promise: Promise<void>) => Promise.race([promise.then(() => 'told'), new Promise(resolve => setTimeout(() => resolve('waiting'), 50))])
+  expect(await quiet(first.side.stopped)).toBe('waiting')
+  expect(await quiet(first.adminSide.stopped)).toBe('waiting')
+  // The new device says so, and the admin is told, and the other way round with another pair.
+  await first.side.stop()
+  expect(await quiet(first.adminSide.stopped)).toBe('told')
+  await first.adminSide.close()
+  const second = await bothScanned(w, 'dan')
+  await second.adminSide.candidate
+  await second.side.intro
+  await second.adminSide.stop()
+  expect(await quiet(second.side.stopped)).toBe('told')
+  await second.side.close()
+})
+
 it('refuses a welcome whose gift is not the admin’s, and one for another list: the device is not joined and keeps nothing', async () => {
   const w = await aWorld([])
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]

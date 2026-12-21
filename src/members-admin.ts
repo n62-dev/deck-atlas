@@ -74,6 +74,10 @@ export interface AdminJoining {
   candidate: Promise<Candidate & { status: Status }>
   /** The device's user confirmed. */
   went: Promise<unknown>
+  /** The device's person stopped: the check codes differ. */
+  stopped: Promise<void>
+  /** Stops here (the check codes differ): the device is told, and the room is left. */
+  stop: () => Promise<void>
   /** For a `new` device: adds it to the list (the admin's passkey, or null in a group that has none), takes the list, and sends it the list and the secret sealed for it. */
   add: (pick: Pick, passkey: PasskeySigner | null) => Promise<MemberList>
   /** For a `listed` device that was away: sends the lists it lacks, in order, and the newest secret sealed for it. No passkey: the list doesn't change. */
@@ -96,7 +100,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
   }
 
   return {
-    candidate, went: side.went, close: side.close,
+    candidate, went: side.went, stopped: side.stopped, stop: side.stop, close: side.close,
     async add({ player, name, kind, label, relabel }, passkey) {
       const found = await who('new')
       const [list, have] = [await currentList(db), await newestSecret(db)]

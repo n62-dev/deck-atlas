@@ -25,6 +25,8 @@
   let byText = $state(false)
   let matched = $state(false)
   let mismatch = $state(false)
+  /** The admin's person stopped (the codes differ there). */
+  let stopped = $state(false)
   let failed = $state(false)
   let confirming = $state(false)
   /** The admin's device refused this one: it had removed it. */
@@ -45,6 +47,7 @@
     byText = viaText
     matched = false
     void made.intro.then(found => (intro = found))
+    void made.stopped.then(() => ((stopped = true), void made.close()))
     void made.refused.then(() => ((refused = true), listGroups(db).then(groups => (others = groups.length), () => {})))
     return true
   }
@@ -52,7 +55,7 @@
   async function start() {
     await joining?.close()
     joining = intro = undefined
-    byText = mismatch = failed = refused = false
+    byText = mismatch = stopped = failed = refused = false
     others = undefined
   }
 
@@ -63,9 +66,9 @@
 
   async function join() {
     confirming = true
-    if (await saving.run(async () => void (failed = !(await joining!.confirm())))) {
-      if (!failed) startAnew({ page: 'group', joined: true })
-    }
+    // The admin may have gone (its phone off, the app closed): that is "didn’t work", not a failure to save.
+    failed = !(await joining!.confirm().catch(() => false))
+    if (!failed) startAnew({ page: 'group', joined: true, groupName: intro?.groupName })
     confirming = false
   }
 </script>
@@ -76,8 +79,11 @@
   <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
   <p>Someone may have swapped a code on the way. Start again, or scan side by side instead.</p>
   <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void start()}>Start again</button></div>
+{:else if stopped}
+  <div role="alert" class="settings-result problem"><b>The admin stopped.</b> The check codes differ. Nothing was added and nothing was shared.</div>
+  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void start()}>Start again</button></div>
 {:else if joining && byText && !matched}
-  <CheckCode code={joining.check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.close())} />
+  <CheckCode code={joining.check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.stop())} />
 {:else if joining && refused}
   <div role="alert" class="settings-result problem"><b>The admin removed this device.</b> It can’t join with its old keys.</div>
   <div class="settings-step">

@@ -139,6 +139,24 @@ test('a removed device that left the group is refused when it scans in again, sa
   await joinGroup(wren, tobin, 'Tobin')
 })
 
+test('when one person says the check codes differ, the other device is told and stops waiting (members-6, members-7)', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const relay = new FakeRelay()
+  const wren = await phone(browser, relay.serve.bind(relay))
+  await startGroup(wren, 'Wren')
+  const tobin = await phone(browser, relay.serve.bind(relay))
+  await openAddDevice(wren)
+  await addGroup(tobin, 'Join a group')
+  const [adminCode, newCode] = [await wren.getByRole('textbox', { name: 'Your code' }).inputValue(), await tobin.getByRole('textbox', { name: 'Your code' }).inputValue()]
+  await wren.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)
+  await wren.getByRole('button', { name: 'Show the check code' }).click()
+  await tobin.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
+  await tobin.getByRole('button', { name: 'Show the check code' }).click()
+  await tobin.getByRole('button', { name: 'Does not match' }).click()
+  await expect(wren.getByRole('alert')).toContainText('The new device stopped', { timeout: 30_000 })
+  await expect(tobin.getByRole('alert')).toContainText('The check codes differ')
+})
+
 test('a Fresh start from today’s data says that nothing is taken back, then signs it; a waiting edits row is not there without any', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   const wren = await phone(browser)

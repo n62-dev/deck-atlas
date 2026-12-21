@@ -18,11 +18,12 @@ import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
  *    (for a device the admin refuses, one it removed before, `refused` with the admin's keys comes instead of `intro`, so that the device can say so; nothing else is sent to it)
  * 3. the new device's user confirms: `go`, with the rank of the list it holds if it holds one (a listed device that was away comes back this way);
  * 4. the admin's side (its user picks the player, kind and label, and signs with the passkey in src/members-link.ts) sends `welcome`: the lists and the gift.
+ * `stopped`: either person said the check codes differ (or went back); the other side is told, so that neither waits for nothing.
  * The room is left once the welcome is sent, or after `expires`.
  */
 
-const SIZES = { hello: 16 * 1024, intro: 16 * 1024, refused: 16 * 1024, go: 4 * 1024, welcome: MAX_RECEIVE }
-const NAMES = ['hello', 'intro', 'refused', 'go', 'welcome'] as const
+const SIZES = { hello: 16 * 1024, intro: 16 * 1024, refused: 16 * 1024, stopped: 1024, go: 4 * 1024, welcome: MAX_RECEIVE }
+const NAMES = ['hello', 'intro', 'refused', 'stopped', 'go', 'welcome'] as const
 type Name = (typeof NAMES)[number]
 const MAX_BAD_HELLOS = 5
 export const EXPIRES = 10 * 60_000
@@ -91,6 +92,10 @@ export interface AdminSide {
   went: Promise<{ rank: Rank | null }>
   /** Sends the welcome (after `went`) and leaves the room. */
   welcome: (welcome: Welcome) => Promise<void>
+  /** The new device's person stopped (the check codes differ): nothing will come. */
+  stopped: Promise<void>
+  /** This side stops: tells the other, and leaves the room. */
+  stop: () => Promise<void>
   close: () => Promise<void>
 }
 
@@ -98,6 +103,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   let who: { peerId: string; userId: string } | null = null
   const [candidate, resolveCandidate] = deferred<Candidate>()
   const [went, resolveWent] = deferred<{ rank: Rank | null }>()
+  const [stopped, resolveStopped] = deferred<void>()
   const opened = await open(options, () => who?.userId ?? null)
   const { actions, gate } = opened
   const bad = new Map<string, number>()
@@ -118,6 +124,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     const [action, body] = refused ? [actions.refused, {}] : [actions.intro, options.intro]
     await action.send(message({ keys: wireKeys(opened.publicKeys), ...body }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
   })
+  actions.stopped.onMessage((_, { userId }) => userId === who?.userId && resolveStopped())
   actions.go.onMessage((text, { userId }) => {
     if (userId !== who?.userId) return
     const message = parse(text)
@@ -125,7 +132,8 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     if (message && (message.rank === null || rank)) resolveWent({ rank })
   })
   return {
-    candidate, went,
+    candidate, went, stopped,
+    stop: () => stopping(actions, opened),
     welcome: async welcome => {
       if (!who) throw new RangeError('Nobody has joined this room')
       await went
@@ -141,6 +149,10 @@ export interface NewSide {
   intro: Promise<Intro>
   /** The admin's device refused this device (it removed it before): it has to join with new keys. Instead of `intro`. */
   refused: Promise<void>
+  /** The admin's person stopped (the check codes differ): nothing will come. */
+  stopped: Promise<void>
+  /** This side stops: tells the other, and leaves the room. */
+  stop: () => Promise<void>
   /** The user confirmed. `rank`: the list this device holds for the group in the intro, if any. */
   go: (rank: Rank | null) => Promise<void>
   /** The welcome from the admin's device, to be opened with `openWelcome` (or taken list by list by a device that holds one). */
@@ -154,6 +166,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   const [intro, resolveIntro] = deferred<Intro>()
   const [welcome, resolveWelcome] = deferred<Welcome>()
   const [refused, resolveRefused] = deferred<void>()
+  const [stopped, resolveStopped] = deferred<void>()
   const opened = await open(options, () => who?.userId ?? null)
   const { actions, gate } = opened
   const bad = new Map<string, number>()
@@ -173,6 +186,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     who = { peerId, userId }
     resolveIntro(read)
   })
+  actions.stopped.onMessage((_, { userId }) => userId === who?.userId && resolveStopped())
   actions.refused.onMessage(async (text, { peerId, userId }) => {
     if (who) return
     const keys = await keysOfCode(parse(text)?.keys, options.scanned).catch(() => null)
@@ -185,13 +199,20 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     if (userId === who?.userId && body && Array.isArray(body.lists)) resolveWelcome({ lists: body.lists, gift: body.gift })
   })
   return {
-    intro, refused, welcome,
+    intro, refused, stopped, welcome,
+    stop: () => stopping(actions, opened),
     go: async rank => {
       if (!who) throw new RangeError('The admin has not answered yet')
       await actions.go.send(message({ rank }), { target: who.peerId })
     },
     close: opened.close,
   }
+}
+
+/** Tells whoever is in the room that this side stopped (nothing is sent if nobody is), then leaves. */
+async function stopping(actions: Record<Name, Port>, opened: Opened): Promise<void> {
+  await actions.stopped.send(message({})).catch(error => note('send failed', kindOf(error)))
+  await opened.close()
 }
 
 function deferred<T>(): [Promise<T>, (value: T) => void] {

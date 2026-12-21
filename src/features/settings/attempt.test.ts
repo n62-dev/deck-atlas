@@ -11,3 +11,9 @@ it('remembers a failure until the next try works', async () => {
   expect(await saving.run(async () => {})).toBe(true)
   expect(saving.failed).toBe(false)
 })
+
+it('shows no failure when the person cancels the lock’s sheet', async () => {
+  const saving = new Attempt()
+  expect(await saving.run(() => Promise.reject(new DOMException('cancelled', 'NotAllowedError')))).toBe(false)
+  expect(saving.failed).toBe(false)
+})

@@ -40,3 +40,22 @@ it('passes on a new edit to the phones that hold the same list, and not back to 
   // Ada took it in from Ben and gave it to Cleo, not back to Ben.
   expect(w.world.sent(await userOf(w.phones.ada), await userOf(w.phones.ben), 'edits')).toHaveLength(0)
 })
+
+it('takes a snapshot when the link starts and, after a week, when the data changes; not before', async () => {
+  const w = await aWorld([])
+  let now = NOW
+  await w.connect('ada', { now: () => now })
+  await w.settle()
+  expect(await w.phones.ada.db.snapshots.count()).toBe(1)
+  now += 6 * 24 * 3600 * 1000
+  await takeEdits(w.phones.ada.db, [await w.makePlayer('ada', 'Ada')], now)
+  await w.phones.ada.link!.share((await w.phones.ada.db.edits.toArray()).map(({ id }) => id))
+  const ben = await w.connect('ben', { now: () => now })
+  await w.settle()
+  expect(await w.phones.ada.db.snapshots.count()).toBe(1)
+  now += 2 * 24 * 3600 * 1000
+  await takeEdits(w.phones.ben.db, [await w.makePlayer('ben', 'Ben')], now)
+  await ben.share((await w.phones.ben.db.edits.toArray()).map(({ id }) => id))
+  await w.settle()
+  expect(await w.phones.ada.db.snapshots.count()).toBe(2)
+})

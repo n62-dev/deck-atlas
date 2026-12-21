@@ -2,13 +2,14 @@
 export class Attempt {
   failed = $state(false)
 
-  /** Whether it worked. */
+  /** Whether it worked. A person who cancels the lock's sheet (a passkey's `NotAllowedError`, or `AbortError`) has done nothing wrong: false, with no failure shown. */
   async run(action: () => Promise<unknown>): Promise<boolean> {
     this.failed = false
     try {
       await action()
       return true
     } catch (error) {
+      if (error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'AbortError')) return false
       console.error(error)
       this.failed = true
       return false

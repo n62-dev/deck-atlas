@@ -26,6 +26,8 @@
   let byText = $state(false)
   let matched = $state(false)
   let mismatch = $state(false)
+  /** The new device's person stopped (the codes differ there). */
+  let stopped = $state(false)
   let player = $state('')
   let typing = $state(false)
   let newPlayer = $state('')
@@ -49,6 +51,7 @@
     matched = false
     void made.status.then(found => (status = found))
     void made.confirmed.then(() => (confirmed = true))
+    void made.stopped.then(() => ((stopped = true), void made.close()))
     return true
   }
 
@@ -83,6 +86,9 @@
   {:else if mismatch}
     <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
+  {:else if stopped}
+    <div role="alert" class="settings-result problem"><b>The new device stopped.</b> Its check code differs. Nothing was added and nothing was shared.</div>
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
   {:else if !adding}
     <Pairing
       {own}
@@ -93,7 +99,7 @@
       onCode={connect}
     />
   {:else if byText && !matched}
-    <CheckCode code={adding.check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void adding?.close())} />
+    <CheckCode code={adding.check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void adding?.stop())} />
   {:else if !status}
     {#if own && !byText}
       <QrCode text={own.text} label="Your code as a QR code" />

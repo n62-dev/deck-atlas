@@ -91,7 +91,7 @@
       <!-- On a phone the title, the search and the chosen filters stay at the top while a long list scrolls (et-45, S1). -->
       <div class="top">
         <!-- The count is the total, also while a filter is on. -->
-        <AtlasHead count={all.length} onAdd={() => (editing = true)} />
+        <AtlasHead count={$group === null || $group?.removed ? 0 : all.length} onAdd={() => (editing = true)} />
         {#if listing && !wide.current}
           <div class="search-place"><DeckSearch bind:filter bind:view {all} found={found.length} showViews /></div>
         {/if}

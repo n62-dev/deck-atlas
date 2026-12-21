@@ -13,6 +13,8 @@ interface NextStart {
   started?: boolean
   /** This device has just joined the group: its page says so until Settings is left. */
   joined?: boolean
+  /** The group's name as the admin's device said it when this phone joined: shown until the group's own data has arrived. */
+  groupName?: string
 }
 
 let next: NextStart | null = read()
@@ -54,8 +56,14 @@ export function takeStartPage(): NextStart['page'] | null {
 export const justStarted = (): boolean => next?.started === true
 
 export function forgetStarted(): void {
-  if (next) next.started = next.joined = false
+  if (next) {
+    next.started = next.joined = false
+    next.groupName = undefined
+  }
 }
+
+/** The name of the group this phone has just joined, before its data has arrived. */
+export const joinedGroupName = (): string | undefined => next?.groupName
 
 /** Whether this phone has just joined the open group: its page says it was added until Settings is left. */
 export const justJoined = (): boolean => next?.joined === true
