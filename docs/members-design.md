@@ -280,6 +280,12 @@ Each with its attacks from section 2 written as failing tests first. Workers are
   needed then. Plan:
   - **21 Dec:** the independent Opus review (design and code); fix everything it finds (Norman); check that the moving script's output is the starting file the app
     reads, finish it if not, tests on made-up data.
+  - **The Opus review's fixes (Norman, 2026-12-21 evening):** the review is `deck-atlas-tests/2026-12-21-members/opus-security-review.md` (F1–F19). Fix all of it. Decided:
+    - **Waiting edits are dropped** (F1): a removed device's edits never count; the admin re-enters by hand what is missing. No panel row, no "Add them"/"Drop them".
+    - **Records lock when a device is added** (F4): once a player has a device on the list, a non-owner edit of that player's records counts only if it is in `kept`, whatever its date. Adding the device puts the current winners of the player's records into `kept`. Time only orders last-writer-wins. Also: a non-kept edit dated before its signer's own `added` doesn't count.
+    - **The recovery code ranks above everything** (F2, F6, F7): a higher term is exempt from the monotonic checks (cutoff, removed); the recovery screen can drop the security keys.
+    - **The door only on the Pi and the admin's device** (reverses the M6c choice that every device keeps it).
+    - **Keys per phone and group, before the move**: each group gets its own key pair on a phone, made at start or join.
   - **22 Dec:** push the `members` branch (not main) for CI, so the iPhone (WebKit) tests run (Norman's OK; first check that CI deploys only from main). Phone checks
     `docs/members-phone-checks.md` A–D on a served members build, YubiKey A and B over NFC first; the Pi joins a made-up group by text (never with its real profile).
     The rehearsal (E) on made-up data. Merge `main` into `members`; all checks green.
