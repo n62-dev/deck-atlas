@@ -44,3 +44,12 @@ storage of its own).
     a game on the table, a sync, a file saved and opened on the other phone.
 12. **fp6, "Start from a file" after the camera was allowed:** the Android file chooser still offers Files/Downloads and the starting
     file can be picked (the emulator showed no Files entry, finding r2-2).
+
+## Findings (2026-12-21)
+- **A2, first run (build 3f688c5):** the iPhone tapped "Join Test Table", the fp6 added it as Tobin, but the iPhone never got the group:
+  its button stayed grey, and the fp6 listed a device that is "not online". A second try stuck as well. Causes: the admin's device left the
+  room right after the send, cutting off a welcome still on its way (the admin's screen closing after Add did the same); nothing ended the
+  wait on the new device; and its keys, kept before `go`, blocked every later join of that group. Fixed in 48afc8b and 40d06c7. The admin
+  stays until the new device has left (at most 20 s). The new device gives up after 3 min, and Cancel ends the wait at once; either way the
+  keys are forgotten. Leftover keys without a list are replaced. Joining steps are written to the connection log, which the "Join a group"
+  page can now send. Retest A2 from a clean iPhone app; remove the dead Tobin device on the fp6 (it is the device removed in 7).
