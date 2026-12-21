@@ -175,7 +175,7 @@ export interface Adding {
   /** This side stops (the check codes differ): the new device is told. */
   stop: () => Promise<void>
   /** Adds a new device to the list (asks for the passkey if the group has any), and sends it the group. A server needs its `label` and has no player. */
-  add: (pick: { kind: PhoneKind; player: string; newPlayer: string; label: string; relabel?: { id: string; label: string } }) => Promise<void>
+  add: (pick: { kind: PhoneKind; player: string; newPlayer: string; label: string; relabel?: { id: string; label: string }; remove?: string[] }) => Promise<void>
   /** A listed device that was away: sends it what it lacks. */
   catchUp: () => Promise<void>
   close: () => Promise<void>
@@ -197,23 +197,23 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
     stopped: side.stopped,
     stop: side.stop,
     // A new player is made first, as the admin's own record: a guest, until this device is on the list for them.
-    add: async ({ kind, player, newPlayer, label, relabel }) => {
+    add: async ({ kind, player, newPlayer, label, relabel, remove }) => {
       const passkey = await passkeyFor(db)
       // The list's `name` is the player's name, what the group page shows (a server's is its label); the new device types nothing.
       const name = kind === 'server' ? label : newPlayer || ((await db.players.get(player))?.name ?? '')
       const id = kind === 'server' ? '' : newPlayer ? await create(db, 'players', { name: newPlayer }) : player
-      await side.add({ player: id, name, kind, label, relabel }, passkey)
+      await side.add({ player: id, name, kind, label, relabel, remove }, passkey)
     },
     catchUp: side.catchUp,
     close: side.close,
   }
 }
 
-/** The devices the list gives this player, with their labels: when a second one is added, the admin labels both. */
-export async function devicesOf(player: string): Promise<{ id: string; label: string }[]> {
-  const [list, players] = [await currentList(db), await db.players.toArray()]
+/** The devices the list gives this player, with their labels: when a second one is added, the admin labels both. `own`: this phone (the admin's), which can't be removed. */
+export async function devicesOf(player: string): Promise<{ id: string; label: string; own: boolean }[]> {
+  const [list, players, mine] = [await currentList(db), await db.players.toArray(), (await openPhone()).id]
   const find = mergeFinder(players)
-  return (list?.phones ?? []).filter(phone => phone.kind === 'device' && find(phone.player) === find(player)).map(({ id, label }) => ({ id, label }))
+  return (list?.phones ?? []).filter(phone => phone.kind === 'device' && find(phone.player) === find(player)).map(({ id, label }) => ({ id, label, own: id === mine }))
 }
 
 /** Whether the group's list names a passkey, so that adding a device asks for the lock. */

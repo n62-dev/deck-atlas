@@ -72,6 +72,8 @@ export interface Pick {
   label: string
   /** An earlier device of the same player that gets a label in the same list: "when a second device is added, both get labelled" (Norman, 2026-12-20). */
   relabel?: { id: string; label: string }
+  /** Old devices of the same player to remove in the same step ("Remove the old device"): after the new one is added, the normal removal runs (a Fresh start of today without them, a new secret). Devices only, listed, not this phone, not the new one. */
+  remove?: string[]
 }
 
 /** `new`: not on the list; `listed`: on it (it was away, or lost the secret); `removed`: it was removed, and has to join with new keys. */
@@ -111,8 +113,14 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
 
   return {
     candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, stop: side.stop, close: side.close,
-    async add({ player, name, kind, label, relabel }, passkey) {
+    async add({ player, name, kind, label, relabel, remove }, passkey) {
       const found = await who('new')
+      // Checked first: nothing is added if the removal can't follow.
+      if (remove?.length) {
+        const list = await currentList(db)
+        const bad = remove.find(id => id === phone.id || id === found.id || kind === 'server' || !list?.phones.some(listed => listed.id === id && listed.kind === 'device'))
+        if (bad !== undefined) throw new RangeError('Only another device of the player can be removed here')
+      }
       const { taken, have } = await underAdminLock(db, async list => {
         const have = await newestSecret(db)
         if (!have) throw new RangeError('This phone is not the admin of a group yet')
@@ -125,6 +133,12 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
       const gift = await makeGift({ keys: phone.keys, list: bodyOf(taken), secret: have.secret, to: [found.id] })
       await side.welcome({ lists: [taken], gift })
       await link?.refresh()
+      // The old device goes after the new one is in, so that the player is never without one if this fails: the normal removal, which also makes the new secret (sealed for the new device too).
+      if (remove?.length) {
+        const removed = await adminRemove(db, phone, remove, passkey, now())
+        await link?.moveToNewestSecret()
+        return removed ?? taken
+      }
       return taken
     },
     async catchUp() {

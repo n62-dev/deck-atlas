@@ -162,9 +162,9 @@ export async function startGroup(page: Page, name: string, groupName = 'Friday t
  * `newcomer` joins `admin`'s group by the two codes, as text (docs/members-design.md section 4; a test phone has no camera, so both screens offer text): the admin's "Add a device"
  * and the newcomer's "Join a group" show a code each, each takes the other's, the check codes are compared, the newcomer says yes and the admin picks the player. Both phones need
  * the same fake relay. The newcomer ends on the group's page as `player`: a player of the group that the admin picks, or a new one if the name isn't in the list. `labels` fill the
- * label fields the admin is asked for when the player has a device already; `server` adds the newcomer as a server with that label ("Add a server", no player).
+ * label fields the admin is asked for when the player has a device already; `server` adds the newcomer as a server with that label ("Add a server", no player); `removeOld` also takes the player's old device off the list in the same step.
  */
-export async function joinGroup(admin: Page, newcomer: Page, player: string, labels: { old?: string; new?: string; server?: string } = {}): Promise<string> {
+export async function joinGroup(admin: Page, newcomer: Page, player: string, labels: { old?: string; new?: string; server?: string; removeOld?: boolean } = {}): Promise<string> {
   await openAddDevice(admin, labels.server ? 'server' : 'device')
   await addGroup(newcomer, 'Join a group')
   const [adminCode, newCode] = [await admin.getByRole('textbox', { name: 'Your code' }).inputValue(), await newcomer.getByRole('textbox', { name: 'Your code' }).inputValue()]
@@ -193,6 +193,7 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
     await admin.getByRole('button', { name: '+ New player' }).click()
     await admin.getByLabel('New player’s name').fill(player)
   }
+  if (labels.removeOld) await admin.getByRole('button', { name: 'Remove the old device' }).click()
   if (labels.old) await admin.locator('#old-label').fill(labels.old)
   if (labels.new) await admin.getByLabel('Label for the new device').fill(labels.new)
   await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()

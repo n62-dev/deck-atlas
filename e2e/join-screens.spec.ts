@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { addGroup, expectMe, joinGroup, openAddDevice, openGroup, phone, startGroup, test } from './phones.js'
+import { addGroup, expectMe, joinGroup, leaveGroup, openAddDevice, openGroup, phone, startGroup, test } from './phones.js'
 
 /* Joining by text and what the admin is asked (docs/members-design.md sections 1 and 4): a second device with labels for both, a server, and check codes that differ. */
 
@@ -58,4 +58,27 @@ test('check codes that differ stop both sides, and nothing is added', async ({ b
   await newcomer.getByRole('textbox', { name: 'The admin’s code' }).fill('hello')
   await newcomer.getByRole('button', { name: 'Show the check code' }).click()
   await expect(newcomer.getByText('That isn’t a code.')).toBeVisible()
+})
+
+test('a player who left and scans in again: the admin removes the old entry in the same step, and one device is left', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const relay = new FakeRelay()
+  const wren = await phone(browser, relay.serve.bind(relay))
+  await startGroup(wren, 'Wren')
+  const tobin = await phone(browser, relay.serve.bind(relay))
+  await joinGroup(wren, tobin, 'Tobin')
+  // Tobin leaves the group (his keys go with it) and scans in again: a second entry for the same player, unless the admin removes the old one.
+  await openGroup(tobin)
+  await leaveGroup(tobin, 'Friday table')
+  await openGroup(wren)
+  await joinGroup(wren, tobin, 'Tobin', { removeOld: true })
+  await expectMe(tobin, 'Tobin')
+  // The panel lists the admin's device and Tobin's new one only: the old entry is off the list (and in the Removed fold).
+  await wren.getByRole('button', { name: 'Admin', exact: true }).click()
+  await expect(wren.getByRole('button', { name: /^Devices/ })).toContainText('2 devices', { timeout: 30_000 })
+  await wren.getByRole('button', { name: 'Back', exact: true }).last().click()
+  await expect(wren.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveText([/Tobin/, /Wren/])
+  await wren.locator('summary', { hasText: 'Removed' }).click()
+  await expect(wren.getByText(/^Tobin, removed /)).toBeVisible()
 })

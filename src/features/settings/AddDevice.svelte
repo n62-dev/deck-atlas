@@ -37,7 +37,9 @@
   let label = $state('')
   let oldLabel = $state('')
   /** The devices the picked player has already. */
-  let existing = $state<{ id: string; label: string }[]>([])
+  let existing = $state<{ id: string; label: string; own: boolean }[]>([])
+  /** The player's old devices to take off the list in the same step. */
+  let removing = $state<string[]>([])
   let lock = $state(false)
   let done = $state(false)
   const saving = new Attempt()
@@ -68,22 +70,29 @@
   async function pick(id: string) {
     typing = false
     player = id
+    removing = []
     existing = await devicesOf(id)
   }
 
+  function toggle(id: string) {
+    removing = removing.includes(id) ? removing.filter(one => one !== id) : [...removing, id]
+  }
+
   const who = $derived(typing ? newPlayer.trim() : (group.players.find(one => one.id === player)?.name ?? ''))
-  /** One device so far: both get a label. Two or more: only the new one. */
-  const needsOld = $derived(!server && existing.length === 1)
+  /** The devices that stay. */
+  const staying = $derived(existing.filter(one => !removing.includes(one.id)))
+  /** One device stays: both get a label. Two or more: only the new one. None: no label. */
+  const needsOld = $derived(!server && staying.length === 1)
   const ready = $derived(
-    status === 'new' && (server ? label.trim() !== '' : who !== '' && (existing.length === 0 || (label.trim() !== '' && (!needsOld || oldLabel.trim() !== ''))))
+    status === 'new' && (server ? label.trim() !== '' : who !== '' && (staying.length === 0 || (label.trim() !== '' && (!needsOld || oldLabel.trim() !== ''))))
   )
 
   async function add() {
     if (await saving.run(async () => {
       if (status === 'listed') await adding!.catchUp()
       else {
-        const relabel = needsOld ? { id: existing[0].id, label: oldLabel.trim() } : undefined
-        await adding!.add({ kind, player: typing ? '' : player, newPlayer: typing ? newPlayer.trim() : '', label: server || existing.length ? label.trim() : '', relabel })
+        const relabel = needsOld ? { id: staying[0].id, label: oldLabel.trim() } : undefined
+        await adding!.add({ kind, player: typing ? '' : player, newPlayer: typing ? newPlayer.trim() : '', label: server || staying.length ? label.trim() : '', relabel, remove: removing.length ? removing : undefined })
       }
     })) done = true
   }
@@ -136,14 +145,25 @@
       {#each group.players as one (one.id)}
         <button type="button" class="kit-chip" aria-pressed={!typing && player === one.id} onclick={() => void pick(one.id)}>{one.name}</button>
       {/each}
-      <button type="button" class="kit-chip" aria-pressed={typing} onclick={() => ((typing = true), (existing = []))}>+ New player</button>
+      <button type="button" class="kit-chip" aria-pressed={typing} onclick={() => ((typing = true), (existing = []), (removing = []))}>+ New player</button>
     </div>
     {#if typing}
       <div class="settings-form">
         <div><input class="kit-field" bind:value={newPlayer} maxlength="40" autocomplete="off" placeholder="Name" aria-label="New player’s name" /></div>
       </div>
     {/if}
-    {#if existing.length}
+    {#if existing.some(one => !one.own)}
+      <h2 class="kit-head">Old device</h2>
+      <div class="chips" role="group" aria-label="Old device">
+        {#each existing.filter(one => !one.own) as one (one.id)}
+          <button type="button" class="kit-chip" aria-pressed={removing.includes(one.id)} onclick={() => toggle(one.id)}>
+            {existing.length === 1 ? 'Remove the old device' : `Remove ${one.label || 'a device'}`}
+          </button>
+        {/each}
+      </div>
+      {#if removing.length}<p>{removing.length === 1 ? 'It is' : 'They are'} taken off the list as soon as the new device is in, as in the admin panel: games and decks stay, and the group gets a new secret.</p>{/if}
+    {/if}
+    {#if staying.length}
       <div class="settings-form">
         {#if needsOld}
           <label for="old-label">Label for {who}’s current device</label>
@@ -151,7 +171,7 @@
         {/if}
         <label for="new-label">Label for the new device</label>
         <div><input id="new-label" class="kit-field" bind:value={label} maxlength="20" autocomplete="off" placeholder="For example tablet" /></div>
-        <p>{needsOld ? `${who} has a device already, so both are labelled.` : `${who} has ${existing.length} devices already.`} A label tells them apart in the admin panel.</p>
+        <p>{needsOld ? `${who} has a device already, so both are labelled.` : `${who} has ${staying.length} devices already.`} A label tells them apart in the admin panel.</p>
       </div>
     {/if}
     <div class="settings-step"><button type="button" class="kit-button primary wide" disabled={!ready} onclick={() => void add()}>Add{lock ? ' with the lock' : ''}</button></div>

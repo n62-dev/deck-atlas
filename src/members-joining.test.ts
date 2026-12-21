@@ -373,3 +373,48 @@ it('a man in the middle with both codes runs one room with each side and both fi
   expect(await quiet(mAsDevice.intro)).toBe('waiting')
   for (const side of [adminSide, mAsAdmin, mAsDevice, deviceSide]) await side.close()
 })
+
+// --- WP-C: "Remove the old device" in the same step (Norman, 2026-12-21) ---
+
+it('adds a second device and removes the old one in the same step: the list has the new one only, the secret is new and sealed for it, nothing else changes', async () => {
+  const w = await aWorld([])
+  await w.connect('ada')
+  await w.connect('ben')
+  await w.settle()
+  const { adminSide, side } = await bothScanned(w, 'cleo')
+  await adminSide.candidate
+  await side.intro
+  await side.confirm()
+  const [ben, cleo] = [w.phones.ben.made.id, w.phones.cleo.made.id]
+  const list = await adminSide.add({ player: w.phones.ben.made.entry.player, name: 'Ben', kind: 'device', label: '', remove: [ben] }, w.g.keyA.assert)
+  // The add came first (version 2), then the removal (a Fresh start without the old device), as the panel's Remove does; `add` gives the newest list.
+  const held = (await w.phones.ada.db.list.get('current'))!.list
+  expect(held.version).toBe(3)
+  expect(list).toEqual(held)
+  expect(held.phones.map(({ id }) => id).sort()).toEqual([w.phones.ada.made.id, cleo].sort())
+  expect(held.removed.map(({ id }) => id)).toEqual([ben])
+  const secret = (await w.phones.ada.db.secrets.orderBy('number').last())!
+  expect(secret.number).toBe(2)
+  expect(Object.keys((secret.gift as { boxes: Record<string, unknown> }).boxes)).toContain(cleo)
+  expect(Object.keys((secret.gift as { boxes: Record<string, unknown> }).boxes)).not.toContain(ben)
+  // The new device got its welcome with the list that added it, and its person's records are still there for it.
+  expect(await side.done).toMatchObject({ caughtUp: false, secret: 1 })
+})
+
+it('removes nothing unless asked, and refuses to remove the admin’s own device, the new one, or a phone that is not on the list, before anything is added', async () => {
+  const w = await aWorld([])
+  const { adminSide, side } = await bothScanned(w, 'cleo')
+  await adminSide.candidate
+  await side.intro
+  await side.confirm()
+  const pick = { player: w.phones.ben.made.entry.player, name: 'Ben', kind: 'device' as const, label: '' }
+  for (const remove of [[w.phones.ada.made.id], [w.phones.cleo.made.id], ['not-on-the-list'], []]) {
+    if (remove.length === 0) continue
+    await expect(adminSide.add({ ...pick, remove }, w.g.keyA.assert)).rejects.toThrow()
+    expect((await w.phones.ada.db.list.get('current'))!.list.version).toBe(1)
+  }
+  // Without `remove` the old device stays, as before.
+  const list = await adminSide.add(pick, w.g.keyA.assert)
+  expect(list.phones.map(({ id }) => id)).toContain(w.phones.ben.made.id)
+  expect((await w.phones.ada.db.list.get('current'))!.list.version).toBe(2)
+})
