@@ -281,3 +281,23 @@ it('hands nothing to the away device while only Ben, a member, is online: his de
   expect(giftsTo(w, 'dan')).toEqual([])
   expect((await newestSecret(w.phones.dan.db))!.secret.number).toBe(1)
 })
+
+it('gives an away device nothing when its hello names another protocol version or garbage, and the gift when it names none (1) or the same', async () => {
+  const w = await afterRemoval()
+  const hand = await w.byHand('dan')
+  await w.settle()
+  const before = giftsTo(w, 'dan').length
+  for (const protocol of [2, 0, 'x']) await hand.send('hello', JSON.stringify({ rank: null, secret: 1, protocol }))
+  await w.settle()
+  expect(giftsTo(w, 'dan').length).toBe(before)
+  await hand.send('hello', JSON.stringify({ rank: null, secret: 1 }))
+  await w.settle()
+  const withoutVersion = giftsTo(w, 'dan').length
+  expect(withoutVersion).toBeGreaterThan(before)
+  // One gift for each connection: a new connection that names the same version gets one too.
+  const again = await w.byHand('dan')
+  await w.settle()
+  await again.send('hello', JSON.stringify({ rank: null, secret: 1, protocol: 1 }))
+  await w.settle()
+  expect(giftsTo(w, 'dan').length).toBeGreaterThan(withoutVersion)
+})

@@ -2,9 +2,10 @@ import { userIdOf } from '../crypto/identity'
 import { checkCode, commitTo, keysOfCode, newJoinNonce, pairSuite, readCommit, readNonce, type Welcome } from '../crypto/joining'
 import { type PublicKeys } from '../crypto/keys'
 import { wireKeys, type Rank } from '../crypto/list'
-import { deferred, MAX_BAD_HELLOS, open, REJOIN_WAIT, STAY, stopping, WELCOME_WAIT, type JoinOptions } from './joining-open'
+import { deferred, MAX_BAD_HELLOS, open, REJOIN_WAIT, STAY, stopping, versionOf, WELCOME_WAIT, type JoinOptions } from './joining-open'
 import { kindOf, note } from './log'
 import { message, parse, readRank } from './members-wire'
+import { PROTOCOL } from './protocol'
 
 import type { Intro } from './joining-open'
 
@@ -32,7 +33,8 @@ export { joinAsNew, type NewSide } from './joining-new'
  * `stopped`: either person said the check codes differ (or went back); the other side is told, so that neither waits for nothing.
  * The new device leaves once it has the welcome (or gave up: no welcome within `WELCOME_WAIT` of its `go`, or its user cancelled). The admin's side stays after it sent the welcome until
  * the new device has left, at most `STAY` (a send is done when its last chunk is handed to the connection, and leaving closes the connection: what is still on its way would be lost).
- * Both leave after `expires` in any case. A hello again from the device that is listened to (it dropped out and came back) is answered with what was sent so far, and the new
+ * Both leave after `expires` in any case. `hello` and `intro` carry the protocol version (`protocol.ts`): a side whose peer speaks another version goes no further with it (`outdated`, with which
+ * device is the older one; the other side finds out the same way from the `intro` that the admin still sends), and looks again at a hello that comes again. A hello again from the device that is listened to (it dropped out and came back) is answered with what was sent so far, and the new
  * device answers a repeated `intro` of its admin with its `reveal` again (same nonce), so that a short drop loses nothing. The new device tells `stopped` when it gives up or is
  * cancelled; the admin's side takes the room's `expires` as the same.
  */
@@ -59,6 +61,8 @@ export interface AdminSide {
   welcome: (welcome: Welcome) => Promise<void>
   /** The new device's person stopped (the check codes differ), or it sent a reveal that is not its commitment: nothing will come. */
   stopped: Promise<void>
+  /** The new device runs another protocol version (`protocol.ts`): it is not gone on with. Which of the two is the older one: this device or the other. */
+  outdated: Promise<'this' | 'other'>
   /** This side stops: tells the other, and leaves the room. */
   stop: () => Promise<void>
   close: () => Promise<void>
@@ -78,6 +82,8 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   const [went, resolveWent] = deferred<{ rank: Rank | null }>()
   const [stopped, resolveStopped] = deferred<void>()
   const [gone, resolveGone] = deferred<void>()
+  const [outdated, resolveOutdated] = deferred<'this' | 'other'>()
+  const protocol = options.protocol ?? PROTOCOL
   let [arrived, resolveArrived] = deferred<void>()
   const halt = () => ((hasStopped = true), resolveStopped())
   const opened = await open(options, () => who?.userId ?? null)
@@ -99,7 +105,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     here = true
     resolveArrived()
   }
-  const sendIntro = (peerId: string) => actions.intro.send(message({ keys: wireKeys(opened.publicKeys), nonce, text: options.byText === true }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
+  const sendIntro = (peerId: string) => actions.intro.send(message({ keys: wireKeys(opened.publicKeys), nonce, text: options.byText === true, protocol }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
   const sendNames = (peerId: string) => actions.names.send(message({ ...options.intro }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
   const sendRefused = (peerId: string) => actions.refused.send(message({}), { target: peerId }).catch(error => note('send failed', kindOf(error)))
 
@@ -121,17 +127,30 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   }
 
   actions.hello.onMessage(async (text, { peerId, userId }) => {
-    if (who) return void (userId === who.userId && (await again(peerId)))
     const body = parse(text)
+    if (who) {
+      if (userId !== who.userId) return
+      const same = versionOf(body, protocol)
+      if (same === 'same') await again(peerId)
+      else if (same !== 'bad') resolveOutdated(same)
+      return
+    }
     const keys = await keysOfCode(body?.keys, options.scanned).catch(() => null)
     const commit = readCommit(body?.commit)
     // The keys have to be the scanned ones, and the phone on the line has to hold the connection key of those keys.
-    if (!keys || !commit || await userIdOf(keys) !== userId) {
+    const found = keys && commit && await userIdOf(keys) === userId ? versionOf(body, protocol) : 'bad'
+    if (!keys || !commit || found === 'bad') {
       bad.set(peerId, (bad.get(peerId) ?? 0) + 1)
       if ((bad.get(peerId) ?? 0) >= MAX_BAD_HELLOS) gate.block(userId)
       return
     }
     if (who) return
+    if (found !== 'same') {
+      // Not gone on with, but told the same intro as any device: it finds out from its version in it, as this side did from its hello. A hello again is looked at anew.
+      resolveOutdated(found)
+      await sendIntro(peerId)
+      return
+    }
     who = { peerId, userId }
     here = true
     note('joining', 'hello received')
@@ -172,7 +191,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     }
   })
   return {
-    candidate, went, stopped, introduce,
+    candidate, went, stopped, outdated, introduce,
     stop: () => stopping(actions, opened),
     welcome: async welcome => {
       if (!who) throw new RangeError('Nobody has joined this room')

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { serveInSubfolder } from './app-server.js'
 import { resize, unreachable, ZOOM_200 } from './fit.js'
 import { discardGame, startGame } from './helpers.js'
+import { addGroup } from './phones.js'
 
 // The first screen: home, the atlas device.
 const firstScreen = (page: Page) => page.getByRole('heading', { name: 'Deck Atlas' })
@@ -38,7 +39,7 @@ test.describe('service worker', () => {
     await expect(firstScreen(page)).toBeVisible()
   })
 
-  test('offers a new version, but never during a game', async ({ page }) => {
+  test('takes a new version at once, but never during a game', async ({ page }) => {
     const update = page.getByRole('button', { name: 'Update' })
     await page.goto(app.url)
     await page.evaluate(() => navigator.serviceWorker.ready)
@@ -55,7 +56,29 @@ test.describe('service worker', () => {
     await expect(page.getByRole('toolbar', { name: 'Game controls' })).toBeVisible()
     await expect(update).toBeHidden()
 
-    await discardGame(page)
+    // The game is over: the new version is taken at once, without a tap.
+    await Promise.all([page.waitForEvent('load'), discardGame(page)])
+    await expect(firstScreen(page)).toBeVisible()
+    await expect(update).toBeHidden()
+    expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(false)
+  })
+
+  test('offers a new version while a joining is open, and takes it when that is left', async ({ page }) => {
+    const update = page.getByRole('button', { name: 'Update' })
+    await page.goto(app.url)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.getByRole('dialog', { name: 'Protect from burn-in' }).getByRole('button', { name: 'No', exact: true }).click()
+    // Only a window that the worker controls (from its second load) offers a new version.
+    await page.reload()
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+    await addGroup(page, 'Join a group')
+
+    app.publishNewVersion()
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready
+      await registration.update()
+    })
+    await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).waiting))
     await expect(update).toBeVisible()
     // The bar ends above the way back, so neither covers the other (E4-8).
     const [bar, orb] = [page.getByRole('status').filter({ hasText: 'New version' }), page.getByRole('button', { name: /^Back to the atlas/ })]
@@ -66,8 +89,8 @@ test.describe('service worker', () => {
     expect(await unreachable(page, '[role="status"]')).toEqual([])
     await resize(page, { width: 393, height: 727 })
 
-    await Promise.all([page.waitForEvent('load'), update.click()])
-    await expect(firstScreen(page)).toBeVisible()
+    // Leaving the joining takes the new version at once.
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Back', exact: true }).last().click()])
     await expect(update).toBeHidden()
     expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(false)
   })
@@ -90,13 +113,12 @@ test.describe('service worker', () => {
       await window.reload()
       await window.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
     }
+    // The first window has a joining open, so that it keeps the bar; the other takes the new version by itself as soon as it has it.
+    await addGroup(page, 'Join a group')
 
     app.publishNewVersion()
-    await other.evaluate(async () => (await navigator.serviceWorker.ready).update())
-    await other.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).waiting))
-    await expect(update).toBeHidden()
-    await Promise.all([other.waitForEvent('load'), other.getByRole('button', { name: 'Update' }).click()])
-
+    await Promise.all([other.waitForEvent('load'), other.evaluate(async () => (await navigator.serviceWorker.ready).update()).catch(() => {})])
+    // The other window switched the shared worker: the first one, which has the old files no more, offers the reload.
     await expect(update).toBeVisible()
     await Promise.all([page.waitForEvent('load'), update.click()])
     await expect(firstScreen(page)).toBeVisible()

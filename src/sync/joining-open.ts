@@ -5,6 +5,7 @@ import { Gate } from './gate'
 import { MAX_RECEIVE } from './limits'
 import { kindOf, note } from './log'
 import { message } from './members-wire'
+import { olderOf, PROTOCOL, readProtocol } from './protocol'
 import { APP_ID, joinReal, type JoinRoom, type PeerContext, type Port, type RoomPort } from './room-port'
 
 /** What both sides of the one-time joining room (`joining-room.ts`) use: the room itself with its gate and actions, its limits, and the small helpers. */
@@ -37,6 +38,8 @@ export interface JoinOptions {
   welcomeWait?: number
   /** The admin's side: how long it waits for a new device that dropped out before the welcome to come back (`REJOIN_WAIT`). */
   rejoinWait?: number
+  /** The protocol version this side speaks (`PROTOCOL`); a test gives another. */
+  protocol?: number
 }
 
 export interface Opened {
@@ -116,6 +119,18 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
 export async function stopping(actions: Record<Name, Port>, opened: Opened): Promise<void> {
   await actions.stopped.send(message({})).catch(error => note('send failed', kindOf(error)))
   await opened.close()
+}
+
+/**
+ * What the other side's `hello` (or `intro`) says about its protocol version: `'bad'` if it is no version at all (counted like a bad message), `'same'`, or which device is the
+ * older one (`olderOf`); the difference is noted in the connection log. Used by both sides, for a first message and for one that comes again.
+ */
+export function versionOf(body: Record<string, unknown> | null, ours: number = PROTOCOL): 'bad' | 'same' | 'this' | 'other' {
+  const theirs = readProtocol(body?.protocol)
+  if (theirs === null) return 'bad'
+  const older = olderOf(theirs, ours)
+  if (older) note('protocol', `mismatch ${theirs} ${ours}`)
+  return older ?? 'same'
 }
 
 export function deferred<T>(): [Promise<T>, (value: T) => void] {

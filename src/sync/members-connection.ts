@@ -6,14 +6,15 @@ import { batcher } from './batch'
 import { Gate } from './gate'
 import { MAX_RECEIVE, PIECE, RATES, SIZES, type Rates } from './limits'
 import { kindOf, note, short } from './log'
+import { olderOf, PROTOCOL } from './protocol'
 import { ACTIONS, message, readEditsMessage, readGiftMessage, readHave, readHello, readListMessage, type Hello, type Name } from './members-wire'
 import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
 
 /**
  * The group's room (docs/members-design.md section 4): Trystero with the phone's own key as its identity, and only phones on the list heard. A phone that
  * isn't on the list is connected and ignored: nothing is sent to it and its messages are refused before they are put together (`Gate`). The talk, per phone:
- * 1. `hello` with the rank of its list and the number of its newest secret, once for each state of ours (and once more when the first of theirs arrives, since
- *    ours may have been dropped while they were not yet on our list).
+ * 1. `hello` with the rank of its list, the number of its newest secret and the protocol version (`protocol.ts`), once for each state of ours (and once more when the first of theirs
+ *    arrives, since ours may have been dropped while they were not yet on our list). A hello of another version ends it with that phone: nothing is sent to it or read from it.
  * 2. Ours ranks higher than theirs: the lists it can take, in order (`GroupStore.listsAbove`), then, if their secret is older, the gift. They answer with a
  *    new `hello` once they hold the list.
  * 3. The same list: `have` (the ids of the edits held) both ways, and each sends the other what is missing, `PIECE` edits to a message.
@@ -68,6 +69,8 @@ export interface GroupOptions {
   store: GroupStore
   events: GroupEvents
   join?: JoinRoom
+  /** The protocol version this phone speaks (`PROTOCOL`); a test gives another. */
+  protocol?: number
   /** How long edits that arrive close together wait to be taken in one batch. */
   batchWait?: number
   limits?: { sizes?: Record<string, number>; rates?: Rates; clock?: () => number }
@@ -86,6 +89,8 @@ export interface GroupConnection {
 
 interface Peer {
   userId: string
+  /** Its hello named another protocol version: nothing is sent to it, and nothing but its hello is read. */
+  outdated: boolean
   hello: Hello | null
   sentHello: string | null
   listsFor: string | null
@@ -96,7 +101,7 @@ interface Peer {
   outbox: Promise<unknown>
 }
 
-export async function connectGroup({ keys, room, store, events, join = joinReal, batchWait = 100, limits = {} }: GroupOptions): Promise<GroupConnection> {
+export async function connectGroup({ keys, room, store, events, join = joinReal, protocol = PROTOCOL, batchWait = 100, limits = {} }: GroupOptions): Promise<GroupConnection> {
   const publicKeys = await publicKeysOf(keys)
   const ownId = await phoneId(publicKeys)
   const identity = await lineIdentity(keys, publicKeys)
@@ -110,10 +115,11 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     void promise.finally(() => pending.delete(promise))
   }
   const newPeer = (userId: string): Peer => ({
-    userId, hello: null, sentHello: null, listsFor: null, giftFor: null, haveFor: null, known: new Set(), inbox: Promise.resolve(), outbox: Promise.resolve(),
+    userId, outdated: false, hello: null, sentHello: null, listsFor: null, giftFor: null, haveFor: null, known: new Set(), inbox: Promise.resolve(), outbox: Promise.resolve(),
   })
   const stateKey = () => `${rank?.hash ?? ''}.${secret}`
-  const heard = (peer: Peer | undefined, peerId: string): peer is Peer => peer !== undefined && listed.has(peer.userId) && !gate.isBlocked(peer.userId)
+  const listedPeer = (peer: Peer | undefined): peer is Peer => peer !== undefined && listed.has(peer.userId) && !gate.isBlocked(peer.userId)
+  const heard = (peer: Peer | undefined, peerId: string): peer is Peer => listedPeer(peer) && !peer.outdated
   const online = () => [...peers].filter(([peerId, peer]) => heard(peer, peerId)).map(([, peer]) => listed.get(peer.userId)!)
 
   async function reload() {
@@ -138,7 +144,7 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     const peer = peers.get(peerId)
     if (!heard(peer, peerId) || peer.sentHello === stateKey()) return
     peer.sentHello = stateKey()
-    send(peerId, 'hello', { rank, secret })
+    send(peerId, 'hello', { rank, secret, protocol })
   }
 
   async function sendEdits(peerId: string, ids: string[]) {
@@ -212,6 +218,13 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     async hello(peerId, peer, text) {
       const hello = readHello(text)
       if (!hello) return events.onProblem()
+      const older = olderOf(hello.protocol, protocol)
+      peer.outdated = older !== null
+      if (older) {
+        note('protocol', `mismatch ${hello.protocol} ${protocol}`) // Not online for the screens; if it is the newer one, this phone is the one to update.
+        if (older === 'this') events.onProblem()
+        return events.onOnline(online())
+      }
       // Ours may have been dropped while they were not yet on our list: answer the first hello with ours again.
       if (!peer.hello) peer.sentHello = null
       peer.hello = hello
@@ -252,7 +265,7 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     actions[name].onReceive(from => gate.allow(name, from))
     actions[name].onMessage((text, { peerId, userId }) => {
       const peer = peers.get(peerId)
-      if (left || !heard(peer, peerId) || peer.userId !== userId) return
+      if (left || !listedPeer(peer) || peer.userId !== userId || (peer.outdated && name !== 'hello')) return
       peer.inbox = peer.inbox.then(() => handlers[name](peerId, peer, text)).catch(error => note('error', kindOf(error)))
       track(peer.inbox)
     })

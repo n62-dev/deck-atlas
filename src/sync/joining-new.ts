@@ -1,9 +1,10 @@
 import { userIdOf } from '../crypto/identity'
 import { checkCode, commitTo, keysOfCode, newJoinNonce, pairSuite, readNonce, type Welcome } from '../crypto/joining'
 import { wireKeys, type Rank } from '../crypto/list'
-import { deferred, MAX_BAD_HELLOS, open, readIntro, stopping, WELCOME_WAIT, type Intro, type JoinOptions } from './joining-open'
+import { deferred, MAX_BAD_HELLOS, open, readIntro, stopping, versionOf, WELCOME_WAIT, type Intro, type JoinOptions } from './joining-open'
 import { kindOf, note } from './log'
 import { message, parse } from './members-wire'
+import { PROTOCOL } from './protocol'
 
 /** The new device's side of the one-time joining room; what happens in it is written at the top of `joining-room.ts`. */
 
@@ -18,6 +19,8 @@ export interface NewSide {
   refused: Promise<void>
   /** The admin's person stopped (the check codes differ): nothing will come. */
   stopped: Promise<void>
+  /** The admin's device runs another protocol version (`protocol.ts`): nothing will come. Which of the two is the older one: this device (update this app) or the other. */
+  outdated: Promise<'this' | 'other'>
   /** The room's time (`expires`) is up before the welcome came: nothing will come. */
   expired: Promise<void>
   /** This side stops: tells the other, and leaves the room. */
@@ -42,6 +45,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   const [refused, resolveRefused] = deferred<void>()
   const [stopped, resolveStopped] = deferred<void>()
   const [expired, resolveExpired] = deferred<void>()
+  const [outdated, resolveOutdated] = deferred<'this' | 'other'>()
   let settled = false
   let waiting: ReturnType<typeof setTimeout> | undefined
   /** The admin's side is told that this side gave up, so that it signs nothing for a device that is gone. Leaving waits for it. */
@@ -64,7 +68,8 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   const opened = await open(options, () => who?.userId ?? null)
   const { actions, gate } = opened
   const bad = new Map<string, number>()
-  const hello = message({ keys: wireKeys(opened.publicKeys), commit, text: options.byText === true })
+  const protocol = options.protocol ?? PROTOCOL
+  const hello = message({ keys: wireKeys(opened.publicKeys), commit, text: options.byText === true, protocol })
 
   void opened.expired.then(() => {
     if (settled) return
@@ -77,16 +82,26 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   actions.intro.onMessage(async (text, { peerId, userId }) => {
     const body = parse(text)
     const heard = readNonce(body?.nonce)
-    // The same admin again (it dropped out and came back): answered with the same reveal, and nothing starts over.
-    if (who) return void (userId === who.userId && heard === adminNonce && ((who = { peerId, userId }), await reveal(peerId)))
+    // The same admin again (it dropped out and came back): answered with the same reveal, and nothing starts over; its version is checked again.
+    if (who) {
+      if (userId !== who.userId || heard !== adminNonce) return
+      const same = versionOf(body, protocol)
+      if (same === 'same') ((who = { peerId, userId }), await reveal(peerId))
+      else if (same !== 'bad') resolveOutdated(same)
+      return
+    }
     const keys = await keysOfCode(body?.keys, options.scanned).catch(() => null)
     const textFlag = body?.text
-    if (!keys || !heard || (textFlag !== undefined && typeof textFlag !== 'boolean') || await userIdOf(keys) !== userId) {
+    // The version is read after the keys: only the admin the code names can make this device say that it differs. An admin of another version is not gone on with; a hello again is looked at anew.
+    const valid = keys && heard && (textFlag === undefined || typeof textFlag === 'boolean') && await userIdOf(keys) === userId
+    const found = valid ? versionOf(body, protocol) : 'bad'
+    if (!keys || !heard || found === 'bad') {
       bad.set(peerId, (bad.get(peerId) ?? 0) + 1)
       if ((bad.get(peerId) ?? 0) >= MAX_BAD_HELLOS) gate.block(userId)
       return
     }
     if (who) return
+    if (found !== 'same') return resolveOutdated(found)
     who = { peerId, userId }
     adminNonce = heard
     note('joining', 'intro received')
@@ -115,7 +130,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     }
   })
   return {
-    check, compare, intro, refused, stopped, expired, welcome, giveUp,
+    check, compare, intro, refused, stopped, expired, outdated, welcome, giveUp,
     stop: () => stopping(actions, opened),
     go: async rank => {
       if (!who || !named) throw new RangeError('The admin has not answered yet')

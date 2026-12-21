@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { focusFirst } from '../../ui/focus'
+  import { holdUpdates } from '../../ui/hold-updates'
   import Confirm from '../../ui/Confirm.svelte'
   import { readStarting, startNewGroup } from '../../members-app'
   import { keyNameTaken, makeDevicePasskey, makeSecurityKey, MAX_KEY_NAME, MAX_PASSKEYS, type AdminPasskey } from '../../members-passkeys'
@@ -16,6 +18,8 @@
    * say which player in it you are. Then the recovery code, shown once, which has to be pasted or typed back whole. Start acts once: every tap would make a group of its own.
    */
 
+  // A new version of the app waits until the group is started, with its recovery code (a reload would lose the keys that were being made).
+  onMount(() => holdUpdates())
   let groupName = $state('')
   let myName = $state('')
   /** 0 the name, 1 your name and the passkey, 2 the security keys. */

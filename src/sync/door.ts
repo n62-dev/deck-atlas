@@ -4,6 +4,7 @@ import { Gate } from './gate'
 import { MAX_RECEIVE, SIZES, type Rates } from './limits'
 import { kindOf, note } from './log'
 import { ACTIONS, message, readHello, type Name } from './members-wire'
+import { olderOf, PROTOCOL } from './protocol'
 import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
 
 /**
@@ -12,6 +13,7 @@ import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
  * a listed phone is read, through the same `Gate` and its limits, and only to see that the phone is behind. Everything else is refused before it is put together.
  * A phone that isn't on the list (a stranger) is connected and ignored. The gift is sealed for each phone, so only those on the list it was made for can open it; this
  * sends it to those of the new list only.
+ * A hello of another protocol version (`protocol.ts`) is not answered and is noted in the connection log, as `protocol mismatch`.
  * One more thing goes to a phone that the list removed, which stayed away and never learned it (Norman, 2026-12-21): the signed lists it needs to take the newest one, once
  * for each connection, as soon as it is there (`removed`: its user id is that of a removed phone's kept keys, which the handshake proves). Nothing else: no gift, no
  * edits, and nothing is read from it (the gate refuses all it sends). The removed phone takes them as any phone takes lists, and then shows its removed screen.
@@ -33,6 +35,8 @@ export interface DoorOptions {
   /** Asked before each gift: false once the door is to close (the time is up, everyone has been seen). */
   isOpen: () => Promise<boolean>
   join?: JoinRoom
+  /** The protocol version this phone speaks (`PROTOCOL`); a test gives another. */
+  protocol?: number
   limits?: { rates?: Rates; clock?: () => number }
 }
 
@@ -42,7 +46,7 @@ export interface Door {
   leave: () => Promise<void>
 }
 
-export async function openDoor({ keys, room, listed, removed, lists, secretNumber, gift, isOpen, join = joinReal, limits = {} }: DoorOptions): Promise<Door> {
+export async function openDoor({ keys, room, listed, removed, lists, secretNumber, gift, isOpen, join = joinReal, protocol = PROTOCOL, limits = {} }: DoorOptions): Promise<Door> {
   const identity: LineIdentity = await lineIdentity(keys, await publicKeysOf(keys))
   const gate = new Gate(userId => userId !== identity.userId && listed.has(userId), SIZES, limits.rates, limits.clock)
   const port = join({ appId: APP_ID, password: room.password, identity, maxReceiveBytes: MAX_RECEIVE }, room.name)
@@ -55,6 +59,8 @@ export async function openDoor({ keys, room, listed, removed, lists, secretNumbe
   actions.hello.onMessage((text, { peerId }) => {
     const hello = readHello(text)
     if (!hello || given.has(peerId)) return
+    // A phone of another protocol version is given nothing.
+    if (olderOf(hello.protocol, protocol)) return void note('protocol', `mismatch ${hello.protocol} ${protocol}`)
     given.add(peerId)
     const work = (async () => {
       if (hello.secret >= (await secretNumber()) || !(await isOpen())) return

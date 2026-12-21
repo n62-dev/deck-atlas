@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { count } from './count'
   import { readBinnedGames } from '../../db/game-admin'
   import { readDevices, readPasskeys } from '../../db/admin-panel'
   import { db, live } from '../../db/database'
   import { readGroup } from '../../db/group'
   import { closeOnBack } from '../../ui/close-on-back'
+  import { holdUpdates } from '../../ui/hold-updates'
   import AddDevice from './AddDevice.svelte'
   import AdminCode from './AdminCode.svelte'
   import AdminDevices from './AdminDevices.svelte'
@@ -23,6 +25,8 @@
    * until the panel is left. A red line says when there is no passkey. On a member's device the same page is only the way to take over with the recovery code.
    */
   const { onBack }: { onBack: () => void } = $props()
+  // A new version of the app waits until the panel is left (a reload would end what is open in it: adding, handing over, the recovery code).
+  onMount(() => holdUpdates())
 
   type View = 'add' | 'server' | 'devices' | 'passkeys' | 'games' | 'fresh' | 'handover' | 'code'
   const TITLES: Record<View, string> = {

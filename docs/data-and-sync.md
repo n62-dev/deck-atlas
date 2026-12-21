@@ -369,6 +369,11 @@ With an older and a newer phone (`SECOND=` in the tool, 1000 games), everything 
 the older one got all games after the 15 s wait, about 20 s after connecting. The other way round, the older phone sends everything at once as before,
 and the newer one sends nothing back after the wait, since it got it all from the older one.
 
+#### Protocol version (2026-12-21)
+Every `hello` (the group's room, the one-time joining room, and what the door reads) carries `protocol`, the version of what the devices say to each other (`src/sync/protocol.ts`, now 1;
+missing counts as 1). Same version: as before. Another version: that phone is not sent anything and not read, the connection log says `protocol mismatch <theirs> <ours>`, and the older
+phone is told to update. Bump it only for a change that an older build would misread. Details: [members-design.md](members-design.md), "Protocol version".
+
 ### Size limits (2026-12-20)
 Asked for by Norman on 2026-12-20: someone with the group key could otherwise make a phone, or the Pi that is always on, run out of memory
 with one huge message, or with a small one that unpacks to gigabytes (a gzip bomb). Each field is still checked as before ("Sharing",

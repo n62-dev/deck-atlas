@@ -90,6 +90,8 @@ export interface AdminJoining {
   went: Promise<unknown>
   /** The device's person stopped: the check codes differ, or its nonce was not the one it committed to. */
   stopped: Promise<void>
+  /** The device runs another protocol version: it is not gone on with. Which of the two is the older one: this device or the other. */
+  outdated: Promise<'this' | 'other'>
   /** Stops here (the check codes differ): the device is told, and the room is left. */
   stop: () => Promise<void>
   /** For a `new` device: adds it to the list (the admin's passkey, or null in a group that has none), takes the list, and sends it the list and the secret sealed for it. */
@@ -120,7 +122,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
   let gone = false
   void side.stopped.then(() => (gone = true))
   return {
-    candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, stop: side.stop, close: side.close,
+    candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, outdated: side.outdated, stop: side.stop, close: side.close,
     async add({ player, name, kind, label, relabel, remove }, passkey) {
       // Asked again after the welcome or the removal failed: the device is in already (signed once), only what is left is done (re-review N11).
       if (!added) {

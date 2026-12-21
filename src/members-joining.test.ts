@@ -79,10 +79,10 @@ it('adds a new device with two scans: the check codes match, the admin picks who
 
   // The device sent its keys with the commitment to its nonce, then the nonce, then its rank, and nothing else: no name.
   const sent = w.world.log.filter(line => line.from === found.userId)
-  expect(sent.map(line => [line.action, Object.keys(JSON.parse(line.text)).sort()])).toEqual([['hello', ['commit', 'keys', 'text']], ['reveal', ['nonce']], ['go', ['rank']]])
+  expect(sent.map(line => [line.action, Object.keys(JSON.parse(line.text)).sort()])).toEqual([['hello', ['commit', 'keys', 'protocol', 'text']], ['reveal', ['nonce']], ['go', ['rank']]])
   // The admin's side sent its keys with its nonce, then the names once, and nothing before.
   const fromAdmin = w.world.log.filter(line => line.to === found.userId && ['intro', 'names', 'welcome'].includes(line.action))
-  expect(fromAdmin.map(line => [line.action, line.action === 'welcome' ? 'welcome' : Object.keys(JSON.parse(line.text)).sort()])).toEqual([['intro', ['keys', 'nonce', 'text']], ['names', ['adminName', 'group', 'groupName']], ['welcome', 'welcome']])
+  expect(fromAdmin.map(line => [line.action, line.action === 'welcome' ? 'welcome' : Object.keys(JSON.parse(line.text)).sort()])).toEqual([['intro', ['keys', 'nonce', 'protocol', 'text']], ['names', ['adminName', 'group', 'groupName']], ['welcome', 'welcome']])
 
   // In the group's room it gets what the others have, and they take its list.
   await w.connect('cleo')

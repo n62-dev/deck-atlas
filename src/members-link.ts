@@ -75,7 +75,7 @@ export interface Link {
   leave: () => Promise<void>
 }
 
-type LinkOptions = Pick<GroupOptions, 'join' | 'batchWait' | 'limits'> & { events?: Partial<GroupEvents>; now?: () => number }
+type LinkOptions = Pick<GroupOptions, 'join' | 'protocol' | 'batchWait' | 'limits'> & { events?: Partial<GroupEvents>; now?: () => number }
 
 /** Joins the room of this group's newest secret. Throws if there is no list or secret yet (the phone isn't in a group). */
 export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { events = {}, now, ...options }: LinkOptions = {}): Promise<Link> {
@@ -112,7 +112,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
       number: wanted.number,
       door: await openDoor({
         keys: phone.keys, room: await roomOf(wanted.list.suite, wanted.secret, wanted.list.group), listed: await listedUsers(wanted.list),
-        removed: await removedUsers(wanted.list), lists: () => allLists(db), secretNumber: store.secretNumber, gift: store.gift, join: options.join, limits: options.limits,
+        removed: await removedUsers(wanted.list), lists: () => allLists(db), secretNumber: store.secretNumber, gift: store.gift, join: options.join, protocol: options.protocol, limits: options.limits,
         isOpen: async () => {
           const open = await stillOpen(wanted.number)
           if (!open) void inDoorQueue(syncDoor).catch(() => {})

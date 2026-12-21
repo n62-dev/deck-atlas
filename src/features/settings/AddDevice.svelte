@@ -6,9 +6,11 @@
   import { Attempt } from './attempt.svelte'
   import CheckCode from './CheckCode.svelte'
   import NotSaved from './NotSaved.svelte'
+  import OtherVersion from './OtherVersion.svelte'
   import Page from './Page.svelte'
   import Pairing from './Pairing.svelte'
   import QrCode from './QrCode.svelte'
+  import { holdUpdates } from '../../ui/hold-updates'
   import { keepScreenOn } from '../../ui/wake-lock'
 
   /**
@@ -34,6 +36,8 @@
   let mismatch = $state(false)
   /** The new device's person stopped (the codes differ there). */
   let stopped = $state(false)
+  /** The new device runs another protocol version: which of the two is the older one. */
+  let outdated = $state<'this' | 'other'>()
   let player = $state('')
   let typing = $state(false)
   let newPlayer = $state('')
@@ -61,6 +65,8 @@
   onDestroy(() => void adding?.close())
   // The screen stays on while the two devices find each other and the admin picks: a phone that locks drops out of the room.
   onMount(() => keepScreenOn())
+  // A new version of the app waits until the adding is over (a reload would end it).
+  onMount(() => holdUpdates())
 
   /** The room is being opened: a second tap, or the scanner seeing the code again, starts nothing. */
   let connecting = false
@@ -77,6 +83,7 @@
     void Promise.all([made.status, made.compare, made.check]).then(([found, comparing, code]) => ((check = code), (compare = comparing), (status = found)))
     void made.confirmed.then(() => (confirmed = true))
     void made.stopped.then(() => ((stopped = true), void made.close()))
+    void made.outdated.then(older => (outdated = older))
     return true
   }
 
@@ -124,6 +131,9 @@
   {#if done}
     <div role="status" class="settings-result"><span>The {server ? 'server' : 'device'} is in the group.</span></div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>OK</button></div>
+  {:else if outdated}
+    <OtherVersion older={outdated} />
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
   {:else if mismatch}
     <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>

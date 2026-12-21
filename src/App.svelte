@@ -25,9 +25,12 @@
   import { settle } from './ui/settle'
   import TabBar from './ui/TabBar.svelte'
   import UpdateBar from './UpdateBar.svelte'
+  import { holdUpdates } from './ui/hold-updates'
   import WayBack from './ui/WayBack.svelte'
 
   const game = new RunningGame()
+  // A new version of the app waits until the game is over (a reload would cost the table its place).
+  $effect(() => (game.running ? holdUpdates() : undefined))
   const startSetup = new StartSetup()
   /** The bar with 4 tabs instead of the atlas device. Then there is no home, and Battlefield takes its place. */
   const tabs = $derived(preferences.values.home === 'tabs')

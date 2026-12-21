@@ -6,9 +6,11 @@
   import ConnectionLog from './ConnectionLog.svelte'
   import JoinAgain from './JoinAgain.svelte'
   import { startAnew } from './next-start'
+  import OtherVersion from './OtherVersion.svelte'
   import Pairing from './Pairing.svelte'
   import QrCode from './QrCode.svelte'
   import { inIphoneBrowser, takePairLink } from './pair-link'
+  import { holdUpdates } from '../../ui/hold-updates'
   import { keepScreenOn } from '../../ui/wake-lock'
 
   /**
@@ -38,6 +40,8 @@
   let confirming = $state(false)
   /** The joining's time is up before the group came (`Joining.expired`). */
   let expired = $state(false)
+  /** The admin's device runs another protocol version: which of the two is the older one. */
+  let outdated = $state<'this' | 'other'>()
   /** A joining is being made (the room is opened): a second tap, or the scanner seeing the code again, starts nothing. */
   let connecting = false
   /** The admin's device refused this one: it had removed it. */
@@ -51,6 +55,8 @@
   onDestroy(() => void joining?.close())
   // The screen stays on while the two devices find each other: a phone that locks drops out of the room.
   onMount(() => keepScreenOn())
+  // A new version of the app waits until the joining is over (a reload would end it).
+  onMount(() => holdUpdates())
 
   /** `viaText`: typed or pasted, so no QR code is shown. `asText`: the check code is compared; also for a link from the phone's camera (review F9), which still shows its QR code for the admin to scan. */
   async function connect(text: string, viaText: boolean, asText = viaText): Promise<boolean> {
@@ -71,6 +77,7 @@
     void made.stopped.then(() => ((stopped = true), void made.close()))
     void made.refused.then(() => (refused = true))
     void made.expired.then(() => joining === made && (expired = true))
+    void made.outdated.then(older => joining === made && (outdated = older))
     return true
   }
 
@@ -79,7 +86,7 @@
     void joining?.close().catch(() => {})
     joining = intro = undefined
     byText = compare = mismatch = stopped = failed = refused = confirming = expired = false
-    check = problem = undefined
+    check = problem = outdated = undefined
   }
 
   async function join() {
@@ -99,6 +106,9 @@
   <div role="alert" class="settings-result problem">Add the app to the Home Screen first, and scan from there.</div>
 {:else if expired}
   <div role="alert" class="settings-result problem"><b>That didn’t work.</b> Start again.</div>
+  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
+{:else if outdated}
+  <OtherVersion older={outdated} />
   <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
 {:else if mismatch}
   <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>

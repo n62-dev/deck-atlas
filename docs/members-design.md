@@ -169,6 +169,25 @@ Two rooms at once (the group's and a one-time one) work.
 
 **No "Something's wrong" screen (Norman, 2026-12-20).** No detection logic either. The admin actions (add, remove, Fresh start, passkeys) are an admin panel on the admin's device, mentioned once when the group starts. Members tell the admin.
 
+### Protocol version (Norman, 2026-12-21)
+
+Phones run different builds for a while after every deploy: an installed web app takes a new version only on its next full start, and a suspended or offline phone keeps the old one. So
+each conversation between two devices carries a **protocol version**, as peer-to-peer apps do: the same version works together, a different one is refused clearly instead of guessed at.
+- `PROTOCOL` in `src/sync/protocol.ts`, now 1. Bump it only for a change that an older build would misread (a new action, a message whose meaning changed); a field that older builds skip
+  doesn't need it. A missing version on the wire counts as 1, so the phones of 23 Dec work with later builds. A version that is not a whole number from 1 on is no version: a bad message.
+- Sent in `protocol`: the new device's `hello` and the admin's `intro` in the one-time room (`joining-new.ts`, `joining-room.ts`), and the `hello` of the group's room (`members-connection.ts`).
+  The door (`door.ts`) sends no hello; it checks the hello of the phone that comes to it.
+- Checked on every one of them, also when the same device says hello again (it dropped out and came back). On a mismatch the connection log notes `protocol mismatch <theirs> <ours>` and
+  that peer is not gone on with. The joining room is checked only after the sender's keys were checked against the scanned code, so a stranger can't raise it. The admin still sends its
+  `intro` to a device of another version, so that the device finds out too.
+- Joining screens, both sides (`OtherVersion.svelte`, an alert with Start again or Close): "The other device runs another version. Update the app on the older one." and, where this
+  device is the older one, "The other device runs another version. Update this app."
+- Group room: no screen. The phone is not sent anything and not read, and not counted as online. If it is the newer one, this phone's existing line says "Another phone sent something newer.
+  Update the app." (`nearby.outdated`); if it is the older one, only the log says so, and that phone says the same on its own screen. The door ignores such a hello and gives no gift.
+- The app asks the service worker for a new version when it starts and whenever it comes back to the front (at most once a minute). A waiting one is taken at once (a reload), unless a
+  game runs or a joining, "Add a device", starting a group or the admin panel is open (`holdUpdates`, `src/ui/hold-updates.ts`); then the "New version" bar stays, and the update is taken
+  when the last of them is closed.
+
 ## 5. Snapshots and Fresh start
 
 - Each phone keeps a snapshot of the group every week, for some months, by itself. A snapshot is a **set of hashes** of the edits that counted

@@ -122,6 +122,8 @@ export interface Joining {
   stopped: Promise<void>
   /** The joining's time is up before the group came: nothing will come, start again. */
   expired: Promise<void>
+  /** The admin's device runs another protocol version: nothing will come. Which of the two is the older one: this device or the other. */
+  outdated: Promise<'this' | 'other'>
   /** This side stops (the check codes differ): the admin is told. */
   stop: () => Promise<void>
   /** The person said yes: true once this device is in the group, which is now the chosen one (start the app anew). */
@@ -130,7 +132,7 @@ export interface Joining {
 }
 
 /** The new device's side: null if the text isn't the admin's code. */
-export async function joinGroup(own: Code, adminText: string, viaText = false, testing: Pick<JoinOptions, 'join' | 'welcomeWait'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
+export async function joinGroup(own: Code, adminText: string, viaText = false, testing: Pick<JoinOptions, 'join' | 'welcomeWait' | 'protocol'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
   const scanned = readPairLink(adminText)
   if (!scanned) return null
   const { openDb, ...options } = testing
@@ -147,6 +149,7 @@ export async function joinGroup(own: Code, adminText: string, viaText = false, t
     refused: side.refused,
     stopped: side.stopped,
     expired: side.expired,
+    outdated: side.outdated,
     stop: side.stop,
     // Also the user's Cancel: a welcome that is waited for is given up at once (so `confirm` ends and forgets the new keys, and the admin is told), and the room is left in the background.
     close: async () => {
@@ -193,6 +196,8 @@ export interface Adding {
   confirmed: Promise<unknown>
   /** The new device's person stopped: the check codes differ. */
   stopped: Promise<void>
+  /** The new device runs another protocol version: nothing is gone on with. Which of the two is the older one: this device or the other. */
+  outdated: Promise<'this' | 'other'>
   /** This side stops (the check codes differ): the new device is told. */
   stop: () => Promise<void>
   /** Adds a new device to the list (asks for the passkey if the group has any), and sends it the group. A server needs its `label` and has no player. */
@@ -218,6 +223,7 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
     status: side.candidate.then(found => found.status),
     confirmed: side.went,
     stopped: side.stopped,
+    outdated: side.outdated,
     stop: side.stop,
     // A new player is made first, as the admin's own record: a guest, until this device is on the list for them.
     add: async ({ kind, player, newPlayer, label, relabel, remove }) => {

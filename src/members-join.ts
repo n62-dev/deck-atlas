@@ -35,6 +35,8 @@ export interface Joining {
   stopped: Promise<void>
   /** The joining's time is up before the group came: nothing will come. */
   expired: Promise<void>
+  /** The admin's device runs another protocol version: nothing will come. Which of the two is the older one: this device or the other. */
+  outdated: Promise<'this' | 'other'>
   /** Stops here (the check codes differ): the admin is told, and the room is left. */
   stop: () => Promise<void>
   /** The user confirmed ("Join Friday table"). */
@@ -85,6 +87,7 @@ export async function startJoining(phone: MemberPhone, options: Omit<JoinOptions
     refused: side.refused,
     stopped: side.stopped,
     expired: side.expired,
+    outdated: side.outdated,
     stop: side.stop,
     confirm: async () => side.go(await ownRank((await database()).db)),
     done, giveUp: side.giveUp, close: side.close,
