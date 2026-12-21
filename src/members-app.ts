@@ -14,7 +14,7 @@ import { startAdminJoining, type Status } from './members-admin'
 import { exportMembersFile, importMembersFile } from './members-file-link'
 import { startJoining } from './members-join'
 import { session } from './members-link'
-import { passkeyFor, rpId } from './members-passkeys'
+import { passkeyFor, proofOf, rpId } from './members-passkeys'
 import type { Intro } from './sync/joining-room'
 
 /**
@@ -39,7 +39,7 @@ export interface NewGroup {
  * (`startAnew`). Throws if the person cancels the passkey (nothing is made then).
  */
 export async function startNewGroup(options: NewGroup): Promise<string> {
-  const { db: made, code } = await startGroup({ ...options, phone: await ownPhone, origin: location.origin, rpId: rpId() })
+  const { db: made, code } = await startGroup({ ...options, phone: await ownPhone, origin: location.origin, rpId: rpId(), prove: proofOf })
   chooseGroup(made.name)
   made.close()
   return code

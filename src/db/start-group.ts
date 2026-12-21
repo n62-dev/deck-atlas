@@ -4,7 +4,7 @@ import { GROUP_ID } from '../core/records'
 import { toBase64Url } from '../crypto/bytes'
 import { makeGift } from '../crypto/gift'
 import { bodyOf, nextList, wireKeys, type AdminPasskey, type ListBody } from '../crypto/list'
-import { signList } from '../crypto/list-accept'
+import { provePossession, signList, type PasskeySigner } from '../crypto/list-accept'
 import { makeRecoveryKeys, newRecoveryCode } from '../crypto/recovery'
 import { newGroupSecret } from '../crypto/secret'
 import { Database } from './database'
@@ -30,6 +30,8 @@ export interface StartOptions {
   rpId: string
   /** The passkeys made before (`createPasskey`), one or two: the device's own, or security keys with the names the admin typed. None: the admin starts without one. */
   passkeys: AdminPasskey[]
+  /** Asks one of those passkeys to answer a challenge: each has to prove that it is held before it is listed (review F13). Needed when there are passkeys. */
+  prove?: (key: AdminPasskey) => PasskeySigner
   /** A starting file read with `readStartingFile`, whose records become the group's first edits. Its group name, if it has one, is the group's. */
   file?: StartingFile | null
   /** With a file: the player in it this phone belongs to; absent: a new player with `myName`. */
@@ -44,7 +46,7 @@ export interface Started {
   code: string
 }
 
-export async function startGroup({ phone, groupName, myName, origin, rpId, passkeys, file = null, me, now = Date.now() }: StartOptions): Promise<Started> {
+export async function startGroup({ phone, groupName, myName, origin, rpId, passkeys, prove, file = null, me, now = Date.now() }: StartOptions): Promise<Started> {
   const group = toBase64Url(crypto.getRandomValues(new Uint8Array(16)))
   const [code, suite] = [newRecoveryCode(), phone.keys.suite]
   const [recovery, starting] = [await makeRecoveryKeys(suite, code, group), file && await startingEdits(file, group)]
@@ -61,15 +63,18 @@ export async function startGroup({ phone, groupName, myName, origin, rpId, passk
     phones: [{ id: phone.id, keys: wireKeys(phone.publicKeys), player, name: deviceName, kind: 'device', label: '', added: now }],
     removed: [], kept: starting?.kept ?? [], dropped: [],
   }
+  // The passkeys go in the second list (adding the first needs the phone's signature alone); each answers its challenge before anything is made.
+  const withKeys = nextList(body, { admin: { ...body.admin, passkeys } })
+  if (passkeys.length > 0) await provePossession(passkeys, prove, withKeys)
   const db = new Database(membersDatabaseName(group), Promise.resolve(phone))
   let list = await firstList(db, await signList(body, phone.keys, null), now)
   if (!list) throw new Error('The first list was not taken')
   if (passkeys.length > 0) {
-    list = await takeList(db, await signList(nextList(bodyOf(list), { admin: { ...list.admin, passkeys } }), phone.keys, null), now)
+    list = await takeList(db, await signList(withKeys, phone.keys, null), now)
     if (!list) throw new Error('The passkey was not taken')
   }
   const secret = newGroupSecret(1)
-  await putSecret(db, secret, await makeGift({ keys: phone.keys, list: bodyOf(list), secret, to: [phone.id], forRecovery: true }))
+  await putSecret(db, secret, await makeGift({ keys: phone.keys, list: bodyOf(list), secret, to: [phone.id], forRecovery: true }), now)
   if (starting) await takeEdits(db, starting.edits, now)
   if (me === undefined) await create(db, 'players', { name: myName, createdAt: now }, player)
   if (!starting?.edits.some(edit => edit.record === GROUP_ID)) await create(db, 'group', { name: groupName })

@@ -31,7 +31,8 @@ void (async () => {
   })
   session.link = link
   // The admin after a handover or the recovery code: the gift and the group record are made again by this device (docs/members-design.md section 1).
-  const settle = () => void settleAdmin(db, phone).catch(error => console.error('Taking over as admin', error))
+  // A removal that was left without its secret gets it here (review F11): the connection then moves to the new room.
+  const settle = () => void settleAdmin(db, phone).then(async did => void (did && (await link.moveToNewestSecret()))).catch(error => console.error('Taking over as admin', error))
   settle()
   // Another tab of this phone took in a new list (a device added, one removed): this tab's connection has to hear the room again with it.
   let held = (await currentList(db))?.version

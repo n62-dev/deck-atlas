@@ -20,6 +20,7 @@
 
 {#if code === null}
   <p>A new code takes the old one’s place, and the old one stops working. It needs your passkey.</p>
+  <p>Devices that are away keep accepting the old code until they meet the group.</p>
   <div class="settings-actions"><button type="button" class="kit-button" onclick={() => (code = freshCode())}>Make a new code</button></div>
 {:else}
   <RecoveryCode {code} label="Use this code" onUse={() => void use()}>

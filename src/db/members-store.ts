@@ -1,5 +1,5 @@
 import { kindOf, type Kind } from '../core/fields'
-import { replay, wellFormed, type Edit } from '../core/replay'
+import { MAX_AHEAD, replay, wellFormed, type Edit } from '../core/replay'
 import { isFields } from '../core/values'
 import { checkEdit, type StoredEdit } from '../crypto/edit'
 import { bodyOf, listHash, readList, type MemberList } from '../crypto/list'
@@ -82,7 +82,7 @@ export async function refresh(db: MembersDatabase, now = Date.now()): Promise<bo
  */
 export async function firstList(db: MembersDatabase, raw: unknown, now = Date.now()): Promise<MemberList | null> {
   try {
-    const list = await acceptList(null, raw)
+    const list = await acceptList(null, raw, now + MAX_AHEAD)
     if (!list) return null
     const row: ListRow = { id: 'current', hash: await listHash(bodyOf(list)), list }
     const stored = await db.transaction('rw', TABLES(db), async () => {
@@ -111,7 +111,7 @@ export async function takeList(db: MembersDatabase, raw: unknown, now = Date.now
       const row = await db.list.get('current')
       const current = row ? await readList(row.list) : null
       if (!row || !current) return null
-      const list = await acceptList(current, raw)
+      const list = await acceptList(current, raw, now + MAX_AHEAD)
       if (!list) return null
       const next: ListRow = { id: 'current', hash: await listHash(bodyOf(list)), list }
       const stored = await db.transaction('rw', TABLES(db), async () => {

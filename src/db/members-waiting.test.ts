@@ -108,6 +108,6 @@ it('a Fresh start from today’s data leaves waiting edits waiting; one from a s
   expect(await takeList(db, await sign(g, back.body), NOW)).not.toBeNull()
   expect(await readWaiting(db)).toEqual([])
   // Dated before the cutoff, so it can't come back; the list had the same removed device all along.
-  expect(await take([await late(at(501))])).toBe(0)
+  expect(await take([await late(at(499))])).toBe(0)
   expect(list.removed.map(({ id }) => id)).toEqual([g.ben.id])
 })

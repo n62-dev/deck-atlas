@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { openGift, openGiftAsRecovery } from './crypto/gift'
 import { bodyOf } from './crypto/list'
+import { signList } from './crypto/list-accept'
 import { ORIGIN, RP_ID, sent } from './crypto/made-up-list'
 import { openRecoveryKeys } from './crypto/recovery'
 import { renameGroup } from './db/group'
@@ -8,8 +9,9 @@ import { NotOwner } from './db/edit'
 import { currentList } from './db/members-database'
 import { takeList } from './db/members-store'
 import { newestSecret, putSecret } from './db/members-sync'
+import { freshStart } from './db/fresh-start'
 import { addDevice, aPhone, at, group, send } from './db/test-phones'
-import { adminSetPasskeys } from './members-admin'
+import { adminRemove, adminSetPasskeys } from './members-admin'
 import { adminHandOver, changeRecoveryCode, codeIsRight, newCode, recoverAdmin, settleAdmin } from './members-handover'
 import { aWorld, NOW } from './members-test-world'
 
@@ -98,4 +100,75 @@ it('a new device of a player is a possible admin too, and a made-up phone alone 
   const list = await adminHandOver(ben, await ben.phone, newPhone.id, null)
   expect(list.admin.phone).toBe(newPhone.id)
   expect(await settleAdmin(device, newPhone)).toBe(false)
+})
+
+it('the recovery can leave security keys off the new list, so that a lost key does not lock the group (review F7); by default they all stay', async () => {
+  const w = await aWorld(['cleo'])
+  const { ben, cleo } = w.phones
+  const [a, b] = w.first.admin.passkeys
+  const next = newCode()
+  const dropped = (await recoverAdmin(ben.db, ben.phone, w.g.code, next, ORIGIN, RP_ID, NOW, [a.key]))!
+  expect(dropped.admin.passkeys).toEqual([b])
+  expect(await takeList(cleo.db, sent(dropped), NOW)).not.toBeNull()
+  // The new admin signs with the key that is left, and the dropped one is no longer an answer.
+  await expect(adminSetPasskeys(ben.db, ben.phone, [b], w.g.keyA.assert, NOW)).rejects.toThrow('not taken')
+  expect((await adminSetPasskeys(ben.db, ben.phone, [b], w.g.keyB.assert, NOW)).admin.passkeys).toEqual([b])
+})
+
+it('the recovery can drop every key: the list then holds none, with the origin and host name given, and the admin phone signs alone', async () => {
+  const w = await aWorld(['cleo'])
+  const { ben } = w.phones
+  const [a, b] = w.first.admin.passkeys
+  const list = (await recoverAdmin(ben.db, ben.phone, w.g.code, newCode(), 'https://new.example', 'new.example', NOW, [a.key, b.key]))!
+  expect([list.admin.passkeys, list.admin.origin, list.admin.rpId]).toEqual([[], 'https://new.example', 'new.example'])
+  const again = await changeRecoveryCode(ben.db, ben.phone, newCode(), null, NOW)
+  expect(again.version).toBe(list.version + 1)
+})
+
+it('a recovery from a device that is behind a removal does not bring the removed phone back (review F5)', async () => {
+  const w = await aWorld(['cleo', 'xena'])
+  const { ada, ben } = w.phones
+  // Ben holds the list from before the removal; the removal is in his chain (an older list that named Xena as removed).
+  const removal = (await adminRemove(ada.db, ada.phone, [w.phones.xena.made.id], w.g.keyA.assert, NOW))!
+  await ben.db.chain.put({ hash: 'earlier', term: 0, version: removal.version, list: removal })
+  const list = (await recoverAdmin(ben.db, ben.phone, w.g.code, newCode(), ORIGIN, RP_ID, NOW))!
+  expect(list.removed.map(({ id }) => id)).toEqual([w.phones.xena.made.id])
+  expect(list.phones.map(({ id }) => id)).not.toContain(w.phones.xena.made.id)
+})
+
+it('a recovery brings a cutoff that is ahead of the clock back to the clock (review F2)', async () => {
+  const w = await aWorld(['cleo'])
+  const { ben } = w.phones
+  const ahead = NOW + 10 * 24 * 3600 * 1000
+  const held = bodyOf((await currentList(ben.db))!)
+  // A list taken by a phone whose own clock was ten days ahead.
+  await takeList(ben.db, sent(await w.g.signAsAdmin({ ...held, version: held.version + 1, cutoff: ahead })), ahead)
+  expect((await currentList(ben.db))!.cutoff).toBe(ahead)
+  expect((await recoverAdmin(ben.db, ben.phone, w.g.code, newCode(), ORIGIN, RP_ID, NOW))!.cutoff).toBe(NOW)
+})
+
+it('settleAdmin makes the next secret when a removal was taken but the app stopped before its secret was made (review F11), once', async () => {
+  at('12:00')
+  const { ben, gorge } = await group()
+  const [benPhone, gorgePhone] = [await ben.phone, await gorge.phone]
+  const later = Date.now() + 60_000
+  const start = (await freshStart(ben, { remove: [gorgePhone.id] }, later))!
+  const list = (await takeList(ben, sent(await signList(start.body, benPhone.keys, null)), later))!
+  expect((await newestSecret(ben))!.secret.number).toBe(1)
+  vi.setSystemTime(later + 1000)
+  expect(await settleAdmin(ben, benPhone)).toBe(true)
+  const have = (await newestSecret(ben))!
+  expect(have.secret.number).toBe(2)
+  expect(Object.keys(have.gift!.boxes).sort()).toEqual(list.phones.map(({ id }) => id).sort())
+  expect(await settleAdmin(ben, benPhone)).toBe(false)
+})
+
+it('settleAdmin has nothing to make after a removal that went through whole', async () => {
+  at('12:00')
+  const { ben, gorge } = await group()
+  const [benPhone, gorgePhone] = [await ben.phone, await gorge.phone]
+  await adminRemove(ben, benPhone, [gorgePhone.id], null, Date.now() + 60_000)
+  expect((await newestSecret(ben))!.secret.number).toBe(2)
+  expect(await settleAdmin(ben, benPhone)).toBe(false)
+  expect((await newestSecret(ben))!.secret.number).toBe(2)
 })
