@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, discardGame, knockOut, openStart, passTurn, pick, pickByHand, savedGames, seatEveryone, startGame } from './helpers.js'
+import { chooseGame, discardGame, knockOut, openStart, passTurn, pick, pickByHand, savedGamesAfterDone, seatEveryone, startGame } from './helpers.js'
 import { openSettingsTopic, openTab, pickGameType } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -62,7 +62,7 @@ test('a duel is played with two tiles, one facing down, and saved as a duel', as
   await knockOut(page, 1, 'Gave up')
   await expect(end(page).getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  const [game] = await savedGames(page)
+  const [game] = await savedGamesAfterDone(page)
   expect(game.result).toMatchObject({ type: 'duel', winners: [0], firstSeat: 1 })
   expect(game.result.seats.map((seat: { side: number }) => seat.side)).toEqual([0, 1])
 })
@@ -75,7 +75,7 @@ test('six players play and are saved as a free-for-all, each their own side', as
   await expect(end(page).getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()
   await expect(end(page).getByRole('listitem')).toHaveCount(6)
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  const [game] = await savedGames(page)
+  const [game] = await savedGamesAfterDone(page)
   expect(game.result).toMatchObject({ type: 'free-for-all', winners: [0] })
   expect(game.result.seats.map((seat: { side: number }) => seat.side)).toEqual([0, 1, 2, 3, 4, 5])
 })

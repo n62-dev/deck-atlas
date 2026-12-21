@@ -82,6 +82,17 @@ it('shows what a Fresh start from a snapshot would take back, by kind with names
   expect(list.cutoff).toBe(at(2) + 1)
 })
 
+it('a Fresh start from a snapshot that is older than a member’s player says how many listed devices have no player in it (round 2 tester, r2-1)', async () => {
+  const w = await aWorld()
+  const { ada } = w.phones
+  await takeEdits(ada.db, [await w.makePlayer('ada', 'Ada', at(1))], NOW)
+  await takeSnapshot(ada.db, NOW)
+  await takeEdits(ada.db, [await w.makePlayer('ben', 'Ben', at(2))], NOW)
+  const [snapshot] = await readSnapshots(ada.db)
+  expect((await previewFreshStart(ada.db, {}, NOW))!.lost).toBe(0)
+  expect((await previewFreshStart(ada.db, { snapshot }, NOW))!.lost).toBe(1)
+})
+
 it('lists every device, the admin’s first, with a label only for a player with two or more devices (and always for a server)', async () => {
   const w = await aWorld(['cleo'])
   const { ada } = w.phones

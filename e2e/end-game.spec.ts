@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { knockOut, passTurn, pickByHand, savedGames, startGame, startWith } from './helpers.js'
+import { knockOut, passTurn, pickByHand, savedGames, savedGamesAfterDone, startGame, startWith } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -58,7 +58,7 @@ test('a whole game of four: turns, hits, knock-outs, the winning move and Done',
   // Back at the start screen with the same table, and the game is saved.
   await expect(page.getByRole('button', { name: 'Start game' })).toBeEnabled()
   await expect(page.locator('[data-seat="3"]')).toContainText('same as last game')
-  const [game, ...more] = await savedGames(page)
+  const [game, ...more] = await savedGamesAfterDone(page)
   expect(more).toHaveLength(0)
   expect(game).toMatchObject({
     playedAt: expect.any(Number), endedAt: expect.any(Number), turns: turns + 1, startingLife: 40, planechase: false, turnOrderBalance: false,
@@ -139,7 +139,7 @@ test('a draw: the menu ends the game for everyone still in', async ({ page }) =>
   await done(page).click()
 
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
-  const [game] = await savedGames(page)
+  const [game] = await savedGamesAfterDone(page)
   expect(game.result.winners).toEqual([0, 1, 2])
   expect(game.winningMoveType).toBeNull()
 })
@@ -186,7 +186,7 @@ test('the result can be changed on the end screen, and there is always a winner'
   await done(page).click()
 
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
-  expect((await savedGames(page))[0].result.winners).toEqual([1])
+  expect((await savedGamesAfterDone(page))[0].result.winners).toEqual([1])
 })
 
 test('a reload on the end screen loses nothing, and Done still saves the game once', async ({ page }) => {
@@ -210,7 +210,7 @@ test('a reload on the end screen loses nothing, and Done still saves the game on
   await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Deck Atlas' })).toBeVisible() // no game runs, so the app opens at home
-  const games = await savedGames(page)
+  const games = await savedGamesAfterDone(page)
   expect(games).toHaveLength(1)
   expect(games[0]).toMatchObject({ winningMove: 'Library of Leng', note: 'Wrote this before the reload', turns: Number(turns) })
 })

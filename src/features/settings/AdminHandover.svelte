@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { readDevices, type DeviceRow } from '../../db/admin-panel'
+  import { readDevices, readPasskeys, type DeviceRow } from '../../db/admin-panel'
   import { db, live } from '../../db/database'
   import { handOver } from '../../members-panel'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
@@ -13,6 +13,12 @@
   const { onHandedOver }: { onHandedOver: () => void } = $props()
 
   const devices = live(() => readDevices(db))
+  const passkeys = live(() => readPasskeys(db))
+  /** What the new admin gets of the passkeys, said only where there is one. */
+  const keysLine = $derived.by(() => {
+    const [device, security] = [($passkeys ?? []).some(key => key.device), ($passkeys ?? []).some(key => !key.device)]
+    return security && device ? ' The security keys go on with them; this device’s own passkey does not.' : security ? ' The security keys go on with them.' : device ? ' This device’s own passkey does not go on with them.' : ''
+  })
   let picked = $state<DeviceRow | null>(null)
   const saving = new Attempt()
   const others = $derived(($devices ?? []).filter(device => !device.own && !device.server))
@@ -40,7 +46,7 @@
 {#if picked}
   <ConfirmDialog
     title="Hand over to {picked.name}"
-    message="{picked.name} becomes the admin and you a member. The security keys go on with them; this device’s own passkey does not."
+    message="{picked.name} becomes the admin and you a member.{keysLine}"
     confirmLabel="Hand over"
     destructive
     onCancel={() => (picked = null)}

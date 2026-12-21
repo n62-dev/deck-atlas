@@ -56,7 +56,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 3rem;
+  /* A 48 dp button fits inside with room above and below, so the buttons of two rows never touch the divider (round 2 tester, r2-4). */
+  min-height: 3.5rem;
+  padding: 4px 0;
   border-bottom: 1px solid var(--settings-line);
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, drawFirstAs, knockOut, openStart, passTurn, pick, pickByHand, savedGames, seatEveryone, settled } from './helpers.js'
+import { chooseGame, drawFirstAs, knockOut, openStart, passTurn, pick, pickByHand, savedGamesAfterDone, seatEveryone, settled } from './helpers.js'
 import { openSettingsTopic, openTab, pickGameType } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -97,7 +97,7 @@ test('teams share life and poison, take their turn together, go out together and
   await expect(places.nth(1)).toContainText('2nd Player 2 + Player 3')
   await end(page).getByRole('button', { name: 'Done', exact: true }).click()
 
-  const [game] = await savedGames(page)
+  const [game] = await savedGamesAfterDone(page)
   expect(game).toMatchObject({ startingLife: 60, turnOrderBalance: false, bonuses: null, commanderDamage: 'team' })
   expect(game.result).toMatchObject({ type: 'two-headed-giant', winners: [0], firstSeat: 1, direction: 'clockwise' })
   expect(game.result.seats.map((seat: { side: number }) => seat.side)).toEqual([0, 1, 1, 0])

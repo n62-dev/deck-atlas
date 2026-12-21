@@ -96,7 +96,7 @@
   <h2 class="kit-head">{groupName.trim()}</h2>
   <form class="settings-form settings-step" onsubmit={event => (event.preventDefault(), void start('device'))} use:focusFirst>
     {#if starter}
-      <label for="first-name">Who are you in the file?</label>
+      <label for="first-name">Who you are in the file</label>
       <div>
         <select id="first-name" class="kit-field" bind:value={me}>
           <option value="">A new player</option>

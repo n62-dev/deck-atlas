@@ -52,6 +52,7 @@
     <p>Nothing is taken back.</p>
   {/if}
   {#if preview.missing > 0}<p>{count(preview.missing, 'edit')} of that snapshot {preview.missing === 1 ? 'is' : 'are'} no longer on this device and can’t come back.</p>{/if}
+  {#if preview.lost > 0}<p role="alert" class="settings-problem">{count(preview.lost, 'device')} on the list {preview.lost === 1 ? 'has' : 'have'} no player in that snapshot. {preview.lost === 1 ? 'It' : 'They'} would have to be added again.</p>{/if}
   <div class="settings-actions"><button type="button" class="kit-button red" onclick={() => void start()}>Fresh start</button></div>
 {/if}
 <NotSaved {saving} />

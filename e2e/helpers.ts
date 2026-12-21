@@ -188,6 +188,15 @@ export const drawnOnTop = async (target: Locator): Promise<boolean> => {
 /** The games in this phone's group database (the open group's records), as stored. */
 export const savedGames = (page: Page) => savedRecords(page, 'games')
 
+/**
+ * The saved games once at least `least` are there: "Done" saves in the background, so a read right after it can find none (on CI it did). Use it after "Done" where a game is expected;
+ * `savedGames` stays for reads that expect none or want the count at once.
+ */
+export async function savedGamesAfterDone(page: Page, least = 1) {
+  await expect.poll(async () => (await savedGames(page)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(least)
+  return savedGames(page)
+}
+
 /** The records of one kind (players, decks, games) in this phone's group database, as the replay worked them out. */
 export async function savedRecords(page: Page, kind: 'players' | 'decks' | 'games'): Promise<Record<string, any>[]> {
   return page.evaluate(async kind => {

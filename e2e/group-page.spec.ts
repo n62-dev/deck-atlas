@@ -53,7 +53,8 @@ test('Settings lists the group first, one tap opens its page, and Settings’ fi
   // With the form of "Add a device" open the page is longer, and still nothing lies under the way back.
   await page.getByRole('button', { name: 'Admin', exact: true }).click()
   await page.getByRole('button', { name: 'Add a device' }).click()
-  await expect(page.getByRole('textbox', { name: 'Your code' })).toBeVisible()
+  // The screen's heading, not the text field of the code: WebKit shows the QR code first (CI).
+  await expect(page.getByRole('heading', { name: 'Add a device' })).toBeVisible()
   expect(await underWayBack(page)).toEqual([])
   await page.reload()
   await openGroup(page)

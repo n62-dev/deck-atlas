@@ -46,13 +46,15 @@ export interface FreshPreview {
   names: string[]
   /** From a snapshot: how many of its edits this phone no longer holds, so that they can't come back. */
   missing: number
+  /** How many devices stay on the list without a player in the data afterwards (`FreshStart.lost`). */
+  lost: number
 }
 
 /** What a Fresh start from today's data (nothing) or a snapshot would change; null if it can't be made. */
 export async function previewFreshStart(db: MembersDatabase, options: Omit<FreshStartOptions, 'remove'> = {}, now = Date.now()): Promise<FreshPreview | null> {
   const start = await freshStart(db, options, now)
   if (!start) return null
-  const preview: FreshPreview = { games: 0, decks: 0, players: 0, names: [], missing: start.missing }
+  const preview: FreshPreview = { games: 0, decks: 0, players: 0, names: [], missing: start.missing, lost: start.lost }
   for (const id of start.changed) {
     const kind = kindOf(id)
     const record = (await db.records.get(id)) as { name?: string; commander?: string; playedAt?: number } | undefined

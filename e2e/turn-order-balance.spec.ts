@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, drawFirstAs, knockOut, openStart, passTurn, pickByHand, savedGames, seatEveryone, startWith } from './helpers.js'
+import { chooseGame, drawFirstAs, knockOut, openStart, passTurn, pickByHand, savedGamesAfterDone, seatEveryone, startWith } from './helpers.js'
 import { openSettingsTopic, openTab } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -107,7 +107,7 @@ test('a game with turn order balance records it, and the scry and the mana', asy
 
   for (const seat of [1, 2, 3]) await knockOut(page, seat, 'Gave up')
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  const [game] = await savedGames(page)
+  const [game] = await savedGamesAfterDone(page)
   expect(game).toMatchObject({ turnOrderBalance: true, bonuses: ['malus', null, 'scry-2', 'mana'] })
   expect(game.timeline.map((entry: { kind: string }) => entry.kind)).toEqual(['first', 'first', 'scry', 'bonus-mana', 'knock-out', 'knock-out', 'knock-out'])
   expect(game.timeline[2]).toMatchObject({ kind: 'scry', seat: 3 })

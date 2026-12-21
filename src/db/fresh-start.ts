@@ -29,6 +29,8 @@ export interface FreshStart {
   changed: string[]
   /** From a snapshot: how many of its edits this phone no longer holds, so that they can't come back. */
   missing: number
+  /** How many devices stay on the list whose player is not in the data afterwards (a snapshot older than the device's player): they have no player until they are added again. */
+  lost: number
 }
 
 const sorted = (ids: Iterable<string>) => [...new Set(ids)].sort()
@@ -64,7 +66,7 @@ export async function freshStart(db: MembersDatabase, options: FreshStartOptions
     const next = remove.length > 0 ? { ...removePhones(list, remove, kept, now), dropped, ...(cutoff !== undefined && { cutoff }) } : nextList(list, { kept, dropped, ...(cutoff !== undefined && { cutoff }) })
     const after = replay(edits, replayListOf(next), now).records
     const changed = Object.keys({ ...before.records, ...after }).filter(id => canonical(before.records[id]) !== canonical(after[id]))
-    return { body: bodyOf({ ...next, signatures: {} }), changed, missing }
+    return { body: bodyOf({ ...next, signatures: {} }), changed, missing, lost: next.phones.filter(({ kind, player }) => kind === 'device' && !after[player]).length }
   } catch {
     return null
   }
