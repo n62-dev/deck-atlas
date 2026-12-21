@@ -8,6 +8,14 @@ export function isOwner(record: PlayerRecord | DeckRecord, me: string | null, pl
   return me !== null && ownerOf(record, players) === mergeFinder(players)(me)
 }
 
+/**
+ * Deleting for good (Norman, 2026-12-20): the owner, and for a record whose owner has no phone on the list (a removed friend's decks, a guest's) the admin's device alone.
+ * The replay counts the same (`mayMake`).
+ */
+export function mayDeleteForGood(record: PlayerRecord | DeckRecord, me: string | null, players: PlayerRecord[], admin: boolean): boolean {
+  return isOwner(record, me, players) || (admin && !usesApp(ownerOf(record, players), players))
+}
+
 /** The owner. If they don't use the app, everyone. */
 export function mayEdit(record: PlayerRecord | DeckRecord, me: string | null, players: PlayerRecord[]): boolean {
   return isOwner(record, me, players) || !usesApp(ownerOf(record, players), players)

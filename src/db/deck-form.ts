@@ -1,9 +1,10 @@
 import { changes, type DeckValues } from '../core/deck-form'
 import { listed, mergeFinder } from '../core/merged-into'
-import { isOwner, ownerOf } from '../core/permission'
+import { mayDeleteForGood, ownerOf } from '../core/permission'
 import type { DeckRecord, PlayerRecord } from '../core/records'
 import type { Database } from './database'
 import { create, edit, NotOwner } from './edit'
+import { isAdmin } from './group'
 
 /** Atlas's form for adding and changing a deck. See "Adding a deck" in docs/atlas-design.md. */
 
@@ -64,7 +65,7 @@ export async function deleteDeckForGood(db: Database, id: string): Promise<void>
   const deck = await db.decks.get(id)
   if (deck?.deletedAt === null) throw new Error('Only a deleted deck can be deleted for good.')
   const players = await db.players.toArray()
-  if (deck && !isOwner(deck, (await db.getOwn())?.me ?? null, players)) {
+  if (deck && !mayDeleteForGood(deck, (await db.getOwn())?.me ?? null, players, await isAdmin(db))) {
     throw new NotOwner(players.find(player => player.id === ownerOf(deck, players))?.name ?? '')
   }
   const of = mergeFinder(await db.decks.toArray())

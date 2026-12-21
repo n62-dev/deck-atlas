@@ -1,6 +1,6 @@
 import { mergeFinder } from './merged-into'
 import { nightsOf, type GameLine } from './nights'
-import { isOwner, mayEdit } from './permission'
+import { mayDeleteForGood, mayEdit } from './permission'
 import { deckRanking, resultsOf, type Row } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
@@ -22,15 +22,15 @@ export interface DeckPage {
   mayChange: boolean
   /** Whether Restore is offered: to the same people, while it is deleted, but not for good. */
   mayRestore: boolean
-  /** Whether "Delete for good" is offered beside Restore: only to its owner (et-49). */
+  /** Whether "Delete for good" is offered beside Restore: only to its owner, and the admin for a deck whose owner has no device (et-49). */
   mayDeleteForGood: boolean
 }
 
 /** How many of a deck's last games its page shows. */
 export const LAST_GAMES = 5
 
-/** The page of the deck with this id; null if this phone doesn't have it. */
-export function deckPage(id: string, me: string | null, players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): DeckPage | null {
+/** The page of the deck with this id; null if this phone doesn't have it. `admin`: this is the admin's device. */
+export function deckPage(id: string, me: string | null, players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[], admin = false): DeckPage | null {
   const deck = decks.find(deck => deck.id === mergeFinder(decks)(id))
   if (!deck) return null
   const names = new Map(players.map(player => [player.id, player.name]))
@@ -45,7 +45,7 @@ export function deckPage(id: string, me: string | null, players: PlayerRecord[],
     games: played.length,
     mayChange: deck.deletedAt === null && mayEdit(deck, me, players),
     mayRestore: deck.deletedAt !== null && deck.goneAt === null && mayEdit(deck, me, players),
-    mayDeleteForGood: deck.deletedAt !== null && deck.goneAt === null && isOwner(deck, me, players),
+    mayDeleteForGood: deck.deletedAt !== null && deck.goneAt === null && mayDeleteForGood(deck, me, players, admin),
   }
 }
 

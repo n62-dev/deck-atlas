@@ -1,6 +1,7 @@
 import { deletedDecks, listDecks, type ListedDeck } from '../core/deck-list'
 import { deckPage, type DeckPage } from '../core/deck-page'
 import type { Database } from './database'
+import { isAdmin } from './group'
 
 /** Atlas's list: every deck with its owner and record, and those in "Deleted decks". */
 export async function readDeckList(db: Database): Promise<{ listed: ListedDeck[]; deleted: ListedDeck[] }> {
@@ -17,5 +18,5 @@ export async function readDeckPage(db: Database, id: string): Promise<DeckPage |
   const players = await db.players.toArray()
   const decks = await db.decks.toArray()
   const games = await db.games.toArray()
-  return deckPage(id, own?.me ?? null, players, decks, games)
+  return deckPage(id, own?.me ?? null, players, decks, games, await isAdmin(db))
 }

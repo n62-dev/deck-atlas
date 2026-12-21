@@ -101,6 +101,14 @@ describe('a deck’s page', () => {
     expect(forGood).toMatchObject({ mayRestore: false, mayDeleteForGood: false, mayChange: false, record: { games: 1, wins: 1 } })
   })
 
+  it('offers "Delete for good" also to the admin, for a deck whose owner has no device', () => {
+    const asAdmin = (id: string, me: string | null) => deckPage(id, me, players, decks, [], true)!
+    expect(asAdmin('guest-gone', 'brik')).toMatchObject({ mayDeleteForGood: true })
+    // Ada has a device: hers alone, the admin's too is no owner.
+    expect(asAdmin('gone', 'brik')).toMatchObject({ mayDeleteForGood: false })
+    expect(asAdmin('regent', 'brik')).toMatchObject({ mayDeleteForGood: false })
+  })
+
   it('leaves out deleted games and draws', () => {
     const played = [
       game(['ada:regent', 'brik:tide'], 0, { deletedAt: 9 }),

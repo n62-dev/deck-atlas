@@ -38,6 +38,11 @@ export async function readGroup(db: Database): Promise<Group | null> {
   }
 }
 
+/** Whether this is the admin's device. */
+export async function isAdmin(db: Database): Promise<boolean> {
+  return (await db.list.get('current'))?.list.admin.phone === (await db.thisPhone()).id
+}
+
 /** The group's name, for home and Settings; null in no group, or until the group's data has arrived. */
 export async function readGroupName(db: Database): Promise<string | null> {
   return (await db.group.get(GROUP_ID))?.name ?? null

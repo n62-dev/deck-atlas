@@ -65,7 +65,7 @@
       {#if description}<p class="description">{description}</p>{/if}
       {#if deck.deletedAt !== null}<p class="soft deleted">Deleted. Its games still count.</p>{/if}
       {#if mayRestore}
-        <DeletedDeckActions {deck} {ownerName} forGood={mayDeleteForGood} played={games > 0} {onRestored} {onGone} />
+        <DeletedDeckActions {deck} name={deckName(deck)} {ownerName} forGood={mayDeleteForGood} played={games > 0} {onRestored} {onGone} />
       {/if}
 
       <h3>Style</h3>

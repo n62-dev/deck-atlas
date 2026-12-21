@@ -13,6 +13,19 @@ const message = (page: Page) => page.locator('.message')
 const button = (page: Page, name: string) => deckPage(page).getByRole('button', { name, exact: true })
 const openDeck = (page: Page, name: string) => page.locator('.deck', { hasText: name }).first().click()
 
+/** The question "Delete for good" asks: a window, in which the deck's name is typed 1:1 before the red button works. */
+const asking = (page: Page) => page.getByRole('dialog')
+
+/** In that window: the name typed (a wrong one first, which leaves the button off), then the red button. */
+async function deleteForGood(page: Page, name: string) {
+  const red = asking(page).getByRole('button', { name: 'Delete for good', exact: true })
+  await expect(red).toBeDisabled()
+  await asking(page).getByRole('textbox').fill(`${name} 2`)
+  await expect(red).toBeDisabled()
+  await asking(page).getByRole('textbox').fill(name)
+  await red.click()
+}
+
 async function deleteDeck(page: Page, name: string) {
   await openDeck(page, name)
   await button(page, 'Change the deck').click()
@@ -64,12 +77,12 @@ test('delete, find it in "Deleted decks", restore, delete again, delete for good
   await deleteDeck(page, 'Edgar')
   await openDeleted(page, 'Edgar')
   await button(page, 'Delete for good').click()
-  await expect(deckPage(page)).toContainText('Delete deck for good')
-  await expect(deckPage(page)).toContainText('It can’t be restored. Its games still count.')
-  await button(page, 'Keep it').click()
+  await expect(asking(page)).toContainText('Delete deck for good')
+  await expect(asking(page)).toContainText('It can’t be restored. Its games still count.')
+  await asking(page).getByRole('button', { name: 'Cancel' }).click()
   await expect(button(page, 'Restore')).toBeVisible()
   await button(page, 'Delete for good').click()
-  await button(page, 'Delete for good').click()
+  await deleteForGood(page, 'Edgar')
 
   await expect(deckPage(page)).toBeHidden()
   await expect(message(page)).toHaveText('Deleted for good')
@@ -87,13 +100,13 @@ test('a deck without games, deleted for good, asks without its games; the only d
   await expect(page.getByRole('heading', { name: 'No decks yet' })).toBeVisible()
   await openDeleted(page, 'Lathril')
   await button(page, 'Delete for good').click()
-  await expect(deckPage(page).locator('.confirm p')).toHaveText('It can’t be restored.')
-  await button(page, 'Delete for good').click()
+  await expect(asking(page).locator('.confirm-line')).toHaveText('It can’t be restored.')
+  await deleteForGood(page, 'Lathril')
   await expect(message(page)).toHaveText('Deleted for good')
   await expect(deleted(page)).toHaveCount(0)
 })
 
-test('an owner who uses the app: others see their deleted deck without buttons; a guest’s deck everyone may restore, only its owner delete for good', async ({ browser, browserName }) => {
+test('an owner who uses the app: others see their deleted deck without buttons; a guest’s deck everyone may restore, only the admin (this phone) delete for good', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   const changed = FRIDAY.map(record => (record.id === 'decks/3' || record.id === 'decks/5' ? { ...record, deletedAt: 1 } : record))
   const page = await groupWithApps(browser, changed, ['players/tobin'])
@@ -106,12 +119,14 @@ test('an owner who uses the app: others see their deleted deck without buttons; 
   await button(page, 'Back').click()
   await deleted(page).locator('.deck', { hasText: 'Edgar' }).click()
   await expect(button(page, 'Restore')).toBeVisible()
-  await expect(button(page, 'Delete for good')).toHaveCount(0)
-  await expect(deckPage(page)).toContainText('Only Isolde can permanently delete it.')
+  // Isolde has no device here, so the admin's phone, this one, may delete it for good, and asks for the name too.
+  await expect(deckPage(page)).not.toContainText('can permanently delete it')
   await expectNoPageOverflow(page)
-  // Restore still asks first, and the line waits under the question.
+  await button(page, 'Delete for good').click()
+  await expect(asking(page)).toContainText('Delete deck for good')
+  await asking(page).getByRole('button', { name: 'Cancel' }).click()
+  // Restore asks first too.
   await button(page, 'Restore').click()
-  await expect(deckPage(page)).not.toContainText('Only Isolde can permanently delete it.')
   await button(page, 'Restore').click()
   await expect(message(page)).toHaveText('Restored')
 })
@@ -139,9 +154,10 @@ test('Restore and "Delete for good" pressed with several fingers at once: at mos
   const ask = deckPage(page).locator('.confirm')
   await twoAtOnce('Restore', 'Delete for good')
   // Two fingers down are no tap: nothing asks, or one of the two; nothing is done before it asks.
-  expect(await ask.count()).toBeLessThanOrEqual(1)
+  expect((await ask.count()) + (await asking(page).count())).toBeLessThanOrEqual(1)
   await expect(button(page, 'Change the deck')).toHaveCount(0)
-  if (await ask.count()) await button(page, (await ask.textContent())!.includes('Restore deck') ? 'Cancel' : 'Keep it').tap()
+  if (await asking(page).count()) await asking(page).getByRole('button', { name: 'Cancel' }).tap()
+  else if (await ask.count()) await button(page, 'Cancel').tap()
 
   await button(page, 'Restore').tap()
   await twoAtOnce('Restore', 'Cancel')
@@ -153,12 +169,8 @@ test('Restore and "Delete for good" pressed with several fingers at once: at mos
   }
   if (await ask.count()) await button(page, 'Cancel').tap()
   await button(page, 'Delete for good').tap()
-
-  await twoAtOnce('Delete for good', 'Keep it')
-  if (await deckPage(page).count()) {
-    if (!(await deckPage(page).locator('.confirm').count())) await button(page, 'Delete for good').tap()
-    await button(page, 'Delete for good').tap()
-  }
+  // It asks in a window; the name typed, then the red button.
+  await deleteForGood(page, 'Edgar')
   await expect(deckPage(page)).toBeHidden()
   await expect(message(page)).toHaveText('Deleted for good')
   await expect(deleted(page)).toHaveCount(0)

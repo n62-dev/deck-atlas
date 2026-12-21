@@ -54,7 +54,9 @@ test('a deck: delete, restore and delete for good ask in the one look', async ({
   buttons = await expectOneLook(deckPage(page), 'Restore deck', 'Cancel', 'Restore', 'plain')
   await buttons.first().click()
   await deckPage(page).getByRole('button', { name: 'Delete for good', exact: true }).click()
-  await expectOneLook(deckPage(page), 'Delete deck for good', 'Keep it', 'Delete for good', 'loses')
+  // As leaving a group: a window, the deck's name typed to go on.
+  await expectOneLook(page, 'Delete deck for good', 'Cancel', 'Delete for good', 'final', false)
+  await expect(page.getByRole('dialog').getByRole('textbox')).toBeFocused()
 })
 
 test('merging two decks asks in the one look, with the red "Merge for good"', async ({ browser }) => {

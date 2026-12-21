@@ -82,12 +82,24 @@ it('lets only the owner restore or delete for good a deck of someone who uses th
   expect((await anna.decks.get(deck))?.goneAt).not.toBeNull()
 })
 
+// A deck whose owner has no device (a guest, a removed friend): the admin's phone alone deletes it for good (Norman, 2026-12-20).
+it('lets the admin’s phone delete a guest’s deck for good, nobody else’s', async () => {
+  const { ben, anna, gorge, deck } = await guestDeck()
+  await deleteDeck(gorge, deck)
+  await exchange(gorge, ben)
+  await expect(deleteDeckForGood(gorge, deck)).rejects.toThrow('Only the owner')
+  await deleteDeckForGood(ben, deck)
+  for (const db of [anna, gorge]) await exchange(ben, db)
+  for (const db of [ben, anna, gorge]) expect(await db.decks.get(deck)).toMatchObject({ commander: '', goneAt: expect.any(Number) })
+  await expectSame(ben, anna, gorge)
+})
+
 // Story 2 of docs/owner-gap.md: a phone that hasn't heard that Finn uses the app can't wipe his deck.
-it('deletes for good only your own deck: not a guest’s, also not on a phone that hasn’t heard he uses the app', async () => {
+it('deletes for good only your own deck: not a guest’s unless you are the admin, also not on a phone that hasn’t heard he uses the app', async () => {
   const { ben, anna, gorge, finn, deck } = await guestDeck()
   await deleteDeck(ben, deck)
   await exchange(ben, gorge)
-  await expect(deleteDeckForGood(ben, deck)).rejects.toThrow('Only the owner')
+  await expect(deleteDeckForGood(gorge, deck)).rejects.toThrow('Only the owner')
   // Finn picks his name on a phone of his own; Gorge's phone hasn't heard yet.
   const finnsPhone = await anotherPhone(ben, finn)
   await expect(deleteDeckForGood(gorge, deck)).rejects.toThrow('Only the owner')
