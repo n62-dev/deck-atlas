@@ -51,6 +51,34 @@ test('only the admin sees the panel; with no passkey it says so in red and offer
   await expect(tobin.getByRole('button', { name: 'Add a device' })).toHaveCount(0)
 })
 
+test('the "+" at the end of People’s heading is the admin’s only, opens Add a device, and its OK and Back come back to the group’s page', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const relay = new FakeRelay()
+  const wren = await phone(browser, relay.serve.bind(relay))
+  await startGroup(wren, 'Wren')
+  const tobin = await phone(browser, relay.serve.bind(relay))
+  await joinGroup(wren, tobin, 'Tobin')
+  const plus = (page: Page) => page.locator('button.kit-icon[aria-label="Add a device"]')
+  // A member has no "+"; the admin's panel keeps its row.
+  await openGroup(tobin)
+  await expect(tobin.getByRole('list', { name: 'People' })).toBeVisible()
+  await expect(plus(tobin)).toHaveCount(0)
+  await openGroup(wren)
+  await expect(plus(wren)).toBeVisible()
+  await wren.screenshot({ path: '/tmp/claude-1000/s/600918373512/scratchpad/steps-group-plus.png' })
+  // Back from Add a device comes back to the group's page.
+  await plus(wren).click()
+  await expect(wren.getByRole('heading', { name: 'Add a device' })).toBeVisible()
+  await wren.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(wren.getByRole('list', { name: 'People' })).toBeVisible()
+  // A whole adding from the "+": OK at the end comes back to the group's page, with its result line.
+  const mira = await phone(browser, relay.serve.bind(relay))
+  await joinGroup(wren, mira, 'Mira', { plus: true })
+  await expect(wren.getByRole('status').filter({ hasText: 'Mira was added' })).toBeVisible()
+  await expect(wren.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveCount(3)
+})
+
 test('Devices lists every device, and removing one asks first and leaves the other phones in the group', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   test.slow()

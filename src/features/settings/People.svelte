@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { Plus } from '@lucide/svelte'
   import Fold from '../../ui/Fold.svelte'
   import type { People } from '../../db/people'
   import { dayOf } from '../../ui/when'
 
   /**
    * Who is in the group, for everyone (docs/members-design.md sections 1 and 8): people by name, once each, online or not; a server as a green dot, never a person; the devices
-   * taken off the list in a fold. `online` are the ids of the devices on the line now; this phone's person is always online.
+   * taken off the list in a fold. `online` are the ids of the devices on the line now; this phone's person is always online. With `onAdd` (the admin) a "+" at the end of the heading opens "Add a device".
    */
-  const { view, online }: { view: People; online: string[] } = $props()
+  const { view, online, onAdd }: { view: People; online: string[]; onAdd?: () => void } = $props()
 
   const on = (person: People['people'][number]) => person.me || person.phones.some(id => online.includes(id))
 </script>
@@ -19,7 +20,10 @@
   </div>
 {/each}
 
-<h2 class="kit-head">People</h2>
+<div class="head">
+  <h2 class="kit-head">People</h2>
+  {#if onAdd}<button type="button" class="kit-icon" aria-label="Add a device" onclick={onAdd}><Plus aria-hidden="true" /></button>{/if}
+</div>
 <ul aria-label="People">
   {#each view.people as person (person.id)}
     <li class="person">
@@ -41,6 +45,29 @@
 {/if}
 
 <style>
+  /* The heading with its "+" at the end. The row is as high as the heading alone, with the heading's room (a section's, as `.settings > h2.kit-head`), and the 48 px "+" reaches 14 px above and below it, so the page is as long as without it. It reaches into the page's side padding as the top bar's icons do. */
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 1.225rem;
+    margin: 2rem -10px 8px 2px;
+  }
+
+  .head h2 {
+    margin: 0;
+  }
+
+  .head .kit-icon {
+    margin-block: -14px;
+  }
+
+  @media (max-height: 700px) and (orientation: portrait) {
+    .head {
+      margin-top: 1.25rem;
+    }
+  }
+
   .dot {
     display: inline-block;
     flex: none;

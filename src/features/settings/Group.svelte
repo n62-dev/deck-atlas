@@ -51,7 +51,7 @@
   /** What the dialog for leaving says; null while it is closed. */
   let leaving = $state<string | null>(null)
   let renaming = $state(false)
-  /** The page of "Add a device" (the box after starting), over this one. The admin panel has it too, and "Add a server". */
+  /** The page of "Add a device" (the box after starting, and the "+" by People), over this one; its OK and Back come back here. The admin panel has it too, and "Add a server". */
   let adding = $state(false)
 
   async function askToLeave() {
@@ -98,7 +98,7 @@
         <p><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</p>
       {/if}
 
-      {#if $people}<People view={$people} online={nearby.online ?? []} />{/if}
+      {#if $people}<People view={$people} online={nearby.online ?? []} onAdd={admin ? () => (adding = true) : undefined} />{/if}
 
       <h2 class="kit-head">Share</h2>
       <WiFi {nearby} />

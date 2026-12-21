@@ -10,7 +10,7 @@
   import Page from './Page.svelte'
   import Pairing from './Pairing.svelte'
   import QrCode from './QrCode.svelte'
-  import StepButton from './StepButton.svelte'
+  import Step from './Step.svelte'
   import { holdUpdates } from '../../ui/hold-updates'
   import { keepScreenOn } from '../../ui/wake-lock'
 
@@ -18,7 +18,8 @@
    * "Add a device" and "Add a server", on the admin's device (docs/members-design.md sections 1 and 4). The two scans as on the new device (a server has no camera, so it joins
    * by text with the check code). Then the admin picks the player (the new device types nothing), and the label that tells a player's devices apart, asked only where the player
    * ends up with two or more, for both; a server has no player and needs its label. The list is signed (with the passkey, if the group has one) and the device is sent the group.
-   * A device that was on the list and was away is only caught up.
+   * A device that was on the list and was away is only caught up. Three steps with the camera (docs/ui-kit.md, "Step label"): 1 scan the new device (`Pairing.svelte`), 2 wait while it scans
+   * this device's code, 3 pick the player and add. Cancel at steps 2 and 3 stops the joining (the new device is told) and goes back to step 1; none of it in text mode.
    */
   const { group, groupName, kind = 'device', onDone }: { group: Group; groupName: string; kind?: 'device' | 'server'; onDone: () => void } = $props()
 
@@ -26,7 +27,8 @@
   const WAITS = 60_000
   const server = $derived(kind === 'server')
   let own = $state<Code>()
-  let adding = $state<Adding>()
+  // Raw: `cancel` and the promises below compare it with the joining they were made for.
+  let adding = $state.raw<Adding>()
   let status = $state<Status>()
   let confirmed = $state(false)
   let byText = $state(false)
@@ -53,6 +55,8 @@
   const saving = new Attempt()
   /** The new device has not answered for a while after the check: it may have stopped (round 2 tester, r2-7). */
   let late = $state(false)
+  /** Step labels: with the camera only, never in text mode. */
+  const steps = $derived(!byText && !compare)
   const waiting = $derived(status !== undefined && status !== 'removed' && !confirmed && ((!byText && !compare) || matched))
   $effect(() => {
     late = false
@@ -61,7 +65,8 @@
     return () => clearTimeout(timer)
   })
 
-  onMount(() => void newCode().then(code => (own = code)))
+  const makeCode = () => void newCode().then(code => (own = code))
+  onMount(makeCode)
   onMount(() => void groupHasPasskey().then(has => (lock = has)))
   onDestroy(() => void adding?.close())
   // The screen stays on while the two devices find each other and the admin picks: a phone that locks drops out of the room.
@@ -82,9 +87,9 @@
     matched = false
     // Together, so that the screen never shows a device that is in the room with the way to compare it still unknown.
     void Promise.all([made.status, made.compare, made.check]).then(([found, comparing, code]) => ((check = code), (compare = comparing), (status = found)))
-    void made.confirmed.then(() => (confirmed = true))
-    void made.stopped.then(() => ((stopped = true), void made.close()))
-    void made.outdated.then(older => (outdated = older))
+    void made.confirmed.then(() => adding === made && (confirmed = true))
+    void made.stopped.then(() => adding === made && ((stopped = true), void made.close()))
+    void made.outdated.then(older => adding === made && (outdated = older))
     return true
   }
 
@@ -92,6 +97,22 @@
   function match() {
     matched = true
     void adding?.matched().catch(() => {})
+  }
+
+  /** Cancel at step 2 or 3: the new device is told and the room is left, then step 1 again with a new code of its own. */
+  function cancel() {
+    const old = adding
+    void old
+      ?.stop()
+      .catch(() => {})
+      .finally(() => void old.close().catch(() => {}))
+    adding = status = check = undefined
+    confirmed = byText = compare = matched = late = false
+    player = newPlayer = label = oldLabel = ''
+    typing = false
+    existing = removing = []
+    own = undefined
+    makeCode()
   }
 
   async function pick(id: string) {
@@ -128,6 +149,10 @@
   }
 </script>
 
+{#snippet cancelButton()}
+  <div class="settings-step"><button type="button" class="kit-button quiet wide" disabled={saving.working} onclick={cancel}>Cancel</button></div>
+{/snippet}
+
 <Page title={server ? 'Add a server' : 'Add a device'} onBack={onDone}>
   {#if done}
     <div role="status" class="settings-result"><span>The {server ? 'server' : 'device'} is in the group.</span></div>
@@ -151,29 +176,35 @@
       onCode={connect}
     />
   {:else if (byText || compare) && !matched}
-    <CheckCode code={check} waiting="Waiting for the new device…" onMatch={match} onMismatch={() => ((mismatch = true), void adding?.stop())} />
+    <CheckCode code={check} waiting="Waiting for the new device…" onCancel={cancel} onMatch={match} onMismatch={() => ((mismatch = true), void adding?.stop())} />
   {:else if status === 'removed'}
     <div role="alert" class="settings-result problem">This device was taken off the list. It has to join again with new keys.</div>
   {:else if !status}
     {#if own && !byText}
       <QrCode text={own.text} label="Your code as a QR code" />
     {/if}
-    <div class="box"><p role="status">Waiting for the new device…</p></div>
+    <Step n={steps ? 2 : undefined}><div class="box"><p role="status">Waiting for the new device…</p></div></Step>
+    {@render cancelButton()}
   {:else if !confirmed}
-    <div class="box">
-      <p role="status">Waiting for the new device’s person to confirm…</p>
-      {#if late}<p>The new device may have stopped. Go back and start again.</p>{/if}
-    </div>
+    <Step n={steps ? 2 : undefined}>
+      <div class="box">
+        <p role="status">Waiting for the new device…</p>
+        {#if late}<p>The new device may have stopped. Cancel and start again.</p>{/if}
+      </div>
+    </Step>
+    {@render cancelButton()}
   {:else if status === 'listed'}
     <div class="box"><h3>Already in the group</h3><p>This device was away. It only needs to catch up.</p></div>
-    <div class="settings-step"><StepButton n={5} label="Catch it up" onclick={() => void add()} /></div>
+    <div class="settings-step"><Step n={steps ? 3 : undefined} label="Catch it up" onclick={() => void add()} /></div>
+    {@render cancelButton()}
   {:else if server}
     <div class="settings-form">
       <label for="server-label">Label</label>
       <div><input id="server-label" class="kit-field" bind:value={label} maxlength="20" autocomplete="off" placeholder="Pi" /></div>
       <p>A server keeps the data in sync. It shows as a green dot on the group’s page, never as a person.</p>
     </div>
-    <div class="settings-step"><StepButton n={5} label={lock ? 'Add with the lock' : 'Add'} disabled={!ready} onclick={() => void add()} /></div>
+    <div class="settings-step"><Step n={steps ? 3 : undefined} label={lock ? 'Add with the lock' : 'Add'} disabled={!ready} onclick={() => void add()} /></div>
+    {@render cancelButton()}
   {:else}
     <h2 class="kit-head">Player</h2>
     <div class="chips" role="group" aria-label="Player">
@@ -209,7 +240,8 @@
         <p>{needsOld ? `${who} has a device already, so both are labelled.` : `${who} has ${staying.length} devices already.`} A label tells them apart in the admin panel.</p>
       </div>
     {/if}
-    <div class="settings-step"><StepButton n={5} label={lock ? 'Add with the lock' : 'Add'} disabled={!ready} onclick={() => void add()} /></div>
+    <div class="settings-step"><Step n={steps ? 3 : undefined} label={lock ? 'Add with the lock' : 'Add'} disabled={!ready} onclick={() => void add()} /></div>
+    {@render cancelButton()}
   {/if}
   {#if !stopped}<NotSaved {saving} />{/if}
 </Page>

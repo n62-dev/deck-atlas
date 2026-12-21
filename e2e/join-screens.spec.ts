@@ -100,3 +100,31 @@ test('the new device’s first wait has a Cancel back to the start, and a double
   await newcomer.getByRole('button', { name: 'Cancel' }).click()
   await expect(newcomer.getByRole('button', { name: 'Show the check code' })).toBeVisible()
 })
+
+test('in text mode there are no step labels and no Join button; the admin’s Cancel at the player goes back to the start and tells the new device', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const relay = new FakeRelay()
+  const admin = await phone(browser, relay.serve.bind(relay))
+  await startGroup(admin, 'Wren')
+  const newcomer = await phone(browser, relay.serve.bind(relay))
+  await openAddDevice(admin)
+  await addGroup(newcomer, 'Join a group')
+  const [adminCode, newCode] = [await admin.getByRole('textbox', { name: 'Your code' }).inputValue(), await newcomer.getByRole('textbox', { name: 'Your code' }).inputValue()]
+  await admin.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)
+  await admin.getByRole('button', { name: 'Show the check code' }).click()
+  await newcomer.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
+  await newcomer.getByRole('button', { name: 'Show the check code' }).click()
+  for (const page of [admin, newcomer]) await expect(page.getByRole('status').locator('strong').first()).toHaveText(/^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/, { timeout: 30_000 })
+  for (const page of [admin, newcomer]) await page.getByRole('button', { name: 'Matches', exact: true }).click()
+  // The new device goes on by itself, with no Join button; the admin picks the player. No step labels on either.
+  await expect(newcomer.getByText('Wren is adding this device…')).toBeVisible({ timeout: 30_000 })
+  await expect(newcomer.getByRole('button', { name: /^Join / })).toHaveCount(0)
+  await expect(admin.getByRole('group', { name: 'Player' })).toBeVisible({ timeout: 30_000 })
+  for (const page of [admin, newcomer]) await expect(page.locator('.step-label')).toHaveCount(0)
+  // Cancel goes back to the start of "Add a device" (not out of the screen), and the new device is told.
+  await admin.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(admin.getByRole('heading', { name: 'Add a device' })).toBeVisible()
+  await expect(admin.getByRole('button', { name: 'Show the check code' })).toBeVisible()
+  await expect(newcomer.getByText('The admin stopped.')).toBeVisible({ timeout: 30_000 })
+})

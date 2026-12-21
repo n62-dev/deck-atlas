@@ -18,6 +18,25 @@
   background: var(--strong);
 }
 
+/* The step label (docs/ui-kit.md, "Step label"): a small blue line above the main element of a step in a flow across two phones. */
+.settings .step-label {
+  margin: 14px 0 0;
+  color: var(--strong);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.settings .step-label + .box {
+  margin-top: 6px;
+}
+
+.settings .settings-step .step-label + .wide {
+  margin-top: 6px;
+}
+
 /* The recovery code, in groups of four, big enough to copy by eye. */
 .settings .code-groups {
   display: flex;

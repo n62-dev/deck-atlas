@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte'
+  import { onDestroy, onMount, untrack } from 'svelte'
   import { joinGroup, newJoinCode, type Code, type Joining } from '../../members-app'
   import type { Intro } from '../../sync/joining-room'
   import CheckCode from './CheckCode.svelte'
@@ -9,15 +9,14 @@
   import OtherVersion from './OtherVersion.svelte'
   import Pairing from './Pairing.svelte'
   import QrCode from './QrCode.svelte'
-  import StepButton from './StepButton.svelte'
   import { inIphoneBrowser, takePairLink } from './pair-link'
   import { holdUpdates } from '../../ui/hold-updates'
   import { keepScreenOn } from '../../ui/wake-lock'
 
   /**
    * Joining a group by the two scans (docs/members-design.md section 4), from Settings' "+": this device shows its code and scans the admin's, or both as text with the check
-   * code that the two people read out. This device types nothing about itself: the admin picks its player. Then the group and its admin are shown, and a tap on "Join" lets the
-   * admin's device send the group. From "+" the device makes new keys for the group the admin names (a group already on this phone is said so, and the joining stops).
+   * code that the two people read out. This device types nothing about itself: the admin picks its player. Then the group and its admin are shown and the device goes on by itself (no button):
+   * "<admin> is adding this device…", with a Cancel, until the admin's device has sent the group. From "+" the device makes new keys for the group the admin names (a group already on this phone is said so, and the joining stops).
    * With `group` ("Scan in with the admin" on that group's page) it uses that group's keys, to catch up there; an admin of another group stops it. If the admin had removed
    * this device, the admin's device refuses it and this one says so: it needs new keys, which means leaving the group (`JoinAgain.svelte`). A code opened as a link (the phone's camera)
    * is the admin's code already taken; on an iPhone that is only right in the home-screen app.
@@ -90,6 +89,11 @@
     check = problem = outdated = undefined
   }
 
+  // Once the group is known and nothing stands in the way (no problem, and the check code, if there is one, matched), this device goes on by itself.
+  $effect(() => {
+    if (joining && intro && !problem && !refused && !failed && !confirming && ((!byText && !compare) || matched)) untrack(() => void join())
+  })
+
   async function join() {
     const mine = joining!
     confirming = true
@@ -143,11 +147,12 @@
     <h3>{intro.groupName}</h3>
     <p>The admin is {intro.adminName}.</p>
   </div>
-  <div class="settings-step">
-    <StepButton n={4} label="Join {intro.groupName}" disabled={confirming} onclick={() => void join()} />
-    <button type="button" class="kit-button quiet wide" onclick={() => start()}>Cancel</button>
-  </div>
-  {#if failed}<div role="alert" class="settings-result problem">That didn’t work. Cancel and start again.</div>{/if}
+  {#if failed}
+    <div role="alert" class="settings-result problem">That didn’t work. Cancel and start again.</div>
+  {:else}
+    <div class="box"><p role="status">{intro.adminName} is adding this device…</p></div>
+  {/if}
+  <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => start()}>Cancel</button></div>
 {:else if joining}
   {#if own && !byText}
     <QrCode text={own.text} label="Your code as a QR code" />

@@ -9,6 +9,8 @@ export class Attempt {
   removalLeft = $state(false)
   /** The new device is on the list but did not get the group (`NOT_DELIVERED`): its own text. */
   undelivered = $state(false)
+  /** The action is under way. */
+  working = $state(false)
 
   /** Whether it worked. A person who cancels the lock's sheet (a passkey's `NotAllowedError`, or `AbortError`) has done nothing wrong: false, with no failure shown. */
   async run(action: () => Promise<unknown>): Promise<boolean> {
@@ -16,6 +18,7 @@ export class Attempt {
     this.listChanged = false
     this.removalLeft = false
     this.undelivered = false
+    this.working = true
     try {
       await action()
       return true
@@ -29,6 +32,8 @@ export class Attempt {
       this.removalLeft = error instanceof Error && error.message === REMOVAL_LEFT
       this.undelivered = error instanceof Error && error.message === NOT_DELIVERED
       return false
+    } finally {
+      this.working = false
     }
   }
 }

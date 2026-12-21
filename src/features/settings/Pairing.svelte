@@ -5,13 +5,14 @@
   import QrCode from './QrCode.svelte'
   import ScanPlaceholder from './ScanPlaceholder.svelte'
   import Scanner from './Scanner.svelte'
-  import StepButton from './StepButton.svelte'
+  import Step from './Step.svelte'
 
   /**
    * The two scans, one side of them (docs/members-design.md section 4), in one box that never changes place: this device's code to be scanned, a dashed box with a line, or the
    * camera. The camera opens only on the "Scan" button. For a device without a camera (or a server, `textOnly`) the same two codes as text, which `onCode` is then told came by text
    * so that the check code follows. `onCode` says whether the text is a joining code. With `first` (the admin's device, which scans first) it starts at the dashed box, with no code
-   * of its own to show; the new device starts at its code, and its person goes on with "Next" once the admin has scanned it (it cannot know), then scans the admin's code.
+   * of its own to show: step 1, "Scan". The new device has three steps: a dashed box "Let the admin scan your code" with "OK" (1), its code with "Next" once the admin has scanned it
+   * (2; it cannot know), then the dashed box to scan the admin's code (3). Each has a "Back" to the one before. Step labels only with the camera, never in text mode.
    */
   interface Props {
     own: Code | undefined
@@ -29,10 +30,10 @@
 
   /** Whether there is a camera to scan with; undefined until the phone has said. */
   let canScan = $state<boolean | undefined>()
-  /** `show`: this device's code. `ready`: the dashed box. `scan`: the camera. `text`: both codes as text. */
+  /** `intro`: the new device's first dashed box. `show`: this device's code. `ready`: the dashed box to scan. `scan`: the camera. `text`: both codes as text. */
   // Only where it starts: `first` doesn't change while the screen is open.
   // svelte-ignore state_referenced_locally
-  let mode = $state<'show' | 'ready' | 'scan' | 'text'>(first ? 'ready' : 'show')
+  let mode = $state<'intro' | 'show' | 'ready' | 'scan' | 'text'>(first ? 'ready' : 'intro')
   let typed = $state('')
   let wrong = $state(false)
   let copied = $state(false)
@@ -95,7 +96,7 @@
     <div class="settings-step"><button class="kit-button primary wide" disabled={!typed.trim() || !own || busy}>Show the check code</button></div>
   </form>
   {#if canScan}
-    <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => (mode = first ? 'ready' : 'show')}>Back</button></div>
+    <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => (mode = first ? 'ready' : 'intro')}>Back</button></div>
   {/if}
 {:else}
   {#if mode === 'scan' && own}
@@ -103,16 +104,18 @@
   {:else if mode === 'show'}
     {#if own}<QrCode text={own.text} label="Your code as a QR code" />{/if}
   {:else}
-    <ScanPlaceholder text={scan} />
+    <ScanPlaceholder text={mode === 'intro' ? 'Let the admin scan your code' : scan} />
   {/if}
   <div class="settings-step">
-    {#if mode === 'show'}
-      <StepButton n={2} label="Next" disabled={!own} onclick={() => (mode = 'ready')} />
+    {#if mode === 'intro'}
+      <Step n={1} label="OK" disabled={!own} onclick={() => (mode = 'show')} />
+    {:else if mode === 'show'}
+      <Step n={2} label="Next" disabled={!own} onclick={() => (mode = 'ready')} />
     {:else if mode === 'ready'}
-      <StepButton n={first ? 1 : 3} label="Scan" disabled={!own} onclick={() => (mode = 'scan')} />
+      <Step n={first ? 1 : 3} label="Scan" disabled={!own} onclick={() => (mode = 'scan')} />
     {/if}
-    <!-- One step back: from the camera to the dashed box (both sides), from the dashed box to this device's code (the new device). -->
-    {#if mode === 'scan' || (!first && mode === 'ready')}<button type="button" class="kit-button quiet wide" onclick={() => (mode = mode === 'scan' ? 'ready' : 'show')}>Back</button>{/if}
+    <!-- One step back: from the camera to the dashed box, from the dashed box to this device's code and from the code to the first box (the new device). -->
+    {#if mode === 'scan' || (!first && (mode === 'ready' || mode === 'show'))}<button type="button" class="kit-button quiet wide" onclick={() => (mode = mode === 'scan' ? 'ready' : mode === 'ready' ? 'show' : 'intro')}>Back</button>{/if}
   </div>
   <div class="settings-step">
     <button type="button" class="kit-button quiet wide" onclick={() => (mode = 'text')}>Join by text</button>

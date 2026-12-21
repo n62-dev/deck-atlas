@@ -96,9 +96,10 @@ export async function openGroup(page: Page) {
   await openGroupRow(page)
 }
 
-/** The admin's way to "Add a device" or "Add a server": the group's page, the Admin button, the panel's row. */
-export async function openAddDevice(admin: Page, kind: 'device' | 'server' = 'device') {
+/** The admin's way to "Add a device" or "Add a server": the group's page, the Admin button, the panel's row. With `plus`, the "+" at the end of People's heading on the group's page. */
+export async function openAddDevice(admin: Page, kind: 'device' | 'server' = 'device', plus = false) {
   await openGroup(admin)
+  if (plus) return admin.locator('button.kit-icon[aria-label="Add a device"]').click()
   await admin.getByRole('button', { name: 'Admin', exact: true }).click()
   await admin.getByRole('button', { name: kind === 'server' ? 'Add a server' : 'Add a device' }).click()
 }
@@ -160,12 +161,12 @@ export async function startGroup(page: Page, name: string, groupName = 'Friday t
 }
 /**
  * `newcomer` joins `admin`'s group by the two codes, as text (docs/members-design.md section 4; a test phone has no camera, so both screens offer text): the admin's "Add a device"
- * and the newcomer's "Join a group" show a code each, each takes the other's, the check codes are compared, the newcomer says yes and the admin picks the player. Both phones need
+ * and the newcomer's "Join a group" show a code each, each takes the other's, the check codes are compared, the newcomer goes on by itself and the admin picks the player. Both phones need
  * the same fake relay. The newcomer ends on the group's page as `player`: a player of the group that the admin picks, or a new one if the name isn't in the list. `labels` fill the
- * label fields the admin is asked for when the player has a device already; `server` adds the newcomer as a server with that label ("Add a server", no player); `removeOld` also takes the player's old device off the list in the same step.
+ * label fields the admin is asked for when the player has a device already; `server` adds the newcomer as a server with that label ("Add a server", no player); `removeOld` also takes the player's old device off the list in the same step; `plus` opens "Add a device" from the "+" by People instead of the admin panel (and OK comes back to the group's page).
  */
-export async function joinGroup(admin: Page, newcomer: Page, player: string, labels: { old?: string; new?: string; server?: string; removeOld?: boolean } = {}): Promise<string> {
-  await openAddDevice(admin, labels.server ? 'server' : 'device')
+export async function joinGroup(admin: Page, newcomer: Page, player: string, labels: { old?: string; new?: string; server?: string; removeOld?: boolean; plus?: boolean } = {}): Promise<string> {
+  await openAddDevice(admin, labels.server ? 'server' : 'device', labels.plus)
   await addGroup(newcomer, 'Join a group')
   const [adminCode, newCode] = [await admin.getByRole('textbox', { name: 'Your code' }).inputValue(), await newcomer.getByRole('textbox', { name: 'Your code' }).inputValue()]
   await admin.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)
@@ -177,10 +178,10 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   const check = (await admin.getByRole('status').locator('strong').first().textContent())!
   await expect(newcomer.getByRole('status').locator('strong').first()).toHaveText(check, { timeout: 30_000 })
   for (const page of [admin, newcomer]) await page.getByRole('button', { name: 'Matches', exact: true }).click()
-  await newcomer.getByRole('button', { name: /^Step 4, Join / }).click({ timeout: 30_000 })
+  // The new device goes on by itself (no Join button) and the admin is asked for the player.
   if (labels.server) {
     await admin.getByLabel('Label', { exact: true }).fill(labels.server)
-    await admin.getByRole('button', { name: /^Step 5, Add( with the lock)?$/ }).click()
+    await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
     await expect(admin.getByText('The server is in the group.')).toBeVisible({ timeout: 30_000 })
     await admin.getByRole('button', { name: 'OK', exact: true }).click()
     await leavePanel(admin)
@@ -196,10 +197,11 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   if (labels.removeOld) await admin.getByRole('button', { name: /^Remove .+’s old device$/ }).click()
   if (labels.old) await admin.locator('#old-label').fill(labels.old)
   if (labels.new) await admin.getByLabel('Label for the new device').fill(labels.new)
-  await admin.getByRole('button', { name: /^Step 5, Add( with the lock)?$/ }).click()
+  await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
   await expect(admin.getByText('The device is in the group.')).toBeVisible({ timeout: 30_000 })
   await admin.getByRole('button', { name: 'OK', exact: true }).click()
-  await leavePanel(admin)
+  if (labels.plus) await expect(admin.getByRole('heading', { name: 'Share' })).toBeVisible()
+  else await leavePanel(admin)
   // Its player's record comes over the line after the group page opens.
   await expect(newcomer.locator('.person', { has: newcomer.locator('.tag', { hasText: /^you$/ }) })).toContainText(player, { timeout: 30_000 })
   return check

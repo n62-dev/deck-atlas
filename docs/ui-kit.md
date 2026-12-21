@@ -47,6 +47,7 @@ a circle for icon buttons, circle chips and orbs.
 | Field | `kit-field` | 48 px, corners 14, no border, `--tile` (`--raised` on a card), 16 px, a 2 px blue ring while typing, a red ring when `aria-invalid` (C8); a text box grows with its text up to 40 % of the screen (`src/ui/grow.ts`) | every text field, also at the start screen and the end of a game |
 | Short field | `kit-field short` | drawn 40 px among chips, corners 14, number centred; a 48 px tap area through a clear border | Settings › Battlefield's Starting life |
 | Section head | `kit-head` | 14 px, `--soft`, 600 (C9) | Settings' sections; Atlas's and Chronicle's pages have the same in their own h3 |
+| Step label | `step-label` | 12 px, 800, `--strong`, uppercase, letter-spacing 0.12em, above the step's button or status (see "Step label" below) | joining a group, on both phones |
 
 The members screens (M6b, `src/features/settings/members.css`) add four small kinds, built from the same colours; they are used only there:
 
@@ -54,10 +55,18 @@ The members screens (M6b, `src/features/settings/members.css`) add four small ki
 |---|---|---|---|
 | Card with rows | `adm-card`, `adm-row` | `--tile`, corners 18, padding 14; a row 48 px high with a line under it, its name in 600 and a 13 px `--soft` line under that, a button at the end | the admin panel's devices, passkeys, waiting edits, deleted games; the security keys added at the start |
 | Red line | `red-line` | filled #b4231f, white 15 px 700, corners 14, the blue main button right under it | "Admin actions: no passkey" |
-| Steps | `steps` | one 4 px bar for each step, `--strong` where reached | starting a group |
+| Progress bars | `steps` | one 4 px bar for each step, `--strong` where reached | starting a group |
 | Recovery code | `code-groups` | `--tile`, corners 18, 20 px monospace 700, groups of four | the recovery code, shown once (`RecoveryCode.svelte`) |
 
 A card or window sets `--kit-fill: var(--raised)`, so that its fields and chips stand out from it (`confirm.css`, Chronicle's notes).
+
+## Step label
+
+A flow across two phones where each person needs to know whose turn it is: joining a group (`Step.svelte`, used by `Pairing.svelte`, `AddDevice.svelte`). Each phone counts its own steps from 1; the numbers are not shared between phones.
+
+- **Look**: a small line directly above the step's main element, "STEP 1": `--strong`, 12 px, 800, letter-spacing 0.12em, uppercase, about 6 px above the element. The button under it has only its plain label ("Scan", "Next"); there is no badge or number inside it.
+- **Main element**: a main button, or a status box the person waits for (a wait is a step too: "Waiting for the new device…" has its label). A screen reader reads "Step 1" and then the button or status.
+- **Use** only for the actions and waits the person must do or watch, in order. Not on end screens, Cancel, Back, "Join by text" or text mode (no labels there), and not for the steps of starting a group (those are the `steps` bars).
 
 ## Top bar (C3)
 
