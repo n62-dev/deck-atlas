@@ -47,7 +47,7 @@ test('a group started with the device’s passkey asks for it to add a device, a
   expect(used[0].signCount).toBeGreaterThan(0)
 })
 
-test('a passkey that is cancelled starts nothing, and the page says so', async ({ browser, browserName }) => {
+test('a passkey that is cancelled starts nothing, and the page stays as it was without a failure', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'The virtual authenticator is Chromium’s')
   const page = await phone(browser)
   await atLocalhost(page)
@@ -62,7 +62,9 @@ test('a passkey that is cancelled starts nothing, and the page says so', async (
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('textbox', { name: 'Your name' }).fill('Wren')
   await page.getByRole('button', { name: 'Set up a passkey on this device' }).click()
-  await expect(page.getByText('Couldn’t save. Try again.')).toBeVisible()
+  // A lock that is refused is a person who said no (`Attempt`, members-5), not a failure: the same page, and nothing was made.
+  await expect(page.getByRole('button', { name: 'Set up a passkey on this device' })).toBeEnabled()
+  await expect(page.getByText('Couldn’t save. Try again.')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Your recovery code' })).toHaveCount(0)
   const databases = await page.evaluate(async () => (await indexedDB.databases()).filter(({ name }) => /^deck-atlas-members-.+/.test(name ?? '')).length)
   expect(databases).toBe(0)

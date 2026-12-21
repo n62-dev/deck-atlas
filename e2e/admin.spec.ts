@@ -15,7 +15,11 @@ async function openPanel(page: Page) {
 }
 /** Backs out of the admin panel's pages to the group's page. */
 async function backToGroupPage(page: Page) {
-  for (let step = 0; step < 4 && !(await page.getByRole('heading', { name: 'Share' }).isVisible()); step++) await page.getByRole('button', { name: 'Back', exact: true }).last().click()
+  for (let step = 0; step < 4 && !(await page.getByRole('heading', { name: 'Share' }).isVisible()); step++) {
+    await page.getByRole('button', { name: 'Back', exact: true }).last().click()
+    // The group's page loads a moment after Back: wait for it before deciding to go back once more.
+    await page.getByRole('heading', { name: 'Share' }).waitFor({ timeout: 2000 }).catch(() => {})
+  }
   await expect(page.getByRole('heading', { name: 'Share' })).toBeVisible()
 }
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
@@ -176,7 +180,11 @@ test('handing over makes the other device the admin, and the old admin takes it 
   test.slow()
   const { wren, tobin, code } = await twoPhones(browser)
   await openPanel(wren)
+  await row(wren, 'Recovery code').click()
+  await expect(wren.getByText('Devices that are away keep accepting the old code until they meet the group.')).toBeVisible()
+  await wren.getByRole('button', { name: 'Back', exact: true }).last().click()
   await row(wren, 'Hand over').click()
+  await expect(wren.getByText('Devices that are away keep accepting the old admin until they meet the group.')).toBeVisible()
   await wren.getByRole('button', { name: 'Hand over', exact: true }).click()
   const ask = wren.getByRole('dialog', { name: /^Hand over to / })
   await expect(ask).toContainText('becomes the admin and you a member')
@@ -187,6 +195,8 @@ test('handing over makes the other device the admin, and the old admin takes it 
 
   // Wren takes the role back with the recovery code: a wrong one is refused, the right one shows a new code, which is pasted back.
   await wren.getByRole('button', { name: 'Admin recovery' }).click()
+  // Wren has met the group since its newest list (Tobin is online), so there is no warning; and no security key is listed to drop.
+  await expect(wren.getByText('hasn’t met the group since its newest list')).toHaveCount(0)
   const typed = wren.getByLabel('Paste or type the whole code')
   await typed.fill('0000 0000 0000 0000 0000 0000 0000 0000')
   await wren.getByRole('button', { name: 'Continue' }).click()
