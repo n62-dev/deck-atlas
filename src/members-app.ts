@@ -1,8 +1,6 @@
 import { readStartingFile, type StartingFile } from './core/starting-file'
-import { fromBase64Url, toBase64Url } from './crypto/bytes'
 import { checkCode, newPairCode, pairLink, readPairLink, type PairCode } from './crypto/joining'
-import type { PasskeySigner } from './crypto/list-accept'
-import { askPasskey, createPasskey } from './crypto/passkey'
+import type { AdminPasskey } from './crypto/list'
 import { Database, db, ownPhone } from './db/database'
 import { create } from './db/edit'
 import { chooseGroup } from './db/groups'
@@ -12,6 +10,7 @@ import { startAdminJoining, type Status } from './members-admin'
 import { exportMembersFile, importMembersFile } from './members-file-link'
 import { startJoining } from './members-join'
 import { session } from './members-link'
+import { passkeyFor, rpId } from './members-passkeys'
 import type { Intro } from './sync/joining-room'
 
 /**
@@ -20,18 +19,13 @@ import type { Intro } from './sync/joining-room'
  * (QR codes, the admin panel) call the same functions.
  */
 
-const credentialKey = (group: string) => `deck-atlas-passkey-${group}`
-
-/** The page's host name: what a passkey is made for, and what the list stores. */
-const rpId = () => location.hostname
-
 // --- Starting ---
 
 export interface NewGroup {
   groupName: string
   myName: string
-  /** Make this device's own passkey (the default); false: start without one (docs/members-design.md section 1). */
-  withPasskey: boolean
+  /** The passkeys made before (`makeDevicePasskey`, `makeSecurityKey`): one or two; none: start without one (docs/members-design.md section 1). */
+  passkeys: AdminPasskey[]
   file?: StartingFile | null
   me?: string
 }
@@ -40,10 +34,8 @@ export interface NewGroup {
  * Starts a group on this phone with a database of its own and chooses it for the next start. Returns the recovery code, shown once; the screen then starts the app anew
  * (`startAnew`). Throws if the person cancels the passkey (nothing is made then).
  */
-export async function startNewGroup({ withPasskey, ...options }: NewGroup): Promise<string> {
-  const passkey = withPasskey ? await createPasskey(rpId(), options.myName) : null
-  const { db: made, code } = await startGroup({ ...options, phone: await ownPhone, origin: location.origin, rpId: rpId(), passkey: passkey?.spki ?? null })
-  if (passkey) localStorage.setItem(credentialKey((await currentList(made))!.group), toBase64Url(passkey.id))
+export async function startNewGroup(options: NewGroup): Promise<string> {
+  const { db: made, code } = await startGroup({ ...options, phone: await ownPhone, origin: location.origin, rpId: rpId() })
   chooseGroup(made.name)
   made.close()
   return code
@@ -62,15 +54,6 @@ export function readStarting(text: string): { file: StartingFile; players: { id:
   const named = (id: string) => file.records.find(record => record.id === id)?.fields.name
   const players = file.records.filter(record => record.id.startsWith('players/')).map(({ id, fields }) => ({ id, name: String(fields.name) }))
   return { file, players, group: typeof named('group/this') === 'string' ? (named('group/this') as string) : null }
-}
-
-/** Signs an admin action with this device's passkey if the group has any; null if the admin went without. Throws if this device holds none of the list's. */
-export async function passkeyFor(database: Database): Promise<PasskeySigner | null> {
-  const list = await currentList(database)
-  if (!list || list.admin.passkeys.length === 0) return null
-  const id = localStorage.getItem(credentialKey(list.group))
-  if (!id) throw new Error('This device holds none of the group’s passkeys')
-  return askPasskey(fromBase64Url(id)!, list.admin.rpId)
 }
 
 // --- Joining by the two codes, as text ---

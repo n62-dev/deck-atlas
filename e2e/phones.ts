@@ -140,7 +140,7 @@ export async function startGroup(page: Page, name: string, groupName = 'Friday t
   await page.getByRole('button', { name: 'Start without a passkey' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Start without one' }).click()
   const code = (await page.getByRole('status').locator('strong').textContent())!
-  await page.getByLabel('I wrote it down').check()
+  await page.getByLabel('Paste or type the whole code').fill(code)
   await page.getByRole('button', { name: 'Continue' }).click()
   await expectMe(page, starting?.me ?? name)
   return code

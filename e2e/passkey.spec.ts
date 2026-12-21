@@ -32,7 +32,7 @@ test('a group started with the device’s passkey asks for it to add a device, a
   await wren.getByRole('button', { name: 'Next', exact: true }).click()
   await wren.getByRole('textbox', { name: 'Your name' }).fill('Wren')
   await wren.getByRole('button', { name: 'Set up a passkey on this device' }).click()
-  await wren.getByLabel('I wrote it down').check()
+  await wren.getByLabel('Paste or type the whole code').fill((await wren.getByRole('status').locator('strong').textContent())!)
   await wren.getByRole('button', { name: 'Continue' }).click()
   await expectMe(wren, 'Wren')
   // The passkey was made once, by the lock.
@@ -66,4 +66,57 @@ test('a passkey that is cancelled starts nothing, and the page says so', async (
   await expect(page.getByRole('heading', { name: 'Your recovery code' })).toHaveCount(0)
   const databases = await page.evaluate(async () => (await indexedDB.databases()).filter(({ name }) => /^deck-atlas-members-.+/.test(name ?? '')).length)
   expect(databases).toBe(0)
+})
+
+test('a group starts with two security keys, each with its name; a name already listed keeps Add off; then no device passkey is listed', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The virtual authenticator is Chromium’s')
+  test.slow()
+  const page = await phone(browser)
+  await atLocalhost(page)
+  const client = await page.context().newCDPSession(page)
+  await client.send('WebAuthn.enable')
+  // A security key is not resident (`residentKey` is discouraged), which is why its credential id goes into the signed list.
+  const { authenticatorId } = await client.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'usb', hasResidentKey: false, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  })
+  await addGroup(page, 'Start a new group')
+  await page.getByRole('textbox', { name: 'The group’s name' }).fill('Friday table')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Your name' }).fill('Wren')
+  await page.getByRole('button', { name: 'Use security keys instead' }).click()
+  await expect(page.getByRole('heading', { name: 'Security keys' })).toBeVisible()
+  const [name, add, start] = [page.getByRole('textbox', { name: 'Name' }), page.getByRole('button', { name: 'Add a security key' }), page.getByRole('button', { name: 'Start', exact: true })]
+  await expect(add).toBeDisabled()
+  await expect(start).toBeDisabled()
+  await name.fill('YubiKey A')
+  await add.click()
+  await expect(page.locator('.adm-row', { hasText: 'YubiKey A' })).toBeVisible()
+  await expect(page.getByText('With one key only, a lost key leaves just the recovery code.')).toBeVisible()
+  await name.fill(' yubikey a ')
+  await expect(page.getByText('A key with this name is already listed.')).toBeVisible()
+  await expect(add).toBeDisabled()
+  await name.fill('YubiKey B')
+  await add.click()
+  // Two are the most: the field goes, and Start is on.
+  await expect(name).toHaveCount(0)
+  await start.click()
+  const code = (await page.getByRole('status').locator('strong').textContent())!
+  await page.getByLabel('Paste or type the whole code').fill(code)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expectMe(page, 'Wren')
+  const { credentials } = await client.send('WebAuthn.getCredentials', { authenticatorId })
+  expect(credentials).toHaveLength(2)
+
+  // The list holds both, with names and credential ids, and no device passkey.
+  const listed = await page.evaluate(async () => {
+    const name = (await indexedDB.databases()).map(({ name }) => name ?? '').find(name => /^deck-atlas-members-/.test(name))!
+    const request = indexedDB.open(name)
+    const idb = await new Promise<IDBDatabase>(resolve => (request.onsuccess = () => resolve(request.result)))
+    const get = idb.transaction('list').objectStore('list').get('current')
+    const row = await new Promise<{ list: { admin: { passkeys: { name: string; id: string }[] } } }>(resolve => (get.onsuccess = () => resolve(get.result)))
+    idb.close()
+    return row.list.admin.passkeys
+  })
+  expect(listed.map(({ name }) => name)).toEqual(['YubiKey A', 'YubiKey B'])
+  expect(listed.every(({ id }) => id.length > 10)).toBe(true)
 })

@@ -22,10 +22,12 @@ export class NotOwner extends Error {
 export interface Editable {
   players: Values<'players'>
   decks: Values<'decks'>
-  games: Pick<Values<'games'>, 'winningMove' | 'winningMoveType' | 'note'>
+  games: Pick<Values<'games'>, 'winningMove' | 'winningMoveType' | 'note' | 'deletedAt' | 'goneAt'>
   group: Values<'group'>
 }
 const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
+/** And these, by the admin's device only (the replay says so too): to the bin, back out of it, and for good. */
+const ADMIN_IN_GAMES = ['deletedAt', 'goneAt']
 
 /**
  * Adds a player, a deck, a finished game or the group's name and returns its id: a signed edit by this phone (docs/members-design.md section 3), taken in
@@ -68,7 +70,10 @@ const isMe = (player: string, me: string | null, players: Records['players'][]) 
 /** Throws if this phone's person may not change the record (the replay would not count it). */
 async function allowed(db: Database, record: Fields, values: Fields): Promise<void> {
   if ('result' in record) {
-    if (Object.keys(values).some(name => !EDITABLE_IN_GAMES.includes(name))) throw new Error('A finished game is final.')
+    const admin = (await db.list.get('current'))?.list.admin.phone === (await db.phone).id
+    const names = Object.keys(values)
+    if (names.some(name => !EDITABLE_IN_GAMES.includes(name) && !ADMIN_IN_GAMES.includes(name))) throw new Error('A finished game is final.')
+    if (!admin && names.some(name => ADMIN_IN_GAMES.includes(name))) throw new NotOwner('the admin')
     return
   }
   // The group's name: the admin's device only. `list.admin.phone` is this phone's id there.

@@ -13,7 +13,7 @@ import { readDeckList } from './deck-list'
 
 afterEach(() => vi.useRealTimers())
 
-const options = async () => ({ phone: await aPhone(), groupName: 'Friday table', myName: 'Ben', origin: 'https://atlas.example', rpId: 'atlas.example', passkey: null })
+const options = async () => ({ phone: await aPhone(), groupName: 'Friday table', myName: 'Ben', origin: 'https://atlas.example', rpId: 'atlas.example', passkeys: [] })
 
 it('starts a group: this phone is the admin, with its player, the group’s name, a secret and a recovery code that opens the recovery key', async () => {
   at('12:00')
@@ -31,10 +31,18 @@ it('starts a group: this phone is the admin, with its player, the group’s name
 it('starts with the device’s own passkey, named by the app, as the first admin action on the phone’s signature alone', async () => {
   at('12:00')
   const key = await makeUpPasskey('https://atlas.example', 'atlas.example')
-  const { db } = await startGroup({ ...(await options()), passkey: key.spki })
+  const { db } = await startGroup({ ...(await options()), passkeys: [{ key: toBase64Url(key.spki), name: 'Passkey on this device' }] })
   const list = (await currentList(db))!
   expect(list.admin.passkeys).toEqual([{ key: toBase64Url(key.spki), name: 'Passkey on this device' }])
   expect(list.version).toBe(2)
+})
+
+it('starts with two security keys, each with the name the admin typed and its credential id, and no device passkey', async () => {
+  at('12:00')
+  const [a, b] = [await makeUpPasskey('https://atlas.example', 'atlas.example'), await makeUpPasskey('https://atlas.example', 'atlas.example')]
+  const passkeys = [{ key: toBase64Url(a.spki), name: 'YubiKey A', id: toBase64Url(new Uint8Array([1, 2, 3])) }, { key: toBase64Url(b.spki), name: 'YubiKey B', id: toBase64Url(new Uint8Array([4, 5, 6])) }]
+  const { db } = await startGroup({ ...(await options()), passkeys })
+  expect((await currentList(db))!.admin.passkeys).toEqual(passkeys)
 })
 
 it('starts from a starting file: the records are the first edits, and this phone picks who it is in the file or is new', async () => {

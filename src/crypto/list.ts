@@ -49,6 +49,11 @@ export interface AdminPasskey {
   /** The public key (SPKI) as base64url. */
   key: string
   name: string
+  /**
+   * The credential's id as base64url, which a device needs to ask for this passkey (`residentKey` is 'discouraged', so a security key does not offer itself): a new admin device after a handover or the recovery code
+   * reads it here. Left out of a list made before it existed, so that list is the same bytes and the same hash as before.
+   */
+  id?: string
 }
 /** The name the app gives the device's own passkey. */
 export const DEVICE_PASSKEY = 'Passkey on this device'
@@ -225,7 +230,8 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   const keys: AdminPasskey[] = []
   for (const entry of passkeys as unknown[]) {
     if (!isObject(entry) || !isBytes(entry.key, 400) || !isPlain(entry.name, MAX_PASSKEY_NAME) || keys.some(({ key, name }) => key === entry.key || sameName(name, entry.name as string))) return null
-    keys.push({ key: entry.key, name: entry.name })
+    if (entry.id !== undefined && !isBytes(entry.id, 1400)) return null
+    keys.push({ key: entry.key, name: entry.name, ...(entry.id !== undefined && { id: entry.id as string }) })
   }
   if (!isText(origin, 200) || !isText(rpId, 100)) return null
 

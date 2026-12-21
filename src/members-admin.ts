@@ -1,8 +1,8 @@
 import { makeGift } from './crypto/gift'
-import { addPhone, bodyOf, serverPlayer, wireKeys, type ListPhone, type MemberList, type PhoneKind } from './crypto/list'
+import { addPhone, bodyOf, nextList, serverPlayer, wireKeys, type AdminPasskey, type ListPhone, type MemberList, type PhoneKind } from './crypto/list'
 import { signList, type PasskeySigner } from './crypto/list-accept'
 import { newGroupSecret } from './crypto/secret'
-import { freshStart } from './db/fresh-start'
+import { freshStart, type FreshStartOptions } from './db/fresh-start'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { takeList } from './db/members-store'
 import { listsAbove, newestSecret, putSecret } from './db/members-sync'
@@ -24,6 +24,36 @@ export async function adminRemove(db: MembersDatabase, phone: MemberPhone, ids: 
   const gift = await makeGift({ keys: phone.keys, list: bodyOf(list), secret, to: list.phones.map(({ id }) => id), forRecovery: true })
   await putSecret(db, secret, gift)
   return list
+}
+
+/** Signs a list change and takes it in; the passkeys that count are the list's now, never the new one's. Throws if the list was not taken. */
+async function signAndTake(db: MembersDatabase, phone: MemberPhone, body: Parameters<typeof signList>[0], passkey: PasskeySigner | null, now: number): Promise<MemberList> {
+  const list = await takeList(db, await signList(body, phone.keys, passkey), now)
+  if (!list) throw new RangeError('The list was not taken')
+  return list
+}
+
+/**
+ * Changes the admin's passkeys (docs/members-design.md section 1): adding the first needs the phone's signature alone, removing needs one of those listed, the last too. The
+ * signer is for the list the phone holds. At most two, and names that differ (`readList` refuses the others); the screens keep to that and this throws if not.
+ */
+export async function adminSetPasskeys(db: MembersDatabase, phone: MemberPhone, passkeys: AdminPasskey[], passkey: PasskeySigner | null, now = Date.now()): Promise<MemberList> {
+  const list = await currentList(db)
+  if (!list) throw new RangeError('This phone is not the admin of a group yet')
+  return signAndTake(db, phone, nextList(bodyOf(list), { admin: { ...list.admin, passkeys } }), passkey, now)
+}
+
+/** Waiting edits (those of a removed device that the admin did not have): all of them kept, or all dropped, as a list change that asks for the passkey if there is one. */
+export async function adminSettleEdits(db: MembersDatabase, phone: MemberPhone, ids: string[], keep: boolean, passkey: PasskeySigner | null, now = Date.now()): Promise<MemberList> {
+  const list = await currentList(db)
+  if (!list) throw new RangeError('This phone is not the admin of a group yet')
+  return signAndTake(db, phone, nextList(bodyOf(list), keep ? { kept: [...list.kept, ...ids] } : { dropped: [...list.dropped, ...ids] }), passkey, now)
+}
+
+/** A Fresh start from today's data or a snapshot (no phone removed; that is `adminRemove`), signed and taken. Null if there is nothing to start from. */
+export async function adminFreshStart(db: MembersDatabase, phone: MemberPhone, options: Omit<FreshStartOptions, 'remove'>, passkey: PasskeySigner | null, now = Date.now()): Promise<MemberList | null> {
+  const start = await freshStart(db, options, now)
+  return start && signAndTake(db, phone, start.body, passkey, now)
 }
 
 /** Who the admin says a new device belongs to (the admin types or picks; the new device types nothing). A server has no player. */

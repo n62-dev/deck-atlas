@@ -5,7 +5,7 @@ import { hasOldGroup, leaveOpenGroup, listGroups, removeEmpty, settleOpenGroup }
 import { startGroup } from './start-group'
 import { aPhone, fakeStorage } from './test-phones'
 
-const start = async (name: string, phone = aPhone()) => (await startGroup({ phone: await phone, groupName: name, myName: 'Ben', origin: 'https://atlas.example', rpId: 'atlas.example', passkey: null })).db
+const start = async (name: string, phone = aPhone()) => (await startGroup({ phone: await phone, groupName: name, myName: 'Ben', origin: 'https://atlas.example', rpId: 'atlas.example', passkeys: [] })).db
 
 it('lists the groups on the phone by name, and not an empty database, another app’s, an old group’s or one without a list', async () => {
   const phone = await aPhone()

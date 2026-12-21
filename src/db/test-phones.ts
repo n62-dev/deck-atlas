@@ -63,7 +63,7 @@ export async function addDevice(admin: Database, player: string, name: string, p
 export async function group() {
   startedBefore()
   const [benPhone, annaPhone, gorgePhone] = [await aPhone(), await aPhone(), await aPhone()]
-  const { db: ben } = await startGroup({ phone: benPhone, groupName: 'Friday table', myName: 'Ben', origin: 'https://atlas.example', rpId: 'atlas.example', passkey: null })
+  const { db: ben } = await startGroup({ phone: benPhone, groupName: 'Friday table', myName: 'Ben', origin: 'https://atlas.example', rpId: 'atlas.example', passkeys: [] })
   const ids = {
     ben: (await ben.getOwn())!.me!,
     anna: await create(ben, 'players', { name: 'Anna' }),
@@ -78,7 +78,7 @@ export async function group() {
 /** Ben's phone in a group of his own, which he started: the one phone most tests need. */
 export async function aStartedPhone(name = 'Ben'): Promise<Database> {
   startedBefore()
-  return (await startGroup({ phone: await aPhone(), groupName: 'Friday table', myName: name, origin: 'https://atlas.example', rpId: 'atlas.example', passkey: null })).db
+  return (await startGroup({ phone: await aPhone(), groupName: 'Friday table', myName: name, origin: 'https://atlas.example', rpId: 'atlas.example', passkeys: [] })).db
 }
 
 /** A phone in no group yet. */

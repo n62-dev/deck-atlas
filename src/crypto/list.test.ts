@@ -137,6 +137,22 @@ describe('the admin’s hardware keys', () => {
     expect(await take(first, named('Renamed'))).toBeNull()
   })
 
+  it('keeps a security key’s credential id in the signed body: a list without ids is unchanged, a changed or malformed id is refused', async () => {
+    const next = await admin(first)
+    expect(next.admin.passkeys.every(key => key.id === undefined)).toBe(true)
+    const withId = (id: unknown) => sent({ ...next, admin: { ...next.admin, passkeys: [{ ...next.admin.passkeys[0], id }, next.admin.passkeys[1]] } })
+    const read = (await readList(withId('AQID')))!
+    expect(read.admin.passkeys[0].id).toBe('AQID')
+    expect(await readList(withId('not base64url!'))).toBeNull()
+    expect(await readList(withId(7))).toBeNull()
+    expect(await readList(withId('A'.repeat(1401)))).toBeNull()
+    // The id is covered by the signature.
+    expect(await take(first, withId('AQID'))).toBeNull()
+    const signed = await g.signAsAdmin({ ...nextList(first, {}), admin: { ...first.admin, passkeys: [{ ...first.admin.passkeys[0], id: 'AQID' }, first.admin.passkeys[1]] } })
+    expect(await take(first, signed)).not.toBeNull()
+    expect(await take(first, sent({ ...signed, admin: { ...signed.admin, passkeys: [{ ...signed.admin.passkeys[0], id: 'BAUG' }, signed.admin.passkeys[1]] } }))).toBeNull()
+  })
+
   it('refuses three keys', async () => {
     const [x, y] = [await makeUpPasskey(ORIGIN, RP_ID), await makeUpPasskey(ORIGIN, RP_ID)]
     const keys = [g.keyA, g.keyB, x].map(passkey => listKey(passkey))

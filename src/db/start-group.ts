@@ -1,9 +1,9 @@
 import { newRecordId } from '../core/record-ids'
 import type { StartingFile } from '../core/starting-file'
 import { GROUP_ID } from '../core/records'
-import { toBase64Url, type Bytes } from '../crypto/bytes'
+import { toBase64Url } from '../crypto/bytes'
 import { makeGift } from '../crypto/gift'
-import { bodyOf, DEVICE_PASSKEY, nextList, wireKeys, type ListBody } from '../crypto/list'
+import { bodyOf, nextList, wireKeys, type AdminPasskey, type ListBody } from '../crypto/list'
 import { signList } from '../crypto/list-accept'
 import { makeRecoveryKeys, newRecoveryCode } from '../crypto/recovery'
 import { newGroupSecret } from '../crypto/secret'
@@ -28,8 +28,8 @@ export interface StartOptions {
   /** The page's origin and host name, which the passkey was made for. */
   origin: string
   rpId: string
-  /** The device's own passkey, made before (`createPasskey`); null: the admin starts without one. */
-  passkey: Bytes | null
+  /** The passkeys made before (`createPasskey`), one or two: the device's own, or security keys with the names the admin typed. None: the admin starts without one. */
+  passkeys: AdminPasskey[]
   /** A starting file read with `readStartingFile`, whose records become the group's first edits. Its group name, if it has one, is the group's. */
   file?: StartingFile | null
   /** With a file: the player in it this phone belongs to; absent: a new player with `myName`. */
@@ -44,7 +44,7 @@ export interface Started {
   code: string
 }
 
-export async function startGroup({ phone, groupName, myName, origin, rpId, passkey, file = null, me, now = Date.now() }: StartOptions): Promise<Started> {
+export async function startGroup({ phone, groupName, myName, origin, rpId, passkeys, file = null, me, now = Date.now() }: StartOptions): Promise<Started> {
   const group = toBase64Url(crypto.getRandomValues(new Uint8Array(16)))
   const [code, suite] = [newRecoveryCode(), phone.keys.suite]
   const [recovery, starting] = [await makeRecoveryKeys(suite, code, group), file && await startingEdits(file, group)]
@@ -64,8 +64,8 @@ export async function startGroup({ phone, groupName, myName, origin, rpId, passk
   const db = new Database(membersDatabaseName(group), Promise.resolve(phone))
   let list = await firstList(db, await signList(body, phone.keys, null), now)
   if (!list) throw new Error('The first list was not taken')
-  if (passkey) {
-    list = await takeList(db, await signList(nextList(bodyOf(list), { admin: { ...list.admin, passkeys: [{ key: toBase64Url(passkey), name: DEVICE_PASSKEY }] } }), phone.keys, null), now)
+  if (passkeys.length > 0) {
+    list = await takeList(db, await signList(nextList(bodyOf(list), { admin: { ...list.admin, passkeys } }), phone.keys, null), now)
     if (!list) throw new Error('The passkey was not taken')
   }
   const secret = newGroupSecret(1)
