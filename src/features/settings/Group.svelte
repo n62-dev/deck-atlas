@@ -96,7 +96,7 @@
         <p><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</p>
       {/if}
 
-      {#if $people}<People view={$people} online={nearby.online ?? []} onAdd={admin ? () => (adding = true) : undefined} />{/if}
+      {#if $people}<People view={$people} online={nearby.online ?? []} {admin} onAdd={admin ? () => (adding = true) : undefined} />{/if}
 
       <h2 class="kit-head">Share</h2>
       <WiFi {nearby} />

@@ -6,9 +6,9 @@
 
   /**
    * Who is in the group, for everyone (docs/members-design.md sections 1 and 8): people by name, once each, online or not; a server as a green dot, never a person; the devices
-   * taken off the list in a fold. `online` are the ids of the devices on the line now; this phone's person is always online. With `onAdd` (the admin) a "+" at the end of the heading opens "Add a device".
+   * taken off the list in a fold, for the admin only (`admin`). `online` are the ids of the devices on the line now; this phone's person is always online. With `onAdd` (the admin) a "+" at the end of the heading opens "Add a device".
    */
-  const { view, online, onAdd }: { view: People; online: string[]; onAdd?: () => void } = $props()
+  const { view, online, admin, onAdd }: { view: People; online: string[]; admin: boolean; onAdd?: () => void } = $props()
 
   const on = (person: People['people'][number]) => person.me || person.phones.some(id => online.includes(id))
 </script>
@@ -36,7 +36,7 @@
   {/each}
 </ul>
 
-{#if view.removed.length}
+{#if admin && view.removed.length}
   <Fold label="Removed" count={view.removed.length}>
     {#each view.removed as device (device.id)}
       <p class="gone">{device.name}, removed {dayOf(new Date(device.at))}</p>

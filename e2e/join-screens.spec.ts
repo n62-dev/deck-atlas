@@ -82,6 +82,9 @@ test('a player who left and scans in again: the admin removes the old entry in t
   await expect(wren.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveText([/Tobin/, /Wren/])
   await wren.locator('summary', { hasText: 'Removed' }).click()
   await expect(wren.getByText(/^Tobin, removed /)).toBeVisible()
+  // Only the admin sees the Removed fold.
+  await expect(tobin.getByRole('list', { name: 'People' })).toBeVisible()
+  await expect(tobin.locator('summary', { hasText: 'Removed' })).toHaveCount(0)
 })
 
 test('the new device’s first wait has a Cancel back to the start, and a double tap on "Show the check code" starts one joining', async ({ browser, browserName }) => {
