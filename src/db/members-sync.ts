@@ -56,6 +56,11 @@ export async function putSecret(db: MembersDatabase, secret: GroupSecret, gift?:
   await db.secrets.put({ number: secret.number, secret: toBase64Url(secret.bytes), ...(gift && { gift }) })
 }
 
+/** Puts a new gift on the secret this phone holds with that number (a new admin's, or one for a new recovery key); the secret is the same. */
+export async function replaceGift(db: MembersDatabase, number: number, gift: SecretGift): Promise<void> {
+  await db.secrets.update(number, { gift })
+}
+
 /** The secret with the highest number this phone holds, and its gift; null if there is none. */
 export async function newestSecret(db: MembersDatabase): Promise<{ secret: GroupSecret; gift: SecretGift | null } | null> {
   for (const row of (await db.secrets.orderBy('number').reverse().toArray())) {

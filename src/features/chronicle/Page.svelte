@@ -6,12 +6,12 @@
    * One of Chronicle's pages over the ranking, a player's or a game's: Back and the title, then the page. The headings, cards and soft
    * text inside look the same on every page.
    */
-  const { label, title, onBack, children }: { label: string; title: string; onBack: () => void; children: Snippet } = $props()
+  const { label, title, onBack, icons, children }: { label: string; title: string; onBack: () => void; icons?: Snippet; children: Snippet } = $props()
 </script>
 
 <section class="chronicle-page" aria-label={label}>
   <div class="inner">
-    <TopBar {title} {onBack} />
+    <TopBar {title} {onBack} {icons} />
     {@render children()}
   </div>
 </section>

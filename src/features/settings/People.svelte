@@ -1,6 +1,7 @@
 <script lang="ts">
   import Fold from '../../ui/Fold.svelte'
   import type { People } from '../../db/people'
+  import { dayOf } from '../../ui/when'
 
   /**
    * Who is in the group, for everyone (docs/members-design.md sections 1 and 8): people by name, once each, online or not; a server as a green dot, never a person; the devices
@@ -9,7 +10,6 @@
   const { view, online }: { view: People; online: string[] } = $props()
 
   const on = (person: People['people'][number]) => person.me || person.phones.some(id => online.includes(id))
-  const removed = $derived(view.removed === 1 ? 'A device was removed.' : `${view.removed} devices were removed.`)
 </script>
 
 {#each view.servers as server (server.id)}
@@ -32,9 +32,11 @@
   {/each}
 </ul>
 
-{#if view.removed}
-  <Fold label="Removed" count={view.removed}>
-    <p class="gone">{removed}</p>
+{#if view.removed.length}
+  <Fold label="Removed" count={view.removed.length}>
+    {#each view.removed as device (device.id)}
+      <p class="gone">{device.name}, removed {dayOf(new Date(device.at))}</p>
+    {/each}
   </Fold>
 {/if}
 

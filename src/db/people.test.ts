@@ -18,7 +18,7 @@ it('lists the people once each by name, the admin marked, this phone’s person 
   ])
   expect(seen.servers).toEqual([{ id: server.id, label: 'Pi' }])
   expect(seen.adminName).toBe('Ben')
-  expect(seen.removed).toBe(0)
+  expect(seen.removed).toEqual([])
 })
 
 it('is null without a group, and leaves out a guest, who has no device', async () => {

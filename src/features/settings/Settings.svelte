@@ -3,10 +3,10 @@
    * Settings' pages above its first page, null; there the groups are listed, then the topics. `join` and `start` are joining or starting a
    * group, from the "+" (et-28), `group` the open group's page (et-26); the list of modes and Planechase lie above Battlefield.
    */
-  export type SettingsPage = 'join' | 'start' | 'group' | 'battlefield' | 'game-types' | 'planechase' | 'display' | 'about' | null
+  export type SettingsPage = 'join' | 'start' | 'group' | 'admin' | 'battlefield' | 'game-types' | 'planechase' | 'display' | 'about' | null
 
   /** The page one level back, where Back goes. */
-  export const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : null)
+  export const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : page === 'admin' ? 'group' : null)
 
   const TOPICS = [
     { page: 'battlefield', label: 'Battlefield' },
@@ -25,6 +25,7 @@
   import Group from './Group.svelte'
   import Groups from './Groups.svelte'
   import AddGroup from './AddGroup.svelte'
+  import AdminPanel from './AdminPanel.svelte'
   import JoinGroup from './JoinGroup.svelte'
   import StartGroup from './StartGroup.svelte'
   import Page from './Page.svelte'
@@ -84,7 +85,9 @@
           <StartGroup />
         </Page>
       {:else if page === 'group'}
-        <Group {nearby} {gameRunning} {onAddDecks} onBack={back} onLeft={back} />
+        <Group {nearby} {gameRunning} {onAddDecks} onBack={back} onLeft={back} onAdmin={() => (page = 'admin')} />
+      {:else if page === 'admin'}
+        <AdminPanel onBack={back} />
       {:else if page === 'battlefield'}
         <Page title="Battlefield" onBack={back}>
           <BattlefieldSettings {prefs} {onChange} onOpenTypes={() => (page = 'game-types')} onOpenPlanechase={() => (page = 'planechase')} />

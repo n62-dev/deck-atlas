@@ -49,11 +49,16 @@ export interface AdminPasskey {
   /** The public key (SPKI) as base64url. */
   key: string
   name: string
+  /** The credential's id (base64url), which a new admin device after a handover or the recovery code needs to ask for it (`residentKey` is 'discouraged'). Left out of an older list: same bytes, same hash. */
+  id?: string
 }
 /** The name the app gives the device's own passkey. */
 export const DEVICE_PASSKEY = 'Passkey on this device'
 /** The longest passkey name (a little over `MAX_LABEL`, so that `DEVICE_PASSKEY` fits). */
 export const MAX_PASSKEY_NAME = 24
+
+/** A removed device: its id, the name the list had for it, and when it was removed (milliseconds since 1970 on the admin's clock). */
+export interface RemovedPhone { id: string; name: string; at: number }
 
 export interface ListBody {
   /** The suite of the key that signed the list. */
@@ -76,8 +81,8 @@ export interface ListBody {
   /** The recovery key's public keys, and its private keys locked with the recovery code (`makeRecoveryKeys`). Travels with every list. */
   recovery: { keys: WireKeys; box: string }
   phones: ListPhone[]
-  /** Phones that were removed, for good: their ids can't be listed again (H9). Only grows. */
-  removed: string[]
+  /** Phones that were removed, for good: their ids can't be listed again (H9), and the admin panel and the group's "Removed" fold name them. Only grows; in ascending order of `id`. */
+  removed: RemovedPhone[]
   /** Edits the admin vouched for: they count without a listed signer or a signature. Sorted. */
   kept: string[]
   /** Edits that were undone though their signer is listed. Sorted. */
@@ -178,6 +183,13 @@ function readIds(value: unknown): string[] | null {
   return value.every((id, at) => isId(id) && (at === 0 || value[at - 1] < id)) ? value : null
 }
 
+/** The removed devices, in strictly ascending order of id (one spelling for one list); null if one is malformed. */
+function readRemoved(value: unknown): RemovedPhone[] | null {
+  if (!Array.isArray(value) || value.length > MAX_IDS) return null
+  const ok = value.every((entry, at) => isObject(entry) && isId(entry.id) && isPlain(entry.name, 40) && isWhole(entry.at) && (at === 0 || value[at - 1].id < entry.id))
+  return ok ? value.map(({ id, name, at }) => ({ id, name, at })) : null
+}
+
 /** A phone's keys in a suite with a connection key of its own have to include it, and without one may not. The recovery key never connects (`connects` false): it has none. */
 export function readWireKeys(value: unknown, lowestSuite: number, connects: boolean): WireKeys | null {
   if (!isObject(value) || !isWhole(value.suite, lowestSuite) || !isKnownSuite(value.suite) || !isBytes(value.sign) || !isBytes(value.seal)) return null
@@ -217,7 +229,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   if (!isWhole(suite, 1) || !isKnownSuite(suite) || !isId(group) || !isWhole(term) || !isWhole(version, 1) || !isWhole(lowestSuite, 1) || !isKnownSuite(lowestSuite)) return null
   if (raw.cutoff !== undefined && !isWhole(raw.cutoff)) return null
   if (!isObject(admin) || !isObject(recovery) || !Array.isArray(raw.phones) || raw.phones.length > MAX_PHONES) return null
-  const [removed, kept, dropped, signatures] = [readIds(raw.removed), readIds(raw.kept), readIds(raw.dropped), readSignatures(raw.signatures)]
+  const [removed, kept, dropped, signatures] = [readRemoved(raw.removed), readIds(raw.kept), readIds(raw.dropped), readSignatures(raw.signatures)]
   const recoveryKeys = readWireKeys(recovery.keys, lowestSuite, false)
   if (!removed || !kept || !dropped || !signatures || !recoveryKeys || !isText(recovery.box, 16_384)) return null
   const { phone, passkeys, origin, rpId } = admin
@@ -225,7 +237,8 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
   const keys: AdminPasskey[] = []
   for (const entry of passkeys as unknown[]) {
     if (!isObject(entry) || !isBytes(entry.key, 400) || !isPlain(entry.name, MAX_PASSKEY_NAME) || keys.some(({ key, name }) => key === entry.key || sameName(name, entry.name as string))) return null
-    keys.push({ key: entry.key, name: entry.name })
+    if (entry.id !== undefined && !isBytes(entry.id, 1400)) return null
+    keys.push({ key: entry.key, name: entry.name, ...(entry.id !== undefined && { id: entry.id as string }) })
   }
   if (!isText(origin, 200) || !isText(rpId, 100)) return null
 
@@ -241,7 +254,7 @@ export async function readList(raw: unknown): Promise<MemberList | null> {
     if (!keys || !decoded || entry.id !== await phoneId(decoded) || (phones.length > 0 && phones[phones.length - 1].id >= entry.id)) return null
     phones.push({ id: entry.id, keys, player: entry.player, name: entry.name, kind: entry.kind as PhoneKind, label: entry.label, added: entry.added })
   }
-  const gone = new Set(removed)
+  const gone = new Set(removed.map(({ id }) => id))
   if (!phones.some(listed => listed.id === phone) || phones.some(listed => gone.has(listed.id))) return null
   return {
     suite, group, term, version, lowestSuite,
@@ -261,14 +274,14 @@ type Changes = Partial<Pick<ListBody, 'suite' | 'admin' | 'recovery' | 'lowestSu
 /** The body of the next version: the same, with the changes, the sets in order. To be signed by the admin (`signList`). */
 export function nextList(list: ListBody, changes: Changes): ListBody {
   const next = { ...bodyOf({ ...list, signatures: {} }), ...changes, version: list.version + 1 }
-  return { ...next, phones: [...next.phones].sort((a, b) => (a.id < b.id ? -1 : 1)), removed: sortedSet(next.removed), kept: sortedSet(next.kept), dropped: sortedSet(next.dropped) }
+  return { ...next, phones: [...next.phones].sort((a, b) => (a.id < b.id ? -1 : 1)), removed: [...new Map(next.removed.map(phone => [phone.id, phone])).values()].sort((a, b) => (a.id < b.id ? -1 : 1)), kept: sortedSet(next.kept), dropped: sortedSet(next.dropped) }
 }
 
 /** A list at a higher term, for the recovery code to sign (`signListWithRecovery`): whoever has the code makes a new admin. */
 export const recoveredList = (list: ListBody, changes: Changes): ListBody => ({ ...nextList(list, changes), term: list.term + 1 })
 
 export function addPhone(list: ListBody, phone: ListPhone): ListBody {
-  if (list.removed.includes(phone.id)) throw new RangeError('This phone was removed; it has to join with new keys')
+  if (list.removed.some(({ id }) => id === phone.id)) throw new RangeError('This phone was removed; it has to join with new keys')
   if (list.phones.some(listed => listed.id === phone.id)) throw new RangeError('This phone is on the list already')
   return nextList(list, { phones: [...list.phones, phone] })
 }
@@ -277,7 +290,8 @@ export function addPhone(list: ListBody, phone: ListPhone): ListBody {
  * Removing phones is a Fresh start of today's data (section 5): the others stay, `kept` is `winners` from the replay with the old list (what
  * counts today, so the removed phones' games and decks stay), and `dropped` stays. The admin's own phone can't be removed; hand the role on first.
  */
-export function removePhones(list: ListBody, ids: string[], winners: Iterable<string>): ListBody {
+export function removePhones(list: ListBody, ids: string[], winners: Iterable<string>, at = Date.now()): ListBody {
   if (ids.includes(list.admin.phone)) throw new RangeError('The admin phone can’t be removed: hand the role on first')
-  return nextList(list, { phones: list.phones.filter(({ id }) => !ids.includes(id)), removed: [...list.removed, ...ids.filter(id => list.phones.some(listed => listed.id === id))], kept: [...winners] })
+  const gone = list.phones.filter(({ id }) => ids.includes(id)).map(({ id, name }) => ({ id, name, at }))
+  return nextList(list, { phones: list.phones.filter(({ id }) => !ids.includes(id)), removed: [...list.removed, ...gone], kept: [...winners] })
 }

@@ -13,7 +13,6 @@
   import { justJoined, justStarted, startAnew } from './next-start'
   import NotSaved from './NotSaved.svelte'
   import Page from './Page.svelte'
-  import PageRow from './PageRow.svelte'
   import People from './People.svelte'
   import RemovedDevice from './RemovedDevice.svelte'
   import ShareFile from './ShareFile.svelte'
@@ -30,9 +29,11 @@
     onAddDecks: () => void
     onBack: () => void
     onLeft: () => void
+    /** The admin panel, or for a member the way to take over with the recovery code. */
+    onAdmin: () => void
   }
 
-  const { nearby, gameRunning, onAddDecks, onBack, onLeft }: Props = $props()
+  const { nearby, gameRunning, onAddDecks, onBack, onLeft, onAdmin }: Props = $props()
   /** The group has just started, or this phone has just joined it: what to do next, or the box that says so, comes first. */
   const started = justStarted()
   const joined = justJoined()
@@ -47,8 +48,8 @@
   /** What the dialog for leaving says; null while it is closed. */
   let leaving = $state<string | null>(null)
   let renaming = $state(false)
-  /** The page of "Add a device" or "Add a server", over this one. */
-  let adding = $state<'device' | 'server' | null>(null)
+  /** The page of "Add a device" (the box after starting), over this one. The admin panel has it too, and "Add a server". */
+  let adding = $state(false)
 
   async function askToLeave() {
     leaving = (await holdsDecksOrGames(db))
@@ -58,7 +59,7 @@
 </script>
 
 {#if $group && adding}
-  <AddDevice group={$group} groupName={$group.name ?? ''} kind={adding} onDone={() => (adding = null)} />
+  <AddDevice group={$group} groupName={$group.name ?? ''} kind="device" onDone={() => (adding = false)} />
 {:else if $group}
   {@const { name, me, admin, removed } = $group}
   {@const gone = removed || nearby.removed}
@@ -81,25 +82,19 @@
       {#if started}
         <div class="settings-actions next">
           <button type="button" class="kit-button primary" onclick={onAddDecks}>Add your decks</button>
-          <button type="button" class="kit-button" onclick={() => (adding = 'device')}>Add a device</button>
+          <button type="button" class="kit-button" onclick={() => (adding = true)}>Add a device</button>
         </div>
       {/if}
-      {#if admin}
-        <p>You are the admin.</p>
-      {:else if $people?.adminName}
-        <p><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</p>
-      {/if}
+      <div class="settings-row settings-item">
+        {#if admin}
+          <span>You are the admin.</span>
+        {:else if $people?.adminName}
+          <span><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</span>
+        {/if}
+        <button type="button" class="kit-button" onclick={onAdmin}>{admin ? 'Admin' : 'Admin recovery'}</button>
+      </div>
 
       {#if $people}<People view={$people} online={nearby.online ?? []} />{/if}
-
-      <!-- The admin's rows. They move into the admin panel, one "Admin" row in their place. -->
-      {#if admin}
-        <h2 class="kit-head">Admin</h2>
-        <ul aria-label="Admin">
-          <PageRow label="Add a device" onOpen={() => (adding = 'device')} />
-          <PageRow label="Add a server" onOpen={() => (adding = 'server')} />
-        </ul>
-      {/if}
 
       <h2 class="kit-head">Share</h2>
       <WiFi {nearby} />

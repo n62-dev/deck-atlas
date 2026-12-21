@@ -68,7 +68,12 @@ test('a group starts with its name, then yours, then the passkey; the recovery c
   const code = (await page.getByRole('status').locator('strong').textContent())!
   expect(code).toMatch(/\S{4}/)
   await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled()
-  await page.getByLabel('I wrote it down').check()
+  // The code has to be pasted or typed back whole: a wrong one says so, spaces and capitals don't matter.
+  const back = page.getByLabel('Paste or type the whole code')
+  await back.fill(code.replace(/.$/, code.endsWith('0') ? '1' : '0'))
+  await expect(page.getByRole('alert')).toContainText('That is not the code.')
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled()
+  await back.fill(code.toUpperCase().replace(/ /g, '  '))
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(heading(page, 'Friday table is ready')).toBeVisible()
   await expectMe(page, 'Wren')

@@ -41,7 +41,7 @@ beforeAll(async () => {
 it('takes the removal, which keeps what counted as `kept` and writes Ben off for good', () => {
   expect(after.version).toBe(before.version + 1)
   expect(after.phones.map(({ id }) => id)).not.toContain(g.ben.id)
-  expect(after.removed).toEqual([g.ben.id])
+  expect(after.removed.map(({ id }) => id)).toEqual([g.ben.id])
   expect(after.kept.sort()).toEqual(all.map(({ id }) => id).sort())
 })
 

@@ -78,8 +78,8 @@ export async function acceptList(current: MemberList | null, raw: unknown): Prom
     if ((list.cutoff ?? 0) < (current.cutoff ?? 0)) return null
     if (compareRank(await rankOf(body), await rankOf(bodyOf(current))) <= 0) return null
     // A Set: up to MAX_IDS each, and this runs before any signature is checked.
-    const removed = new Set(list.removed)
-    if (!current.removed.every(id => removed.has(id))) return null
+    const removed = new Set(list.removed.map(({ id }) => id))
+    if (!current.removed.every(({ id }) => removed.has(id))) return null
   }
   const anchor = current ?? list
   if (list.term < anchor.term) return null

@@ -1,0 +1,204 @@
+import { expect, type Page } from '@playwright/test'
+import { FRIDAY, startingFile } from './atlas-group.js'
+import { FakeRelay } from './fake-relay.js'
+import { savedGames } from './helpers.js'
+import { joinGroup, openGroup, openTab, phone, startGroup, test } from './phones.js'
+
+/* The admin panel (docs/members-design.md sections 1, 4, 5; M6b): who sees it, devices, Fresh start, hand over, the recovery code and the admin's rights over games. Made-up data only. */
+
+const panel = (page: Page) => page.getByRole('button', { name: 'Admin', exact: true })
+const row = (page: Page, name: string | RegExp) => page.locator('.settings-row').filter({ hasText: name })
+async function openPanel(page: Page) {
+  await openGroup(page)
+  await panel(page).click()
+  await expect(page.getByRole('heading', { name: 'Admin', exact: true })).toBeVisible()
+}
+const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
+
+/** Wren starts a group (no passkey) and Tobin's device joins it over the fake relay. */
+async function twoPhones(browser: Parameters<Parameters<typeof test>[2]>[0]['browser']) {
+  const relay = new FakeRelay()
+  const wren = await phone(browser, relay.serve.bind(relay))
+  const code = await startGroup(wren, 'Wren')
+  const tobin = await phone(browser, relay.serve.bind(relay))
+  await joinGroup(wren, tobin, 'Tobin')
+  return { wren, tobin, code }
+}
+
+test('only the admin sees the panel; with no passkey it says so in red and offers one; a member sees only the way to take over', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const { wren, tobin } = await twoPhones(browser)
+  await openPanel(wren)
+  await expect(wren.getByText('Admin actions: no passkey')).toBeVisible()
+  await expect(wren.getByRole('button', { name: 'Add a passkey' })).toBeVisible()
+  for (const name of ['Add a device', 'Devices', 'Passkeys', 'Deleted games', 'Fresh start', 'Hand over', 'Recovery code']) await expect(row(wren, name)).toBeVisible()
+  await expect(row(wren, 'Devices')).toContainText('2 devices')
+  await expect(row(wren, 'Passkeys')).toContainText('none')
+  // Waiting edits show a row only while some exist.
+  await expect(row(wren, /waiting edit/)).toHaveCount(0)
+
+  await openGroup(tobin)
+  await expect(panel(tobin)).toHaveCount(0)
+  await tobin.getByRole('button', { name: 'Admin recovery' }).click()
+  await expect(tobin.getByLabel('Paste or type the whole code')).toBeVisible()
+  await expect(tobin.getByRole('button', { name: 'Add a device' })).toHaveCount(0)
+})
+
+test('Devices lists every device, and removing one asks first and leaves the other phones in the group', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const { wren } = await twoPhones(browser)
+  await openPanel(wren)
+  await row(wren, 'Devices').click()
+  await expect(wren.locator('.adm-row')).toHaveCount(2)
+  await expect(wren.locator('.adm-row').first()).toContainText('This device')
+  // The admin's own device can't be removed.
+  await expect(wren.getByRole('button', { name: 'Remove' })).toHaveCount(1)
+  await wren.getByRole('button', { name: 'Remove' }).click()
+  const ask = wren.getByRole('dialog', { name: /^Remove / })
+  await expect(ask).toContainText('Games, decks and players stay.')
+  await ask.getByRole('button', { name: 'Cancel' }).click()
+  await expect(wren.locator('.adm-row')).toHaveCount(2)
+  await wren.getByRole('button', { name: 'Remove' }).click()
+  await ask.getByRole('button', { name: 'Remove', exact: true }).click()
+  // The box says it once, on the panel, and the count is down.
+  await expect(wren.getByRole('status')).toContainText('was removed.')
+  await expect(row(wren, 'Devices')).toContainText('1 device')
+  // The removed device is not listed any more, and the admin's own is the only one left.
+  await row(wren, 'Devices').click()
+  await expect(wren.locator('.adm-row')).toHaveCount(1)
+  await expect(wren.getByRole('button', { name: 'Remove' })).toHaveCount(0)
+})
+
+test('a Fresh start from today’s data says that nothing is taken back, then signs it; a waiting edits row is not there without any', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const wren = await phone(browser)
+  await startGroup(wren, 'Wren')
+  await openPanel(wren)
+  await row(wren, 'Fresh start').click()
+  await wren.getByRole('button', { name: /^Today’s data/ }).click()
+  await expect(wren.getByText('Nothing is taken back.')).toBeVisible()
+  await expect(wren.locator('.adm-row', { hasText: 'Games taken back' })).toContainText('0')
+  await wren.getByRole('button', { name: 'Fresh start', exact: true }).click()
+  await expect(wren.getByRole('status')).toContainText('The group starts again from today’s data.')
+  await expect(heading(wren, 'Admin')).toBeVisible()
+})
+
+test('handing over makes the other device the admin, and the old admin takes it back with the recovery code, which is replaced', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const { wren, tobin, code } = await twoPhones(browser)
+  await openPanel(wren)
+  await row(wren, 'Hand over').click()
+  await wren.getByRole('button', { name: 'Hand over', exact: true }).click()
+  const ask = wren.getByRole('dialog', { name: /^Hand over to / })
+  await expect(ask).toContainText('becomes the admin and you a member')
+  await ask.getByRole('button', { name: 'Hand over', exact: true }).click()
+  // Wren is a member now and Tobin the admin, who may rename the group.
+  await expect(wren.getByRole('button', { name: 'Admin recovery' })).toBeVisible()
+  await expect(panel(tobin)).toBeVisible({ timeout: 30_000 })
+
+  // Wren takes the role back with the recovery code: a wrong one is refused, the right one shows a new code, which is pasted back.
+  await wren.getByRole('button', { name: 'Admin recovery' }).click()
+  const typed = wren.getByLabel('Paste or type the whole code')
+  await typed.fill('0000 0000 0000 0000 0000 0000 0000 0000')
+  await wren.getByRole('button', { name: 'Continue' }).click()
+  await expect(wren.getByRole('alert')).toContainText('That is not the recovery code.')
+  await typed.fill(code)
+  await wren.getByRole('button', { name: 'Continue' }).click()
+  const fresh = (await wren.getByRole('status').locator('strong').textContent())!
+  expect(fresh).not.toBe(code)
+  await expect(wren.getByRole('button', { name: 'Take over' })).toBeDisabled()
+  await wren.getByLabel('Paste or type the whole code').fill(fresh)
+  await wren.getByRole('button', { name: 'Take over' }).click()
+  await expect(wren.getByRole('status')).toContainText('You are the admin now.')
+  await expect(row(wren, 'Devices')).toBeVisible()
+  // The other phone takes the new term, and is only a member again.
+  await expect(tobin.getByRole('button', { name: 'Admin recovery' })).toBeVisible({ timeout: 30_000 })
+  await expect(panel(tobin)).toHaveCount(0)
+})
+
+test('the admin’s device puts a game in the bin, brings it back and deletes it for good; a member’s page has no such button', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const relay = new FakeRelay()
+  const wren = await phone(browser, relay.serve.bind(relay))
+  await startGroup(wren, 'Wren', 'Friday table', { file: startingFile(FRIDAY, 'Wren'), me: 'Wren' })
+  const tobin = await phone(browser, relay.serve.bind(relay))
+  await joinGroup(wren, tobin, 'Tobin')
+  const [nights, lines] = [(page: Page) => page.locator('.night-head'), (page: Page) => page.locator('.night-games .game')]
+  async function openFirstGame(page: Page) {
+    await openTab(page, 'Chronicle')
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Games' }).click()
+    if ((await lines(page).count()) === 0) await nights(page).first().click()
+    await lines(page).first().click()
+    await expect(page.getByRole('region', { name: 'Game' })).toBeVisible()
+  }
+  await expect.poll(async () => (await savedGames(tobin)).length, { timeout: 30_000 }).toBeGreaterThan(0)
+  await openFirstGame(tobin)
+  await expect(tobin.getByRole('button', { name: 'Delete game' })).toHaveCount(0)
+
+  await openFirstGame(wren)
+  await wren.getByRole('button', { name: 'Delete game' }).click()
+  await wren.getByRole('dialog', { name: 'Delete game' }).getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(wren.getByRole('region', { name: 'Game' })).toHaveCount(0)
+  await openPanel(wren)
+  await expect(row(wren, 'Deleted games')).toContainText('1')
+  await row(wren, 'Deleted games').click()
+  await expect(wren.locator('.adm-row')).toHaveCount(1)
+  await wren.getByRole('button', { name: 'Restore' }).click()
+  await expect(wren.getByRole('status')).toContainText('is back')
+  await expect(wren.getByText('No deleted games.')).toBeVisible()
+  // Gone again, and now for good.
+  await openFirstGame(wren)
+  await wren.getByRole('button', { name: 'Delete game' }).click()
+  await wren.getByRole('dialog', { name: 'Delete game' }).getByRole('button', { name: 'Delete', exact: true }).click()
+  await openPanel(wren)
+  await row(wren, 'Deleted games').click()
+  await wren.getByRole('button', { name: 'Delete for good' }).click()
+  await wren.getByRole('dialog', { name: 'Delete for good' }).getByRole('button', { name: 'Delete for good' }).click()
+  await expect(wren.getByRole('status')).toContainText('was deleted for good')
+  await expect(wren.getByText('No deleted games.')).toBeVisible()
+})
+
+test('a removed device’s waiting edits show as one row, with Add them and Drop them, which asks first and leaves only a one-time box', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const { wren } = await twoPhones(browser)
+  await openPanel(wren)
+  await row(wren, 'Devices').click()
+  await wren.getByRole('button', { name: 'Remove' }).click()
+  await wren.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(wren.getByRole('status')).toContainText('was removed.')
+  // Nothing brings edits of a removed device to the admin yet (docs/members-m6b-admin.md), so two are put into the database as the line would hold them.
+  await wren.evaluate(async () => {
+    const name = (await indexedDB.databases()).map(({ name }) => name ?? '').find(name => /^deck-atlas-members-/.test(name))!
+    const request = indexedDB.open(name)
+    const idb = await new Promise<IDBDatabase>(resolve => (request.onsuccess = () => resolve(request.result)))
+    const get = idb.transaction('list').objectStore('list').get('current')
+    const { list } = await new Promise<{ list: { group: string; removed: { id: string }[] } }>(resolve => (get.onsuccess = () => resolve(get.result)))
+    const store = idb.transaction('edits', 'readwrite').objectStore('edits')
+    const edit = (id: string, record: string) => ({ id, suite: 1, group: list.group, record, signer: list.removed[0].id, time: Date.now() - 1000, create: true, fields: {}, signature: '1.x' })
+    store.put(edit('waiting-1', `games/${list.removed[0].id}.1`))
+    store.put(edit('waiting-2', `decks/${list.removed[0].id}.1`))
+    await new Promise(resolve => (store.transaction.oncomplete = resolve))
+    idb.close()
+  })
+  await wren.reload()
+  await openPanel(wren)
+  await expect(row(wren, '2 waiting edits')).toBeVisible()
+  await row(wren, '2 waiting edits').click()
+  await expect(wren.locator('.adm-card')).toHaveCount(1)
+  await expect(wren.locator('.adm-card')).toContainText('a game and a deck change')
+  // The row names the device as the list named it when it was removed.
+  await expect(wren.locator('.adm-card h3')).toContainText('Tobin')
+  await wren.getByRole('button', { name: 'Drop them' }).click()
+  const ask = wren.getByRole('dialog', { name: 'Drop them' })
+  await ask.getByRole('button', { name: 'Cancel' }).click()
+  await expect(wren.locator('.adm-card')).toHaveCount(1)
+  await wren.getByRole('button', { name: 'Drop them' }).click()
+  await ask.getByRole('button', { name: 'Drop them' }).click()
+  // Once, in a box on the panel; the row is gone and stays gone.
+  await expect(wren.getByRole('status')).toContainText('2 edits were dropped.')
+  await expect(row(wren, /waiting edit/)).toHaveCount(0)
+})

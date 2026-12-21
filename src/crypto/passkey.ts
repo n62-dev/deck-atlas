@@ -80,9 +80,10 @@ export async function createPasskey(rpId: string, userName: string): Promise<Mad
   return { id: new Uint8Array(credential.rawId), spki: new Uint8Array(spki) }
 }
 
-/** Asks for the person's lock for this challenge: the signer an admin action takes (`signList`). */
-export const askPasskey = (id: Bytes, rpId: string) => async (challenge: Bytes): Promise<PasskeyAssertion> => {
-  const got = await navigator.credentials.get({ publicKey: { challenge, rpId, allowCredentials: [{ type: 'public-key', id }], userVerification: 'required' } }) as PublicKeyCredential | null
+/** Asks for the person's lock for this challenge: the signer an admin action takes (`signList`). `ids` are the credentials of the list's passkeys: whichever one the person has answers. */
+export const askPasskey = (ids: Bytes | Bytes[], rpId: string) => async (challenge: Bytes): Promise<PasskeyAssertion> => {
+  const allowCredentials = (Array.isArray(ids) ? ids : [ids]).map(id => ({ type: 'public-key' as const, id }))
+  const got = await navigator.credentials.get({ publicKey: { challenge, rpId, allowCredentials, userVerification: 'required' } }) as PublicKeyCredential | null
   if (!got) throw new Error('No passkey answered')
   const { authenticatorData, clientDataJSON, signature } = got.response as AuthenticatorAssertionResponse
   return { authenticatorData: new Uint8Array(authenticatorData), clientDataJSON: new Uint8Array(clientDataJSON), signature: new Uint8Array(signature) }

@@ -87,6 +87,9 @@ async function signedByAdmin(list: ListBody, gift: SecretGift): Promise<boolean>
   return gift.group === list.group && gift.suite >= list.lowestSuite && admin !== null && admin.suite === gift.suite && await verify(admin, 'gift', giftBodyOf(gift), gift.signature)
 }
 
+/** Is this gift the admin's of this list (the one that is admin now)? A gift of an admin who handed the role on is not: the new admin makes a new one. */
+export const giftIsFromAdmin = signedByAdmin
+
 const asSecret = (number: number, bytes: Bytes | null): GroupSecret | null => (bytes && bytes.length === SECRET_BYTES ? { number, bytes } : null)
 
 /**
