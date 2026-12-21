@@ -234,6 +234,7 @@ test('home, Atlas, Chronicle and Settings', async ({ browser }) => {
   await page.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('button', { name: 'Add a device' }).click()
   await look('settings, adding a device')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('button', { name: 'Leave the group' }).click()
   await look('settings, leaving')
   expect(small).toEqual([])

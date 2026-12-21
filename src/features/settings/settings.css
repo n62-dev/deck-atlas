@@ -232,3 +232,23 @@
     padding-bottom: 6px;
   }
 }
+
+/* A card that says who or what: the group to join, a device that is waiting (Join and Add a device). */
+.settings .box {
+  margin-top: 0.75rem;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--tile);
+}
+
+.settings .box h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings .box p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--soft);
+  line-height: 1.45;
+}

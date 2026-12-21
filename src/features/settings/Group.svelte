@@ -1,24 +1,28 @@
 <script lang="ts">
-  import { Pencil } from '@lucide/svelte'
+  import { Info, Pencil } from '@lucide/svelte'
   import { db, live } from '../../db/database'
   import { holdsDecksOrGames, readGroup } from '../../db/group'
   import { leaveOpenGroup } from '../../db/groups'
+  import { readPeople } from '../../db/people'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
   import AddDevice from './AddDevice.svelte'
   import { Attempt } from './attempt.svelte'
   import ConnectionLog from './ConnectionLog.svelte'
   import GroupName from './GroupName.svelte'
   import WiFi, { type Nearby } from './WiFi.svelte'
-  import { justStarted, startAnew } from './next-start'
+  import { justJoined, justStarted, startAnew } from './next-start'
   import NotSaved from './NotSaved.svelte'
   import Page from './Page.svelte'
+  import PageRow from './PageRow.svelte'
+  import People from './People.svelte'
+  import RemovedDevice from './RemovedDevice.svelte'
   import ShareFile from './ShareFile.svelte'
 
   /**
-   * The group's page, one tap from Settings' first page: one tight page (Norman's pick G1, et-26). Its name, with Rename as an icon after it for the admin; who you are;
-   * "Add a device" for the admin; Share (Wi-Fi, by file, the connection log); Leave, in red. A phone taken off the list says so and offers Leave. The group's data and
-   * its running game go together, so leaving waits until the game is over. Leaving deletes the group's database and starts the app anew with another group or none
-   * (et-28); once the group is gone in another window, `onLeft` goes back to Settings. Plain in M6a: the people, the admin panel and the QR codes are M6b.
+   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin; the box that says what was
+   * added; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); the admin's rows; Share (Wi-Fi, by file, the connection log); Leave, in red.
+   * A device taken off the list sees only that, with Join again and Leave (`RemovedDevice.svelte`). The group's data and its running game go together, so leaving waits until the game
+   * is over. Leaving deletes the group's database and starts the app anew with another group or none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
    */
   interface Props {
     nearby: Nearby
@@ -29,11 +33,13 @@
   }
 
   const { nearby, gameRunning, onAddDecks, onBack, onLeft }: Props = $props()
-  /** The group has just started on this phone: what to do next comes first. */
+  /** The group has just started, or this phone has just joined it: what to do next, or the box that says so, comes first. */
   const started = justStarted()
+  const joined = justJoined()
 
   // undefined until it has been read, null without a group.
   const group = live(() => readGroup(db))
+  const people = live(() => readPeople(db))
   $effect(() => {
     if ($group === null) onLeft()
   })
@@ -41,7 +47,8 @@
   /** What the dialog for leaving says; null while it is closed. */
   let leaving = $state<string | null>(null)
   let renaming = $state(false)
-  let adding = $state(false)
+  /** The page of "Add a device" or "Add a server", over this one. */
+  let adding = $state<'device' | 'server' | null>(null)
 
   async function askToLeave() {
     leaving = (await holdsDecksOrGames(db))
@@ -50,53 +57,61 @@
   }
 </script>
 
-{#if $group}
+{#if $group && adding}
+  <AddDevice group={$group} groupName={$group.name ?? ''} kind={adding} onDone={() => (adding = null)} />
+{:else if $group}
   {@const { name, me, admin, removed } = $group}
+  {@const gone = removed || nearby.removed}
+  {@const notices = [...(joined && me ? [`${me.name} was added`] : []), ...(nearby.added ?? [])]}
   <Page title={name ? (started ? `${name} is ready` : name) : 'New group'} {onBack}>
     {#snippet action()}
-      {#if name && admin && !renaming}
+      {#if name && admin && !renaming && !gone}
         <button type="button" class="kit-icon" aria-label="Rename the group" onclick={() => (renaming = true)}><Pencil aria-hidden="true" /></button>
       {/if}
     {/snippet}
     {#if name && renaming}
       <GroupName {name} onClose={() => (renaming = false)} />
     {/if}
-    {#if removed || nearby.removed}
-      <p role="alert" class="settings-problem">This device is not in the group any more. Its data is hidden. Leave the group to start again.</p>
-    {/if}
-    {#if started}
-      <div class="settings-actions next">
-        <button type="button" class="kit-button" onclick={onAddDecks}>Add your decks</button>
-        <button type="button" class="kit-button" onclick={() => (adding = true)}>Add a device</button>
-      </div>
-    {/if}
-
-    <div class="settings-row settings-item">
-      <span class="label">You are</span>
-      <span>{me?.name ?? (removed ? 'not on the list' : '…')}</span>
-    </div>
-
-    {#if admin && !removed}
-      {#if adding}
-        <AddDevice group={$group} groupName={name ?? ''} onDone={() => (adding = false)} />
-      {:else}
-        <div class="settings-row settings-item">
-          <span class="label">Devices</span>
-          <button type="button" class="kit-button" onclick={() => (adding = true)}>Add a device</button>
+    {#if gone}
+      <RemovedDevice adminName={$people?.adminName ?? ''} onLeave={() => void askToLeave()} />
+    {:else}
+      {#each notices as notice (notice)}
+        <div role="status" class="settings-result"><Info aria-hidden="true" /><b>{notice}</b></div>
+      {/each}
+      {#if started}
+        <div class="settings-actions next">
+          <button type="button" class="kit-button primary" onclick={onAddDecks}>Add your decks</button>
+          <button type="button" class="kit-button" onclick={() => (adding = 'device')}>Add a device</button>
         </div>
       {/if}
-    {/if}
+      {#if admin}
+        <p>You are the admin.</p>
+      {:else if $people?.adminName}
+        <p><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</p>
+      {/if}
 
-    <h2 class="kit-head">Share</h2>
-    <WiFi {nearby} />
-    {#if !removed}<ShareFile groupName={name} />{/if}
-    <ConnectionLog />
+      {#if $people}<People view={$people} online={nearby.online ?? []} />{/if}
 
-    <!-- Apart from Share, as far as a section. -->
-    {#if gameRunning}
-      <p class="leave">Leave after the game.</p>
-    {:else}
-      <button type="button" class="kit-button red leave" onclick={() => void askToLeave()}>Leave the group</button>
+      <!-- The admin's rows. They move into the admin panel, one "Admin" row in their place. -->
+      {#if admin}
+        <h2 class="kit-head">Admin</h2>
+        <ul aria-label="Admin">
+          <PageRow label="Add a device" onOpen={() => (adding = 'device')} />
+          <PageRow label="Add a server" onOpen={() => (adding = 'server')} />
+        </ul>
+      {/if}
+
+      <h2 class="kit-head">Share</h2>
+      <WiFi {nearby} />
+      <ShareFile groupName={name} />
+      <ConnectionLog />
+
+      <!-- Apart from Share, as far as a section. -->
+      {#if gameRunning}
+        <p class="leave">Leave after the game.</p>
+      {:else}
+        <button type="button" class="kit-button red leave" onclick={() => void askToLeave()}>Leave the group</button>
+      {/if}
     {/if}
     <NotSaved saving={leave} />
   </Page>

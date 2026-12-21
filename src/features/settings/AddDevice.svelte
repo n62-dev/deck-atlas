@@ -1,114 +1,152 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
   import type { Group } from '../../db/group'
-  import { focusFirst } from '../../ui/focus'
-  import { addDevice, newCode, type Adding, type Code } from '../../members-app'
+  import { addDevice, devicesOf, groupHasPasskey, newCode, type Adding, type Code } from '../../members-app'
   import type { Status } from '../../members-admin'
   import { Attempt } from './attempt.svelte'
+  import CheckCode from './CheckCode.svelte'
   import NotSaved from './NotSaved.svelte'
+  import Page from './Page.svelte'
+  import Pairing from './Pairing.svelte'
+  import QrCode from './QrCode.svelte'
 
   /**
-   * "Add a device", on the admin's device (docs/members-design.md section 4; M6a: text codes, M6b adds the QR codes and the admin panel). It shows its own code and takes the
-   * new device's; the check code that both show has to match when read out. Then the admin says whose device it is (a player, or a new one), a name for it, and adds it:
-   * the list is signed (with the passkey, if the group has one) and the device is sent the group. A device that was on the list and was away is only caught up.
+   * "Add a device" and "Add a server", on the admin's device (docs/members-design.md sections 1 and 4). The two scans as on the new device (a server has no camera, so it joins
+   * by text with the check code). Then the admin picks the player (the new device types nothing), and the label that tells a player's devices apart, asked only where the player
+   * ends up with two or more, for both; a server has no player and needs its label. The list is signed (with the passkey, if the group has one) and the device is sent the group.
+   * A device that was on the list and was away is only caught up.
    */
-  const { group, groupName, onDone }: { group: Group; groupName: string; onDone: () => void } = $props()
+  const { group, groupName, kind = 'device', onDone }: { group: Group; groupName: string; kind?: 'device' | 'server'; onDone: () => void } = $props()
 
+  const server = $derived(kind === 'server')
   let own = $state<Code>()
-  let typed = $state('')
-  let wrong = $state(false)
   let adding = $state<Adding>()
   let status = $state<Status>()
   let confirmed = $state(false)
+  let byText = $state(false)
+  let matched = $state(false)
+  let mismatch = $state(false)
   let player = $state('')
+  let typing = $state(false)
   let newPlayer = $state('')
-  let deviceName = $state('')
+  let label = $state('')
+  let oldLabel = $state('')
+  /** The devices the picked player has already. */
+  let existing = $state<{ id: string; label: string }[]>([])
+  let lock = $state(false)
   let done = $state(false)
   const saving = new Attempt()
 
   onMount(() => void newCode().then(code => (own = code)))
+  onMount(() => void groupHasPasskey().then(has => (lock = has)))
   onDestroy(() => void adding?.close())
 
-  async function next(event: SubmitEvent) {
-    event.preventDefault()
-    wrong = false
-    const made = own && (await addDevice(own, typed, groupName, group.me?.name ?? 'The admin'))
-    if (!made) return void (wrong = true)
+  async function connect(text: string, viaText: boolean): Promise<boolean> {
+    const made = own && (await addDevice(own, text, groupName, group.me?.name ?? 'The admin'))
+    if (!made) return false
     adding = made
+    byText = viaText
+    matched = false
     void made.status.then(found => (status = found))
     void made.confirmed.then(() => (confirmed = true))
+    return true
   }
 
-  const ready = $derived(status === 'new' && (player !== '' || newPlayer.trim() !== '') && deviceName.trim() !== '')
+  async function pick(id: string) {
+    typing = false
+    player = id
+    existing = await devicesOf(id)
+  }
+
+  const who = $derived(typing ? newPlayer.trim() : (group.players.find(one => one.id === player)?.name ?? ''))
+  /** One device so far: both get a label. Two or more: only the new one. */
+  const needsOld = $derived(!server && existing.length === 1)
+  const ready = $derived(
+    status === 'new' && (server ? label.trim() !== '' : who !== '' && (existing.length === 0 || (label.trim() !== '' && (!needsOld || oldLabel.trim() !== ''))))
+  )
 
   async function add() {
     if (await saving.run(async () => {
       if (status === 'listed') await adding!.catchUp()
-      else await adding!.add({ player, newPlayer: newPlayer.trim(), name: deviceName.trim() })
+      else {
+        const relabel = needsOld ? { id: existing[0].id, label: oldLabel.trim() } : undefined
+        await adding!.add({ kind, player: typing ? '' : player, newPlayer: typing ? newPlayer.trim() : '', label: server || existing.length ? label.trim() : '', relabel })
+      }
     })) done = true
   }
 </script>
 
-{#if done}
-  <div class="settings-form settings-step">
-    <h2 class="kit-head">Done</h2>
-    <p role="status">The device is in the group.</p>
-    <button class="kit-button primary wide" onclick={onDone}>OK</button>
-  </div>
-{:else if adding}
-  <div class="settings-form settings-step">
-    <p>Check code</p>
-    <p role="status" class="code"><strong>{adding.check}</strong></p>
-    <p>It has to be the same on the new device. If it isn’t, stop.</p>
-    {#if !status}
-      <p role="status">Waiting for the new device…</p>
-    {:else if status === 'removed'}
-      <p role="alert" class="settings-problem">This device was taken off the list. It has to join again with new keys.</p>
-    {:else if !confirmed}
-      <p role="status">Waiting for the new device’s person to confirm…</p>
-    {:else if status === 'listed'}
-      <p>This device is in the group already and was away. It only needs to catch up.</p>
-      <button class="kit-button primary wide" onclick={() => void add()}>Catch it up</button>
-    {:else}
-      <label for="device-player">Whose device is it?</label>
-      <div>
-        <select id="device-player" class="kit-field" bind:value={player} disabled={newPlayer.trim() !== ''}>
-          <option value="">Choose a player</option>
-          {#each group.players as one (one.id)}<option value={one.id}>{one.name}</option>{/each}
-        </select>
-      </div>
-      <label for="device-new-player">Or a new player</label>
-      <div>
-        <input id="device-new-player" class="kit-field" bind:value={newPlayer} maxlength="40" autocomplete="off" disabled={player !== ''} placeholder="Name" />
-      </div>
-      <label for="device-name">A name for the device</label>
-      <div>
-        <input id="device-name" class="kit-field" bind:value={deviceName} maxlength="20" autocomplete="off" placeholder="Anna’s phone" />
-      </div>
-      <button class="kit-button primary wide" disabled={!ready} onclick={() => void add()}>Add the device</button>
+<Page title={server ? 'Add a server' : 'Add a device'} onBack={onDone}>
+  {#if done}
+    <div role="status" class="settings-result"><span>The {server ? 'server' : 'device'} is in the group.</span></div>
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>OK</button></div>
+  {:else if mismatch}
+    <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
+  {:else if !adding}
+    <Pairing
+      {own}
+      textOnly={server}
+      hint="Let the new device scan this code, and scan its code. On the new device, open Settings and tap + Group."
+      scan="Scan the new device’s code"
+      other="The new device’s code"
+      onCode={connect}
+    />
+  {:else if byText && !matched}
+    <CheckCode code={adding.check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void adding?.close())} />
+  {:else if !status}
+    {#if own && !byText}
+      <QrCode text={own.text} label="Your code as a QR code" />
+      <p>Let the new device scan this code.</p>
     {/if}
-  </div>
-{:else}
-  <form class="settings-form settings-step" onsubmit={next} use:focusFirst>
-    <label for="admin-own-code">Your code</label>
-    <div>
-      <input id="admin-own-code" class="kit-field" readonly value={own?.text ?? ''} aria-label="Your code" />
+    <div class="box"><p role="status">Waiting for the new device…</p></div>
+  {:else if status === 'removed'}
+    <div role="alert" class="settings-result problem">This device was taken off the list. It has to join again with new keys.</div>
+  {:else if !confirmed}
+    <div class="box"><p role="status">Waiting for the new device’s person to confirm…</p></div>
+  {:else if status === 'listed'}
+    <div class="box"><h3>Already in the group</h3><p>This device was away. It only needs to catch up.</p></div>
+    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void add()}>Catch it up</button></div>
+  {:else if server}
+    <div class="settings-form">
+      <label for="server-label">Label</label>
+      <div><input id="server-label" class="kit-field" bind:value={label} maxlength="20" autocomplete="off" placeholder="Pi" /></div>
+      <p>A server keeps the data in sync. It shows as a green dot on the group’s page, never as a person.</p>
     </div>
-    <p>Send it to the new device, which types it under “Join a group”.</p>
-    <label for="device-code">The new device’s code</label>
-    <div>
-      <input id="device-code" class="kit-field" bind:value={typed} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a code" />
+    <div class="settings-step"><button type="button" class="kit-button primary wide" disabled={!ready} onclick={() => void add()}>Add{lock ? ' with the lock' : ''}</button></div>
+  {:else}
+    <h2 class="kit-head">Player</h2>
+    <div class="chips" role="group" aria-label="Player">
+      {#each group.players as one (one.id)}
+        <button type="button" class="kit-chip" aria-pressed={!typing && player === one.id} onclick={() => void pick(one.id)}>{one.name}</button>
+      {/each}
+      <button type="button" class="kit-chip" aria-pressed={typing} onclick={() => ((typing = true), (existing = []))}>+ New player</button>
     </div>
-    {#if wrong}<p role="alert" class="settings-problem">That isn’t a code.</p>{/if}
-    <button class="kit-button primary wide" disabled={!typed.trim() || !own}>Continue</button>
-  </form>
-{/if}
-
-<NotSaved {saving} />
+    {#if typing}
+      <div class="settings-form">
+        <div><input class="kit-field" bind:value={newPlayer} maxlength="40" autocomplete="off" placeholder="Name" aria-label="New player’s name" /></div>
+      </div>
+    {/if}
+    {#if existing.length}
+      <div class="settings-form">
+        {#if needsOld}
+          <label for="old-label">Label for {who}’s current device</label>
+          <div><input id="old-label" class="kit-field" bind:value={oldLabel} maxlength="20" autocomplete="off" placeholder="For example main" /></div>
+        {/if}
+        <label for="new-label">Label for the new device</label>
+        <div><input id="new-label" class="kit-field" bind:value={label} maxlength="20" autocomplete="off" placeholder="For example tablet" /></div>
+        <p>{needsOld ? `${who} has a device already, so both are labelled.` : `${who} has ${existing.length} devices already.`} A label tells them apart in the admin panel.</p>
+      </div>
+    {/if}
+    <div class="settings-step"><button type="button" class="kit-button primary wide" disabled={!ready} onclick={() => void add()}>Add{lock ? ' with the lock' : ''}</button></div>
+  {/if}
+  <NotSaved {saving} />
+</Page>
 
 <style>
-  .code {
-    font-size: 1.25rem;
-    letter-spacing: 0.04em;
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 </style>

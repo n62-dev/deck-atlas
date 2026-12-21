@@ -65,7 +65,8 @@ function leftovers(page: Page, big: boolean): Inner[] {
       close: back,
       scroller: () => settings,
       keep: settingsTop,
-      fitsAt: ALL,
+      // With the people on it (M6b) it scrolls at 360 x 640, keeping its top.
+      fitsAt: TALL,
     }] satisfies Inner[]),
     {
       name: 'Chronicle’s decks',

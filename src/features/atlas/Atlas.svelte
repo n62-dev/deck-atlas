@@ -97,8 +97,8 @@
         {/if}
       </div>
 
-      {#if $group === null}
-        <NoGroup {onOpenSettings} />
+      {#if $group === null || $group?.removed}
+        <NoGroup {onOpenSettings} removed={$group?.removed} />
       {:else if $decks && !all.length}
         <EmptyCard title="No decks yet" action="Add the first deck" onAction={() => (editing = true)} />
         <DeletedDecks decks={deleted} {artOf} onRow={id => (openDeck = id)} />

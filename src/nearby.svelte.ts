@@ -6,7 +6,7 @@ import { linkGroup, session } from './members-link'
  * Sharing with the phones of the group when they are online: how many are connected, whether it has only just started looking, whether one sent something that
  * this version can't read, and whether this phone was taken off the list.
  */
-export const nearby = $state({ phones: 0, searching: false, outdated: false, removed: false })
+export const nearby = $state({ phones: 0, searching: false, outdated: false, removed: false, online: [] as string[], added: [] as string[] })
 
 /** How long "Searching…" shows after the start (or Search again, which loads the page anew): phones usually meet within a few seconds. */
 const SEARCHING = 8000
@@ -21,7 +21,10 @@ void (async () => {
     events: {
       onProblem: () => (nearby.outdated = true),
       // Another tab of this phone is on the line too, with this phone's id: not another phone.
-      onOnline: phones => (nearby.phones = new Set(phones.filter(id => id !== phone.id)).size),
+      onOnline: phones => {
+        nearby.online = [...new Set(phones.filter(id => id !== phone.id))]
+        nearby.phones = nearby.online.length
+      },
       onRemoved: () => ((nearby.removed = true), (nearby.phones = 0)),
     },
   })
@@ -32,6 +35,13 @@ void (async () => {
     if (version === held) return
     held = version
     void link.refresh().catch(() => {})
+  })
+  // A device that comes onto the list while this phone looks: "Tobin was added", on the group's page until Settings is left.
+  let known: Set<string> | undefined
+  live(async () => ((await currentList(db))?.phones ?? []).map(({ id, name, kind, label }) => ({ id, name, kind, label }))).subscribe(phones => {
+    if (!phones) return
+    if (known) for (const one of phones) if (!known.has(one.id)) nearby.added.push(`${one.kind === 'server' ? `${one.label}, a server,` : one.name} was added`)
+    known = new Set(phones.map(({ id }) => id))
   })
   db.saved.add(ids => void link.share(ids).catch(() => {}))
 })().catch(error => console.error('Sharing is not available', error))

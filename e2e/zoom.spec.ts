@@ -402,6 +402,7 @@ test('Settings at 150 % and 200 %, each page, also with a "?" open', async ({ br
     if (topic === 'Group') {
       await page.getByRole('button', { name: 'Add a device' }).click()
       await usable(page, '.settings', 'Settings, adding a device')
+      await page.getByRole('button', { name: 'Back', exact: true }).click()
     }
     if (topic === 'Display') {
       await page.getByRole('switch', { name: 'Burn-in protection' }).click()

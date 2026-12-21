@@ -8,9 +8,11 @@ import { chooseGroup } from '../../db/groups'
 const KEY = 'deck-atlas-next-start'
 
 interface NextStart {
-  /** Settings' first page, or the group's page. */
-  page: 'settings' | 'group'
+  /** Settings' first page, the group's page, or joining (a removed device that has new keys). */
+  page: 'settings' | 'group' | 'join'
   started?: boolean
+  /** This device has just joined the group: its page says so until Settings is left. */
+  joined?: boolean
 }
 
 let next: NextStart | null = read()
@@ -20,7 +22,7 @@ function read(): NextStart | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as NextStart | null
     sessionStorage.removeItem(KEY)
-    return saved?.page === 'settings' || saved?.page === 'group' ? saved : null
+    return saved?.page === 'settings' || saved?.page === 'group' || saved?.page === 'join' ? saved : null
   } catch {
     return null
   }
@@ -52,8 +54,11 @@ export function takeStartPage(): NextStart['page'] | null {
 export const justStarted = (): boolean => next?.started === true
 
 export function forgetStarted(): void {
-  if (next) next.started = false
+  if (next) next.started = next.joined = false
 }
+
+/** Whether this phone has just joined the open group: its page says it was added until Settings is left. */
+export const justJoined = (): boolean => next?.joined === true
 
 /** Opens another group: the app starts anew with it, on Settings' first page unless told otherwise. Never during a game. */
 export function switchTo(database: string, shown: NextStart = { page: 'settings' }): void {

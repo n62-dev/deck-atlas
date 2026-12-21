@@ -6,6 +6,10 @@
     outdated: boolean
     /** This phone was taken off the list. */
     removed?: boolean
+    /** The ids of the devices on the line now, not this phone's other tab. */
+    online?: string[]
+    /** What was added to the group's list while this phone watched ("Tobin was added"), until Settings is left. */
+    added?: string[]
   }
 </script>
 

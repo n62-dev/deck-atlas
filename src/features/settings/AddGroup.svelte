@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { Keyboard, Plus } from '@lucide/svelte'
+  import { Plus, ScanQrCode } from '@lucide/svelte'
   import { onDestroy } from 'svelte'
   import { PressTracker, swallowClick } from '../../ui/press'
   import Overlay from '../../ui/Overlay.svelte'
 
   /**
    * "+ Group" at the right of Settings' title (C2, et-44), the one way to add a group (Norman's pick A2, et-28): a short menu, Join a group / Start a new group.
-   * Joining is by the two codes, as text (M6a; scanning is M6b).
+   * Joining is by the two scans, or by text (`JoinGroup.svelte`).
    */
   interface Props {
     onJoin: () => void
@@ -53,7 +53,7 @@
 {#if menu}
   <Overlay onClose={() => (menu = false)}>
     <div class="menu" role="menu" aria-label="Add a group">
-      <button type="button" role="menuitem" {...tap(() => pick(onJoin))}><Keyboard aria-hidden="true" />Join a group</button>
+      <button type="button" role="menuitem" {...tap(() => pick(onJoin))}><ScanQrCode aria-hidden="true" />Join a group</button>
       <hr />
       <button type="button" role="menuitem" {...tap(() => pick(onStart))}><Plus aria-hidden="true" />Start a new group</button>
     </div>

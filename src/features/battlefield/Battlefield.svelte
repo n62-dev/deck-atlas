@@ -46,9 +46,9 @@
       <Table {game} running={game.current} {prefs} />
     {/if}
   {/if}
-{:else if $group === null}
+{:else if $group === null || $group?.removed}
   <div class="mx-auto flex h-full max-w-[620px] flex-col justify-center px-[18px] pb-[26px]">
-    <NoGroup {onOpenSettings} />
+    <NoGroup {onOpenSettings} removed={$group?.removed} />
   </div>
 {:else if $group && $decks}
   <Start {game} players={$group.players} decks={$decks} {prefs} {table} {onChooseGame} />

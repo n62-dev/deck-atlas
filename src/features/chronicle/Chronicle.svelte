@@ -123,8 +123,8 @@
         {/if}
       </div>
 
-      {#if $group === null}
-        <NoGroup {onOpenSettings} />
+      {#if $group === null || $group?.removed}
+        <NoGroup {onOpenSettings} removed={$group?.removed} />
       {:else if $games && !$games.count}
         <EmptyCard title="No games yet" line="Games show up here once they’re finished at the table." action="Start a game" onAction={onStartGame} />
       {:else if $games}

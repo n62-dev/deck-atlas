@@ -11,6 +11,7 @@
   import { StartSetup } from './features/battlefield/start-setup.svelte'
   import Chronicle, { showDeckGames, showGames } from './features/chronicle/Chronicle.svelte'
   import { takeStartPage } from './features/settings/next-start'
+  import { openedWithPair, takePairLink } from './features/settings/pair-link'
   import OledQuestion from './features/settings/OledQuestion.svelte'
   import Settings, { pageBelow, type SettingsPage } from './features/settings/Settings.svelte'
   import { HomeLines } from './home-lines.svelte'
@@ -71,6 +72,11 @@
   // After a new start for another group, started or joined (et-28): Settings, its first page or the group's page, once.
   const openedAnew = takeStartPage()
   if (openedAnew) openGroups(openedAnew === 'settings' ? null : openedAnew)
+  // Opened by a joining code (a link from the phone's camera): joining, with the code taken. During a game the code is let go.
+  else if (openedWithPair()) {
+    if (game.running) takePairLink()
+    else openGroups('join')
+  }
   $effect(() => {
     if (openDeck === null) chronicle.deckClosed()
   })

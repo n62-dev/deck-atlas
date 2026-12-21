@@ -51,8 +51,11 @@
   let { page = $bindable(null), nearby, prefs, onChange, gameRunning, onAddDecks }: Props = $props()
 
   const back = () => (page = pageBelow(page))
-  // "… is ready" stays until Settings is left.
-  onDestroy(forgetStarted)
+  // "… is ready" and "… was added" stay until Settings is left.
+  onDestroy(() => {
+    forgetStarted()
+    if (nearby.added) nearby.added = []
+  })
 </script>
 
 <!-- Each page starts at its top. It ends above the way back, so nothing on it ever lies under the orb (et-26); sideways see settings.css. -->
