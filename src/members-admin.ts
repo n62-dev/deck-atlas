@@ -120,6 +120,8 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
   /** The list that has the new device, once it was signed and taken, and the secret to seal for it: asking again only sends the welcome again if that failed. */
   let added: { list: MemberList; have: NonNullable<Awaited<ReturnType<typeof newestSecret>>>; pick: { player: string; kind: PhoneKind } } | null = null
   let delivered = false
+  /** The old devices are off the list (the removal went through): asking again only moves to the new secret, for the ids are no longer there to check. */
+  let removal: { list: MemberList | null } | null = null
   /** The new device stopped (or the room's time is up): nothing is signed for it any more. A mere leave is not this: it may come back. */
   let gone = false
   void Promise.race([side.stopped, side.expired]).then(() => (gone = true))
@@ -132,7 +134,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
       if (!added && gone) throw new Error(DEVICE_STOPPED)
       const found = await who('new')
       // Checked first: nothing is added if the removal can't follow. Again on every call, for the removal that is left.
-      if (remove?.length) {
+      if (remove?.length && !removal) {
         const list = await currentList(db)
         const find = mergeFinder((await db.records.where('kind').equals('players').toArray()).map(({ id, mergedInto }) => ({ id, mergedInto: (mergedInto as string | null) ?? null })))
         // Devices of the picked player only (after merges), so a late or wrong pick on the screen can't remove another player's device (re-review N3).
@@ -165,9 +167,9 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
       }
       // The old device goes after the new one is in, so that the player is never without one if this fails: the normal removal, which also makes the new secret (sealed for the new device too).
       if (remove?.length) {
-        const removed = await adminRemove(db, phone, remove, passkey, now()).catch(() => { throw new Error(REMOVAL_LEFT) })
+        removal ??= { list: await adminRemove(db, phone, remove, passkey, now()).catch(() => { throw new Error(REMOVAL_LEFT) }) }
         await link?.moveToNewestSecret()
-        return removed ?? added.list
+        return removal.list ?? added.list
       }
       return added.list
     },

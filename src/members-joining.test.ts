@@ -9,6 +9,7 @@ import { signList } from './crypto/list-accept'
 import { joinAsAdmin, joinAsNew } from './sync/joining-room'
 import { REMOVAL_LEFT } from './db/admin-lock'
 import { startAdminJoining } from './members-admin'
+import type { Link } from './members-link'
 import { startJoining } from './members-join'
 import { aWorld, NOW, type Name } from './members-test-world'
 import { takeEdits } from './db/members-store'
@@ -531,4 +532,24 @@ it('when the removal after an add fails, the device is in, the message says so, 
   expect(list.version).toBe(3)
   expect(list.phones.map(({ id }) => id)).not.toContain(w.phones.ben.made.id)
   expect(list.phones.map(({ id }) => id)).toContain(w.phones.cleo.made.id)
+})
+
+it('when the move to the new secret fails after the removal, asking again only moves: the removal is not checked or done again', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  // A link whose first move fails (the connection dropped just then).
+  let moves = 0
+  const link = { refresh: async () => {}, moveToNewestSecret: async () => { if (++moves === 1) throw new Error('offline') } } as unknown as Link
+  const { ada, cleo } = w.phones
+  const adminSide = await startAdminJoining(ada.db, ada.phone, link, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join }, () => NOW)
+  const side = await startJoining(cleo.phone, { own: newcomer, scanned: admin, join: w.world.join }, () => cleo.db)
+  await adminSide.candidate
+  await side.intro
+  await side.confirm()
+  const pick = { player: w.phones.ben.made.entry.player, name: 'Ben', kind: 'device' as const, label: '', remove: [w.phones.ben.made.id] }
+  await expect(adminSide.add(pick, w.g.keyA.assert)).rejects.toThrow('offline')
+  const held = (await w.phones.ada.db.list.get('current'))!.list
+  expect(held.removed.map(({ id }) => id)).toEqual([w.phones.ben.made.id])
+  const list = await adminSide.add(pick, w.g.keyA.assert)
+  expect([list.version, moves]).toEqual([held.version, 2])
 })
