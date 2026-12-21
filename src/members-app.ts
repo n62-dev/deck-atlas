@@ -1,5 +1,5 @@
 import { readStartingFile, type StartingFile } from './core/starting-file'
-import { newPairCode, pairLink, readPairLink, type PairCode } from './crypto/joining'
+import { newJoinNonce, newPairCode, pairLink, readPairLink, type PairCode } from './crypto/joining'
 import type { AdminPasskey, PhoneKind } from './crypto/list'
 import type { PasskeySigner } from './crypto/list-accept'
 import { askPasskey, createPasskey } from './crypto/passkey'
@@ -81,6 +81,8 @@ export interface Code {
   phone: Phone
   /** The group a joining is for ("Scan in with the admin" on that group's page); null for a fresh joining, whose keys belong to no group yet. */
   group: string | null
+  /** A joining's nonce, kept with the code for the admin code it was made for: Cancel and the same admin code again commits to the same nonce (bug hunt J5), as the admin that has the first commit expects. */
+  nonce?: { admin: string; value: string }
 }
 
 const codeOf = (phone: Phone, group: string | null): Code => {
@@ -138,7 +140,9 @@ export async function joinGroup(own: Code, adminText: string, viaText = false, t
   const scanned = readPairLink(adminText)
   if (!scanned) return null
   const { openDb, ...options } = testing
-  const side = await startJoining(own.phone, { own: own.pair, scanned, byText: viaText, ...options }, openDb)
+  const admin = pairLink(scanned)
+  if (own.nonce?.admin !== admin) own.nonce = { admin, value: newJoinNonce() }
+  const side = await startJoining(own.phone, { own: own.pair, scanned, byText: viaText, nonce: own.nonce.value, ...options }, openDb)
   const problem = side.intro.then(async (intro): Promise<'already-here' | 'other-group' | null> => {
     if (own.group !== null) return intro.group === own.group ? null : 'other-group'
     return (await holdsGroup(intro.group)) ? 'already-here' : null

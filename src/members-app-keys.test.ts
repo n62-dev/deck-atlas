@@ -215,3 +215,23 @@ it('gives a phone in two groups a different phone id and connection user id in e
 })
 
 const fakeStorageOf = () => localStorage as unknown as ReturnType<typeof fakeStorage>
+
+it('J5: cancelled and scanned again with the same admin code, a device commits to the same nonce (the admin holds the first commitment); another admin code, another nonce', async () => {
+  const w = await aWorld([])
+  const own = await newJoinCode()
+  const [admin, other] = [newPairCode(w.phones.ada.phone.publicKeys, w.phones.ada.phone.id), newPairCode(w.phones.ben.phone.publicKeys, w.phones.ben.phone.id)]
+  const commits = () => w.world.log.filter(line => line.action === 'hello').map(line => (JSON.parse(line.text) as { commit: string }).commit)
+  const join = async (scanned: typeof admin) => {
+    const joining = (await joinGroup(own, pairLink(scanned), false, { join: w.world.join }))!
+    await w.settle()
+    await joining.close()
+  }
+  await startAdminJoining(w.phones.ada.db, w.phones.ada.phone, null, { keys: w.phones.ada.phone.keys, own: admin, scanned: own.pair, intro: introOf(GROUP), join: w.world.join }, () => NOW)
+  await startAdminJoining(w.phones.ben.db, w.phones.ben.phone, null, { keys: w.phones.ben.phone.keys, own: other, scanned: own.pair, intro: introOf(GROUP), join: w.world.join }, () => NOW)
+  await join(admin)
+  await join(admin)
+  expect(commits()).toHaveLength(2)
+  expect(commits()[0]).toBe(commits()[1])
+  await join(other)
+  expect(commits()[2]).not.toBe(commits()[0])
+})

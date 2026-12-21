@@ -74,6 +74,8 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   let who: { peerId: string; userId: string } | null = null
   /** What `hello` said, kept until the reveal. */
   let pending: { keys: PublicKeys; commit: string; compare: boolean; refused: boolean } | null = null
+  /** The commitment of the hello that was listened to: a hello again with another one is not (bug hunt J5), its reveal could not match. */
+  let committed: string | null = null
   let namesSent = false
   let welcomed = false
   let isRefused = false
@@ -135,7 +137,10 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     if (who) {
       if (userId !== who.userId) return
       const same = versionOf(body, protocol)
-      if (same === 'same') await again(peerId)
+      if (same === 'same') {
+        if (readCommit(body?.commit) === committed) await again(peerId)
+        else note('joining', 'hello with another commitment ignored')
+      }
       else if (same !== 'bad') resolveOutdated(same)
       return
     }
@@ -156,6 +161,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
       return
     }
     who = { peerId, userId }
+    committed = commit
     here = true
     note('joining', 'hello received')
     note('joining', 'candidate')

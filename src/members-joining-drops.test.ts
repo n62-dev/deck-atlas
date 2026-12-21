@@ -354,6 +354,32 @@ it('H4: a hello again from the same device is sent the intro and the names again
   await refusing.close()
 })
 
+it('J5: a hello again with another commitment, after the intro went out, is not answered: the admin goes on with the first one and is not stopped by it', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join })
+  const device = await byHand(w, 'cleo', newcomer, admin)
+  const [first, second] = [newJoinNonce(), newJoinNonce()]
+  const hello = async (nonce: string) => device.send('hello', { keys: device.keys, commit: await commitTo(pairSuite(admin, newcomer), nonce), text: false })
+  await hello(first)
+  await w.settle()
+  expect(device.count('intro')).toBe(1)
+  // The intro was lost, the person cancelled and scanned again: a new nonce, so a new commitment.
+  await device.leave()
+  await device.rejoin()
+  await hello(second)
+  await w.settle()
+  expect(device.count('intro')).toBe(1)
+  // The first nonce is still the one that counts: its reveal goes through, and the admin has not stopped.
+  await device.send('reveal', { nonce: first })
+  await w.settle()
+  await device.send('go', { rank: null })
+  await w.settle()
+  expect(await quiet(rawAdmin.stopped)).toBe('waiting')
+  expect((await rawAdmin.candidate).userId).toBeTruthy()
+  expect(await quiet(rawAdmin.went)).toBe('came')
+})
+
 it('H4: the new device answers the same admin’s intro again with a reveal, keeps its check code, and takes the names twice without starting over', async () => {
   const w = await aWorld([])
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
