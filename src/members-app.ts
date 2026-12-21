@@ -147,11 +147,16 @@ export async function joinGroup(own: Code, adminText: string, viaText = false, t
     close: side.close,
     async confirm() {
       if (await problem) return false
-      await side.confirm()
-      const joined = await side.done
-      if (!joined) return false
-      // New keys belong to the group named in the welcome, kept once its list is taken. If this phone has keys there already, another window joined it first: they stay.
-      if (own.group === null && !(await keepGroupPhone(joined.group, own.phone))) return (joined.db.close(), false)
+      // New keys are kept for the group the admin named right before `go`, so that no list is taken without them; they are forgotten again if the joining then fails. If this
+      // phone has keys there already, another window joined first: they stay (re-review N6).
+      const { group } = await side.intro
+      const fresh = own.group === null
+      if (fresh && !(await keepGroupPhone(group, own.phone))) return false
+      const joined = await side.confirm().then(() => side.done, () => null)
+      if (!joined) {
+        if (fresh) await forgetGroupPhone(group)
+        return false
+      }
       chooseGroup(membersDatabaseName(joined.group))
       joined.db.close()
       return true

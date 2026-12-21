@@ -5,6 +5,7 @@ import { toBase64Url } from '../crypto/bytes'
 import { currentList, membersDatabaseName } from './members-database'
 import { openRecoveryKeys } from '../crypto/recovery'
 import { makeUpPasskey } from '../crypto/made-up-passkey'
+import { Database } from './database'
 import { readGroup } from './group'
 import { newestSecret } from './members-sync'
 import { startGroup } from './start-group'
@@ -91,4 +92,13 @@ it('a phone that is on the list but keeps refusing the group’s newer lists is 
   expect((await readGroup(db))!.outOfStep).toBe(false)
   await db.list.update('current', { refused: 3 })
   expect(await readGroup(db)).toMatchObject({ removed: false, outOfStep: true })
+})
+
+it('a phone with no keys for its group is told apart from a removed one: its card says it lost its keys (re-review N6)', async () => {
+  at('12:00')
+  const { db } = await startGroup(await options())
+  expect(await readGroup(db)).toMatchObject({ removed: false, lostKeys: false })
+  const keyless = new Database(db.name, Promise.resolve(null))
+  expect(await readGroup(keyless)).toMatchObject({ removed: true, lostKeys: true })
+  keyless.close()
 })

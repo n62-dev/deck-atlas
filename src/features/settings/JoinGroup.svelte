@@ -97,7 +97,7 @@
     {/if}
   </div>
   <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void start()}>Start again</button></div>
-{:else if joining && (byText || compare) && !matched && !refused}
+{:else if joining && (byText || compare) && !matched}
   <CheckCode code={check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.stop())} />
 {:else if joining && refused}
   <div role="alert" class="settings-result problem"><b>The admin removed this device.</b> It can’t join with its old keys.</div>

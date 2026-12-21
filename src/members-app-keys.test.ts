@@ -63,7 +63,7 @@ it('makes new keys for each joining from "+", and the keys of the group itself f
   await expect(newJoinCode('a-group-with-no-keys')).rejects.toThrow('no keys')
 })
 
-it('keeps new keys under the group the welcome names, only after its list is taken, and nowhere else', async () => {
+it('keeps new keys under the group the intro names, right before the device says go (so a list is never taken without them), and nowhere else', async () => {
   const w = await aWorld([])
   const { own, db, adminSide, joining } = await aJoining(w)
   await joining.intro
@@ -71,7 +71,7 @@ it('keeps new keys under the group the welcome names, only after its list is tak
   expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
   const confirmed = joining.confirm()
   await adminSide.went
-  expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
+  expect(await loadGroupKeys(GROUP, 1)).toBeDefined()
   await adminSide.add({ player: w.player('cleo'), name: 'Cleo', kind: 'device', label: '' }, w.g.keyA.assert)
   expect(await confirmed).toBe(true)
   await db.open()
@@ -80,7 +80,7 @@ it('keeps new keys under the group the welcome names, only after its list is tak
   expect(fakeStorageOf().getItem('deck-atlas-open-group')).toBe(`deck-atlas-members-${GROUP}`)
 })
 
-it('keeps nothing when the welcome is refused: the group is not joined, so the keys belong to no group', async () => {
+it('forgets the keys again when the welcome is refused: the group is not joined, so the keys belong to no group', async () => {
   const w = await aWorld([])
   const own = await newJoinCode()
   const admin = newPairCode(w.phones.ada.phone.publicKeys, w.phones.ada.phone.id)

@@ -15,14 +15,14 @@ import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
  *    keys against the hash it scanned, and that the sender's Trystero user id is the one of those keys, so whoever is on the line holds the key; only that one phone is listened
  *    to from then on;
  * 2. the admin's device sends `intro` with its own keys (checked the same way against the code the new device scanned), a nonce of its own and whether it got the new device's
- *    code as text (for a device the admin refuses, one it removed before, `refused` with the admin's keys comes instead, so that the device can say so; nothing else is sent to it);
+ *    code as text (a device the admin refuses, one it removed before, gets this too, and then `refused` after its `reveal`; nothing else is sent to it);
  * 3. the new device answers with `reveal`, its nonce; the admin's device checks it against the commitment (a mismatch blocks the sender and ends it: `stopped`). Now both
  *    sides can work out the check code (src/crypto/joining.ts), which depends on both nonces: the new device committed to its nonce before it saw the admin's, so neither can pick
  *    a nonce to make two different pairs of codes agree (review F8);
  * 4. if either side got the other's code as text (a typed or pasted code, or a link: review F9), the two people compare the check codes, and the admin's person says "Matches":
  *    only then does the admin's device send `names`, what the new device shows before it goes on (the group and the admin; nothing of the members' names). If both scanned, nothing is
- *    to be compared and `names` follow at once. (Review F18: a swapped code never learns the group's name.) `refused` goes before the comparison: it tells a man in the middle only
- *    that these keys were removed;
+ *    to be compared and `names` follow at once. (Review F18: a swapped code never learns the group's name.) `refused` goes after `reveal` too, and a new device that compared
+ *    the codes shows it only once they matched, so a swapped code can't make it offer "Join again" (re-review N5);
  * 5. the new device's user confirms: `go`, with the rank of the list it holds if it holds one (a listed device that was away comes back this way); the admin's side takes it only after
  *    it sent `names`;
  * 6. the admin's side (its user picks the player, kind and label, and signs with the passkey in src/members-link.ts) sends `welcome`: the lists and the gift.
@@ -54,7 +54,7 @@ export interface Candidate {
   id: string
   keys: PublicKeys
   userId: string
-  /** The check code of both codes and both nonces; empty for a refused device, which gets no nonce. */
+  /** The check code of both codes and both nonces. */
   check: string
   /** Either side got the other's code as text: the two people compare the check codes before the admin goes on (`introduce`). */
   compare: boolean
@@ -100,7 +100,7 @@ async function open({ keys, own, scanned, join = joinReal, expires = EXPIRES }: 
 }
 
 export interface AdminSide {
-  /** The new device, once its keys have been checked against its code and its nonce against its commitment. A refused device comes at once, with no check code. */
+  /** The new device, once its keys have been checked against its code and its nonce against its commitment. A refused device comes the same way. */
   candidate: Promise<Candidate>
   /** Sends `names` once, after the two people said the check codes match. Without anything to compare this is done at once. Does nothing for a refused device. */
   introduce: () => Promise<void>
@@ -118,7 +118,7 @@ export interface AdminSide {
 export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses?: (id: string) => Promise<boolean> }): Promise<AdminSide> {
   let who: { peerId: string; userId: string } | null = null
   /** What `hello` said, kept until the reveal. */
-  let pending: { keys: PublicKeys; commit: string; compare: boolean } | null = null
+  let pending: { keys: PublicKeys; commit: string; compare: boolean; refused: boolean } | null = null
   let namesSent = false
   let isRefused = false
   const [candidate, resolveCandidate] = deferred<Candidate>()
@@ -150,14 +150,8 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     if (who) return
     who = { peerId, userId }
     note('joining', 'candidate')
-    const refused = await options.refuses?.(options.scanned.hash).catch(() => false)
-    if (refused) {
-      isRefused = true
-      resolveCandidate({ id: options.scanned.hash, keys, userId, check: '', compare: false })
-      await actions.refused.send(message({ keys: wireKeys(opened.publicKeys) }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
-      return
-    }
-    pending = { keys, commit, compare: options.byText === true || body?.text === true }
+    const refused = (await options.refuses?.(options.scanned.hash).catch(() => false)) === true
+    pending = { keys, commit, compare: options.byText === true || body?.text === true, refused }
     await actions.intro.send(message({ keys: wireKeys(opened.publicKeys), nonce, text: options.byText === true }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
   })
   actions.reveal.onMessage(async (text, { userId }) => {
@@ -173,8 +167,11 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
       return
     }
     resolveCandidate({ id: options.scanned.hash, keys: waiting.keys, userId, check: await checkCode(options.own, options.scanned, { admin: nonce, device: revealed }), compare: waiting.compare })
-    // Nothing to compare when both scanned: the names go at once.
-    if (!waiting.compare) await introduce()
+    if (waiting.refused) {
+      // It gets nothing of the group, only the word that it was removed (it shows it after the comparison, if there is one).
+      isRefused = true
+      await actions.refused.send(message({}), { target: who?.peerId }).catch(error => note('send failed', kindOf(error)))
+    } else if (!waiting.compare) await introduce() // Nothing to compare when both scanned: the names go at once.
   })
   actions.stopped.onMessage((_, { userId }) => userId === who?.userId && resolveStopped())
   actions.go.onMessage((text, { userId }) => {
@@ -203,7 +200,7 @@ export interface NewSide {
   compare: Promise<boolean>
   /** The group and the admin, once the admin's person has said the codes match (at once when both scanned). */
   intro: Promise<Intro>
-  /** The admin's device refused this device (it removed it before): it has to join with new keys. Instead of `intro`. */
+  /** The admin's device refused this device (it removed it before): it has to join with new keys. Instead of `names`, after the check code. */
   refused: Promise<void>
   /** The admin's person stopped (the check codes differ): nothing will come. */
   stopped: Promise<void>
@@ -248,9 +245,9 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     }
     if (who) return
     who = { peerId, userId }
-    await actions.reveal.send(message({ nonce }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
     resolveCompare(options.byText === true || textFlag === true)
     resolveCheck(await checkCode(options.own, options.scanned, { admin: adminNonce, device: nonce }))
+    await actions.reveal.send(message({ nonce }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
   })
   actions.names.onMessage((text, { userId }) => {
     const body = parse(text)
@@ -261,14 +258,8 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     }
   })
   actions.stopped.onMessage((_, { userId }) => userId === who?.userId && resolveStopped())
-  actions.refused.onMessage(async (text, { peerId, userId }) => {
-    if (who) return
-    const keys = await keysOfCode(parse(text)?.keys, options.scanned).catch(() => null)
-    if (!keys || await userIdOf(keys) !== userId) return
-    if (who) return
-    who = { peerId, userId }
-    resolveRefused()
-  })
+  // From the admin's device that sent `intro` (its keys were checked then), after this device's `reveal`.
+  actions.refused.onMessage((_, { userId }) => userId === who?.userId && !named && resolveRefused())
   actions.welcome.onMessage((text, { userId }) => {
     const body = parse(text)
     if (userId === who?.userId && named && body && Array.isArray(body.lists)) resolveWelcome({ lists: body.lists, gift: body.gift })

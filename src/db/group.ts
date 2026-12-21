@@ -20,6 +20,8 @@ export interface Group {
   admin: boolean
   /** This phone is not on the list any more: its data is hidden and it can join again or leave. */
   removed: boolean
+  /** This phone holds no keys for the group (a crash while leaving or joining): it is not on the list for that reason, which is not a removal. It can join again. */
+  lostKeys: boolean
   /** This phone is on the list but keeps refusing the group's newer lists (an older authority took it over while it was away): it offers to join again (review F6). */
   outOfStep: boolean
 }
@@ -38,6 +40,7 @@ export async function readGroup(db: Database): Promise<Group | null> {
     players: listed(all).sort((a, b) => a.name.localeCompare(b.name)),
     admin: list.admin.phone === phone?.id,
     removed: !list.phones.some(({ id }) => id === phone?.id),
+    lostKeys: !phone,
     outOfStep: refused >= REFUSALS && list.phones.some(({ id }) => id === phone?.id),
   }
 }

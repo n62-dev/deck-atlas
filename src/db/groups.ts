@@ -151,11 +151,11 @@ async function removeEmptyNow(open: Database): Promise<void> {
  */
 export async function leaveOpenGroup(open: Database, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): Promise<void> {
   const others = (await listGroups(open)).filter(group => group.database !== open.name)
-  await leaveGroup(open, storage)
-  await open.delete()
-  // A crash between the two leaves keys no group uses: harmless.
+  // The keys go first: a crash after it leaves a database without keys, which shows the removed card and joins again; the other way round leaves keys that make the next join fail (re-review N6).
   const group = groupOfDatabase(open.name)
   if (group !== null) await forgetGroupPhone(group)
+  await leaveGroup(open, storage)
+  await open.delete()
   keepListed(others)
   chooseGroup(others[0]?.database ?? NO_GROUP, storage)
 }
