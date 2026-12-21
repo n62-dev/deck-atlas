@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { addGroup, expectMe, joinGroup, openGroup, openTab, phone, startGroup, test } from './phones.js'
+import { addGroup, closeAdminWelcome, expectMe, joinGroup, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 /* The admin's passkeys in the admin panel (docs/members-design.md section 1), with Chromium's virtual authenticator standing in for the security keys. WebKit has none to drive. */
 
@@ -102,6 +102,7 @@ test('a new admin after a handover asks for the security keys by the credential 
   await wren.getByLabel('Paste or type the whole code').fill((await wren.getByRole('status').locator('strong').textContent())!)
   await wren.getByRole('button', { name: 'Continue' }).click()
   await expectMe(wren, 'Wren')
+  await closeAdminWelcome(wren)
 
   const tobin = await phone(browser, relay.serve.bind(relay))
   await atLocalhost(tobin)
@@ -112,6 +113,8 @@ test('a new admin after a handover asks for the security keys by the credential 
   await wren.getByRole('button', { name: 'Hand over', exact: true }).click()
   await wren.getByRole('dialog', { name: /^Hand over to / }).getByRole('button', { name: 'Hand over', exact: true }).click()
   await expect(tobin.getByRole('button', { name: 'Admin', exact: true })).toBeVisible({ timeout: 30_000 })
+  // After a handover the new admin sees the window once.
+  await closeAdminWelcome(tobin)
 
   // Tobin's device holds the same security key (the key moves from one hand to another), and signs with it: removing it from the list asks for it.
   const { credentials } = await key.client.send('WebAuthn.getCredentials', { authenticatorId: key.authenticatorId })

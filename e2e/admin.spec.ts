@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { FRIDAY, startingFile } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
 import { savedGames } from './helpers.js'
-import { addGroup, joinGroup, openAddDevice, openGroup, openTab, phone, startGroup, test } from './phones.js'
+import { addGroup, closeAdminWelcome, joinGroup, openAddDevice, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 /* The admin panel (docs/members-design.md sections 1, 4, 5; M6b): who sees it, devices, Fresh start, hand over, the recovery code and the admin's rights over games. Made-up data only. */
 
@@ -226,6 +226,7 @@ test('handing over makes the other device the admin, and the old admin takes it 
   // Wren is a member now and Tobin the admin, who may rename the group.
   await expect(wren.getByRole('button', { name: 'Admin recovery' })).toBeVisible()
   await expect(panel(tobin)).toBeVisible({ timeout: 30_000 })
+  await closeAdminWelcome(tobin)
 
   // Wren takes the role back with the recovery code: a wrong one is refused, the right one shows a new code, which is pasted back.
   await wren.getByRole('button', { name: 'Admin recovery' }).click()

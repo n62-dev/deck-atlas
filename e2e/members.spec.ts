@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { addGroup, expectMe, joinGroup, leaveGroup, openGroup, openTab, phone, startGroup, test } from './phones.js'
+import { addGroup, closeAdminWelcome, expectMe, joinGroup, leaveGroup, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 /* The members version's plain screens (M6a): starting a group, its name, the recovery code, the group moved, joining by the two codes, and a file. */
 
@@ -78,6 +78,8 @@ test('a group starts with its name, then yours, then the passkey; the recovery c
   await expect(heading(page, 'Friday table is ready')).toBeVisible()
   await expectMe(page, 'Wren')
   await expect(page.getByText(code)).toHaveCount(0)
+  // The new admin's window comes once, right after starting; OK closes it, and it doesn't come back with a reload.
+  await closeAdminWelcome(page)
   await page.getByRole('button', { name: 'Add your decks' }).click()
   await expect(heading(page, 'New deck')).toBeVisible()
   await expect(page.locator('.atlas-deck-form .whose .name')).toHaveText('Wren')

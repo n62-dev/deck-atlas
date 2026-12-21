@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
 import type { Page } from '@playwright/test'
-import { addGroup, expectMe, joinGroup, openTab, phone, test } from './phones.js'
+import { addGroup, closeAdminWelcome, expectMe, joinGroup, openTab, phone, test } from './phones.js'
 
 /** A passkey is made for a host name, which an IP address is not: the page is opened as `localhost`. */
 const LOCALHOST = 'http://localhost:4174/'
@@ -35,6 +35,7 @@ test('a group started with the device’s passkey asks for it to add a device, a
   await wren.getByLabel('Paste or type the whole code').fill((await wren.getByRole('status').locator('strong').textContent())!)
   await wren.getByRole('button', { name: 'Continue' }).click()
   await expectMe(wren, 'Wren')
+  await closeAdminWelcome(wren)
   // The passkey was made once, by the lock.
   const { credentials } = await client.send('WebAuthn.getCredentials', { authenticatorId })
   expect(credentials).toHaveLength(1)

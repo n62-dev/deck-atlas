@@ -146,9 +146,9 @@ export interface Starting {
 
 /**
  * Starts a group from Settings' "+", the made-up "Friday table" unless another name is given, without a passkey (the passkey is a test of its own, passkey.spec.ts), and
- * leaves the recovery code behind: returns it. On a phone in a group the app starts anew with the new one open, on its page.
+ * leaves the recovery code behind: returns it. The new admin's window ("You are the admin") is closed with OK, unless `keepWelcome`. On a phone in a group the app starts anew with the new one open, on its page.
  */
-export async function startGroup(page: Page, name: string, groupName = 'Friday table', starting?: Starting): Promise<string> {
+export async function startGroup(page: Page, name: string, groupName = 'Friday table', starting?: Starting, keepWelcome = false): Promise<string> {
   await addGroup(page, 'Start a new group')
   if (starting) {
     await page.locator('input[type=file]').setInputFiles({ name: 'start.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(starting.file)) })
@@ -164,7 +164,16 @@ export async function startGroup(page: Page, name: string, groupName = 'Friday t
   await page.getByLabel('Paste or type the whole code').fill(code)
   await page.getByRole('button', { name: 'Continue' }).click()
   await expectMe(page, starting?.me ?? name)
+  if (!keepWelcome) await closeAdminWelcome(page)
   return code
+}
+
+/** The window a new admin sees once on the group's page: closed with OK, where an admin first opens the group's page. */
+export async function closeAdminWelcome(page: Page) {
+  const welcome = page.getByRole('dialog', { name: 'You are the admin' })
+  await expect(welcome).toBeVisible()
+  await welcome.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(welcome).toBeHidden()
 }
 /**
  * `newcomer` joins `admin`'s group by the two codes, as text (docs/members-design.md section 4; a test phone has no camera, so both screens offer text): the admin's "Add a device"

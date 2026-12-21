@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
 import { resize, ZOOM_200 } from './fit.js'
-import { openGroup, openGroupRow, openTab, phone, test } from './phones.js'
+import { FakeRelay } from './fake-relay.js'
+import { closeAdminWelcome, joinGroup, openGroup, openGroupRow, openTab, phone, startGroup, test } from './phones.js'
 
 /* The group's page and Settings' first page as Norman picked them (et-26): one tap to the group, one tight page, nothing under the way back. */
 
@@ -91,4 +92,44 @@ test('the group’s page runs the whole height, also sideways; at its end nothin
   })
   expect(under).toEqual([])
   await expect(page.getByRole('button', { name: 'Leave the group' })).toBeInViewport()
+})
+
+test('a new admin sees the window about the shield once; OK closes it for good, and a member never gets it', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const relay = new FakeRelay()
+  const wren = await phone(browser, relay.serve.bind(relay))
+  await startGroup(wren, 'Wren', 'Friday table', undefined, true)
+  // Right after starting the group: the window, with its three lines and one button.
+  const welcome = wren.getByRole('dialog', { name: 'You are the admin' })
+  await expect(welcome).toBeVisible()
+  await expect(welcome).toContainText('The shield at the top opens the admin panel.')
+  await expect(welcome).toContainText('There you add and remove devices, and find the recovery code.')
+  await expect(welcome).toContainText('Keep the recovery code safe: with it another phone can become the admin if yours is lost.')
+  await expect(welcome.getByRole('button')).toHaveText(['OK'])
+  await closeAdminWelcome(wren)
+  // Not again: not on the page itself, nor after a reload.
+  await expect(welcome).toBeHidden()
+  await wren.reload()
+  await openGroup(wren)
+  await expect(wren.getByRole('list', { name: 'People' })).toBeVisible()
+  await expect(welcome).toHaveCount(0)
+  // A member has no admin panel to be told about.
+  const tobin = await phone(browser, relay.serve.bind(relay))
+  await joinGroup(wren, tobin, 'Tobin')
+  await expect(tobin.getByRole('list', { name: 'People' })).toBeVisible()
+  await expect(tobin.getByRole('dialog', { name: 'You are the admin' })).toHaveCount(0)
+})
+
+test('the group’s page ends with Send or open a file, Leave the group, and then the connection log; a member sees no Removed fold and no Wi-Fi row', async ({ browser }) => {
+  const page = await phone(browser)
+  await groupWith(page, FRIDAY)
+  await openTab(page, 'Settings')
+  await openGroupRow(page)
+  const top = (name: string) => page.getByText(name, { exact: true }).evaluate(element => element.getBoundingClientRect().top)
+  const [file, leave, log] = [await top('Send or open a file'), await page.getByRole('button', { name: 'Leave the group' }).evaluate(b => b.getBoundingClientRect().top), await top('Connection log')]
+  expect(file).toBeLessThan(leave)
+  expect(leave).toBeLessThan(log)
+  await expect(page.getByText('Wi-Fi', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('You are the admin.')).toHaveCount(0)
 })

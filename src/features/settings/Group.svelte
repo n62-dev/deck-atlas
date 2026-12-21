@@ -1,11 +1,13 @@
 <script lang="ts">
   import { Pencil, ShieldCheck } from '@lucide/svelte'
   import { db, live } from '../../db/database'
+  import { adminWelcomed, markAdminWelcomed } from '../../db/admin-welcome'
   import { holdsDecksOrGames, readGroup } from '../../db/group'
   import { leaveOpenGroup } from '../../db/groups'
   import { readPeople } from '../../db/people'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
   import AddDevice from './AddDevice.svelte'
+  import AdminWelcome from './AdminWelcome.svelte'
   import { Attempt } from './attempt.svelte'
   import ConnectionLog from './ConnectionLog.svelte'
   import GroupName from './GroupName.svelte'
@@ -18,7 +20,7 @@
   import ShareFile from './ShareFile.svelte'
 
   /**
-   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); "Send or open a file"; a quiet "Scan in with the admin" for a member; Leave, in red; the connection log, a little apart below it (only for debugging, it goes later).
+   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); for a new admin a window once (`AdminWelcome.svelte`) says the shield is where it is; "Send or open a file"; a quiet "Scan in with the admin" for a member; Leave, in red; the connection log, a little apart below it (only for debugging, it goes later).
    * A device taken off the list sees only that, with Join again and Leave (`RemovedDevice.svelte`). The group's data and its running game go together, so leaving waits until the game
    * is over. Leaving deletes the group's database and starts the app anew with another group or none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
    */
@@ -55,6 +57,16 @@
   $effect(() => {
     if ($group === null) onLeft()
   })
+  // The first time this phone, as the group's admin, opens the group's page: where the admin panel is, once.
+  let welcoming = $state(false)
+  $effect(() => {
+    const open = $group
+    if (open?.admin && !open.removed && !adminWelcomed(open.id)) welcoming = true
+  })
+  const welcomed = () => {
+    if ($group) markAdminWelcomed($group.id)
+    welcoming = false
+  }
   const leave = new Attempt()
   /** What the dialog for leaving says; null while it is closed. */
   let leaving = $state<string | null>(null)
@@ -120,6 +132,8 @@
     <NotSaved saving={leave} />
   </Page>
 {/if}
+
+{#if welcoming}<AdminWelcome onOk={welcomed} />{/if}
 
 {#if leaving}
   <ConfirmDialog

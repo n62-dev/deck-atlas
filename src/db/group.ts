@@ -1,4 +1,5 @@
 import { listed, mergeFinder } from '../core/merged-into'
+import { forgetAdminWelcome } from './admin-welcome'
 import { GROUP_ID, type PlayerRecord } from '../core/records'
 import type { Database } from './database'
 import { edit } from './edit'
@@ -65,11 +66,13 @@ export async function renameGroup(db: Database, name: string): Promise<void> {
  * Other phones keep theirs. Settings offers it only while no game runs.
  */
 export async function leaveGroup(db: Database, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): Promise<void> {
+  const group = (await db.list.get('current'))?.list.group
   await db.transaction('rw', db.tables, async () => {
     for (const table of db.tables) await table.clear()
   })
   clearRunningGame(storage, db.name)
   clearLastTable(storage, db.name)
+  if (group) forgetAdminWelcome(group, storage)
 }
 
 /** Whether this phone holds any of the group's decks or games, which leaving would delete. */
