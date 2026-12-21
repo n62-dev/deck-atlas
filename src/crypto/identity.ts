@@ -57,3 +57,14 @@ export async function listedUsers(list: Pick<ListBody, 'phones'>): Promise<Map<s
   return users
 }
 
+
+/** The user ids of the phones the list removed (the door sends them the list, section 4). Never a throw; a phone whose key isn't usable is left out. */
+export async function removedUsers(list: Pick<ListBody, 'removed'>): Promise<Set<string>> {
+  const users = new Set<string>()
+  for (const { keys } of list.removed) {
+    const decoded = decodeKeys(keys)
+    const userId = decoded && await userIdOf(decoded)
+    if (userId) users.add(userId)
+  }
+  return users
+}

@@ -22,7 +22,7 @@ async function twoPhones(browser: Parameters<Parameters<typeof test>[2]>[0]['bro
   const code = await startGroup(wren, 'Wren')
   const tobin = await phone(browser, relay.serve.bind(relay))
   await joinGroup(wren, tobin, 'Tobin')
-  return { wren, tobin, code }
+  return { wren, tobin, code, relay }
 }
 
 test('only the admin sees the panel; with no passkey it says so in red and offers one; a member sees only the way to take over', async ({ browser, browserName }) => {
@@ -70,33 +70,21 @@ test('Devices lists every device, and removing one asks first and leaves the oth
   await expect(wren.getByRole('button', { name: 'Remove' })).toHaveCount(0)
 })
 
-test('a device the admin removed shows that it was removed, with its data hidden, and the group page of the admin lists it in the Removed fold by name and date', async ({ browser, browserName }) => {
+test('a device the admin removed is told through the door of the old room, shows that it was removed, with its data hidden, and the group page of the admin lists it in the Removed fold by name and date', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   test.slow()
-  const { wren, tobin } = await twoPhones(browser)
+  const { wren, tobin, relay } = await twoPhones(browser)
+  // A third device that is then away keeps the admin's door to the old room open (it closes once every listed device has been seen in the new room).
+  const cleo = await phone(browser, relay.serve.bind(relay))
+  await joinGroup(wren, cleo, 'Cleo')
+  await cleo.close()
   await openPanel(wren)
   await row(wren, 'Devices').click()
-  await wren.getByRole('button', { name: 'Remove' }).click()
+  await wren.locator('.adm-row').filter({ hasText: 'Tobin' }).getByRole('button', { name: 'Remove' }).click()
   await wren.getByRole('dialog', { name: /^Remove / }).getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(wren.getByRole('status')).toContainText('was removed.')
 
-  // The removed phone is left alone in the old room and hears nothing, for now (the way an away device is told is M6c's, the scan in); so it is given the newest list by hand.
-  const listOf = (page: Page, record?: unknown) =>
-    page.evaluate(async put => {
-      const name = (await indexedDB.databases()).map(({ name }) => name ?? '').find(name => /^deck-atlas-members-/.test(name))!
-      const request = indexedDB.open(name)
-      const idb = await new Promise<IDBDatabase>(resolve => (request.onsuccess = () => resolve(request.result)))
-      const store = idb.transaction('list', put ? 'readwrite' : 'readonly').objectStore('list')
-      const done = new Promise<unknown>(resolve => {
-        const call = put ? store.put(put) : store.get('current')
-        call.onsuccess = () => resolve(call.result)
-      })
-      const result = await done
-      idb.close()
-      return put ? undefined : result
-    }, record)
-  await listOf(tobin, await listOf(wren))
-  await tobin.reload()
+  // Tobin's phone is still in the old room, which the admin's door joins: it is sent the newest list there, takes it as any phone does and shows the removed screen, with no hand-made list.
   // The removed device: only the notice and its two ways out; its data is hidden, nothing was deleted by itself.
   await openGroup(tobin)
   await expect(tobin.getByRole('heading', { name: 'Wren removed this device' })).toBeVisible({ timeout: 30_000 })

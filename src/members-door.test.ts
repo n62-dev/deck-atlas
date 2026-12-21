@@ -1,10 +1,15 @@
 import { expect, it } from 'vitest'
-import { userIdOf } from './crypto/identity'
+import { lineIdentity, userIdOf } from './crypto/identity'
+import { DAY, makeUpPhone } from './crypto/made-up-list'
+import { roomOf } from './crypto/secret'
+import { ACTIONS } from './sync/members-wire'
+import { MAX_RECEIVE } from './sync/limits'
+import { APP_ID } from './sync/room-port'
 import { publicKeysOf } from './crypto/keys'
 import { DOOR_MS, awayDevices, currentDoor } from './db/members-doors'
 import { takeEdits } from './db/members-store'
-import { newestSecret } from './db/members-sync'
-import { adminRemove } from './members-admin'
+import { allLists, newestSecret } from './db/members-sync'
+import { adminRemove, adminSetPasskeys } from './members-admin'
 import { exportMembersFile, importMembersFile } from './members-file-link'
 import { groupStore } from './members-link'
 import { aWorld, NOW, type Name } from './members-test-world'
@@ -41,7 +46,9 @@ it('every member that moved to the new room also holds a door to the old one, an
   }
   // Each saw the other two in the new room; Dan, away, and Xena, removed, are not there.
   expect((await currentDoor(w.phones.ada.db))!.seen.sort()).toEqual([w.phones.ben.made.id, w.phones.cleo.made.id].sort())
-  expect(await rooms(w, 'xena')).toBe(1)
+  // Xena, removed, was told by the doors and left the old room (it is not in the new one): she holds no door, and is in no room.
+  expect(await rooms(w, 'xena')).toBe(0)
+  expect(w.phones.xena.seen.removed).toBe(1)
   expect(await rooms(w, 'dan')).toBe(0)
 })
 
@@ -67,34 +74,87 @@ it('gives an away device the gift when it comes back within the 30 days, and it 
   expect(await awayDevices(w.phones.ada.db, w.phones.ada.made.id, clock.now + DOOR_MS * 2)).toEqual([])
 })
 
-it('gives the removed device nothing and takes nothing from it, and nothing from anyone in the old room', async () => {
+it('tells the removed device the newest list, once for each connection, and gives it nothing else; and takes nothing from it, nor from anyone in the old room', async () => {
   const w = await afterRemoval()
   const [xena, dan] = [userId.get('xena')!, userId.get('dan')!]
-  // Xena is still in the old room, and her phone says hello to the doors: no gift, no list, nothing came back.
+  // Xena is still in the old room when the doors open: each door (Ada's, Ben's, Cleo's) sends her the list once. No gift, no edits, no have, no hello.
   const since = w.afterRemovalLog()
-  expect(since.filter(line => line.to === xena && line.from !== xena && line.delivered)).toEqual([])
-  expect(since.filter(line => line.from === xena && line.action === 'hello' && !line.delivered).length).toBeGreaterThan(0)
+  const toXena = since.filter(line => line.to === xena && line.from !== xena && line.delivered)
+  expect(new Set(toXena.map(line => line.action))).toEqual(new Set(['lists']))
+  // Once she has taken the first she leaves the room, so the others' lists may find her gone.
+  expect(toXena.length).toBeGreaterThanOrEqual(1)
+  expect(toXena.length).toBeLessThanOrEqual(3 * (await allLists(w.phones.ada.db)).length)
+  expect(w.phones.xena.seen.removed).toBe(1)
+  expect(since.filter(line => line.from === xena && line.delivered && line.to !== xena)).toEqual([])
 
-  // Someone talks in the old room by hand with Dan's identity, and then with Xena's: only Dan's hello is read; edits, lists, have and a gift are refused at the gate.
+  // A hand-made phone with Xena's identity joins the old room again (a new connection): told again, once for each door, nothing more, and what it says is refused.
   const held = await w.phones.ben.db.edits.count()
+  const mark = w.world.log.length
+  const xenaHand = await w.byHand('xena')
+  await w.settle()
+  expect(w.world.log.slice(mark).filter(line => line.to === xena && line.action === 'lists' && line.from !== xena && line.delivered).length).toBe(3 * (await allLists(w.phones.ada.db)).length)
+  const edit = await w.makePlayer('xena', 'Xena')
+  const before = w.world.log.length
+  for (const action of ['hello', 'edits', 'lists', 'have', 'gift']) await xenaHand.send(action, JSON.stringify({ edits: [edit], list: {}, gift: {}, rank: null, secret: 1, ids: [] }))
+  await w.settle()
+  const after = w.world.log.slice(before)
+  expect(after.filter(line => line.from === xena && line.delivered && line.to !== xena)).toEqual([])
+  expect(after.filter(line => line.to === xena && line.from !== xena && line.action !== 'lists')).toEqual([])
+  expect(giftsTo(w, 'xena')).toEqual([])
+  expect(await w.phones.ben.db.edits.count()).toBe(held)
+
+  // Someone talks in the old room by hand with Dan's identity: only Dan's hello is read; edits, lists, have and a gift are refused at the gate.
   const hand = await w.byHand('dan')
   await w.settle()
-  const edit = await w.makePlayer('dan', 'Dan')
+  const lists = w.world.log.filter(line => line.to === dan && line.action === 'lists' && line.from !== dan)
+  expect(lists).toEqual([])
   for (const action of ['edits', 'lists', 'have', 'gift']) await hand.send(action, JSON.stringify({ edits: [edit], list: {}, gift: {}, rank: { term: 0, version: 1, hash: 'x' }, ids: [] }))
   await w.settle()
   expect(w.world.log.filter(line => line.from === dan && ['edits', 'lists', 'have', 'gift'].includes(line.action) && line.to !== dan && line.delivered && line.to !== xena)).toEqual([])
   expect(await w.phones.ben.db.edits.count()).toBe(held)
   expect(await w.phones.cleo.db.edits.count()).toBe(held)
-
   const gifts = giftsTo(w, 'dan').length
   await hand.send('hello', JSON.stringify({ rank: null, secret: 1 }))
   await w.settle()
   expect(giftsTo(w, 'dan').length).toBeGreaterThan(gifts)
-  const xenaHand = await w.byHand('xena')
+})
+
+it('a removed device that was away learns it was removed when it comes back, also across a change of passkeys, and gets no gift; a stranger gets nothing', async () => {
+  clock.now = NOW
+  // Dan is away too, so the doors stay open (they close once every listed device has been seen in the new room, or after 30 days).
+  const w = await aWorld(['cleo', 'dan', 'xena'])
+  const { ada } = w.phones
+  for (const name of ['ada', 'ben', 'cleo', 'dan', 'xena'] as const) userId.set(name, await userOf(w, name))
+  for (const name of ['ada', 'ben', 'cleo'] as const) await connect(w, name)
   await w.settle()
-  await xenaHand.send('hello', JSON.stringify({ rank: null, secret: 1 }))
+  // Two lists past what Xena holds, the first changing who signs the next: only the chain takes her to the newest.
+  const [a] = w.first.admin.passkeys
+  await adminSetPasskeys(ada.db, ada.phone, [a], w.g.keyB.assert, NOW)
+  await ada.link!.refresh()
   await w.settle()
-  expect(giftsTo(w, 'xena').filter(line => line.from !== dan)).toEqual([])
+  const removed = (await adminRemove(ada.db, ada.phone, [w.phones.xena.made.id], w.g.keyA.assert, NOW))!
+  await ada.link!.moveToNewestSecret()
+  await w.settle()
+  expect((await w.phones.xena.db.list.get('current'))!.list.version).toBe(w.first.version)
+  await connect(w, 'xena')
+  await w.settle()
+  expect(w.phones.xena.seen.removed).toBe(1)
+  expect((await w.phones.xena.db.list.get('current'))!.list.version).toBe(removed.version)
+  expect(giftsTo(w, 'xena')).toEqual([])
+  expect(await rooms(w, 'xena')).toBe(0)
+  expect(w.world.log.filter(line => line.to === userId.get('xena') && line.from !== userId.get('xena') && line.delivered && line.action !== 'lists')).toEqual([])
+  // The old data stays: she holds the group's database with no records of hers counted.
+  expect(await w.records('xena')).toEqual({})
+
+  // A phone that is neither listed nor removed gets nothing from the doors.
+  const other = await makeUpPhone('Stranger', DAY + 9000)
+  const room = await roomOf(1, w.secret, w.first.group)
+  const port = w.world.join({ appId: APP_ID, password: room.password, identity: await lineIdentity(other.keys, await publicKeysOf(other.keys)), maxReceiveBytes: MAX_RECEIVE }, room.name)
+  for (const action of ACTIONS) port.makeAction(action)
+  await w.settle()
+  const strangerId = (await userIdOf(await publicKeysOf(other.keys)))!
+  expect(w.world.log.filter(line => line.to === strangerId)).toEqual([])
+  await port.leave()
 })
 
 it('closes the doors when the last away device is seen in the new room, also when it came by a file', async () => {

@@ -1,12 +1,12 @@
 import { openGift } from './crypto/gift'
 import { bodyOf } from './crypto/list'
 import { roomOf } from './crypto/secret'
-import { listedUsers } from './crypto/identity'
+import { listedUsers, removedUsers } from './crypto/identity'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { currentDoor, doorIsOpen, markSeen, openDoorRecord } from './db/members-doors'
 import { phoneOf, type Phone } from './db/own-phone'
 import { takeEditsChecked, takeList } from './db/members-store'
-import { editIds, editsById, listsAbove, newestSecret, putSecret, secretNumbered } from './db/members-sync'
+import { allLists, editIds, editsById, listsAbove, newestSecret, putSecret, secretNumbered } from './db/members-sync'
 import { openDoor, type Door } from './sync/door'
 import { connectGroup, type GroupConnection, type GroupEvents, type GroupOptions, type GroupStore } from './sync/members-connection'
 
@@ -96,7 +96,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
       number: wanted.number,
       door: await openDoor({
         keys: phone.keys, room: await roomOf(wanted.list.suite, wanted.secret, wanted.list.group), listed: await listedUsers(wanted.list),
-        secretNumber: store.secretNumber, gift: store.gift, join: options.join, limits: options.limits,
+        removed: await removedUsers(wanted.list), lists: () => allLists(db), secretNumber: store.secretNumber, gift: store.gift, join: options.join, limits: options.limits,
         isOpen: async () => {
           const open = await stillOpen(wanted.number)
           if (!open) void inDoorQueue(syncDoor).catch(() => {})

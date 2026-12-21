@@ -10,8 +10,11 @@ import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
  * The door to the old room (docs/members-design.md section 1, M6c): a phone that has moved to the room of a newer secret also stays in the room of the one before,
  * to hand a phone of the list that was away the admin's gift of the newest secret. It sends nothing else and takes nothing: of what arrives, only a `hello` of
  * a listed phone is read, through the same `Gate` and its limits, and only to see that the phone is behind. Everything else is refused before it is put together.
- * A phone that isn't on the list (the removed one, a stranger) is connected and ignored. The gift is sealed for each phone, so only those on the list it was made
- * for can open it; this sends it to those of the new list only.
+ * A phone that isn't on the list (a stranger) is connected and ignored. The gift is sealed for each phone, so only those on the list it was made for can open it; this
+ * sends it to those of the new list only.
+ * One more thing goes to a phone that the list removed, which stayed away and never learned it (Norman, 2026-12-21): the signed lists it needs to take the newest one, once
+ * for each connection, as soon as it is there (`removed`: its user id is that of a removed phone's kept keys, which the handshake proves). Nothing else: no gift, no
+ * edits, and nothing is read from it (the gate refuses all it sends). The removed phone takes them as any phone takes lists, and then shows its removed screen.
  */
 
 export interface DoorOptions {
@@ -23,6 +26,10 @@ export interface DoorOptions {
   /** The number of the newest secret this phone holds, and the admin's gift for it. */
   secretNumber: () => Promise<number>
   gift: () => Promise<unknown | null>
+  /** The user ids of the phones the newest list removed (`removedUsers`). */
+  removed: Set<string>
+  /** The signed lists a phone that is behind needs to take the newest one, in order, the newest last (`listsAbove` with no rank): the handover lists, then the current one. */
+  lists: () => Promise<unknown[]>
   /** Asked before each gift: false once the door is to close (the time is up, everyone has been seen). */
   isOpen: () => Promise<boolean>
   join?: JoinRoom
@@ -35,7 +42,7 @@ export interface Door {
   leave: () => Promise<void>
 }
 
-export async function openDoor({ keys, room, listed, secretNumber, gift, isOpen, join = joinReal, limits = {} }: DoorOptions): Promise<Door> {
+export async function openDoor({ keys, room, listed, removed, lists, secretNumber, gift, isOpen, join = joinReal, limits = {} }: DoorOptions): Promise<Door> {
   const identity: LineIdentity = await lineIdentity(keys, await publicKeysOf(keys))
   const gate = new Gate(userId => userId !== identity.userId && listed.has(userId), SIZES, limits.rates, limits.clock)
   const port = join({ appId: APP_ID, password: room.password, identity, maxReceiveBytes: MAX_RECEIVE }, room.name)
@@ -57,9 +64,20 @@ export async function openDoor({ keys, room, listed, secretNumber, gift, isOpen,
     pending.add(work)
     void work.finally(() => pending.delete(work))
   })
+  const told = new Set<string>()
+  port.onPeerJoin(({ peerId, userId }) => {
+    if (left || told.has(peerId) || userId === identity.userId || !removed.has(userId)) return
+    told.add(peerId)
+    const work = (async () => {
+      for (const list of await lists()) if (!left) await actions.lists.send(message({ list }), { target: peerId })
+    })().catch(error => note('door failed', kindOf(error)))
+    pending.add(work)
+    void work.finally(() => pending.delete(work))
+  })
   port.onPeerLeave(({ peerId }) => {
     gate.forget(peerId)
     given.delete(peerId)
+    told.delete(peerId)
   })
   port.onError(error => note('error', `${error.code}`))
 

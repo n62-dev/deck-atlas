@@ -3,7 +3,7 @@ import { fromBase64Url, toBase64Url } from '../crypto/bytes'
 import type { SecretGift } from '../crypto/gift'
 import { bodyOf, compareRank, rankOf, readList, type MemberList, type Rank } from '../crypto/list'
 import { SECRET_BYTES, type GroupSecret } from '../crypto/secret'
-import { currentList, type MembersDatabase, type SecretRow } from './members-database'
+import { currentList, type ChainRow, type MembersDatabase, type SecretRow } from './members-database'
 import { asEdit } from './members-store'
 
 /**
@@ -27,9 +27,22 @@ export async function listsAbove(db: MembersDatabase, rank: Rank | null): Promis
   const currentRank = await rankOf(bodyOf(current))
   if (rank && compareRank(currentRank, rank) <= 0) return []
   if (!rank) return [current]
-  const rows = (await db.chain.toArray()).filter(row => compareRank(row, rank) > 0 && row.hash !== currentRank.hash).sort(compareRank)
-  const lists = (await Promise.all(rows.map(row => readList(row.list)))).flatMap(list => list ?? [])
-  return [...lists, current]
+  return [...await chainBelowCurrent(db, currentRank.hash, row => compareRank(row, rank) > 0), current]
+}
+
+/** The handover lists, oldest first, which `keep` accepts, without the current one. */
+async function chainBelowCurrent(db: MembersDatabase, currentHash: string, keep: (row: ChainRow) => boolean): Promise<MemberList[]> {
+  const rows = (await db.chain.toArray()).filter(row => keep(row) && row.hash !== currentHash).sort(compareRank)
+  return (await Promise.all(rows.map(row => readList(row.list)))).flatMap(list => list ?? [])
+}
+
+/**
+ * Every list a phone could need to get from any older one to the current: the handover lists in order, then the current one; empty without a list. For a phone whose rank
+ * isn't known, the removed one the door sends them to (`sync/door.ts`): a list it already holds or outranks is refused by it (`acceptList`).
+ */
+export async function allLists(db: MembersDatabase): Promise<MemberList[]> {
+  const current = await currentList(db)
+  return current ? [...await chainBelowCurrent(db, (await rankOf(bodyOf(current))).hash, () => true), current] : []
 }
 
 /** The ids of every stored edit, to tell another phone what is held. */

@@ -36,6 +36,8 @@ it('Add them: the waiting edit reaches the admin from the phone that held it, co
   const [row] = await readWaiting(w.phones.ada.db)
   expect(row).toMatchObject({ device: w.phones.xena.made.id, name: 'Xena', ids: [expect.any(String)], kinds: { decks: 1, games: 0, players: 0 } })
   expect((await readWaiting(w.phones.ben.db))[0].ids).toEqual(row.ids)
+  // The removed phone was told by the door (Dan is away, so it is open) and is out of the room: it sent nothing the others read.
+  expect(w.phones.xena.seen.removed).toBe(1)
 
   await adminSettleEdits(w.phones.ada.db, w.phones.ada.phone, row.ids, true, w.g.keyA.assert, NOW)
   await w.phones.ada.link!.refresh()

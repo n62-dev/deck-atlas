@@ -40,13 +40,13 @@ it('removes a phone: the others get the new list and the new secret in the old r
   expect(w.phones.cleo.seen.secrets).toEqual([2])
   // Everything the removed phone's games and decks were stays: Ada's records are on every phone that stays.
   expect(Object.keys(await w.records('ben')).sort()).toEqual([w.deck('ada'), w.player('ada')].sort())
-  // The removed phone has its old list and secret, and nothing since: no list, no gift, no hello after the removal.
+  // The removed phone, still in the old room, got the newest list from the members' doors (and so knows it was removed), and no secret: no gift came to it.
   const xena = await userOf(w, 'xena')
-  expect((await w.phones.xena.db.list.get('current'))!.list.version).toBe(w.first.version)
+  expect((await w.phones.xena.db.list.get('current'))!.list.version).toBe(removed.version)
   expect((await newestSecret(w.phones.xena.db))!.secret.number).toBe(1)
   const afterSecret = w.world.log.filter(line => line.to === xena && line.action === 'gift' && line.from !== xena)
   expect(afterSecret).toEqual([])
-  expect(w.phones.xena.seen.removed).toBe(0)
+  expect(w.phones.xena.seen.removed).toBe(1)
 
   // The phones that stay meet in the room of the new secret and exchange edits; Xena, still in the old room, hears nobody.
   await takeEdits(w.phones.cleo.db, [await w.makePlayer('cleo', 'Cleo')], NOW)
