@@ -16,7 +16,8 @@ Built on the branch `members`; `main` stays live until it is done.
 - M6a done: the app runs on the members database and sync, plain screens; notes in section 9, item 7.
 - M6c done (this commit): the door to the old room (`sync/door.ts`, `db/members-doors.ts`, `members-link.ts`); notes in section 9, item 8. Next: M6b, the screens (section 8).
 - M6b done (this commit): the screens, in two parts merged on `members`: part A (joining by two scans or text, adding a device or a server, the group page with its people and the "Removed" fold, the removed device's screen) and part B (starting a group, the admin panel, recovery and handover, games rights); notes in section 9, item 9.
-- Waiting edits made real (40809fd): a removed device's edits that the admin hadn't got reach the admin and wait in the panel; notes in section 9, item 10.
+- Waiting edits made real (40809fd), then dropped again by the review (F1, 2026-12-21): a removed device's edits never count; section 9, item 10.
+- Round 2 (2026-12-21 evening): keys per phone and group, the door only on the admin and the Pi, a commit-then-reveal check code, the names after "Matches", "Remove the old device" in Add a device; notes in `members-r2-a.md` and `members-r2-b.md`.
 - The removed device is told through the door (this commit): section 9, item 11.
 - Pending: the trial page on real phones, an Android (fp6) and an iPhone (section 9). It doesn't hold up M1.
 
@@ -64,7 +65,7 @@ that made it. A key that gets out is then not enough to get in.
 | A1 | The group key gets out (photo of the QR code, messenger, chat) | full member for good, unseen | there is no such key; a group secret alone gets nobody in |
 | A2 | An edit that claims to be the owner's (`byOwner`) | believed | who signed it decides, not what it says |
 | A3 | A forged change of owner (`since`) or "delete for good" (`goneAt`) | wins over everything | only with the owner's signature |
-| A4 | An edit dated far in the future | wins for good | left out (more than a day ahead) |
+| A4 | An edit dated far in the future | wins for good | left out (more than an hour ahead; a day for making a record) |
 | A5 | A phone is lost or stolen | nothing can be done | the admin removes it |
 | A6 | Someone leaves, or turns against the group | nothing can be done | removed; what they made before stays, their later edits don't count |
 | A7 | Bad data is already on every phone | stays | Fresh start from a snapshot (section 5) |
@@ -74,8 +75,7 @@ that made it. A key that gets out is then not enough to get in.
 | A11 | Two lists with the same version (admin phone restored from a backup, a new admin by recovery code) | - | ranked by (admin term, version, hash), so every phone picks the same one |
 
 **What it can't stop:** a member keeps what they have already seen. A member still on the list can sign an edit with an earlier date (a deck
-move just before giving the deck away); it is signed, so it is clear who did it, and Fresh start undoes it. A phone with a wrong clock can edit a
-deck from before its owner was added; very rare. A phone with the room's password sees the others' IP addresses and who is online, as long as
+move just before giving the deck away); it is signed, so it is clear who did it, and Fresh start undoes it. A phone with the room's password sees the others' IP addresses and who is online, as long as
 someone is in that room; after a removal phones leave the old room (but for the door of section 1, M6c). Whoever has full control over a phone's storage may copy its key, and whoever
 can run code in the app can use it. **Code served by atlas.n62.dev is above all of this:** the GitHub account, the domain and the npm packages
 have to be protected separately.
@@ -91,7 +91,7 @@ every suite, so a phone also has a **connection key**: in suite 1 the signing ke
 key, the player it belongs to, a name for the phone, **when it was added**. Also: the group id, the lowest suite (section 6), the admin's phone
 and passkey, the recovery key, the **admin term**, a **version**, and two sets of edit hashes, `kept` and `dropped` (see Signed edit and
 section 5). It takes over from a player's `phones`: who uses the app is then read from the list.
-- **Ranking:** a phone takes a list if it ranks higher than its own: by admin term, then version, then hash. The recovery code raises the term. The admin's app never signs from a
+- **Ranking:** a phone takes a list if it ranks higher than its own: by admin term, then version, then hash. The recovery code raises the term, and a list of a higher term skips the cutoff and `removed` checks (the recovery code ranks above everything, F2); a list whose cutoff is more than an hour ahead of this phone's clock is held back and taken when it comes again. The admin's app never signs from a
   restored copy without raising the version first.
 - A new phone gets the list from the admin in the joining room, not from anyone else.
 - Always **new keys** when a phone joins again; the admin's app refuses an id it has removed.
@@ -111,30 +111,30 @@ signatures.
 - **Every signed edit is kept until a Fresh start**, not only the winners. What counts is **replayed** whenever something arrives. Judging an edit
   once, when it arrives, gave different results on different phones (231 of 300 random histories in the trial; the replay gave one result in
   2000 of 2000, findings section 2). Only the replay is allowed to decide.
-- **Kept or not:** an edit is kept if the list's `kept` set has its hash, or its signer is on the list and it is not in `dropped`. A third kind **waits**: an edit signed by a
-  removed phone (its keys stay in the list's `removed`, so every phone can check the signature) that is neither in `kept` nor in `dropped`. It is stored with its signature and passed on to
-  listed phones like any edit, counts for nothing and shows nowhere but in the admin panel (section 4). Others are not stored or passed on; a phone that was sent them early gets them again at the next connect, as lists go first.
+- **Kept or not:** an edit is kept if the list's `kept` set has its hash, or its signer is on the list and it is not in `dropped`. What a removed phone signed is not believed, not stored and not passed on
+  (F1, 2026-12-21: no waiting edits; the admin enters by hand what is missing). Another phone's edit that is not kept is not stored either; it comes again at the next connect, as lists go first.
 - **What counts:** all kept edits of players, decks and the group, in time order (then by edit id), each checked against what came before:
   - Making a record: only by its maker. **A record's id names its maker:** a hash of the signer and a random number, so nobody can make a
     record under an id someone else made.
-  - A player or a deck: by its owner (after merges). Anyone else only if, **at the edit's time**, no listed phone of the owner had been added.
-    So a guest's decks are everyone's until the guest's phone is added, and nobody else's after. This is what closes [owner-gap.md](owner-gap.md);
-    `byOwner`, `since` and `phones` are no longer needed.
+  - A player or a deck: by its owner (after merges). Anyone else only if the owner has **no phone on the newest list**, else only if the edit is in `kept` (F4: the time of the edit no longer
+    decides, `mayChange` in `core/replay.ts`). So a guest's decks are everyone's until the guest's first phone is added, and then they are locked: adding that device puts the current winners
+    of the player's records (their record, merged guests, their decks) into `kept` (`keptForNewDevice`), so what others sign about them later counts only if the admin keeps it. A non-kept edit
+    dated before its own signer's `added` does not count. This is what closes [owner-gap.md](owner-gap.md); `byOwner`, `since` and `phones` are no longer needed.
   - "Delete for good": only the owner, or, if the owner has no phone on the newest list, the admin phone. After it, nothing on that record counts.
   - Games: only the winning move, its type and the description after saving.
-  - An edit dated more than a day ahead of the phone's clock is left out (A4), and counts once real time has caught up.
+  - An edit dated more than an hour ahead of the phone's clock (a day for making a record, F15) is left out (A4), and counts once real time has caught up. Edits more than 7 days ahead are not stored. A phone's own edit is dated never earlier than its own `added` and after what it replaces, and a phone checks that its edit counted: if not, it is taken back and the screen says so (F3).
   - Edits in `kept` need no check; the admin vouched for them.
 - Records of the old format are never read; the starting file for the move (section 7) is the only way in.
 
 **Admin key.** A passkey (optional, section 1), so each admin action asks for the phone's lock, **together with the admin phone's own key**: both sign. The passkey
 may be synced to an Apple or Google account, so whoever takes over that account would otherwise be admin; and a passkey (ES256) is never
-quantum-safe, while the phone key can later become a hybrid. Used for: adding a phone, removing one, Fresh start, dropping waiting edits, changing the recovery code, handing the role on. The passkey is the device's own, or a security key (section 1); with none on the list the admin phone's signature alone is enough.
+quantum-safe, while the phone key can later become a hybrid. Used for: adding a phone, removing one, Fresh start, changing the recovery code, handing the role on. The passkey is the device's own, or a security key (section 1); with none on the list the admin phone's signature alone is enough.
 Everyday use never asks. Every phone checks the passkey's signature from the public key in the list, with no server (findings section 4; it adds 242
 bytes to a list).
 
 **Recovery code.** 128 random bits, shown once at the start, kept offline by the admin; never chosen by a person and never shorter, because the
 sealed recovery key travels with every list and anyone could try codes offline. It opens that recovery key. It is checked by pasting or typing it whole (Norman, 2026-12-20). It opens backups and makes a new
-admin (which raises the admin term), and ranks above the admin key. It is the one secret that can still get out, so the app never asks for it in everyday use.
+admin (which raises the admin term), and ranks above the admin key. The recovery screen can also drop security keys that were lost (each key is listed by name, "Keep" or "Drop", F7), and the recovery list's `removed` is the chain's plus the current list's. It is the one secret that can still get out, so the app never asks for it in everyday use.
 A leaked code can't be taken back by anyone but the admin, who changes it (admin only) with a new list.
 
 ## 4. Flows
@@ -158,15 +158,16 @@ from any member; what was only on the old phone (preferences, a running game) do
 **Removing a phone.** It is a **Fresh start of today's data** (section 5): a new list without the phone, `kept` holding what counts today, so the removed phone's
 games and decks stay, and a new group secret sealed for the others (and the recovery key). Phones don't stay in the old room for the data, only for the door (section 1, M6c). A phone that is away gets the new
 secret in the old room's door, from the admin or the Pi when it next meets them, or from a file: a file made after a removal carries the new secret sealed for each remaining phone. Edits
-the removed phone made that the admin hadn't got (last night's game) are shown as waiting: one row per device in the admin panel, all or nothing (Norman, 2026-12-20). The admin may add them to `kept` with a new list, or press "Drop them", a list change (`dropped`) that needs the passkey if the list has one; the row stays until one of the two. A removed phone is hidden from the data, offers "Join again" and "Leave the group", and is listed in the "Removed" fold on the group page for everyone. A phone that was away needs no passkey to catch up: the same two scans, or a file made after the removal; the door of section 1 (M6c) hands it the new secret while it is open.
-**Waiting edits, built (2026-12-21):** the list's `removed` entries carry the device's public keys (`{ id, name, at, keys }`, the id has to be their hash, at most `MAX_REMOVED` = 1000; a later list may not change them), so an edit a removed device signed is checked as any edit (signature, group, suite, the per-signer cap). When a phone takes a list that removes a device, it deletes that device's edits it had counted and no longer needed (not winners of the old replay: the admin had them too, and its `kept` holds what still decides something); the rest of the removed device's edits are waiting, kept with their signatures and passed on, so they reach the admin from whichever phone holds them. A phone that was behind may also pass the admin an edit it had already counted and superseded; adding or dropping it is harmless.
-
+the removed phone made that the admin hadn't got (last night's game) are lost: they are not stored and never counted (F1; the admin enters by hand what is missing). The list's `removed` entries still carry the device's public keys (`{ id, name, at, keys }`, the id has to be their hash, at most `MAX_REMOVED` = 1000; a later list may not change them): they are the line identity the door uses to tell a removed device, and a removed id is never listed again. A removed phone is hidden from the data, offers "Join again" (which leaves the group and gets new keys) and "Leave the group", and is listed in the "Removed" fold on the group page for everyone. A phone that was away needs no passkey to catch up: the same two scans, or a file made after the removal; the door of section 1 (M6c) hands it the new secret while it is open.
+**Several changes at once (F5).** Every list change by the admin runs alone under `navigator.locks` (`deck-atlas-admin-<group>`; a queue of our own where there are none, as in tests) and from the list it started from (`takeFrom`: "The list changed. Try again." if the stored list is no longer that one). A removal whose new secret was never made (the app stopped in between) is repaired by the admin device when it starts (F11). A new passkey must sign the new list's challenge before it is listed (F13). A gift from the current admin replaces a stored secret of the same number if that one's gift is not the admin's (F14). A list that is well formed, of this group and ranks above the stored one, but is not signed as the stored list asks, blocks the sender (F17).
+**A removed device away from the admin in a handover or recovery (F6).** A device that holds a list naming it but refused three lists that rank above its own is "out of step": it shows the removed-device card without Leave and offers "Join again with new keys".
+**Remove the old device in the same step (Norman, 2026-12-21).** When the admin adds a device for a player who already has one, "Add a device" offers "Remove the old device" (one chip for each other device of that player, never this phone). The new device is added first (one list), then the normal removal runs (a Fresh start of today's data without the old one, a new secret sealed for the new device too), so the player is never without a device if it fails. This is the way back for a player who pressed Leave and scans in again: the old entry would otherwise stay listed as a second device.
 **Connecting.** Trystero with our own identity. A phone whose user id isn't on the list is **connected and ignored**: nothing is sent to it, and its
 messages are refused before they arrive (`onReceive` sees the sender and the size first). Refusing it in the handshake made it retry about 20
 times a second. The same gate stops a flood: one invalid signature from a listed phone, or a flood, stops reading from that phone for 10 minutes, also if it connects again (`BLOCK`; Norman, 2026-12-21). Checking costs 0.08 ms.
 Two rooms at once (the group's and a one-time one) work.
 
-**No "Something's wrong" screen (Norman, 2026-12-20).** No detection logic either. The admin actions (add, remove, waiting edits, Fresh start, passkeys) are an admin panel on the admin's device, mentioned once when the group starts. Members tell the admin.
+**No "Something's wrong" screen (Norman, 2026-12-20).** No detection logic either. The admin actions (add, remove, Fresh start, passkeys) are an admin panel on the admin's device, mentioned once when the group starts. Members tell the admin.
 
 ## 5. Snapshots and Fresh start
 
@@ -177,8 +178,8 @@ Two rooms at once (the group's and a one-time one) work.
   or is signed by a phone on the list and is not in `dropped`.
 - A removal is a Fresh start of today's data, so the removed phone's games, decks and players stay. Only a Fresh start from a snapshot, or a
   `dropped` edit, takes something back.
-- Edits that a remaining phone made and hadn't shared yet must survive. What was signed by a removed phone and isn't in `kept` waits for the admin (section 4); what the admin had counted and superseded when it removed the phone goes.
-- **A Fresh start and waiting edits (2026-12-21):** a Fresh start from today's data leaves them waiting, as it leaves `dropped` and the rest of the list alone, so the row stays until the admin keeps or drops them. One from a snapshot sets the cutoff, and an edit dated before it that isn't kept is deleted like any late edit, so those waiting go with it and a later copy is refused. A second removal leaves the first one's waiting edits waiting.
+- Edits that a remaining phone made and hadn't shared yet must survive. What was signed by a removed phone and isn't in `kept` is not believed and not stored (F1); what the admin had counted and superseded when it removed the phone goes.
+- **The restore cutoff (F2):** the cutoff of a Fresh start from a snapshot is the smaller of the clock and the newest held edit + 1, never the bare clock; `recoverAdmin` brings a cutoff that is ahead of its clock back to the clock.
 - **A Fresh start drops the old signatures:** the edits in `kept` need none, which keeps files small with quantum-safe signatures and is how a
   group moves to a new suite.
 - The same step starts the group in this version (section 7) and can later move it to another suite: old signatures then no longer matter.
@@ -274,18 +275,20 @@ Each with its attacks from section 2 written as failing tests first. Workers are
   - **Folder rule:** `sync` may import `crypto` (types, the user ids of the list, the joining codes, the room's name) and nothing else new; it never reaches storage: the database's functions are handed to it as handlers (`GroupStore`), put together in `src/members-link.ts`. `tests/folders.test.ts`.
 - [ ] **M6. Split in two (Norman, 2026-12-20).** The four test layers are in [members-testing.md](members-testing.md).
   - [x] **M6a. The switch-over:** the app onto the members database and sync; the old shared-key code removed (the two `crypto.subtle` exceptions go); "Your group has moved"; starting a group through the new flow (from the starting file too); ending the "new groups are paused" hotfix.
-  - [x] **M6c. The door to the old room** (Norman, 2026-12-21), after M6a, before M6b: after a removal every member's device also joins the room of the previous secret and hands the sealed gift to listed devices that show up, until it has seen all of them in the new room or 30 days have passed (section 1). The admin panel's "Away since <date>" for a device still away after that is M6b.
+  - [x] **M6c. The door to the old room** (Norman, 2026-12-21), after M6a, before M6b: after a removal the admin's device and a server (not every member's device since round 2) also join the room of the previous secret and hand the sealed gift to listed devices that show up, until they have seen all of them in the new room or 30 days have passed (section 1). The admin panel's "Away since <date>" for a device still away after that is M6b.
   - [x] **M6b. The screens**, built from [ui-kit.md](ui-kit.md) and `mockups/members.html`: members add the app to the home screen first and scan in from there (on an iPhone the home-screen app has storage of its own, phone test 2026-12-20); the two scans, joining by text with the check code, the group page (people by name, server dot, "Removed" fold, result box), the admin panel (devices, passkeys, waiting edits with "Drop them", Fresh start), the removed device's screen. The recovery and admin-handover screens come later in their own mockup. Deleting a deck for good asks for the deck's name (section 1).
 - **The move: 23 December 2026 (Norman, 2026-12-21).** Every player who uses the app is at the table, so it is a clean move: all scan in that night; the door is not
   needed then. Plan:
   - **21 Dec:** the independent Opus review (design and code); fix everything it finds (Norman); check that the moving script's output is the starting file the app
     reads, finish it if not, tests on made-up data.
-  - **The Opus review's fixes (Norman, 2026-12-21 evening):** the review is `deck-atlas-tests/2026-12-21-members/opus-security-review.md` (F1–F19). Fix all of it. Decided:
-    - **Waiting edits are dropped** (F1): a removed device's edits never count; the admin re-enters by hand what is missing. No panel row, no "Add them"/"Drop them".
-    - **Records lock when a device is added** (F4): once a player has a device on the list, a non-owner edit of that player's records counts only if it is in `kept`, whatever its date. Adding the device puts the current winners of the player's records into `kept`. Time only orders last-writer-wins. Also: a non-kept edit dated before its signer's own `added` doesn't count.
-    - **The recovery code ranks above everything** (F2, F6, F7): a higher term is exempt from the monotonic checks (cutoff, removed); the recovery screen can drop the security keys.
-    - **The door only on the Pi and the admin's device** (reverses the M6c choice that every device keeps it).
-    - **Keys per phone and group, before the move**: each group gets its own key pair on a phone, made at start or join.
+  - [x] **The Opus review's fixes (Norman, 2026-12-21 evening):** the review is `deck-atlas-tests/2026-12-21-members/opus-security-review.md` (F1–F19). Fixed in round 1 (`members-fix-a.md`, `members-fix-b.md`) and round 2 (`members-r2-a.md`, `members-r2-b.md`). Decided:
+    - [x] **Waiting edits are dropped** (F1): a removed device's edits never count; the admin re-enters by hand what is missing. No panel row, no "Add them"/"Drop them".
+    - [x] **Records lock when a device is added** (F4): once a player has a device on the list, a non-owner edit of that player's records counts only if it is in `kept`, whatever its date. Adding the device puts the current winners of the player's records into `kept`. Time only orders last-writer-wins. Also: a non-kept edit dated before its signer's own `added` doesn't count.
+    - [x] **The recovery code ranks above everything** (F2, F6, F7): a higher term is exempt from the monotonic checks (cutoff, removed); the recovery screen can drop the security keys.
+    - [x] **The door only on the Pi and the admin's device** (reverses the M6c choice that every device keeps it).
+    - [x] **Keys per phone and group, before the move**: each group gets its own key pair on a phone, made at start or join (F12).
+    - [x] **Joining** (F8, F9, F18): a commit-then-reveal check code, a link counts as text, the names only after the admin's "Matches".
+    - [x] **"Remove the old device"** in Add a device (D2).
   - **22 Dec:** push the `members` branch (not main) for CI, so the iPhone (WebKit) tests run (Norman's OK; first check that CI deploys only from main). Phone checks
     `docs/members-phone-checks.md` A–D on a served members build, YubiKey A and B over NFC first; the Pi joins a made-up group by text (never with its real profile).
     The rehearsal (E) on made-up data. Merge `main` into `members`; all checks green.
@@ -353,7 +356,7 @@ Nothing here holds up M1. The first holds up M6 and M7.
    - **The scan screens** (A) are one screen per side that shows its code and scans, in either order, not the mockup's fixed order. OK?
    - **Recovery and handover** (B, no mockup, built from the kit): the recovery code is pasted back at the start after the group is made (the mockup has it before the passkey step); a handover keeps security keys and drops the device passkey, so a new admin may meet the red "no passkey" line; the key name limit is 24, not 20; "Delete game" has no typed name; the recovery code is not asked for a Fresh start. All to be checked on a phone.
    - **Not done:** no e2e for a denied camera; no screen to rename a device’s label.
-10. **Waiting edits (2026-12-21, Norman 2026-12-20: "last night's game").** What a removed device made that the admin hadn't got now reaches the admin and is shown in the panel's waiting row (before, every phone deleted such edits when it took the removing list).
+10. **Waiting edits (2026-12-21, Norman 2026-12-20: "last night's game"). Dropped again by the review's F1 the same evening: a removed device's edits never count, nothing waits, there is no panel row and no "Add them"/"Drop them" (`adminSettleEdits`, `readWaiting`, `AdminWaiting.svelte` are gone; `removed` keeps the keys, `dropped` stays for a Fresh start from a snapshot). What follows is the history.** What a removed device made that the admin hadn't got now reaches the admin and is shown in the panel's waiting row (before, every phone deleted such edits when it took the removing list).
    - **What changed.** `RemovedPhone` has `keys` (`WireKeys`, read as a listed phone's: the id must be their hash); `readList` checks them, `acceptList` refuses a list that changes a removed phone's keys or forgets one, `MAX_REMOVED` = 1000 (every read hashes each entry). `editCheckOf` (now in `crypto/list-views.ts`, split from `list.ts` for the 300-line rule) lists the removed keys as signers; `takeEditsChecked` stores such an edit with its signature, the per-signer cap applies, a wrong signature counts as forged. `prune` (in `takeList`) keeps edits of removed phones that aren't dropped, and for a phone removed by this very list deletes those the old replay counted and no longer needed. The replay is unchanged: it knows only listed phones, so waiting edits count for nothing and every phone reaches the same records (`replay-random.test.ts` now has waiting edits that the admin adds or drops: 146 waiting, 33 added, 50 dropped in 1500 histories).
    - **Decided as Norman would:** "Add them" and "Drop them" are the existing `adminSettleEdits` (`kept` or `dropped`, passkey as for any list). A Fresh start from today's data leaves waiting edits waiting (the row stays until one of the two); one from a snapshot deletes them through the cutoff, like any late edit. Old removed entries (a list made before this) can't be read: no real group is on this branch.
    - **Not done:** the stale row from a phone that was behind (see section 4) can't be told from a real one; the admin sees it only as edits to add or drop. The old list's `removed` could not be read by an older app version (none exists).
