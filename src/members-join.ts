@@ -24,6 +24,8 @@ export interface Joined {
 export interface Joining {
   /** The group and the admin, to show before the user goes on. Nothing of the members' names. */
   intro: Promise<Intro>
+  /** The admin's device refused this device: it was removed from the group and has to join with new keys. `intro` doesn't come then. */
+  refused: Promise<void>
   /** The user confirmed ("Join Friday table"). */
   confirm: () => Promise<void>
   /** null if the welcome wasn't the one this device scanned for: not the scanned admin's, not for this device, or damaged. */
@@ -53,6 +55,7 @@ export async function startJoining(phone: MemberPhone, options: Omit<JoinOptions
 
   return {
     intro: side.intro,
+    refused: side.refused,
     confirm: async () => side.go(await ownRank((await database()).db)),
     done, close: side.close,
   }

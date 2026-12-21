@@ -87,6 +87,8 @@ export interface Joining {
   check: string
   /** Who is admin of which group: shown before the person goes on. */
   intro: Promise<Intro>
+  /** The admin's device refused this device, which it had removed: it has to join with new keys. */
+  refused: Promise<void>
   /** The person said yes: true once this device is in the group, which is now the chosen one (start the app anew). */
   confirm: () => Promise<boolean>
   close: () => Promise<void>
@@ -100,6 +102,7 @@ export async function joinGroup(own: Code, adminText: string): Promise<Joining |
   return {
     check: await checkCode(own.pair, scanned),
     intro: side.intro,
+    refused: side.refused,
     close: side.close,
     async confirm() {
       await side.confirm()

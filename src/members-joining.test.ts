@@ -138,6 +138,23 @@ it('does not believe an admin that is not the one scanned: its keys or its phone
   await adminSide.close()
 })
 
+it('does not believe a refusal that is not the scanned admin’s: a new device is told it was removed only by the admin it scanned', async () => {
+  const w = await aWorld([])
+  const { admin, newcomer, side, adminSide } = await bothScanned(w, 'cleo')
+  const room = await joiningRoom(admin, newcomer)
+  const { keys } = w.phones.dan.made
+  const port = w.world.join({ appId: APP_ID, password: room.password, identity: await lineIdentity(keys, await publicKeysOf(keys)), maxReceiveBytes: MAX_RECEIVE }, room.name)
+  const peers: string[] = []
+  port.onPeerJoin(({ peerId }) => void peers.push(peerId))
+  const refused = port.makeAction('refused')
+  await w.settle()
+  // Dan sends Ada's real keys and his own under his identity.
+  for (const peerId of peers) for (const known of [w.phones.ada.made.keys, keys]) await refused.send(message({ keys: wireKeys(await publicKeysOf(known)) }), { target: peerId })
+  await w.settle()
+  expect(await Promise.race([side.refused.then(() => 'refused'), side.intro.then(() => 'intro')])).toBe('intro')
+  await adminSide.close()
+})
+
 it('refuses a welcome whose gift is not the admin’s, and one for another list: the device is not joined and keeps nothing', async () => {
   const w = await aWorld([])
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]

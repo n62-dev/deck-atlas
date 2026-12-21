@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { joinGroup, newCode, type Code, type Joining } from '../../members-app'
+  import { db } from '../../db/database'
+  import { listGroups } from '../../db/groups'
+  import { joinGroup, newCode, renewKeys, type Code, type Joining } from '../../members-app'
   import type { Intro } from '../../sync/joining-room'
   import { Attempt } from './attempt.svelte'
   import CheckCode from './CheckCode.svelte'
@@ -13,7 +15,8 @@
   /**
    * Joining a group by the two scans (docs/members-design.md section 4), from Settings' "+": this device shows its code and scans the admin's, or both as text with the check
    * code that the two people read out. This device types nothing about itself: the admin picks its player. Then the group and its admin are shown, and a tap on "Join" lets the
-   * admin's device send the group. A code opened as a link (the phone's camera) is the admin's code already taken; on an iPhone that is only right in the home-screen app.
+   * admin's device send the group. If the admin had removed this device, the admin's device refuses it and this one says so: it needs new keys, offered only when this is
+   * the one group on the phone (the keys are the phone's for every group, as in `RemovedDevice.svelte`). A code opened as a link (the phone's camera) is the admin's code already taken; on an iPhone that is only right in the home-screen app.
    */
   let own = $state<Code>()
   let joining = $state<Joining>()
@@ -24,6 +27,10 @@
   let mismatch = $state(false)
   let failed = $state(false)
   let confirming = $state(false)
+  /** The admin's device refused this one: it had removed it. */
+  let refused = $state(false)
+  /** How many groups this phone is in, once known. */
+  let others = $state<number>()
   const saving = new Attempt()
   const linked = takePairLink()
   const wrongPlace = linked !== '' && inIphoneBrowser()
@@ -38,13 +45,20 @@
     byText = viaText
     matched = false
     void made.intro.then(found => (intro = found))
+    void made.refused.then(() => ((refused = true), listGroups(db).then(groups => (others = groups.length), () => {})))
     return true
   }
 
   async function start() {
     await joining?.close()
     joining = intro = undefined
-    byText = mismatch = failed = false
+    byText = mismatch = failed = refused = false
+    others = undefined
+  }
+
+  async function newKeys() {
+    await joining?.close()
+    if (await saving.run(renewKeys)) startAnew({ page: 'join' })
   }
 
   async function join() {
@@ -64,6 +78,18 @@
   <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void start()}>Start again</button></div>
 {:else if joining && byText && !matched}
   <CheckCode code={joining.check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.close())} />
+{:else if joining && refused}
+  <div role="alert" class="settings-result problem"><b>The admin removed this device.</b> It can’t join with its old keys.</div>
+  <div class="settings-step">
+    {#if others === undefined}
+      <!-- Counting the groups on this phone. -->
+    {:else if others > 0}
+      <p>To join again with new keys, first leave the other groups on this phone.</p>
+    {:else}
+      <button type="button" class="kit-button primary wide" onclick={() => void newKeys()}>Join again with new keys</button>
+    {/if}
+    <button type="button" class="kit-button quiet wide" onclick={() => void start()}>Cancel</button>
+  </div>
 {:else if joining && intro}
   <div class="box">
     <h3>{intro.groupName}</h3>

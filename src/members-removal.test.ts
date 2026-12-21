@@ -92,7 +92,9 @@ it('brings a listed device that was away up to date by the same two scans, with 
   const again = await startAdminJoining(w.phones.ada.db, w.phones.ada.phone, w.phones.ada.link!, { keys: w.phones.ada.phone.keys, own: adminCode, scanned: xenaCode, intro: { group: w.first.group, groupName: 'Friday table', adminName: 'Ada' }, join: w.world.join }, () => NOW)
   const xenaSide = await startJoining(w.phones.xena.phone, { own: xenaCode, scanned: adminCode, join: w.world.join }, () => w.phones.xena.db)
   expect(await again.candidate).toMatchObject({ status: 'removed' })
-  await xenaSide.intro
+  // The removed phone is told it was refused (not shown the group), so that its screen can say so and offer new keys.
+  await xenaSide.refused
+  expect(await Promise.race([xenaSide.intro.then(() => 'intro'), new Promise(resolve => setTimeout(() => resolve('none'), 50))])).toBe('none')
   await expect(again.add({ player: 'x', name: 'x', kind: 'device', label: '' }, w.g.keyA.assert)).rejects.toThrow('removed')
   await expect(again.catchUp()).rejects.toThrow('removed')
   await again.close()

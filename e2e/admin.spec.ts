@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { FRIDAY, startingFile } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
 import { savedGames } from './helpers.js'
-import { joinGroup, openGroup, openTab, phone, startGroup, test } from './phones.js'
+import { addGroup, joinGroup, leaveGroup, openAddDevice, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 /* The admin panel (docs/members-design.md sections 1, 4, 5; M6b): who sees it, devices, Fresh start, hand over, the recovery code and the admin's rights over games. Made-up data only. */
 
@@ -12,6 +12,11 @@ async function openPanel(page: Page) {
   await openGroup(page)
   await panel(page).click()
   await expect(page.getByRole('heading', { name: 'Admin', exact: true })).toBeVisible()
+}
+/** Backs out of the admin panel's pages to the group's page. */
+async function backToGroupPage(page: Page) {
+  for (let step = 0; step < 4 && !(await page.getByRole('heading', { name: 'Share' }).isVisible()); step++) await page.getByRole('button', { name: 'Back', exact: true }).last().click()
+  await expect(page.getByRole('heading', { name: 'Share' })).toBeVisible()
 }
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
 
@@ -99,6 +104,39 @@ test('a device the admin removed is told through the door of the old room, shows
   await expect(wren.getByRole('heading', { name: 'Share' })).toBeVisible()
   await wren.locator('summary', { hasText: 'Removed' }).click()
   await expect(wren.getByText(/^Tobin, removed \w{3} \d{1,2} \w{3}$/)).toBeVisible()
+})
+
+test('a removed device that left the group is refused when it scans in again, says so on its own screen, and joins with new keys (members-3, members-4)', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const { wren, tobin } = await twoPhones(browser)
+  await openPanel(wren)
+  await row(wren, 'Devices').click()
+  await wren.locator('.adm-row').filter({ hasText: 'Tobin' }).getByRole('button', { name: 'Remove' }).click()
+  await wren.getByRole('dialog', { name: /^Remove / }).getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(wren.getByRole('status')).toContainText('was removed.')
+  await backToGroupPage(wren)
+  // Tobin leaves the group (nobody told him, or he was told: the same button) and scans in again with his old keys.
+  await openGroup(tobin)
+  await leaveGroup(tobin, 'Friday table')
+  await backToGroupPage(wren)
+  await openAddDevice(wren)
+  await addGroup(tobin, 'Join a group')
+  const [adminCode, newCode] = [await wren.getByRole('textbox', { name: 'Your code' }).inputValue(), await tobin.getByRole('textbox', { name: 'Your code' }).inputValue()]
+  await wren.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)
+  await wren.getByRole('button', { name: 'Show the check code' }).click()
+  await tobin.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
+  await tobin.getByRole('button', { name: 'Show the check code' }).click()
+  for (const page of [wren, tobin]) await page.getByRole('button', { name: 'Matches', exact: true }).click()
+  // The admin refuses the old keys and says why; the new device says it too and, being in no group, offers new keys.
+  await expect(wren.getByRole('alert')).toContainText('It has to join again with new keys', { timeout: 30_000 })
+  await expect(tobin.getByRole('alert')).toContainText('The admin removed this device', { timeout: 30_000 })
+  await expect(tobin.getByRole('button', { name: /^Join Friday table/ })).toHaveCount(0)
+  await tobin.getByRole('button', { name: 'Join again with new keys' }).click()
+  // The app starts anew on the join screen; with the new keys the admin adds it back.
+  await expect(tobin.getByRole('textbox', { name: 'Your code' })).toBeVisible({ timeout: 30_000 })
+  await backToGroupPage(wren)
+  await joinGroup(wren, tobin, 'Tobin')
 })
 
 test('a Fresh start from today’s data says that nothing is taken back, then signs it; a waiting edits row is not there without any', async ({ browser, browserName }) => {

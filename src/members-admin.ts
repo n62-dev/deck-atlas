@@ -82,11 +82,12 @@ export interface AdminJoining {
 }
 
 export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone, link: Link | null, options: JoinOptions & { intro: Intro }, now = () => Date.now()): Promise<AdminJoining> {
-  const side = await joinAsAdmin(options)
   const statusOf = async (id: string): Promise<Status> => {
     const list = await currentList(db)
     return list?.removed.some(gone => gone.id === id) ? 'removed' : list?.phones.some(listed => listed.id === id) ? 'listed' : 'new'
   }
+  // A removed device is told it is refused, and gets nothing of the group.
+  const side = await joinAsAdmin({ ...options, refuses: async id => (await statusOf(id)) === 'removed' })
   const candidate = side.candidate.then(async found => ({ ...found, status: await statusOf(found.id) }))
   const who = async (wanted: Status) => {
     const found = await candidate
