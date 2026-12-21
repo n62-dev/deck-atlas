@@ -40,5 +40,5 @@ export async function readBinnedGames(db: Database): Promise<BinnedGame[]> {
 /** Whether this phone is the group's admin. */
 export async function isAdmin(db: Database): Promise<boolean> {
   const list = (await db.list.get('current'))?.list
-  return list !== undefined && list.admin.phone === (await db.thisPhone()).id
+  return list !== undefined && list.admin.phone === (await db.thisPhone())?.id
 }

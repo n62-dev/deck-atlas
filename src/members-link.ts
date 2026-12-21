@@ -15,7 +15,7 @@ import { connectGroup, type GroupConnection, type GroupEvents, type GroupOptions
 /**
  * Puts the group's connection together with the database (docs/members-design.md section 4): sync/ knows nothing of storage, db/ nothing of the line, and this file
  * hands the one the functions of the other. Nothing here decides what is true: `takeList`, `takeEditsChecked` and `openGift` check everything that comes in.
- * Screens (M6) use `linkGroup` and the admin and joining functions next to this file; this phone's keys come from `loadPhoneKeys` / `makePhoneKeys`.
+ * Screens (M6) use `linkGroup` and the admin and joining functions next to this file; this phone's keys in a group come from `loadGroupPhone` / `newPhone` (`db/own-phone.ts`).
  */
 
 /** This phone: its keys, and its id on the member list (a hash of its public keys). */

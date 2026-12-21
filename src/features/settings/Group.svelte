@@ -19,7 +19,7 @@
 
   /**
    * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; the box that says what was
-   * added; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); Share (Wi-Fi, by file, the connection log); Leave, in red.
+   * added; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); Share (Wi-Fi, by file, the connection log); a quiet "Scan in with the admin" for a member; Leave, in red.
    * A device taken off the list sees only that, with Join again and Leave (`RemovedDevice.svelte`). The group's data and its running game go together, so leaving waits until the game
    * is over. Leaving deletes the group's database and starts the app anew with another group or none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
    */
@@ -31,9 +31,11 @@
     onLeft: () => void
     /** The admin panel, or for a member the way to take over with the recovery code. */
     onAdmin: () => void
+    /** "Scan in with the admin": this device, listed already, catches up with the admin's device (`JoinGroup` in group mode). */
+    onScanIn: (group: string) => void
   }
 
-  const { nearby, gameRunning, onAddDecks, onBack, onLeft, onAdmin }: Props = $props()
+  const { nearby, gameRunning, onAddDecks, onBack, onLeft, onAdmin, onScanIn }: Props = $props()
   /** The group has just started, or this phone has just joined it: what to do next, or the box that says so, comes first. */
   const started = justStarted()
   const joined = justJoined()
@@ -78,9 +80,9 @@
       <GroupName {name} onClose={() => (renaming = false)} />
     {/if}
     {#if gone}
-      <RemovedDevice adminName={$people?.adminName ?? ''} onLeave={() => void askToLeave()} />
+      <RemovedDevice adminName={$people?.adminName ?? ''} {gameRunning} onLeave={() => void askToLeave()} />
     {:else}
-      {#if outOfStep}<RemovedDevice adminName={$people?.adminName ?? ''} outOfStep />{/if}
+      {#if outOfStep}<RemovedDevice adminName={$people?.adminName ?? ''} {gameRunning} outOfStep />{/if}
       {#each notices as notice (notice)}
         <div role="status" class="settings-result"><Info aria-hidden="true" /><b>{notice}</b></div>
       {/each}
@@ -102,6 +104,10 @@
       <WiFi {nearby} />
       <ShareFile groupName={name} />
       <ConnectionLog />
+      <!-- For a device that was away past the door to the old room: it catches up with the admin's device (the admin's own has nobody to scan in with). -->
+      {#if !admin}
+        <button type="button" class="kit-button quiet wide scan-in" onclick={() => onScanIn($group.id)}>Scan in with the admin</button>
+      {/if}
 
       <!-- Apart from Share, as far as a section. -->
       {#if gameRunning}
@@ -133,5 +139,9 @@
   /* What comes next stands apart from the rows under it. */
   .next {
     margin-bottom: 0.75rem;
+  }
+
+  .scan-in {
+    margin-top: 0.75rem;
   }
 </style>

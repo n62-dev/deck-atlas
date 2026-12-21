@@ -3,7 +3,7 @@ import { domainTag, hashData, isKnownSuite, signedBytes, SUITE_1, suiteOf, SUITE
 import { toBase64Url } from './bytes'
 import { editId, sign, verify } from './sign'
 import { seal, open } from './seal'
-import { loadPhoneKeys, makePhoneKeys, phoneId, publicKeysOf, savePhoneKeys } from './keys'
+import { addGroupKeys, loadGroupKeys, makePhoneKeys, phoneId, publicKeysOf } from './keys'
 import { newRecoveryCode, openRecoveryKey, sealRecoveryKey } from './recovery'
 
 afterEach(() => { delete SUITES[2] })
@@ -69,9 +69,9 @@ it('works with a made-up suite 2 as it does with suite 1, and keeps the two apar
   expect(await openRecoveryKey(code, 'made-up-group', await sealRecoveryKey(2, code, 'made-up-group', secret))).toEqual(secret)
 
   // A phone keeps keys of both suites at once.
-  await savePhoneKeys(one)
-  await savePhoneKeys(two)
-  expect([(await loadPhoneKeys(1))!.suite, (await loadPhoneKeys(2))!.suite]).toEqual([1, 2])
+  await addGroupKeys('made-up-group', one)
+  await addGroupKeys('made-up-group', two)
+  expect([(await loadGroupKeys('made-up-group', 1))!.suite, (await loadGroupKeys('made-up-group', 2))!.suite]).toEqual([1, 2])
 })
 
 it('refuses everything of suite 2 again once this app doesn’t know it', async () => {

@@ -1,0 +1,139 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { userIdOf } from './crypto/identity'
+import { newPairCode, pairLink } from './crypto/joining'
+import { deleteGroupKeys, loadGroupKeys } from './crypto/keys'
+import { makeGift } from './crypto/gift'
+import { addPhone, bodyOf, wireKeys } from './crypto/list'
+import { signList } from './crypto/list-accept'
+import { MembersDatabase } from './db/members-database'
+import { keepGroupPhone, loadGroupPhone } from './db/own-phone'
+import { newGroupId, startGroup } from './db/start-group'
+import { fakeStorage } from './db/test-phones'
+import { joinGroup, newJoinCode } from './members-app'
+import { startAdminJoining } from './members-admin'
+import { aWorld, NOW } from './members-test-world'
+import { joinAsAdmin } from './sync/joining-room'
+
+const GROUP = 'made-up-group'
+
+/** Keys for each phone and group (docs/members-round2-plan.md WP-A): what a joining keeps, and where. The world's group is `made-up-group`. */
+
+type World = Awaited<ReturnType<typeof aWorld>>
+
+beforeEach(() => void vi.stubGlobal('localStorage', fakeStorage()))
+afterEach(async () => {
+  vi.unstubAllGlobals()
+  // The world's group is always the same one.
+  await deleteGroupKeys(GROUP)
+})
+
+const introOf = (group: string) => ({ group, groupName: 'Friday table', adminName: 'Ada' })
+
+/** A device that joins (its code from `newJoinCode`, as the screen makes it), the admin's side that scanned it, and the joining. `named` is the group the admin says. */
+async function aJoining(w: World, group?: string, named = GROUP) {
+  const own = await newJoinCode(group)
+  const admin = newPairCode(w.phones.ada.phone.publicKeys, w.phones.ada.phone.id)
+  const db = new MembersDatabase(crypto.randomUUID())
+  const adminSide = await startAdminJoining(w.phones.ada.db, w.phones.ada.phone, null, { keys: w.phones.ada.phone.keys, own: admin, scanned: own.pair, intro: introOf(named), join: w.world.join }, () => NOW)
+  const joining = (await joinGroup(own, pairLink(admin), { join: w.world.join, openDb: () => db }))!
+  return { own, admin, db, adminSide, joining }
+}
+
+const wentLog = (w: World) => w.world.log.filter(line => line.action === 'go')
+
+it('makes new keys for each joining from "+", and the keys of the group itself for "Scan in with the admin"', async () => {
+  const [one, two] = [await newJoinCode(), await newJoinCode()]
+  expect([one.group, one.phone.id === two.phone.id]).toEqual([null, false])
+  const kept = newGroupId()
+  expect(await keepGroupPhone(kept, one.phone)).toBe(true)
+  const again = await newJoinCode(kept)
+  expect([again.group, again.phone.id]).toEqual([kept, one.phone.id])
+  await expect(newJoinCode('a-group-with-no-keys')).rejects.toThrow('no keys')
+})
+
+it('keeps new keys under the group the welcome names, only after its list is taken, and nowhere else', async () => {
+  const w = await aWorld([])
+  const { own, db, adminSide, joining } = await aJoining(w)
+  await joining.intro
+  expect(await joining.problem).toBeNull()
+  expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
+  const confirmed = joining.confirm()
+  await adminSide.went
+  expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
+  await adminSide.add({ player: w.player('cleo'), name: 'Cleo', kind: 'device', label: '' }, w.g.keyA.assert)
+  expect(await confirmed).toBe(true)
+  await db.open()
+  expect((await db.list.get('current'))?.list.phones.some(({ id }) => id === own.phone.id)).toBe(true)
+  expect((await loadGroupPhone(GROUP))?.id).toBe(own.phone.id)
+  expect(fakeStorageOf().getItem('deck-atlas-open-group')).toBe(`deck-atlas-members-${GROUP}`)
+})
+
+it('keeps nothing when the welcome is refused: the group is not joined, so the keys belong to no group', async () => {
+  const w = await aWorld([])
+  const own = await newJoinCode()
+  const admin = newPairCode(w.phones.ada.phone.publicKeys, w.phones.ada.phone.id)
+  const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: own.pair, intro: introOf('group-refused-welcome'), join: w.world.join })
+  const joining = (await joinGroup(own, pairLink(admin), { join: w.world.join, openDb: () => new MembersDatabase(crypto.randomUUID()) }))!
+  await rawAdmin.candidate
+  await joining.intro
+  const confirmed = joining.confirm()
+  await rawAdmin.went
+  // The list is the admin's and well formed, but for another group than the one the intro named.
+  const list = await signList(addPhone(bodyOf((await w.phones.ada.db.list.get('current'))!.list), { ...w.phones.cleo.made.entry, id: own.phone.id, keys: wireKeys(own.phone.publicKeys), added: NOW }), w.phones.ada.phone.keys, w.g.keyA.assert)
+  const gift = await makeGift({ keys: w.phones.ada.phone.keys, list: bodyOf(list), secret: w.secret, to: [own.phone.id] })
+  await rawAdmin.welcome({ lists: [JSON.parse(JSON.stringify(list))], gift: JSON.parse(JSON.stringify(gift)) })
+  expect(await confirmed).toBe(false)
+  expect(await loadGroupKeys('group-refused-welcome', 1)).toBeUndefined()
+  expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
+})
+
+it('stops a joining from "+" whose admin names a group that is on this phone already, before it says go', async () => {
+  const w = await aWorld([])
+  const here = newGroupId()
+  const phone = (await newJoinCode()).phone
+  await keepGroupPhone(here, phone)
+  await startGroup({ phone, group: here, groupName: 'Here table', myName: 'Ben', origin: 'https://atlas.example', rpId: 'atlas.example', passkeys: [] })
+  const { joining, adminSide } = await aJoining(w, undefined, here)
+  await joining.intro
+  expect(await joining.problem).toBe('already-here')
+  expect(await joining.confirm()).toBe(false)
+  await joining.stop()
+  expect(wentLog(w)).toHaveLength(0)
+  await adminSide.close()
+})
+
+it('stops a "Scan in with the admin" from one group’s page whose admin names another group: its keys never join a group they were not made for', async () => {
+  const w = await aWorld([])
+  const mine = newGroupId()
+  await keepGroupPhone(mine, (await newJoinCode()).phone)
+  const { joining, adminSide } = await aJoining(w, mine, GROUP)
+  await joining.intro
+  expect(await joining.problem).toBe('other-group')
+  expect(await joining.confirm()).toBe(false)
+  await joining.stop()
+  expect(wentLog(w)).toHaveLength(0)
+  expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()
+  await adminSide.close()
+})
+
+it('lets a "Scan in with the admin" go on when the admin names the group of the page', async () => {
+  const w = await aWorld([])
+  await keepGroupPhone(GROUP, (await newJoinCode()).phone)
+  const { joining, adminSide } = await aJoining(w, GROUP, GROUP)
+  await joining.intro
+  expect(await joining.problem).toBeNull()
+  await joining.stop()
+  await adminSide.close()
+})
+
+it('gives a phone in two groups a different phone id and connection user id in each', async () => {
+  const [first, second] = [newGroupId(), newGroupId()]
+  const [one, two] = [(await newJoinCode()).phone, (await newJoinCode()).phone]
+  await keepGroupPhone(first, one)
+  await keepGroupPhone(second, two)
+  const [inFirst, inSecond] = [(await loadGroupPhone(first))!, (await loadGroupPhone(second))!]
+  expect(inFirst.id).not.toBe(inSecond.id)
+  expect(await userIdOf(inFirst.publicKeys)).not.toBe(await userIdOf(inSecond.publicKeys))
+})
+
+const fakeStorageOf = () => localStorage as unknown as ReturnType<typeof fakeStorage>

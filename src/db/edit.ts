@@ -39,6 +39,8 @@ const ADMIN_IN_GAMES = ['deletedAt', 'goneAt']
  */
 export async function create<K extends Kind>(db: Database, kind: K, values: Values<K>, id?: string): Promise<string> {
   const phone = await db.phone
+  // No keys in this group: nothing this phone makes would count.
+  if (!phone) throw new NotOwner('')
   const record = id ?? (kind === 'group' ? GROUP_ID : newRecordId(kind, phone.id))
   const fields: Fields = {}
   for (const [name, { empty }] of fieldsOf(kind)) if (name !== 'phones') fields[name] = (values as Fields)[name] ?? empty
@@ -73,7 +75,7 @@ const isMe = (player: string, me: string | null, players: Records['players'][]) 
 /** Throws if this phone's person may not change the record (the replay would not count it). */
 async function allowed(db: Database, record: Fields, values: Fields): Promise<void> {
   if ('result' in record) {
-    const admin = (await db.list.get('current'))?.list.admin.phone === (await db.phone).id
+    const admin = (await db.list.get('current'))?.list.admin.phone === (await db.phone)?.id
     const names = Object.keys(values)
     if (names.some(name => !EDITABLE_IN_GAMES.includes(name) && !ADMIN_IN_GAMES.includes(name))) throw new Error('A finished game is final.')
     if (!admin && names.some(name => ADMIN_IN_GAMES.includes(name))) throw new NotOwner('the admin')
@@ -82,7 +84,7 @@ async function allowed(db: Database, record: Fields, values: Fields): Promise<vo
   // The group's name: the admin's device only. `list.admin.phone` is this phone's id there.
   if (record.id === GROUP_ID) {
     const list = (await db.list.get('current'))?.list
-    if (list?.admin.phone !== (await db.phone).id) throw new NotOwner('the admin')
+    if (list?.admin.phone !== (await db.phone)?.id) throw new NotOwner('the admin')
     return
   }
   const [person, players] = [(await db.getOwn())?.me ?? null, await db.players.toArray()]
@@ -109,7 +111,7 @@ async function sign(db: Database, record: string, fields: Fields, create: boolea
   const [phone, list] = [await db.phone, (await db.list.get('current'))?.list]
   // A game finished after leaving would otherwise go to the next group the phone joins.
   if (!list) throw new Error('This phone is in no group.')
-  if (!list.phones.some(({ id }) => id === phone.id)) throw new Error('This phone is not on the group’s list.')
+  if (!phone || !list.phones.some(({ id }) => id === phone.id)) throw new Error('This phone is not on the group’s list.')
   const added = list.phones.find(({ id }) => id === phone.id)!.added
   const edit = await signEdit(phone.keys, { group: list.group, record, time: await timeFor(db, record, added), fields, ...(create && { create: true as const }) })
   const taken = await takeEditsChecked(db, [JSON.parse(JSON.stringify(edit))])

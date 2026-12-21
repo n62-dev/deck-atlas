@@ -1,6 +1,9 @@
-import { loadPhoneKeys, makePhoneKeys, phoneId, publicKeysOf, savePhoneKeys, type PhoneKeys, type PublicKeys } from '../crypto/keys'
+import { addGroupKeys, deleteGroupKeys, loadGroupKeys, makePhoneKeys, phoneId, publicKeysOf, type PhoneKeys, type PublicKeys } from '../crypto/keys'
 
-/** This phone: its keys (made once, kept in a database of their own, never exportable) and its id on the member lists. */
+/**
+ * This phone in one group: its keys there (made for that group, kept in a database of their own, never exportable) and its id on that group's member lists. A phone has
+ * keys of its own in every group, so that two groups can't tell it is the same phone.
+ */
 export interface Phone {
   keys: PhoneKeys
   publicKeys: PublicKeys
@@ -15,20 +18,19 @@ export async function phoneOf(keys: PhoneKeys): Promise<Phone> {
   return { keys, publicKeys, id: await phoneId(publicKeys) }
 }
 
-/** The phone's keys, made at the first start. Another window may make them at the same moment; then the first saved ones stay (read back after saving). */
-export async function loadOwnPhone(): Promise<Phone> {
-  let keys = await loadPhoneKeys(SUITE)
-  if (!keys) {
-    await savePhoneKeys(await makePhoneKeys(SUITE))
-    keys = (await loadPhoneKeys(SUITE))!
-  }
-  return phoneOf(keys)
+/** New keys, in memory only: they belong to no group until `keepGroupPhone` (a start, or a join whose welcome was opened). */
+export async function newPhone(): Promise<Phone> {
+  return phoneOf(await makePhoneKeys(SUITE))
 }
 
-/**
- * New keys for this phone, for a device that was removed and joins again (docs/members-design.md section 8): a removed phone's id can't be listed again. They are the phone's keys
- * for every group on it, so another group the phone is in would have to be joined again; the screen says so. The app starts anew after it.
- */
-export async function renewOwnPhone(): Promise<void> {
-  await savePhoneKeys(await makePhoneKeys(SUITE))
+/** This phone's keys in a group; null if it has none there, or no group. Never makes keys, so two windows can't make two sets. */
+export async function loadGroupPhone(group: string | null): Promise<Phone | null> {
+  const keys = group === null ? undefined : await loadGroupKeys(group, SUITE)
+  return keys ? phoneOf(keys) : null
 }
+
+/** Keeps this phone's keys for the group; false if it has keys there already (they stay, as the list names them). */
+export const keepGroupPhone = (group: string, phone: Phone): Promise<boolean> => addGroupKeys(group, phone.keys)
+
+/** The group is left: its keys go with it. */
+export const forgetGroupPhone = deleteGroupKeys

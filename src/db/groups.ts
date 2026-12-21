@@ -1,6 +1,8 @@
 import { Dexie } from 'dexie'
 import { Database, isGroupDatabase, NO_GROUP, OPEN_GROUP_KEY, openGroup } from './database'
 import { leaveGroup, readGroup } from './group'
+import { groupOfDatabase, MembersDatabase, membersDatabaseName } from './members-database'
+import { forgetGroupPhone } from './own-phone'
 
 /**
  * Several groups on one phone (et-28, docs/groups-design.md): a database per group, `deck-atlas-members-<group id>`. The list of groups is the list of those
@@ -37,7 +39,7 @@ export const listGroups = (open: Database): Promise<PhoneGroup[]> => inTurn(() =
 async function readGroups(open: Database): Promise<PhoneGroup[]> {
   const groups: PhoneGroup[] = []
   for (const database of (await Dexie.getDatabaseNames()).filter(isGroupDatabase)) {
-    const other = database === open.name ? open : new Database(database, open.phone)
+    const other = database === open.name ? open : new Database(database)
     try {
       const group = await readGroup(other)
       if (group) groups.push({ database, name: group.name, alias: group.me?.name ?? null, open: other === open })
@@ -49,6 +51,18 @@ async function readGroups(open: Database): Promise<PhoneGroup[]> {
   keepListed(groups)
   return groups
 }
+
+/** Whether this phone holds this group (its database has a list): a device joining from "+" is told so rather than made a second copy. */
+export const holdsGroup = (group: string): Promise<boolean> => inTurn(async () => {
+  const name = membersDatabaseName(group)
+  if (!(await Dexie.exists(name))) return false
+  const other = new MembersDatabase(name)
+  try {
+    return (await other.list.count()) > 0
+  } finally {
+    other.close()
+  }
+})
 
 /** The list as last read in this window, kept for the app's next start (switching starts it anew), only to show until it is read again. */
 const LISTED = 'deck-atlas-listed-groups'
@@ -118,7 +132,7 @@ export const removeEmpty = (open: Database): Promise<void> => inTurn(() => remov
 async function removeEmptyNow(open: Database): Promise<void> {
   for (const name of (await Dexie.getDatabaseNames()).filter(isGroupDatabase)) {
     if (name === open.name) continue
-    const other = new Database(name, open.phone)
+    const other = new Database(name)
     let empty = false
     try {
       empty = (await other.list.count()) === 0
@@ -132,13 +146,16 @@ async function removeEmptyNow(open: Database): Promise<void> {
 }
 
 /**
- * Leaves the open group: its database goes, with its running game and last table. Another group opens at the app's next start, or none.
+ * Leaves the open group: its database goes, with its running game, last table and this phone's keys in it. Another group opens at the app's next start, or none.
  * Settings offers it only while no game runs.
  */
 export async function leaveOpenGroup(open: Database, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): Promise<void> {
   const others = (await listGroups(open)).filter(group => group.database !== open.name)
   await leaveGroup(open, storage)
   await open.delete()
+  // A crash between the two leaves keys no group uses: harmless.
+  const group = groupOfDatabase(open.name)
+  if (group !== null) await forgetGroupPhone(group)
   keepListed(others)
   chooseGroup(others[0]?.database ?? NO_GROUP, storage)
 }

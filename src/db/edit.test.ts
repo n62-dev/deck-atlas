@@ -35,7 +35,7 @@ it('signs what it makes: the edit says who made it, and the record’s id names 
   const { ben, ids } = await group()
   const id = await create(ben, 'decks', { player: ids.ben, commander: 'Tide' })
   const [edited] = (await replayEdits(ben)).filter(({ record }) => record === id)
-  expect(edited.signer).toBe((await ben.phone).id)
+  expect(edited.signer).toBe((await ben.phone)!.id)
   expect(id.startsWith(`decks/${edited.signer}.`)).toBe(true)
   expect(edited.create).toBe(true)
 })
@@ -69,7 +69,7 @@ it('F3: a far-ahead edit stored by a member does not make the owner’s later ed
   const deckId = await create(anna, 'decks', { player: ids.anna, commander: 'Tide' })
   await send(anna, ben)
   const list = (await ben.list.get('current'))!.list
-  const sign = async (time: number) => JSON.parse(JSON.stringify(await signEdit((await ben.phone).keys, { group: list.group, record: deckId, time, fields: { label: 'x' } })))
+  const sign = async (time: number) => JSON.parse(JSON.stringify(await signEdit((await ben.phone)!.keys, { group: list.group, record: deckId, time, fields: { label: 'x' } })))
   // Years ahead: not even stored. Three days ahead: stored, counts only once its time has come, and meanwhile steers nothing.
   expect((await takeEditsChecked(anna, [await sign(8_000_000_000_000_000)])).stored).toBe(0)
   expect((await takeEditsChecked(anna, [await sign(Date.now() + 3 * 24 * 3600 * 1000)])).stored).toBe(1)
@@ -101,7 +101,7 @@ it('F3: an edit that is taken but does not count is refused with a message, and 
   // A restore whose cutoff is half an hour ahead of this phone's clock (as if this phone's clock were behind the admin's): everything this phone signs now is before the
   // cutoff. A restore caps its cutoff (review F2) and a list more than MAX_AHEAD ahead is held back, so the list is made with the cutoff set by hand.
   const start = (await freshStart(ben, { snapshot: snapshot.at }, Date.now()))!
-  await takeList(ben, await signList({ ...start.body, cutoff: Date.now() + 30 * 60 * 1000 }, (await ben.phone).keys, null))
+  await takeList(ben, await signList({ ...start.body, cutoff: Date.now() + 30 * 60 * 1000 }, (await ben.phone)!.keys, null))
   await send(ben, anna)
   const before = await anna.edits.count()
   await expect(edit(anna, deckId, { label: 'Late' })).rejects.toThrow('clock')

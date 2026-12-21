@@ -36,15 +36,15 @@ export async function readGroup(db: Database): Promise<Group | null> {
     name: await readGroupName(db),
     me: all.find(player => player.id === me) ?? null,
     players: listed(all).sort((a, b) => a.name.localeCompare(b.name)),
-    admin: list.admin.phone === phone.id,
-    removed: !list.phones.some(({ id }) => id === phone.id),
-    outOfStep: refused >= REFUSALS && list.phones.some(({ id }) => id === phone.id),
+    admin: list.admin.phone === phone?.id,
+    removed: !list.phones.some(({ id }) => id === phone?.id),
+    outOfStep: refused >= REFUSALS && list.phones.some(({ id }) => id === phone?.id),
   }
 }
 
 /** Whether this is the admin's device. */
 export async function isAdmin(db: Database): Promise<boolean> {
-  return (await db.list.get('current'))?.list.admin.phone === (await db.thisPhone()).id
+  return (await db.list.get('current'))?.list.admin.phone === (await db.thisPhone())?.id
 }
 
 /** The group's name, for home and Settings; null in no group, or until the group's data has arrived. */
