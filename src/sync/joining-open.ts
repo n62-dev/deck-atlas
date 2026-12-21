@@ -18,6 +18,8 @@ export const EXPIRES = 10 * 60_000
 export const STAY = 20_000
 /** The new device waits this long at most, after its `go`, for the welcome: the admin's person picks the player and signs in that time, with a passkey or a security key over NFC. */
 export const WELCOME_WAIT = 3 * 60_000
+/** The admin's side waits this long at most, before it sends the welcome, for a new device that dropped out of the room for a moment to come back. */
+export const REJOIN_WAIT = 30_000
 
 export interface JoinOptions {
   keys: PhoneKeys
@@ -33,6 +35,8 @@ export interface JoinOptions {
   stay?: number
   /** The new device's side: how long it waits for the welcome after its `go` (`WELCOME_WAIT`). */
   welcomeWait?: number
+  /** The admin's side: how long it waits for a new device that dropped out before the welcome to come back (`REJOIN_WAIT`). */
+  rejoinWait?: number
 }
 
 export interface Opened {
@@ -41,6 +45,8 @@ export interface Opened {
   userId: string
   room: ReturnType<JoinRoom>
   gate: Gate
+  /** Settles when the room's time (`expires`) is up: the room is left then, and nothing more will come through it. */
+  expired: Promise<void>
   close: () => Promise<void>
 }
 
@@ -53,7 +59,8 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
   const actions = Object.fromEntries(NAMES.map(name => [name, room.makeAction(name)])) as Record<Name, Port>
   for (const name of NAMES) actions[name].onReceive(from => gate.allow(name, from))
   let closed = false
-  const timer = setTimeout(() => void close(), expires)
+  const [expired, resolveExpired] = deferred<void>()
+  const timer = setTimeout(() => (resolveExpired(), void close()), expires)
   const close = async () => {
     clearTimeout(timer)
     if (closed) return
@@ -61,7 +68,7 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
     await room.leave()
     note('joining', 'room left')
   }
-  return { actions, publicKeys, userId: identity.userId, room, gate, close }
+  return { actions, publicKeys, userId: identity.userId, room, gate, expired, close }
 }
 
 /** Tells whoever is in the room that this side stopped (nothing is sent if nobody is), then leaves. */
@@ -76,3 +83,15 @@ export function deferred<T>(): [Promise<T>, (value: T) => void] {
   return [promise, resolve]
 }
 
+/** What the new device shows before it goes on: the group and who is its admin. Plain text, and only that. */
+export interface Intro {
+  group: string
+  groupName: string
+  adminName: string
+}
+
+export function readIntro(body: Record<string, unknown>): Intro | null {
+  const { group, groupName, adminName } = body
+  const ok = (value: unknown, max: number): value is string => typeof value === 'string' && value.length >= 1 && value.length <= max
+  return ok(group, 100) && /^[A-Za-z0-9_-]+$/.test(group) && ok(groupName, 100) && ok(adminName, 100) ? { group, groupName, adminName } : null
+}

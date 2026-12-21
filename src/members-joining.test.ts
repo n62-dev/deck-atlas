@@ -303,12 +303,14 @@ it('a new device gives up waiting for the welcome after its time: `welcome` and 
   expect(await w.phones.cleo.db.list.count()).toBe(0)
 })
 
-it('giving up ends the wait at once, and a welcome that comes later is not taken', async () => {
+it('giving up ends the wait at once and tells the admin, whose side then sends no welcome', async () => {
   const w = await aWorld([])
   const { rawAdmin, rawNew } = await readyForWelcome(w)
   rawNew.giveUp()
   expect(await rawNew.welcome).toBeNull()
-  await rawAdmin.welcome(NOTHING)
+  await w.settle()
+  expect(await quiet(rawAdmin.stopped)).toBe('came')
+  await expect(rawAdmin.welcome(NOTHING)).rejects.toThrow('not in the room')
   await w.settle()
   expect(await rawNew.welcome).toBeNull()
 })

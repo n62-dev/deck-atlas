@@ -9,6 +9,7 @@
   import Page from './Page.svelte'
   import Pairing from './Pairing.svelte'
   import QrCode from './QrCode.svelte'
+  import { keepScreenOn } from '../../ui/wake-lock'
 
   /**
    * "Add a device" and "Add a server", on the admin's device (docs/members-design.md sections 1 and 4). The two scans as on the new device (a server has no camera, so it joins
@@ -58,9 +59,16 @@
   onMount(() => void newCode().then(code => (own = code)))
   onMount(() => void groupHasPasskey().then(has => (lock = has)))
   onDestroy(() => void adding?.close())
+  // The screen stays on while the two devices find each other and the admin picks: a phone that locks drops out of the room.
+  onMount(() => keepScreenOn())
+
+  /** The room is being opened: a second tap, or the scanner seeing the code again, starts nothing. */
+  let connecting = false
 
   async function connect(text: string, viaText: boolean): Promise<boolean> {
-    const made = own && (await addDevice(own, text, groupName, group.me?.name ?? 'The admin', viaText))
+    if (connecting || adding) return true
+    connecting = true
+    const made = await (own ? addDevice(own, text, groupName, group.me?.name ?? 'The admin', viaText) : Promise.resolve(null)).finally(() => (connecting = false))
     if (!made) return false
     adding = made
     byText = viaText
@@ -120,7 +128,7 @@
     <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
   {:else if stopped}
-    <div role="alert" class="settings-result problem"><b>The new device stopped.</b> Nothing was added and nothing was shared.</div>
+    <div role="alert" class="settings-result problem"><b>The new device stopped.</b>{saving.undelivered ? ' It is on the list but didn’t get the group. Remove it in the admin panel.' : ' Nothing was added and nothing was shared.'}</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
   {:else if !adding}
     <Pairing
@@ -132,7 +140,7 @@
       onCode={connect}
     />
   {:else if (byText || compare) && !matched}
-    <CheckCode code={check} onMatch={match} onMismatch={() => ((mismatch = true), void adding?.stop())} />
+    <CheckCode code={check} waiting="Waiting for the new device…" onMatch={match} onMismatch={() => ((mismatch = true), void adding?.stop())} />
   {:else if status === 'removed'}
     <div role="alert" class="settings-result problem">This device was taken off the list. It has to join again with new keys.</div>
   {:else if !status}
@@ -192,7 +200,7 @@
     {/if}
     <div class="settings-step"><button type="button" class="kit-button primary wide" disabled={!ready} onclick={() => void add()}>Add{lock ? ' with the lock' : ''}</button></div>
   {/if}
-  <NotSaved {saving} />
+  {#if !stopped}<NotSaved {saving} />{/if}
 </Page>
 
 <style>

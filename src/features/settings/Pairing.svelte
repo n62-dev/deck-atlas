@@ -33,6 +33,8 @@
   let typed = $state('')
   let wrong = $state(false)
   let copied = $state(false)
+  /** The typed code is being taken: a second tap on the button does nothing. */
+  let busy = $state(false)
   const text = $derived(textOnly || canScan === false || mode === 'text')
 
   onMount(() => {
@@ -47,7 +49,13 @@
 
   async function typedCode(event: SubmitEvent) {
     event.preventDefault()
-    wrong = !(await onCode(typed, true))
+    if (busy) return
+    busy = true
+    try {
+      wrong = !(await onCode(typed, true))
+    } finally {
+      busy = false
+    }
   }
 
   function scanned(found: string): boolean {
@@ -81,7 +89,7 @@
     <label for="other-code">{other}</label>
     <div><textarea id="other-code" class="kit-field" rows="3" bind:value={typed} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the code" oninput={() => (wrong = false)}></textarea></div>
     {#if wrong}<p role="alert" class="settings-problem">That isn’t a code.</p>{/if}
-    <div class="settings-step"><button class="kit-button primary wide" disabled={!typed.trim() || !own}>Show the check code</button></div>
+    <div class="settings-step"><button class="kit-button primary wide" disabled={!typed.trim() || !own || busy}>Show the check code</button></div>
   </form>
   {#if canScan}
     <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => (mode = first ? 'scan' : 'show')}>Back</button></div>

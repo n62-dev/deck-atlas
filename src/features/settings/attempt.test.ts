@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { DEVICE_STOPPED, NOT_DELIVERED } from '../../db/admin-lock'
 import { Attempt } from './attempt.svelte'
 
 afterEach(() => vi.restoreAllMocks())
@@ -25,4 +26,13 @@ it('says when the list changed under an admin action, and not for another failur
   expect([saving.failed, saving.listChanged]).toEqual([true, true])
   await saving.run(() => Promise.reject(new Error('full')))
   expect([saving.failed, saving.listChanged]).toEqual([true, false])
+})
+
+it('says when the new device is on the list but got nothing, and shows nothing when it stopped (the screen says so)', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const saving = new Attempt()
+  await saving.run(() => Promise.reject(new Error(NOT_DELIVERED)))
+  expect([saving.failed, saving.undelivered]).toEqual([true, true])
+  expect(await saving.run(() => Promise.reject(new Error(DEVICE_STOPPED)))).toBe(false)
+  expect([saving.failed, saving.undelivered]).toEqual([false, false])
 })

@@ -3,12 +3,13 @@ import { makeGift } from './crypto/gift'
 import { addPhone, bodyOf, nextList, serverPlayer, wireKeys, type AdminPasskey, type ListPhone, type MemberList, type PhoneKind } from './crypto/list'
 import { provePossession, signList, type PasskeySigner } from './crypto/list-accept'
 import { newGroupSecret } from './crypto/secret'
-import { REMOVAL_LEFT, takeFrom, underAdminLock } from './db/admin-lock'
+import { DEVICE_STOPPED, NOT_DELIVERED, REMOVAL_LEFT, takeFrom, underAdminLock } from './db/admin-lock'
 import { freshStart, keptForNewDevice, type FreshStartOptions } from './db/fresh-start'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { listsAbove, newestSecret, putSecret } from './db/members-sync'
 import type { Link, MemberPhone } from './members-link'
 import { joinAsAdmin, type Candidate, type Intro, type JoinOptions } from './sync/joining-room'
+import { kindOf, note } from './sync/log'
 
 /**
  * What the admin's device does that needs the list signed or the secret handed on (docs/members-design.md section 4). Each takes the passkey as a function (it
@@ -112,13 +113,18 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
     return found
   }
 
-  /** The list that has the new device, once it was added. */
-  let added: MemberList | null = null
+  /** The list that has the new device, once it was signed and taken, and the secret to seal for it: asking again only sends the welcome again if that failed. */
+  let added: { list: MemberList; have: NonNullable<Awaited<ReturnType<typeof newestSecret>>> } | null = null
+  let delivered = false
+  /** The new device stopped (or the room's time is up): nothing is signed for it any more. A mere leave is not this: it may come back. */
+  let gone = false
+  void side.stopped.then(() => (gone = true))
   return {
     candidate, introduce: side.introduce, went: side.went, stopped: side.stopped, stop: side.stop, close: side.close,
     async add({ player, name, kind, label, relabel, remove }, passkey) {
-      // Asked again after the removal failed (the second passkey ask was cancelled): the device is in already, only the removal is left (re-review N11).
+      // Asked again after the welcome or the removal failed: the device is in already (signed once), only what is left is done (re-review N11).
       if (!added) {
+        if (gone) throw new Error(DEVICE_STOPPED)
         const found = await who('new')
         // Checked first: nothing is added if the removal can't follow.
         if (remove?.length) {
@@ -135,20 +141,29 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
           // The player's first device locks their records: the current winners are kept, so that what others sign about them later counts only if it is kept too (review F4).
           const body = addPhone(bodyOf(list), entry, kind === 'server' ? [] : await keptForNewDevice(db, player, now()))
           const relabelled = relabel ? { ...body, phones: body.phones.map(listed => (listed.id === relabel.id ? { ...listed, label: relabel.label } : listed)) } : body
-          return { taken: await signAndTake(db, list, phone, relabelled, passkey, now()), have }
+          const signed = await signList(relabelled, phone.keys, passkey)
+          // The passkey may take a while: not taken if the device stopped meanwhile.
+          if (gone) throw new Error(DEVICE_STOPPED)
+          return { taken: await takeFrom(db, list, signed, now()), have }
         })
-        const gift = await makeGift({ keys: phone.keys, list: bodyOf(taken), secret: have.secret, to: [found.id] })
-        await side.welcome({ lists: [taken], gift })
+        added = { list: taken, have }
+      }
+      if (!delivered) {
+        const gift = await makeGift({ keys: phone.keys, list: bodyOf(added.list), secret: added.have.secret, to: [(await candidate).id] })
+        await side.welcome({ lists: [added.list], gift }).catch(error => {
+          note('send failed', kindOf(error))
+          throw new Error(NOT_DELIVERED)
+        })
+        delivered = true
         await link?.refresh()
-        added = taken
       }
       // The old device goes after the new one is in, so that the player is never without one if this fails: the normal removal, which also makes the new secret (sealed for the new device too).
       if (remove?.length) {
         const removed = await adminRemove(db, phone, remove, passkey, now()).catch(() => { throw new Error(REMOVAL_LEFT) })
         await link?.moveToNewestSecret()
-        return removed ?? added
+        return removed ?? added.list
       }
-      return added
+      return added.list
     },
     async catchUp() {
       const found = await who('listed')

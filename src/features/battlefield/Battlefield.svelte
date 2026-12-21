@@ -9,7 +9,7 @@
   import EndScreen from './EndScreen.svelte'
   import Start from './Start.svelte'
   import Table from './Table.svelte'
-  import { keepScreenOn } from './wake-lock'
+  import { keepScreenOn } from '../../ui/wake-lock'
 
   interface Props {
     game: RunningGame

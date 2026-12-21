@@ -82,3 +82,21 @@ test('a player who left and scans in again: the admin removes the old entry in t
   await wren.locator('summary', { hasText: 'Removed' }).click()
   await expect(wren.getByText(/^Tobin, removed /)).toBeVisible()
 })
+
+test('the new device’s first wait has a Cancel back to the start, and a double tap on "Show the check code" starts one joining', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const relay = new FakeRelay()
+  const admin = await phone(browser, relay.serve.bind(relay))
+  await startGroup(admin, 'Wren')
+  const newcomer = await phone(browser, relay.serve.bind(relay))
+  await openAddDevice(admin)
+  await addGroup(newcomer, 'Join a group')
+  const adminCode = await admin.getByRole('textbox', { name: 'Your code' }).inputValue()
+  // The admin's code is pasted and the check code asked for, but the admin never takes this phone's code: this phone waits (phone check A4).
+  await newcomer.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
+  await newcomer.getByRole('button', { name: 'Show the check code' }).dblclick()
+  await expect(newcomer.getByText('Waiting for the admin’s device…')).toBeVisible()
+  await expect(newcomer.getByText('Waiting for the other device…')).toHaveCount(0)
+  await newcomer.getByRole('button', { name: 'Cancel' }).click()
+  await expect(newcomer.getByRole('button', { name: 'Show the check code' })).toBeVisible()
+})

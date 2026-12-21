@@ -1,0 +1,140 @@
+import { userIdOf } from '../crypto/identity'
+import { checkCode, commitTo, keysOfCode, newJoinNonce, pairSuite, readNonce, type Welcome } from '../crypto/joining'
+import { wireKeys, type Rank } from '../crypto/list'
+import { deferred, MAX_BAD_HELLOS, open, readIntro, stopping, WELCOME_WAIT, type Intro, type JoinOptions } from './joining-open'
+import { kindOf, note } from './log'
+import { message, parse } from './members-wire'
+
+/** The new device's side of the one-time joining room; what happens in it is written at the top of `joining-room.ts`. */
+
+export interface NewSide {
+  /** The check code of both codes and both nonces, once the admin's keys and nonce are in (the admin's `intro` message). */
+  check: Promise<string>
+  /** Either side got the other's code as text: the two people compare the check codes, and the admin's person says "Matches" before `intro` comes. */
+  compare: Promise<boolean>
+  /** The group and the admin, once the admin's person has said the codes match (at once when both scanned). */
+  intro: Promise<Intro>
+  /** The admin's device refused this device (it removed it before): it has to join with new keys. Instead of `names`, after the check code. */
+  refused: Promise<void>
+  /** The admin's person stopped (the check codes differ): nothing will come. */
+  stopped: Promise<void>
+  /** The room's time (`expires`) is up before the welcome came: nothing will come. */
+  expired: Promise<void>
+  /** This side stops: tells the other, and leaves the room. */
+  stop: () => Promise<void>
+  /** The user confirmed (after `intro`). `rank`: the list this device holds for the group in the intro, if any. */
+  go: (rank: Rank | null) => Promise<void>
+  /** The welcome from the admin's device, to be opened with `openWelcome` (or taken list by list by a device that holds one). null if none came in time after `go`, or `giveUp` was called. */
+  welcome: Promise<Welcome | null>
+  /** Stops waiting at once (the user cancelled): `welcome` resolves null and the admin's side is told (`stopped`). Does nothing once the welcome is in. */
+  giveUp: () => void
+  close: () => Promise<void>
+}
+
+/** `scanned` is the admin's code. */
+export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
+  let who: { peerId: string; userId: string } | null = null
+  let named = false
+  const [check, resolveCheck] = deferred<string>()
+  const [compare, resolveCompare] = deferred<boolean>()
+  const [intro, resolveIntro] = deferred<Intro>()
+  const [welcome, resolveWelcome] = deferred<Welcome | null>()
+  const [refused, resolveRefused] = deferred<void>()
+  const [stopped, resolveStopped] = deferred<void>()
+  const [expired, resolveExpired] = deferred<void>()
+  let settled = false
+  let waiting: ReturnType<typeof setTimeout> | undefined
+  /** The admin's side is told that this side gave up, so that it signs nothing for a device that is gone. Leaving waits for it. */
+  let told: Promise<unknown> = Promise.resolve()
+  let adminNonce: string | undefined
+  const settle = (value: Welcome | null) => {
+    clearTimeout(waiting)
+    settled = true
+    resolveWelcome(value)
+  }
+  const giveUp = () => {
+    if (settled) return
+    note('joining', 'gave up')
+    if (who) told = actions.stopped.send(message({}), { target: who.peerId }).catch(error => note('send failed', kindOf(error)))
+    settle(null)
+  }
+  // The commitment is worked out before the room is joined: a peer that is there already is announced at once, and the hello is sent then.
+  const nonce = options.nonce ?? newJoinNonce()
+  const commit = await commitTo(pairSuite(options.own, options.scanned), nonce)
+  const opened = await open(options, () => who?.userId ?? null)
+  const { actions, gate } = opened
+  const bad = new Map<string, number>()
+  const hello = message({ keys: wireKeys(opened.publicKeys), commit, text: options.byText === true })
+
+  void opened.expired.then(() => {
+    if (settled) return
+    note('joining', 'expired')
+    resolveExpired()
+    settle(null)
+  })
+  const reveal = (peerId: string) => actions.reveal.send(message({ nonce }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
+  opened.room.onPeerJoin(({ peerId }) => void actions.hello.send(hello, { target: peerId }).then(() => note('joining', 'hello sent'), error => note('send failed', kindOf(error))))
+  actions.intro.onMessage(async (text, { peerId, userId }) => {
+    const body = parse(text)
+    const heard = readNonce(body?.nonce)
+    // The same admin again (it dropped out and came back): answered with the same reveal, and nothing starts over.
+    if (who) return void (userId === who.userId && heard === adminNonce && ((who = { peerId, userId }), await reveal(peerId)))
+    const keys = await keysOfCode(body?.keys, options.scanned).catch(() => null)
+    const textFlag = body?.text
+    if (!keys || !heard || (textFlag !== undefined && typeof textFlag !== 'boolean') || await userIdOf(keys) !== userId) {
+      bad.set(peerId, (bad.get(peerId) ?? 0) + 1)
+      if ((bad.get(peerId) ?? 0) >= MAX_BAD_HELLOS) gate.block(userId)
+      return
+    }
+    if (who) return
+    who = { peerId, userId }
+    adminNonce = heard
+    note('joining', 'intro received')
+    resolveCompare(options.byText === true || textFlag === true)
+    resolveCheck(await checkCode(options.own, options.scanned, { admin: heard, device: nonce }))
+    await reveal(peerId)
+    note('joining', 'reveal sent')
+  })
+  actions.names.onMessage((text, { userId }) => {
+    const body = parse(text)
+    const read = body && readIntro(body)
+    if (userId === who?.userId && !named && read) {
+      named = true
+      note('joining', 'names received')
+      resolveIntro(read)
+    }
+  })
+  actions.stopped.onMessage((_, { userId }) => userId === who?.userId && resolveStopped())
+  // From the admin's device that sent `intro` (its keys were checked then), after this device's `reveal`.
+  actions.refused.onMessage((_, { userId }) => userId === who?.userId && !named && resolveRefused())
+  actions.welcome.onMessage((text, { userId }) => {
+    const body = parse(text)
+    if (userId === who?.userId && named && body && Array.isArray(body.lists) && !settled) {
+      note('joining', `welcome received, ${text.length} bytes`)
+      settle({ lists: body.lists, gift: body.gift })
+    }
+  })
+  return {
+    check, compare, intro, refused, stopped, expired, welcome, giveUp,
+    stop: () => stopping(actions, opened),
+    go: async rank => {
+      if (!who || !named) throw new RangeError('The admin has not answered yet')
+      // From here the welcome is waited for, but not for ever: if it never comes, whoever is joining is told it didn't work (`welcome` is null).
+      if (!settled) {
+        clearTimeout(waiting)
+        waiting = setTimeout(() => {
+          if (settled) return
+          note('joining', 'welcome timeout')
+          giveUp()
+        }, options.welcomeWait ?? WELCOME_WAIT)
+      }
+      await actions.go.send(message({ rank }), { target: who.peerId })
+      note('joining', 'go sent')
+    },
+    close: async () => {
+      await told
+      await opened.close()
+    },
+  }
+}
+

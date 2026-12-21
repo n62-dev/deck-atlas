@@ -9,6 +9,7 @@
   import Pairing from './Pairing.svelte'
   import QrCode from './QrCode.svelte'
   import { inIphoneBrowser, takePairLink } from './pair-link'
+  import { keepScreenOn } from '../../ui/wake-lock'
 
   /**
    * Joining a group by the two scans (docs/members-design.md section 4), from Settings' "+": this device shows its code and scans the admin's, or both as text with the check
@@ -35,6 +36,10 @@
   let stopped = $state(false)
   let failed = $state(false)
   let confirming = $state(false)
+  /** The joining's time is up before the group came (`Joining.expired`). */
+  let expired = $state(false)
+  /** A joining is being made (the room is opened): a second tap, or the scanner seeing the code again, starts nothing. */
+  let connecting = false
   /** The admin's device refused this one: it had removed it. */
   let refused = $state(false)
   /** Why this device can't go on with the group it was shown (`Joining.problem`). */
@@ -44,10 +49,14 @@
 
   onMount(() => void newJoinCode(group).then(async code => ((own = code), linked && !wrongPlace && (await connect(linked, false, true)))))
   onDestroy(() => void joining?.close())
+  // The screen stays on while the two devices find each other: a phone that locks drops out of the room.
+  onMount(() => keepScreenOn())
 
   /** `viaText`: typed or pasted, so no QR code is shown. `asText`: the check code is compared; also for a link from the phone's camera (review F9), which still shows its QR code for the admin to scan. */
   async function connect(text: string, viaText: boolean, asText = viaText): Promise<boolean> {
-    const made = own && (await joinGroup(own, text, asText))
+    if (connecting || joining) return true
+    connecting = true
+    const made = await (own ? joinGroup(own, text, asText) : Promise.resolve(null)).finally(() => (connecting = false))
     if (!made) return false
     joining = made
     byText = viaText
@@ -61,6 +70,7 @@
     })
     void made.stopped.then(() => ((stopped = true), void made.close()))
     void made.refused.then(() => (refused = true))
+    void made.expired.then(() => joining === made && (expired = true))
     return true
   }
 
@@ -68,7 +78,7 @@
   function start() {
     void joining?.close().catch(() => {})
     joining = intro = undefined
-    byText = compare = mismatch = stopped = failed = refused = confirming = false
+    byText = compare = mismatch = stopped = failed = refused = confirming = expired = false
     check = problem = undefined
   }
 
@@ -87,6 +97,9 @@
 
 {#if wrongPlace}
   <div role="alert" class="settings-result problem">Add the app to the Home Screen first, and scan from there.</div>
+{:else if expired}
+  <div role="alert" class="settings-result problem"><b>That didn’t work.</b> Start again.</div>
+  <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
 {:else if mismatch}
   <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
   <p>Someone may have swapped a code on the way. Start again, or scan side by side instead.</p>
@@ -104,7 +117,7 @@
   </div>
   <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
 {:else if joining && (byText || compare) && !matched}
-  <CheckCode code={check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.stop())} />
+  <CheckCode code={check} onMatch={() => (matched = true)} onMismatch={() => ((mismatch = true), void joining?.stop())} waiting="Waiting for the admin’s device…" onCancel={() => start()} />
 {:else if joining && refused}
   <div role="alert" class="settings-result problem"><b>The admin removed this device.</b> It can’t join with its old keys.</div>
   {#if group}
@@ -129,6 +142,7 @@
     <QrCode text={own.text} label="Your code as a QR code" />
   {/if}
   <div class="box"><p role="status">Waiting for the admin’s device…</p></div>
+  <div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={() => start()}>Cancel</button></div>
 {:else}
   <Pairing {own} scan="Scan the admin’s code" other="The admin’s code" onCode={connect} />
 {/if}

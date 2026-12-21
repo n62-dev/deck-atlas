@@ -2,9 +2,9 @@
   /**
    * The check code (docs/members-design.md section 4): both devices show the same 16 characters, and the two people read them out to each other over a video call (or one person
    * compares their own two screens), whenever either side got the other's code as text. Only a match goes on; anyone who swapped a code on the way makes them differ. The code
-   * depends on both devices' nonces, so it is known only once both are in the room: until then "Waiting for the other device…".
+   * depends on both devices' nonces, so it is known only once both are in the room: until then `waiting` says so ("Waiting for the other device…"), with a Cancel where `onCancel` is given.
    */
-  const { code, onMatch, onMismatch }: { code: string | undefined; onMatch: () => void; onMismatch: () => void } = $props()
+  const { code, onMatch, onMismatch, waiting = 'Waiting for the other device…', onCancel }: { code: string | undefined; onMatch: () => void; onMismatch: () => void; waiting?: string; onCancel?: () => void } = $props()
 </script>
 
 <h2 class="kit-head">Check code</h2>
@@ -16,7 +16,8 @@
     <button type="button" class="kit-button red wide" onclick={onMismatch}>Does not match</button>
   </div>
 {:else}
-  <div class="box"><p role="status">Waiting for the other device…</p></div>
+  <div class="box"><p role="status">{waiting}</p></div>
+  {#if onCancel}<div class="settings-step"><button type="button" class="kit-button quiet wide" onclick={onCancel}>Cancel</button></div>{/if}
 {/if}
 
 <style>

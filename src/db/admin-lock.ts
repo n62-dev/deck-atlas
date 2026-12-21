@@ -14,6 +14,12 @@ export const LIST_CHANGED = 'The list changed. Try again.'
 /** Said when a device was added but the removal of the old one in the same step did not go through (the second passkey ask was cancelled, say); asking again finishes it. */
 export const REMOVAL_LEFT = 'The new device is in the group, but the old one is still on the list. Tap Add again to remove it.'
 
+/** Said when the new device is on the list (the list was signed) but did not get the group: it stopped, left, or the room ended. Asking again sends it the group, if it is still there. */
+export const NOT_DELIVERED = 'The new device is on the list but didn’t get the group. Try Add again, or remove it in the admin panel.'
+
+/** Said when the new device stopped before the list was signed: nothing is signed for a device that is gone (the screen says so itself). */
+export const DEVICE_STOPPED = 'The new device stopped.'
+
 const queues = new Map<string, Promise<unknown>>()
 
 /** `navigator.locks` where there is one (the app), else a queue of our own (tests, which run in Node). */

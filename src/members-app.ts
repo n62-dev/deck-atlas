@@ -120,6 +120,8 @@ export interface Joining {
   refused: Promise<void>
   /** The admin's person stopped: the check codes differ. */
   stopped: Promise<void>
+  /** The joining's time is up before the group came: nothing will come, start again. */
+  expired: Promise<void>
   /** This side stops (the check codes differ): the admin is told. */
   stop: () => Promise<void>
   /** The person said yes: true once this device is in the group, which is now the chosen one (start the app anew). */
@@ -144,8 +146,9 @@ export async function joinGroup(own: Code, adminText: string, viaText = false, t
     problem,
     refused: side.refused,
     stopped: side.stopped,
+    expired: side.expired,
     stop: side.stop,
-    // Also the user's Cancel: a welcome that is waited for is given up at once (so `confirm` ends and forgets the new keys), and the room is left in the background.
+    // Also the user's Cancel: a welcome that is waited for is given up at once (so `confirm` ends and forgets the new keys, and the admin is told), and the room is left in the background.
     close: async () => {
       side.giveUp()
       await side.close().catch(() => {})
@@ -206,6 +209,8 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
   if (!scanned || !list) return null
   const phone = await openPhone()
   const side = await startAdminJoining(db, phone, session.link, { keys: phone.keys, own: own.pair, scanned, byText: viaText, intro: { group: list.group, groupName, adminName } })
+  /** The player made for "+ New player", kept for a second try: a failed Add must not make a second guest of the same name. */
+  let made: { name: string; id: string } | null = null
   return {
     check: side.candidate.then(found => found.check),
     compare: side.candidate.then(found => found.compare),
@@ -219,7 +224,8 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
       const passkey = await passkeyFor(db)
       // The list's `name` is the player's name, what the group page shows (a server's is its label); the new device types nothing.
       const name = kind === 'server' ? label : newPlayer || ((await db.players.get(player))?.name ?? '')
-      const id = kind === 'server' ? '' : newPlayer ? await create(db, 'players', { name: newPlayer }) : player
+      if (kind !== 'server' && newPlayer && made?.name !== newPlayer) made = { name: newPlayer, id: await create(db, 'players', { name: newPlayer }) }
+      const id = kind === 'server' ? '' : newPlayer && made ? made.id : player
       await side.add({ player: id, name, kind, label, relabel, remove }, passkey)
     },
     catchUp: side.catchUp,
