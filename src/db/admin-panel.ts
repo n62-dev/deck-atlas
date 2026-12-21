@@ -22,7 +22,7 @@ export interface DeviceRow {
 
 /** Every listed device, the admin's own first. A label shows only for a player with two or more devices, and always for a server (`readList` requires one). */
 export async function readDevices(db: Database, now = Date.now()): Promise<DeviceRow[]> {
-  return devicesOf(db, (await db.thisPhone()).id, now)
+  return devicesOf(db, (await db.thisPhone())?.id ?? '', now)
 }
 
 export async function devicesOf(db: MembersDatabase, own: string, now = Date.now()): Promise<DeviceRow[]> {

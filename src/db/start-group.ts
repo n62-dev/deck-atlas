@@ -21,8 +21,13 @@ import { startingEdits } from './starting-edits'
  * the first admin action (adding the first needs the phone's signature alone). The recovery code is returned once: the screen shows it, and nothing keeps it.
  */
 
+/** A group's id: random, and never changes. */
+export const newGroupId = (): string => toBase64Url(crypto.getRandomValues(new Uint8Array(16)))
+
 export interface StartOptions {
   phone: Phone
+  /** The group's id, when the caller needs it before the group exists (to keep the phone's keys for it first). Made here if absent. */
+  group?: string
   groupName: string
   myName: string
   /** The page's origin and host name, which the passkey was made for. */
@@ -46,8 +51,7 @@ export interface Started {
   code: string
 }
 
-export async function startGroup({ phone, groupName, myName, origin, rpId, passkeys, prove, file = null, me, now = Date.now() }: StartOptions): Promise<Started> {
-  const group = toBase64Url(crypto.getRandomValues(new Uint8Array(16)))
+export async function startGroup({ phone, group = newGroupId(), groupName, myName, origin, rpId, passkeys, prove, file = null, me, now = Date.now() }: StartOptions): Promise<Started> {
   const [code, suite] = [newRecoveryCode(), phone.keys.suite]
   const [recovery, starting] = [await makeRecoveryKeys(suite, code, group), file && await startingEdits(file, group)]
   if (file && !starting) throw new RangeError('This file is for a suite this app does not know')

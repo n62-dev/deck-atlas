@@ -62,14 +62,19 @@ export async function trysteroUserId(jwk: JsonWebKey): Promise<string> {
   return id
 }
 
-// A database of its own, one entry per suite, since a phone can hold keys of two suites while the group changes over.
+// A database of its own, one entry for each group and suite: a phone has keys of its own in every group (a phone in two groups can't be told from two phones),
+// and can hold keys of two suites while a group changes over. The group comes first in the key, so one group's keys are one key range.
 const DATABASE = 'deck-atlas-keys'
 const STORE = 'keys'
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE)
+    const request = indexedDB.open(DATABASE, 2)
+    request.onupgradeneeded = () => {
+      // Version 1 held one key set for the whole phone; nothing live has it, so it just goes.
+      if (request.result.objectStoreNames.contains(STORE)) request.result.deleteObjectStore(STORE)
+      request.result.createObjectStore(STORE)
+    }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
   })
@@ -88,11 +93,26 @@ async function inStore<T>(mode: IDBTransactionMode, use: (store: IDBObjectStore)
   }
 }
 
-export async function savePhoneKeys(keys: PhoneKeys): Promise<void> {
-  await inStore('readwrite', store => store.put(keys, keys.suite))
+/**
+ * Keeps this phone's keys for a group, unless it has keys of that suite there already (two windows, or a second go at a join): then false, and the first ones stay.
+ * Never replaces: the keys are what the list names, so a second set would lock the phone out.
+ */
+export async function addGroupKeys(group: string, keys: PhoneKeys): Promise<boolean> {
+  try {
+    await inStore('readwrite', store => store.add(keys, [group, keys.suite]))
+    return true
+  } catch (error) {
+    if ((error as DOMException).name === 'ConstraintError') return false
+    throw error
+  }
 }
 
-/** undefined if this phone has no keys of that suite yet. */
-export async function loadPhoneKeys(suite: number): Promise<PhoneKeys | undefined> {
-  return inStore('readonly', store => store.get(suite))
+/** undefined if this phone has no keys of that suite in that group. Makes nothing. */
+export async function loadGroupKeys(group: string, suite: number): Promise<PhoneKeys | undefined> {
+  return inStore('readonly', store => store.get([group, suite]))
+}
+
+/** Forgets every suite of this group's keys, and nothing of another group's. */
+export async function deleteGroupKeys(group: string): Promise<void> {
+  await inStore('readwrite', store => store.delete(IDBKeyRange.bound([group], [group, []])))
 }

@@ -2,8 +2,8 @@ import { Dexie, liveQuery } from 'dexie'
 import type { Kind, Records } from '../core/fields'
 import type { PlayerRecord } from '../core/records'
 import type { MemberList } from '../crypto/list'
-import { MembersDatabase } from './members-database'
-import { loadOwnPhone, type Phone } from './own-phone'
+import { groupOfDatabase, MembersDatabase } from './members-database'
+import { loadGroupPhone, type Phone } from './own-phone'
 
 /**
  * The open group's data on this phone: the members database (`members-database.ts`) with the records the replay worked out, read like the old tables were, so
@@ -52,23 +52,24 @@ export class Database extends MembersDatabase {
   /** Told the ids of the edits this phone just made: the connection passes them on (`src/nearby.svelte.ts`). */
   readonly saved = new Set<(ids: string[]) => void>()
 
-  constructor(name: string, readonly phone: Promise<Phone>) {
+  /** This phone's keys in this group, loaded from the keys' database unless given (tests): null if it has none here, as in no group. */
+  constructor(name: string, readonly phone: Promise<Phone | null> = loadGroupPhone(groupOfDatabase(name))) {
     super(name)
   }
 
-  /** This phone's player; undefined while the phone is in no group. null `me` if it is not on the list. */
   /**
    * This phone, for the queries a screen follows (`live`). Plain `await this.phone` would end Dexie's following of the reads after it, so the screen would never be
    * told of a change.
    */
-  thisPhone(): Promise<Phone> {
+  thisPhone(): Promise<Phone | null> {
     return Dexie.waitFor(this.phone)
   }
 
+  /** This phone's player; undefined while the phone is in no group. null `me` if it is not on the list, or has no keys here. */
   async getOwn(): Promise<Own | undefined> {
     const list = (await this.list.get('current'))?.list
     if (!list) return undefined
-    const id = (await this.thisPhone()).id
+    const id = (await this.thisPhone())?.id
     return { me: list.phones.find(phone => phone.id === id)?.player ?? null }
   }
 }
@@ -96,14 +97,18 @@ export function openGroup(): string {
   }
 }
 
-/** This phone's keys, loaded once. */
-export const ownPhone: Promise<Phone> = loadOwnPhone()
-
 /**
  * The open group's database, chosen once at the start; switching groups starts the app anew (`src/db/groups.ts`). Functions take the database
  * as a parameter, because tests need several phones.
  */
-export const db = new Database(openGroup(), ownPhone)
+export const db = new Database(openGroup())
+
+/** This phone in the open group, for what the app does for it; throws if it has no keys there (it can't be in a group then, so no screen gets this far). */
+export async function openPhone(): Promise<Phone> {
+  const phone = await db.phone
+  if (!phone) throw new Error('This phone has no keys in this group')
+  return phone
+}
 
 /** A store for screens: the answer to this query, again after every change of what it read. undefined until the first one. */
 export function live<T>(query: () => Promise<T>): { subscribe: (run: (value: T | undefined) => void) => { unsubscribe: () => void } } {

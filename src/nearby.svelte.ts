@@ -1,4 +1,4 @@
-import { db, live, ownPhone } from './db/database'
+import { db, live, openPhone } from './db/database'
 import { currentList } from './db/members-database'
 import { linkGroup, session } from './members-link'
 import { settleAdmin } from './members-handover'
@@ -17,7 +17,7 @@ void (async () => {
   if (!(await currentList(db))) return
   nearby.searching = true
   setTimeout(() => (nearby.searching = false), SEARCHING)
-  const phone = await ownPhone
+  const phone = await openPhone()
   const link = await linkGroup(db, phone, {
     events: {
       onProblem: () => (nearby.outdated = true),

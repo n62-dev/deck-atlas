@@ -20,7 +20,7 @@ import { aWorld, NOW } from './members-test-world'
 it('hands the role to another device: it signs with the same security keys, the old admin no longer can, and the new admin writes the group record and the gift again', async () => {
   at('12:00')
   const { ben, anna, gorge } = await group()
-  const [benPhone, annaPhone] = [await ben.phone, await anna.phone]
+  const [benPhone, annaPhone] = [(await ben.phone)!, (await anna.phone)!]
   await send(ben, anna)
   await send(ben, gorge)
   const mine = (await newestSecret(ben))!
@@ -39,9 +39,9 @@ it('hands the role to another device: it signs with the same security keys, the 
   // The gift Anna made opens for a phone that holds the new list, and is signed by the admin of it.
   const have = (await newestSecret(anna))!
   const held = bodyOf((await currentList(gorge))!)
-  expect(await openGift((await gorge.phone).keys, (await gorge.phone).id, held, sent(have.gift))).not.toBeNull()
+  expect(await openGift((await gorge.phone)!.keys, (await gorge.phone)!.id, held, sent(have.gift))).not.toBeNull()
   // The old gift is the old admin's, and a phone that holds the new list refuses it.
-  expect(await openGift((await gorge.phone).keys, (await gorge.phone).id, held, sent((await newestSecret(ben))!.gift))).toBeNull()
+  expect(await openGift((await gorge.phone)!.keys, (await gorge.phone)!.id, held, sent((await newestSecret(ben))!.gift))).toBeNull()
 })
 
 it('refuses to hand the role to a server, and to a device that is not on the list', async () => {
@@ -97,7 +97,7 @@ it('a new device of a player is a possible admin too, and a made-up phone alone 
   const { ben, ids } = await group()
   const newPhone = await aPhone()
   const device = await addDevice(ben, ids.ben, 'Ben’s tablet', newPhone)
-  const list = await adminHandOver(ben, await ben.phone, newPhone.id, null)
+  const list = await adminHandOver(ben, (await ben.phone)!, newPhone.id, null)
   expect(list.admin.phone).toBe(newPhone.id)
   expect(await settleAdmin(device, newPhone)).toBe(false)
 })
@@ -150,7 +150,7 @@ it('a recovery brings a cutoff that is ahead of the clock back to the clock (rev
 it('settleAdmin makes the next secret when a removal was taken but the app stopped before its secret was made (review F11), once', async () => {
   at('12:00')
   const { ben, gorge } = await group()
-  const [benPhone, gorgePhone] = [await ben.phone, await gorge.phone]
+  const [benPhone, gorgePhone] = [(await ben.phone)!, (await gorge.phone)!]
   const later = Date.now() + 60_000
   const start = (await freshStart(ben, { remove: [gorgePhone.id] }, later))!
   const list = (await takeList(ben, sent(await signList(start.body, benPhone.keys, null)), later))!
@@ -166,7 +166,7 @@ it('settleAdmin makes the next secret when a removal was taken but the app stopp
 it('settleAdmin has nothing to make after a removal that went through whole', async () => {
   at('12:00')
   const { ben, gorge } = await group()
-  const [benPhone, gorgePhone] = [await ben.phone, await gorge.phone]
+  const [benPhone, gorgePhone] = [(await ben.phone)!, (await gorge.phone)!]
   await adminRemove(ben, benPhone, [gorgePhone.id], null, Date.now() + 60_000)
   expect((await newestSecret(ben))!.secret.number).toBe(2)
   expect(await settleAdmin(ben, benPhone)).toBe(false)

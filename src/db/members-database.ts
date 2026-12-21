@@ -89,6 +89,9 @@ export class MembersDatabase extends Dexie {
 /** One database for each group, named by the group's id (a random id that never changes, so the name stays when secrets change). Never matches an old group's database (`isGroupDatabase`). */
 export const membersDatabaseName = (group: string): string => `deck-atlas-members-${group}`
 
+/** The group a database is for; null for one that is not a group's (`NO_GROUP`, the tests' own names). */
+export const groupOfDatabase = (name: string): string | null => (name.startsWith('deck-atlas-members-') ? name.slice('deck-atlas-members-'.length) : null)
+
 /** The newest list, read again as a sender's list would be (storage may hold anything); null if there is none or it isn't one. */
 export async function currentList(db: MembersDatabase): Promise<MemberList | null> {
   try {

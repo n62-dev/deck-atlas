@@ -33,7 +33,7 @@ export interface People {
 export async function readPeople(db: Database): Promise<People | null> {
   const list = (await db.list.get('current'))?.list
   if (!list) return null
-  const [own, all] = [(await db.thisPhone()).id, await db.players.toArray()]
+  const [own, all] = [(await db.thisPhone())?.id, await db.players.toArray()]
   const find = mergeFinder(all)
   const byPlayer = new Map<string, Person>()
   const servers: Server[] = []

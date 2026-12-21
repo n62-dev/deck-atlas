@@ -2,7 +2,7 @@ import { fromBase64Url, toBase64Url } from './crypto/bytes'
 import { DEVICE_PASSKEY, MAX_PASSKEY_NAME, sameName, type AdminPasskey } from './crypto/list'
 import type { PasskeySigner } from './crypto/list-accept'
 import { askPasskey, createPasskey } from './crypto/passkey'
-import { db, ownPhone, type Database } from './db/database'
+import { db, openPhone, type Database } from './db/database'
 import { currentList } from './db/members-database'
 import { adminSetPasskeys } from './members-admin'
 import { session } from './members-link'
@@ -58,7 +58,7 @@ const listed = (name: string, made: Awaited<ReturnType<typeof createPasskey>>): 
 async function change(next: (listedKeys: AdminPasskey[]) => AdminPasskey[]): Promise<void> {
   const list = await currentList(db)
   if (!list) throw new Error('This phone is in no group')
-  await adminSetPasskeys(db, await ownPhone, next(list.admin.passkeys), await passkeyFor(db), Date.now(), proofOf)
+  await adminSetPasskeys(db, await openPhone(), next(list.admin.passkeys), await passkeyFor(db), Date.now(), proofOf)
   await session.link?.refresh()
 }
 

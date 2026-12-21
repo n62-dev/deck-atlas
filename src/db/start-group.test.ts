@@ -28,6 +28,13 @@ it('starts a group: this phone is the admin, with its player, the group’s name
   expect(await openRecoveryKeys('0000 0000 0000 0000 0000 0000 0000 0000', list.group, list.recovery.box)).toBeNull()
 })
 
+it('starts the group with the id it is given, so that the phone’s keys can be kept for it first', async () => {
+  at('12:00')
+  const { db } = await startGroup({ ...(await options()), group: 'a-group-made-before' })
+  expect(db.name).toBe(membersDatabaseName('a-group-made-before'))
+  expect((await currentList(db))!.group).toBe('a-group-made-before')
+})
+
 it('starts with the device’s own passkey, named by the app, as the first admin action on the phone’s signature alone', async () => {
   at('12:00')
   const key = await makeUpPasskey('https://atlas.example', 'atlas.example')

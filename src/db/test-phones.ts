@@ -52,7 +52,7 @@ export async function addDevice(admin: Database, player: string, name: string, p
   const list = (await currentList(admin))!
   const entry = { id: made.id, keys: wireKeys(made.publicKeys), player, name, kind: more.kind ?? 'device', label: more.label ?? '', added: Date.now() }
   // As the admin's add does (members-admin.ts): the player's first device keeps the winners of their records.
-  await takeList(admin, await signList(addPhone(bodyOf(list), entry, more.kind === 'server' ? [] : await keptForNewDevice(admin, player)), (await admin.phone).keys, null))
+  await takeList(admin, await signList(addPhone(bodyOf(list), entry, more.kind === 'server' ? [] : await keptForNewDevice(admin, player)), (await admin.phone)!.keys, null))
   const db = inGroup(made)
   await send(admin, db)
   return db

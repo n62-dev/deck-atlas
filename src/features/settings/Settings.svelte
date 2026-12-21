@@ -1,12 +1,12 @@
 <script module lang="ts">
   /**
    * Settings' pages above its first page, null; there the groups are listed, then the topics. `join` and `start` are joining or starting a
-   * group, from the "+" (et-28), `group` the open group's page (et-26); the list of modes and Planechase lie above Battlefield.
+   * group, from the "+" (et-28), `group` the open group's page (et-26), `scan-in` "Scan in with the admin" from it; the list of modes and Planechase lie above Battlefield.
    */
-  export type SettingsPage = 'join' | 'start' | 'group' | 'admin' | 'battlefield' | 'game-types' | 'planechase' | 'display' | 'about' | null
+  export type SettingsPage = 'join' | 'start' | 'group' | 'scan-in' | 'admin' | 'battlefield' | 'game-types' | 'planechase' | 'display' | 'about' | null
 
   /** The page one level back, where Back goes. */
-  export const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : page === 'admin' ? 'group' : null)
+  export const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : page === 'admin' || page === 'scan-in' ? 'group' : null)
 
   const TOPICS = [
     { page: 'battlefield', label: 'Battlefield' },
@@ -51,6 +51,8 @@
 
   let { page = $bindable(null), nearby, prefs, onChange, gameRunning, onAddDecks }: Props = $props()
 
+  /** The group whose page "Scan in with the admin" was opened from. */
+  let scanInGroup = $state<string>()
   const back = () => (page = pageBelow(page))
   // "… is ready" and "… was added" stay until Settings is left.
   onDestroy(() => {
@@ -78,14 +80,18 @@
         </ul>
       {:else if page === 'join'}
         <Page title="Join a group" onBack={back}>
-          <JoinGroup />
+          <JoinGroup {gameRunning} />
         </Page>
       {:else if page === 'start'}
         <Page title="Start a new group" onBack={back}>
           <StartGroup />
         </Page>
       {:else if page === 'group'}
-        <Group {nearby} {gameRunning} {onAddDecks} onBack={back} onLeft={back} onAdmin={() => (page = 'admin')} />
+        <Group {nearby} {gameRunning} {onAddDecks} onBack={back} onLeft={back} onAdmin={() => (page = 'admin')} onScanIn={id => ((scanInGroup = id), (page = 'scan-in'))} />
+      {:else if page === 'scan-in'}
+        <Page title="Scan in with the admin" onBack={back}>
+          <JoinGroup group={scanInGroup} {gameRunning} />
+        </Page>
       {:else if page === 'admin'}
         <AdminPanel onBack={back} />
       {:else if page === 'battlefield'}

@@ -4,18 +4,18 @@ import type { AdminPasskey, PhoneKind } from './crypto/list'
 import type { PasskeySigner } from './crypto/list-accept'
 import { askPasskey, createPasskey } from './crypto/passkey'
 import { mergeFinder } from './core/merged-into'
-import { Database, db, ownPhone } from './db/database'
+import { db, openPhone } from './db/database'
 import { create } from './db/edit'
-import { renewOwnPhone } from './db/own-phone'
-import { chooseGroup } from './db/groups'
-import { currentList, membersDatabaseName } from './db/members-database'
-import { startGroup } from './db/start-group'
+import { forgetGroupPhone, keepGroupPhone, loadGroupPhone, newPhone, type Phone } from './db/own-phone'
+import { chooseGroup, holdsGroup, leaveOpenGroup } from './db/groups'
+import { currentList, groupOfDatabase, membersDatabaseName, type MembersDatabase } from './db/members-database'
+import { newGroupId, startGroup } from './db/start-group'
 import { startAdminJoining, type Status } from './members-admin'
 import { exportMembersFile, importMembersFile } from './members-file-link'
 import { startJoining } from './members-join'
 import { session } from './members-link'
 import { passkeyFor, proofOf, rpId } from './members-passkeys'
-import type { Intro } from './sync/joining-room'
+import type { Intro, JoinOptions } from './sync/joining-room'
 
 /**
  * What the screens of Settings call to start a group, join one, add a device and move a file (docs/members-design.md sections 4, 5 and 8). The screens may not use
@@ -39,10 +39,18 @@ export interface NewGroup {
  * (`startAnew`). Throws if the person cancels the passkey (nothing is made then).
  */
 export async function startNewGroup(options: NewGroup): Promise<string> {
-  const { db: made, code } = await startGroup({ ...options, phone: await ownPhone, origin: location.origin, rpId: rpId(), prove: proofOf })
-  chooseGroup(made.name)
-  made.close()
-  return code
+  // The keys are made for this group and kept first: a crash after it leaves keys no group uses (harmless), not a group without keys.
+  const [phone, group] = [await newPhone(), newGroupId()]
+  await keepGroupPhone(group, phone)
+  try {
+    const { db: made, code } = await startGroup({ ...options, group, phone, origin: location.origin, rpId: rpId(), prove: proofOf })
+    chooseGroup(made.name)
+    made.close()
+    return code
+  } catch (error) {
+    await forgetGroupPhone(group)
+    throw error
+  }
 }
 
 /** A starting file (made by the moving script) read from its text, with the players in it to choose who this phone is; null if it isn't one. */
@@ -66,12 +74,30 @@ export function readStarting(text: string): { file: StartingFile; players: { id:
 export interface Code {
   pair: PairCode
   text: string
+  /** The keys the code is of: the open group's, for the admin; for a joining, new ones (kept only once the welcome is opened), or the group's own when scanning in from its page. */
+  phone: Phone
+  /** The group a joining is for ("Scan in with the admin" on that group's page); null for a fresh joining, whose keys belong to no group yet. */
+  group: string | null
 }
 
-export async function newCode(): Promise<Code> {
-  const phone = await ownPhone
+const codeOf = (phone: Phone, group: string | null): Code => {
   const pair = newPairCode(phone.publicKeys, phone.id)
-  return { pair, text: pairLink(pair) }
+  return { pair, text: pairLink(pair), phone, group }
+}
+
+/** The admin's code, of the open group's keys. */
+export async function newCode(): Promise<Code> {
+  return codeOf(await openPhone(), groupOfDatabase(db.name))
+}
+
+/**
+ * The code of a device that joins. From "+ Join a group" (no `group`) it has new keys of its own, for the group the admin names, so no other group on this phone can be told
+ * it is the same phone. From a group's page ("Scan in with the admin") it has that group's keys, to catch up there.
+ */
+export async function newJoinCode(group?: string): Promise<Code> {
+  const phone = group === undefined ? await newPhone() : await loadGroupPhone(group)
+  if (!phone) throw new Error('This phone has no keys in this group')
+  return codeOf(phone, group ?? null)
 }
 
 /** Whether a scanned or pasted text is a joining code. */
@@ -87,6 +113,11 @@ export interface Joining {
   check: string
   /** Who is admin of which group: shown before the person goes on. */
   intro: Promise<Intro>
+  /**
+   * Resolves, after the intro, with why this device can't go on, null if it can: the group is on this phone already ('already-here', from "+"), or the admin is of another group
+   * than the page it scanned in from ('other-group', whose keys must never join a group they were not made for). The screen then stops.
+   */
+  problem: Promise<'already-here' | 'other-group' | null>
   /** The admin's device refused this device, which it had removed: it has to join with new keys. */
   refused: Promise<void>
   /** The admin's person stopped: the check codes differ. */
@@ -99,21 +130,30 @@ export interface Joining {
 }
 
 /** The new device's side: null if the text isn't the admin's code. */
-export async function joinGroup(own: Code, adminText: string): Promise<Joining | null> {
+export async function joinGroup(own: Code, adminText: string, testing: Pick<JoinOptions, 'join'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
   const scanned = readPairLink(adminText)
   if (!scanned) return null
-  const side = await startJoining(await ownPhone, { own: own.pair, scanned })
+  const { openDb, ...options } = testing
+  const side = await startJoining(own.phone, { own: own.pair, scanned, ...options }, openDb)
+  const problem = side.intro.then(async (intro): Promise<'already-here' | 'other-group' | null> => {
+    if (own.group !== null) return intro.group === own.group ? null : 'other-group'
+    return (await holdsGroup(intro.group)) ? 'already-here' : null
+  })
   return {
     check: await checkCode(own.pair, scanned),
     intro: side.intro,
+    problem,
     refused: side.refused,
     stopped: side.stopped,
     stop: side.stop,
     close: side.close,
     async confirm() {
+      if (await problem) return false
       await side.confirm()
       const joined = await side.done
       if (!joined) return false
+      // New keys belong to the group named in the welcome, kept once its list is taken. If this phone has keys there already, another window joined it first: they stay.
+      if (own.group === null && !(await keepGroupPhone(joined.group, own.phone))) return (joined.db.close(), false)
       chooseGroup(membersDatabaseName(joined.group))
       joined.db.close()
       return true
@@ -143,7 +183,8 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
   const scanned = readPairLink(deviceText)
   const list = await currentList(db)
   if (!scanned || !list) return null
-  const side = await startAdminJoining(db, await ownPhone, session.link, { keys: (await ownPhone).keys, own: own.pair, scanned, intro: { group: list.group, groupName, adminName } })
+  const phone = await openPhone()
+  const side = await startAdminJoining(db, phone, session.link, { keys: phone.keys, own: own.pair, scanned, intro: { group: list.group, groupName, adminName } })
   return {
     check: await checkCode(own.pair, scanned),
     status: side.candidate.then(found => found.status),
@@ -175,8 +216,11 @@ export async function groupHasPasskey(): Promise<boolean> {
   return ((await currentList(db))?.admin.passkeys.length ?? 0) > 0
 }
 
-/** A removed device joins again: new keys for this phone (its old id can't be listed again). The screen starts the app anew after it. */
-export const renewKeys = renewOwnPhone
+/**
+ * A removed device joins again: it leaves the open group, which takes its keys with it (a removed phone's id can't be listed again), and the screen starts the app anew on the
+ * join page, where the next joining makes new keys. The group's data on this phone goes too; the screens say so first.
+ */
+export const joinAgain = (): Promise<void> => leaveOpenGroup(db)
 
 // --- Files ---
 
@@ -185,7 +229,7 @@ export const groupFile = (): Promise<string> => exportMembersFile(db)
 
 /** Reads a file into this group; throws `FileProblem` in words. If it brought a new secret, the connection moves to its room. */
 export async function openGroupFile(text: string): Promise<{ lists: number; edits: number; forged: number }> {
-  const done = await importMembersFile(db, await ownPhone, text)
+  const done = await importMembersFile(db, await openPhone(), text)
   if (done.secret !== null) void session.link?.moveToNewestSecret()
   else if (done.fresh.length > 0) void session.link?.share(done.fresh).catch(() => {})
   return done
