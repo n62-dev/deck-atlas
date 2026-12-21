@@ -123,6 +123,11 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   actions.stopped.onMessage((_, { userId }) => userId === who?.userId && resolveStopped())
   // From the admin's device that sent `intro` (its keys were checked then), after this device's `reveal`.
   actions.refused.onMessage((_, { userId }) => userId === who?.userId && !named && resolveRefused())
+  // A welcome that has started arriving from the admin is waited for (bug hunt J4): a bulk one takes a while, and the wait for it must not run out in the middle of it.
+  // Not for ever: the room's own time still ends it.
+  opened.onStart('welcome', ({ userId }) => {
+    if (userId === who?.userId && named && !settled) clearTimeout(waiting)
+  })
   actions.welcome.onMessage((text, { userId }) => {
     const body = parse(text)
     if (userId === who?.userId && named && body && Array.isArray(body.lists) && !settled) {

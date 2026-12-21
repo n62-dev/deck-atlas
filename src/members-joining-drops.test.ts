@@ -259,6 +259,32 @@ it('J3: asked again after a failed welcome with another player picked, the add i
   expect(device.count('welcome')).toBe(1)
 })
 
+it('J4: a welcome that has started arriving is not cut off by the new device\u2019s own wait for it', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  // A bulk welcome: its start is seen at once, the last chunk only after the wait (60 ms) is over.
+  const join: JoinRoom = (config, roomId) => {
+    const room = w.world.join(config, roomId)
+    const make = room.makeAction
+    room.makeAction = name => {
+      const port = make(name)
+      return name === 'welcome' ? { ...port, onMessage: handler => port.onMessage((text, from) => later(150).then(() => handler(text, from))) } : port
+    }
+    return room
+  }
+  const hand = await byHand(w, 'ada', admin, newcomer)
+  const side = await joinAsNew({ keys: w.phones.cleo.phone.keys, own: newcomer, scanned: admin, join, welcomeWait: 60 })
+  await w.settle()
+  await hand.send('intro', { keys: hand.keys, nonce: newJoinNonce(), text: false })
+  await side.check
+  await hand.send('names', INTRO)
+  await side.intro
+  await side.go(null)
+  await hand.send('welcome', NOTHING)
+  expect(await side.welcome).toEqual(NOTHING)
+  await side.close()
+})
+
 it('H3: the new device ends its first wait when its time is up, or when it is cancelled', async () => {
   const w = await aWorld([])
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]

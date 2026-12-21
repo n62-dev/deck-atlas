@@ -6,7 +6,7 @@ import { MAX_RECEIVE } from './limits'
 import { kindOf, note } from './log'
 import { message } from './members-wire'
 import { olderOf, PROTOCOL, readProtocol } from './protocol'
-import { APP_ID, joinReal, type JoinRoom, type PeerContext, type Port, type RoomPort } from './room-port'
+import { APP_ID, joinReal, type Incoming, type JoinRoom, type PeerContext, type Port, type RoomPort } from './room-port'
 
 /** What both sides of the one-time joining room (`joining-room.ts`) use: the room itself with its gate and actions, its limits, and the small helpers. */
 
@@ -44,6 +44,8 @@ export interface JoinOptions {
 
 export interface Opened {
   actions: Record<Name, Port>
+  /** A message of this action starts arriving from a peer the gate lets through (before it is put together; a bulk one takes a while). */
+  onStart: (name: Name, handler: (from: Incoming) => unknown) => void
   publicKeys: PublicKeys
   userId: string
   room: Joined
@@ -68,6 +70,7 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
   // The handlers of both sides are kept here and put on each room that is entered: the same name, password and identity again (`rejoin`).
   const [joins, leaves] = [new Array<(peer: PeerContext) => unknown>(), new Array<(peer: PeerContext) => unknown>()]
   const messages = Object.fromEntries(NAMES.map(name => [name, new Array<(text: string, from: PeerContext) => unknown>()])) as Record<Name, ((text: string, from: PeerContext) => unknown)[]>
+  const starts = Object.fromEntries(NAMES.map(name => [name, new Array<(from: Incoming) => unknown>()])) as Record<Name, ((from: Incoming) => unknown)[]>
   let ports = {} as Record<Name, Port>
   const enter = () => {
     note('joining', 'room opened')
@@ -76,7 +79,11 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
     room.onPeerLeave(peer => (note('joining', 'peer left'), leaves.forEach(handler => handler(peer))))
     ports = Object.fromEntries(NAMES.map(name => [name, room.makeAction(name)])) as Record<Name, Port>
     for (const name of NAMES) {
-      ports[name].onReceive(from => gate.allow(name, from))
+      ports[name].onReceive(from => {
+        const allowed = gate.allow(name, from)
+        if (allowed) starts[name].forEach(handler => handler(from))
+        return allowed
+      })
       ports[name].onMessage((text, from) => messages[name].forEach(handler => handler(text, from)))
     }
     return room
@@ -115,7 +122,7 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
     await current.leave()
     note('joining', 'room left')
   }
-  return { actions, publicKeys, userId: identity.userId, room, gate, expired, isClosed: () => closed, close }
+  return { actions, onStart: (name, handler) => void starts[name].push(handler), publicKeys, userId: identity.userId, room, gate, expired, isClosed: () => closed, close }
 }
 
 /** Tells whoever is in the room that this side stopped (nothing is sent if nobody is), then leaves. */

@@ -160,7 +160,8 @@
 
 <!-- Back does nothing while an add runs (bug hunt J6): leaving would close the room under it. -->
 <Page title={server ? 'Add a server' : 'Add a device'} onBack={() => saving.working || onDone()}>
-  {#if done}
+  <!-- A stop that comes after the welcome (within the room's stay) still means the device did not get it (bug hunt J4). -->
+  {#if done && !stopped}
     <div role="status" class="settings-result"><span>The {server ? 'server' : 'device'} is in the group.</span></div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>OK</button></div>
   {:else if outdated}
@@ -170,7 +171,7 @@
     <div role="alert" class="settings-result problem"><b>The check codes differ.</b> Stop here. Nothing was added and nothing was shared.</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
   {:else if stopped}
-    <div role="alert" class="settings-result problem"><b>The new device stopped.</b>{saving.undelivered ? ' It is on the list but didn’t get the group. Remove it in the admin panel.' : ' Nothing was added and nothing was shared.'}</div>
+    <div role="alert" class="settings-result problem"><b>The new device stopped.</b>{saving.undelivered || done ? ' It is on the list but didn’t get the group. Remove it in the admin panel.' : ' Nothing was added and nothing was shared.'}</div>
     <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={onDone}>Close</button></div>
   {:else if !adding}
     <Pairing
