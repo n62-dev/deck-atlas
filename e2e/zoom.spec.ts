@@ -400,8 +400,11 @@ test('Settings at 150 % and 200 %, each page, also with a "?" open', async ({ br
     else await openTopic(page, topic)
     await usable(page, '.settings', `Settings, ${topic}`)
     if (topic === 'Group') {
+      await page.getByRole('button', { name: 'Admin', exact: true }).click()
+      await usable(page, '.settings', 'Settings, the admin panel')
       await page.getByRole('button', { name: 'Add a device' }).click()
       await usable(page, '.settings', 'Settings, adding a device')
+      await page.getByRole('button', { name: 'Back', exact: true }).click()
       await page.getByRole('button', { name: 'Back', exact: true }).click()
     }
     if (topic === 'Display') {

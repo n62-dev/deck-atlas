@@ -35,7 +35,7 @@ const underWayBack = (page: Page) =>
     return found
   })
 
-test('Settings lists the group first, one tap opens its page, and Settings’ first page doesn’t scroll when it fits; the group’s page, with its people, does', async ({ browser }) => {
+test('Settings lists the group first, one tap opens its page, and Settings’ first page doesn’t scroll when it fits; the group’s page, with its people, fits too', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
   await openTab(page, 'Settings')
@@ -46,11 +46,12 @@ test('Settings lists the group first, one tap opens its page, and Settings’ fi
   await openGroupRow(page)
   await expect(page.getByRole('heading', { name: 'Friday table', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
-  // With the people on it (M6b) the page is longer than a screen: it scrolls inside itself, and its end lies above the way back.
-  expect(await scrolls(page)).toEqual({ document: false, settings: true })
+  // With its people the page still fits a small phone, as the admin's rows are in the panel (M6b); nothing lies under the way back.
+  expect(await scrolls(page)).toEqual({ document: false, settings: false })
   expect(await underWayBack(page)).toEqual([])
 
   // With the form of "Add a device" open the page is longer, and still nothing lies under the way back.
+  await page.getByRole('button', { name: 'Admin', exact: true }).click()
   await page.getByRole('button', { name: 'Add a device' }).click()
   await expect(page.getByRole('textbox', { name: 'Your code' })).toBeVisible()
   expect(await underWayBack(page)).toEqual([])

@@ -70,6 +70,49 @@ test('Devices lists every device, and removing one asks first and leaves the oth
   await expect(wren.getByRole('button', { name: 'Remove' })).toHaveCount(0)
 })
 
+test('a device the admin removed shows that it was removed, with its data hidden, and the group page of the admin lists it in the Removed fold by name and date', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const { wren, tobin } = await twoPhones(browser)
+  await openPanel(wren)
+  await row(wren, 'Devices').click()
+  await wren.getByRole('button', { name: 'Remove' }).click()
+  await wren.getByRole('dialog', { name: /^Remove / }).getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(wren.getByRole('status')).toContainText('was removed.')
+
+  // The removed phone is left alone in the old room and hears nothing, for now (the way an away device is told is M6c's, the scan in); so it is given the newest list by hand.
+  const listOf = (page: Page, record?: unknown) =>
+    page.evaluate(async put => {
+      const name = (await indexedDB.databases()).map(({ name }) => name ?? '').find(name => /^deck-atlas-members-/.test(name))!
+      const request = indexedDB.open(name)
+      const idb = await new Promise<IDBDatabase>(resolve => (request.onsuccess = () => resolve(request.result)))
+      const store = idb.transaction('list', put ? 'readwrite' : 'readonly').objectStore('list')
+      const done = new Promise<unknown>(resolve => {
+        const call = put ? store.put(put) : store.get('current')
+        call.onsuccess = () => resolve(call.result)
+      })
+      const result = await done
+      idb.close()
+      return put ? undefined : result
+    }, record)
+  await listOf(tobin, await listOf(wren))
+  await tobin.reload()
+  // The removed device: only the notice and its two ways out; its data is hidden, nothing was deleted by itself.
+  await openGroup(tobin)
+  await expect(tobin.getByRole('heading', { name: 'Wren removed this device' })).toBeVisible({ timeout: 30_000 })
+  await expect(tobin.getByRole('button', { name: 'Join again with new keys' })).toBeVisible()
+  await expect(tobin.getByRole('button', { name: 'Leave the group' })).toBeVisible()
+  await expect(tobin.getByRole('list', { name: 'People' })).toHaveCount(0)
+  await openTab(tobin, 'Atlas')
+  await expect(tobin.getByRole('heading', { name: 'This device was removed' }).filter({ visible: true })).toBeVisible()
+
+  // The admin's group page lists it in the Removed fold: its name, and the day.
+  await wren.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(wren.getByRole('heading', { name: 'Share' })).toBeVisible()
+  await wren.locator('summary', { hasText: 'Removed' }).click()
+  await expect(wren.getByText(/^Tobin, removed \w{3} \d{1,2} \w{3}$/)).toBeVisible()
+})
+
 test('a Fresh start from today’s data says that nothing is taken back, then signs it; a waiting edits row is not there without any', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   const wren = await phone(browser)

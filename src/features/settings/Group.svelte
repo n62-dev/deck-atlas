@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Info, Pencil } from '@lucide/svelte'
+  import { Info, Pencil, ShieldCheck } from '@lucide/svelte'
   import { db, live } from '../../db/database'
   import { holdsDecksOrGames, readGroup } from '../../db/group'
   import { leaveOpenGroup } from '../../db/groups'
@@ -18,8 +18,8 @@
   import ShareFile from './ShareFile.svelte'
 
   /**
-   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin; the box that says what was
-   * added; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); the admin's rows; Share (Wi-Fi, by file, the connection log); Leave, in red.
+   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; the box that says what was
+   * added; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); Share (Wi-Fi, by file, the connection log); Leave, in red.
    * A device taken off the list sees only that, with Join again and Leave (`RemovedDevice.svelte`). The group's data and its running game go together, so leaving waits until the game
    * is over. Leaving deletes the group's database and starts the app anew with another group or none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
    */
@@ -69,6 +69,9 @@
       {#if name && admin && !renaming && !gone}
         <button type="button" class="kit-icon" aria-label="Rename the group" onclick={() => (renaming = true)}><Pencil aria-hidden="true" /></button>
       {/if}
+      {#if name && !gone}
+        <button type="button" class="kit-icon" aria-label={admin ? 'Admin' : 'Admin recovery'} onclick={onAdmin}><ShieldCheck aria-hidden="true" /></button>
+      {/if}
     {/snippet}
     {#if name && renaming}
       <GroupName {name} onClose={() => (renaming = false)} />
@@ -85,14 +88,11 @@
           <button type="button" class="kit-button" onclick={() => (adding = true)}>Add a device</button>
         </div>
       {/if}
-      <div class="settings-row settings-item">
-        {#if admin}
-          <span>You are the admin.</span>
-        {:else if $people?.adminName}
-          <span><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</span>
-        {/if}
-        <button type="button" class="kit-button" onclick={onAdmin}>{admin ? 'Admin' : 'Admin recovery'}</button>
-      </div>
+      {#if admin}
+        <p>You are the admin.</p>
+      {:else if $people?.adminName}
+        <p><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</p>
+      {/if}
 
       {#if $people}<People view={$people} online={nearby.online ?? []} />{/if}
 

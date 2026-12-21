@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { addGroup, expectMe, joinGroup, openGroup, phone, startGroup, test } from './phones.js'
+import { addGroup, expectMe, joinGroup, openAddDevice, openGroup, phone, startGroup, test } from './phones.js'
 
 /* Joining by text and what the admin is asked (docs/members-design.md sections 1 and 4): a second device with labels for both, a server, and check codes that differ. */
 
@@ -36,8 +36,7 @@ test('check codes that differ stop both sides, and nothing is added', async ({ b
   const wren = await phone(browser)
   await startGroup(wren, 'Wren')
   const newcomer = await phone(browser)
-  await openGroup(wren)
-  await wren.getByRole('button', { name: 'Add a device' }).first().click()
+  await openAddDevice(wren)
   await addGroup(newcomer, 'Join a group')
   const [adminCode, newCode] = [await wren.getByRole('textbox', { name: 'Your code' }).inputValue(), await newcomer.getByRole('textbox', { name: 'Your code' }).inputValue()]
   await wren.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)

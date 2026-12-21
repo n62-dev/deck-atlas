@@ -96,6 +96,19 @@ export async function openGroup(page: Page) {
   await openGroupRow(page)
 }
 
+/** The admin's way to "Add a device" or "Add a server": the group's page, the Admin button, the panel's row. */
+export async function openAddDevice(admin: Page, kind: 'device' | 'server' = 'device') {
+  await openGroup(admin)
+  await admin.getByRole('button', { name: 'Admin', exact: true }).click()
+  await admin.getByRole('button', { name: kind === 'server' ? 'Add a server' : 'Add a device' }).click()
+}
+
+/** From the admin panel back to the group's page. */
+export async function leavePanel(admin: Page) {
+  await admin.getByRole('button', { name: 'Back', exact: true }).last().click()
+  await expect(admin.getByRole('heading', { name: 'Share' })).toBeVisible()
+}
+
 /** Settings' "+" and one of its menu's items: Join a group, Start a new group. From any screen but a game. */
 export async function addGroup(page: Page, item: 'Join a group' | 'Start a new group') {
   const plus = page.getByRole('button', { name: 'Add a group' })
@@ -152,8 +165,7 @@ export async function startGroup(page: Page, name: string, groupName = 'Friday t
  * label fields the admin is asked for when the player has a device already; `server` adds the newcomer as a server with that label ("Add a server", no player).
  */
 export async function joinGroup(admin: Page, newcomer: Page, player: string, labels: { old?: string; new?: string; server?: string } = {}): Promise<string> {
-  await openGroup(admin)
-  await admin.getByRole('button', { name: labels.server ? 'Add a server' : 'Add a device' }).first().click()
+  await openAddDevice(admin, labels.server ? 'server' : 'device')
   await addGroup(newcomer, 'Join a group')
   const [adminCode, newCode] = [await admin.getByRole('textbox', { name: 'Your code' }).inputValue(), await newcomer.getByRole('textbox', { name: 'Your code' }).inputValue()]
   await admin.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)
@@ -169,6 +181,7 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
     await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
     await expect(admin.getByText('The server is in the group.')).toBeVisible({ timeout: 30_000 })
     await admin.getByRole('button', { name: 'OK', exact: true }).click()
+    await leavePanel(admin)
     return check
   }
   const known = admin.getByRole('group', { name: 'Player' }).getByRole('button', { name: player, exact: true })
@@ -183,6 +196,7 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
   await expect(admin.getByText('The device is in the group.')).toBeVisible({ timeout: 30_000 })
   await admin.getByRole('button', { name: 'OK', exact: true }).click()
+  await leavePanel(admin)
   // Its player's record comes over the line after the group page opens.
   await expect(newcomer.locator('.person', { has: newcomer.locator('.tag', { hasText: /^you$/ }) })).toContainText(player, { timeout: 30_000 })
   return check

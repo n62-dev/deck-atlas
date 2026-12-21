@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FakeRelay } from './fake-relay.js'
-import { addGroup, expectMe, openGroup, phone, phoneContext, startGroup, test } from './phones.js'
+import { addGroup, expectMe, leavePanel, openAddDevice, phone, phoneContext, startGroup, test } from './phones.js'
 
 /*
  * Joining by the two scans (docs/members-design.md section 4), with the camera made up: a phone's camera shows whatever picture the test gives it, here the other phone's QR code.
@@ -48,8 +48,7 @@ test('two scans, one each way: no check code, the admin picks the player, the ne
   // The cameras are given to the pages when they load again.
   await admin.reload()
   await newcomer.reload()
-  await openGroup(admin)
-  await admin.getByRole('button', { name: 'Add a device' }).first().click()
+  await openAddDevice(admin)
   await addGroup(newcomer, 'Join a group')
 
   // First scan: the admin scans the new phone's code.
@@ -73,6 +72,7 @@ test('two scans, one each way: no check code, the admin picks the player, the ne
   await expectMe(newcomer, 'Tobin')
   // The result box, for the new phone, and for the admin.
   await expect(newcomer.getByRole('status').filter({ hasText: 'Tobin was added' })).toBeVisible()
+  await leavePanel(admin)
   await expect(admin.getByRole('status').filter({ hasText: 'Tobin was added' })).toBeVisible()
   // The group's page lists both by name, once each.
   await expect(admin.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveCount(2)
@@ -86,8 +86,7 @@ test('a joining code opened as a link takes it as the other phone’s code', asy
   await startGroup(admin, 'Wren')
   await withCamera(admin)
   await admin.reload()
-  await openGroup(admin)
-  await admin.getByRole('button', { name: 'Add a device' }).first().click()
+  await openAddDevice(admin)
   // The admin's code as text, from the field of "Join by text".
   await admin.getByRole('button', { name: 'Join by text' }).click()
   const link = await admin.getByRole('textbox', { name: 'Your code' }).inputValue()
