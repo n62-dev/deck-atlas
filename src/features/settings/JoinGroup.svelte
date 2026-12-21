@@ -25,7 +25,7 @@
 
   // Raw, not a proxy: the code holds this device's keys, which can't be cloned through one.
   let own = $state.raw<Code>()
-  let joining = $state<Joining>()
+  let joining = $state.raw<Joining>()
   let intro = $state<Intro>()
   /** The codes were typed or pasted, not scanned. */
   let byText = $state(false)
@@ -120,7 +120,7 @@
   <p>Someone may have swapped a code on the way. Start again, or scan side by side instead.</p>
   <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
 {:else if stopped}
-  <div role="alert" class="settings-result problem"><b>The admin stopped.</b> The check codes differ. Nothing was added and nothing was shared.</div>
+  <div role="alert" class="settings-result problem"><b>The admin stopped.</b> Nothing was added and nothing was shared.</div>
   <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => start()}>Start again</button></div>
 {:else if problem}
   <div role="alert" class="settings-result problem">
