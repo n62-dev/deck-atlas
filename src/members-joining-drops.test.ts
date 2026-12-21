@@ -259,21 +259,43 @@ it('J3: asked again after a failed welcome with another player picked, the add i
   expect(device.count('welcome')).toBe(1)
 })
 
-it('J4: a welcome that has started arriving is not cut off by the new device\u2019s own wait for it', async () => {
-  const w = await aWorld([])
-  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
-  // A bulk welcome: its start is seen at once, the last chunk only after the wait (60 ms) is over.
-  const join: JoinRoom = (config, roomId) => {
+/** A room where the welcome's last chunk comes `delay` ms after its start is seen (never, with `delay` null). */
+function slowWelcome(w: Awaited<ReturnType<typeof aWorld>>, delay: number | null): JoinRoom {
+  return (config, roomId) => {
     const room = w.world.join(config, roomId)
     const make = room.makeAction
     room.makeAction = name => {
       const port = make(name)
-      return name === 'welcome' ? { ...port, onMessage: handler => port.onMessage((text, from) => later(150).then(() => handler(text, from))) } : port
+      if (name !== 'welcome') return port
+      return { ...port, onMessage: handler => port.onMessage((text, from) => (delay === null ? undefined : later(delay).then(() => handler(text, from)))) }
     }
     return room
   }
+}
+
+it('J4: a welcome that has started arriving is not cut off by the new device\u2019s own wait for it', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  // A bulk welcome: its start is seen after 40 ms and its last chunk 40 ms later, 80 ms after `go`: more than the wait (60 ms), less than the fresh wait the start brings.
   const hand = await byHand(w, 'ada', admin, newcomer)
-  const side = await joinAsNew({ keys: w.phones.cleo.phone.keys, own: newcomer, scanned: admin, join, welcomeWait: 60 })
+  const side = await joinAsNew({ keys: w.phones.cleo.phone.keys, own: newcomer, scanned: admin, join: slowWelcome(w, 40), welcomeWait: 60 })
+  await w.settle()
+  await hand.send('intro', { keys: hand.keys, nonce: newJoinNonce(), text: false })
+  await side.check
+  await hand.send('names', INTRO)
+  await side.intro
+  await side.go(null)
+  await later(40)
+  await hand.send('welcome', NOTHING)
+  expect(await side.welcome).toEqual(NOTHING)
+  await side.close()
+})
+
+it('J4: a welcome that started but never completes ends after a fresh wait, with no welcome', async () => {
+  const w = await aWorld([])
+  const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
+  const hand = await byHand(w, 'ada', admin, newcomer)
+  const side = await joinAsNew({ keys: w.phones.cleo.phone.keys, own: newcomer, scanned: admin, join: slowWelcome(w, null), welcomeWait: 60 })
   await w.settle()
   await hand.send('intro', { keys: hand.keys, nonce: newJoinNonce(), text: false })
   await side.check
@@ -281,7 +303,8 @@ it('J4: a welcome that has started arriving is not cut off by the new device\u20
   await side.intro
   await side.go(null)
   await hand.send('welcome', NOTHING)
-  expect(await side.welcome).toEqual(NOTHING)
+  // Its start was seen; the wait is not endless: it ends one wait later.
+  expect(await Promise.race([side.welcome, later(1500).then(() => 'still waiting')])).toBeNull()
   await side.close()
 })
 

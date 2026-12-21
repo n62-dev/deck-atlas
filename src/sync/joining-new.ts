@@ -123,10 +123,23 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   actions.stopped.onMessage((_, { userId }) => userId === who?.userId && resolveStopped())
   // From the admin's device that sent `intro` (its keys were checked then), after this device's `reveal`.
   actions.refused.onMessage((_, { userId }) => userId === who?.userId && !named && resolveRefused())
+  /** (Re)starts the wait for the welcome; when it is up, whoever is joining is told it didn't work. */
+  const waitForWelcome = () => {
+    clearTimeout(waiting)
+    waiting = setTimeout(() => {
+      if (settled) return
+      note('joining', 'welcome timeout')
+      giveUp()
+    }, options.welcomeWait ?? WELCOME_WAIT)
+  }
   // A welcome that has started arriving from the admin is waited for (bug hunt J4): a bulk one takes a while, and the wait for it must not run out in the middle of it.
-  // Not for ever: the room's own time still ends it.
+  // Not for ever: it gets a fresh wait of its own.
+  // The wait restarts once, on the first start, so that the arriving welcome has a full wait of its own; a second start does not extend it again.
+  let started = false
   opened.onStart('welcome', ({ userId }) => {
-    if (userId === who?.userId && named && !settled) clearTimeout(waiting)
+    if (userId !== who?.userId || !named || settled || started) return
+    started = true
+    waitForWelcome()
   })
   actions.welcome.onMessage((text, { userId }) => {
     const body = parse(text)
@@ -141,14 +154,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     go: async rank => {
       if (!who || !named) throw new RangeError('The admin has not answered yet')
       // From here the welcome is waited for, but not for ever: if it never comes, whoever is joining is told it didn't work (`welcome` is null).
-      if (!settled) {
-        clearTimeout(waiting)
-        waiting = setTimeout(() => {
-          if (settled) return
-          note('joining', 'welcome timeout')
-          giveUp()
-        }, options.welcomeWait ?? WELCOME_WAIT)
-      }
+      if (!settled) waitForWelcome()
       await actions.go.send(message({ rank }), { target: who.peerId })
       note('joining', 'go sent')
     },
