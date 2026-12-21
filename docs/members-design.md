@@ -276,6 +276,17 @@ Each with its attacks from section 2 written as failing tests first. Workers are
   - [x] **M6a. The switch-over:** the app onto the members database and sync; the old shared-key code removed (the two `crypto.subtle` exceptions go); "Your group has moved"; starting a group through the new flow (from the starting file too); ending the "new groups are paused" hotfix.
   - [x] **M6c. The door to the old room** (Norman, 2026-12-21), after M6a, before M6b: after a removal every member's device also joins the room of the previous secret and hands the sealed gift to listed devices that show up, until it has seen all of them in the new room or 30 days have passed (section 1). The admin panel's "Away since <date>" for a device still away after that is M6b.
   - [x] **M6b. The screens**, built from [ui-kit.md](ui-kit.md) and `mockups/members.html`: members add the app to the home screen first and scan in from there (on an iPhone the home-screen app has storage of its own, phone test 2026-12-20); the two scans, joining by text with the check code, the group page (people by name, server dot, "Removed" fold, result box), the admin panel (devices, passkeys, waiting edits with "Drop them", Fresh start), the removed device's screen. The recovery and admin-handover screens come later in their own mockup. Deleting a deck for good asks for the deck's name (section 1).
+- **The move: 23 December 2026 (Norman, 2026-12-21).** Every player who uses the app is at the table, so it is a clean move: all scan in that night; the door is not
+  needed then. Plan:
+  - **21 Dec:** the independent Opus review (design and code); fix everything it finds (Norman); check that the moving script's output is the starting file the app
+    reads, finish it if not, tests on made-up data.
+  - **22 Dec:** push the `members` branch (not main) for CI, so the iPhone (WebKit) tests run (Norman's OK; first check that CI deploys only from main). Phone checks
+    `docs/members-phone-checks.md` A–D on a served members build, YubiKey A and B over NFC first; the Pi joins a made-up group by text (never with its real profile).
+    The rehearsal (E) on made-up data. Merge `main` into `members`; all checks green.
+  - **23 Dec, about 2 hours before the night** (time for a hotfix): Norman makes the old backup file on his phone, runs the script, the members version goes to main
+    (push with Norman's OK, CI, deploy, check live). Norman: "Start a group" from the file with YubiKey A and B, writes down the recovery code; the Pi joins by text
+    through the SSH tunnel. **At the table:** everyone scans in. If it goes wrong: undo the push.
+  - **After:** M8, members-10 (a display-size change leaves "Add a device"), the Pi's old profile, deleting the old databases in a later version.
 - [ ] **M7. Moving:** the script (the reading half is done, d1a76f2), a review by someone who tries to break it, a rehearsal, then the group.
 - [ ] **M8. The server package (Norman, 2026-12-20):** after M7, `tools/server/` (setup script, boot unit, README) and the Pi's scripts and updates in the repo, so others can replicate it (BACKLOG.md).
 
