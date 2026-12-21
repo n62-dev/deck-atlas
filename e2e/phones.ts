@@ -177,10 +177,10 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   const check = (await admin.getByRole('status').locator('strong').first().textContent())!
   await expect(newcomer.getByRole('status').locator('strong').first()).toHaveText(check, { timeout: 30_000 })
   for (const page of [admin, newcomer]) await page.getByRole('button', { name: 'Matches', exact: true }).click()
-  await newcomer.getByRole('button', { name: /^Join / }).click({ timeout: 30_000 })
+  await newcomer.getByRole('button', { name: /^Step 4, Join / }).click({ timeout: 30_000 })
   if (labels.server) {
     await admin.getByLabel('Label', { exact: true }).fill(labels.server)
-    await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
+    await admin.getByRole('button', { name: /^Step 5, Add( with the lock)?$/ }).click()
     await expect(admin.getByText('The server is in the group.')).toBeVisible({ timeout: 30_000 })
     await admin.getByRole('button', { name: 'OK', exact: true }).click()
     await leavePanel(admin)
@@ -196,7 +196,7 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   if (labels.removeOld) await admin.getByRole('button', { name: /^Remove .+’s old device$/ }).click()
   if (labels.old) await admin.locator('#old-label').fill(labels.old)
   if (labels.new) await admin.getByLabel('Label for the new device').fill(labels.new)
-  await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
+  await admin.getByRole('button', { name: /^Step 5, Add( with the lock)?$/ }).click()
   await expect(admin.getByText('The device is in the group.')).toBeVisible({ timeout: 30_000 })
   await admin.getByRole('button', { name: 'OK', exact: true }).click()
   await leavePanel(admin)

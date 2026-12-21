@@ -10,6 +10,7 @@
   import Page from './Page.svelte'
   import Pairing from './Pairing.svelte'
   import QrCode from './QrCode.svelte'
+  import StepButton from './StepButton.svelte'
   import { holdUpdates } from '../../ui/hold-updates'
   import { keepScreenOn } from '../../ui/wake-lock'
 
@@ -144,8 +145,8 @@
     <Pairing
       {own}
       textOnly={server}
-      first="Scan the device first"
-      scan="Scan the new device’s code"
+      first
+      scan="Scan the device first"
       other="The new device’s code"
       onCode={connect}
     />
@@ -165,14 +166,14 @@
     </div>
   {:else if status === 'listed'}
     <div class="box"><h3>Already in the group</h3><p>This device was away. It only needs to catch up.</p></div>
-    <div class="settings-step"><button type="button" class="kit-button primary wide" onclick={() => void add()}>Catch it up</button></div>
+    <div class="settings-step"><StepButton n={5} label="Catch it up" onclick={() => void add()} /></div>
   {:else if server}
     <div class="settings-form">
       <label for="server-label">Label</label>
       <div><input id="server-label" class="kit-field" bind:value={label} maxlength="20" autocomplete="off" placeholder="Pi" /></div>
       <p>A server keeps the data in sync. It shows as a green dot on the group’s page, never as a person.</p>
     </div>
-    <div class="settings-step"><button type="button" class="kit-button primary wide" disabled={!ready} onclick={() => void add()}>Add{lock ? ' with the lock' : ''}</button></div>
+    <div class="settings-step"><StepButton n={5} label={lock ? 'Add with the lock' : 'Add'} disabled={!ready} onclick={() => void add()} /></div>
   {:else}
     <h2 class="kit-head">Player</h2>
     <div class="chips" role="group" aria-label="Player">
@@ -208,7 +209,7 @@
         <p>{needsOld ? `${who} has a device already, so both are labelled.` : `${who} has ${staying.length} devices already.`} A label tells them apart in the admin panel.</p>
       </div>
     {/if}
-    <div class="settings-step"><button type="button" class="kit-button primary wide" disabled={!ready} onclick={() => void add()}>Add{lock ? ' with the lock' : ''}</button></div>
+    <div class="settings-step"><StepButton n={5} label={lock ? 'Add with the lock' : 'Add'} disabled={!ready} onclick={() => void add()} /></div>
   {/if}
   {#if !stopped}<NotSaved {saving} />{/if}
 </Page>

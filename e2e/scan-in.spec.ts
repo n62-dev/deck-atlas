@@ -27,6 +27,11 @@ async function withCamera(page: Page) {
   })
 }
 
+/** A screenshot of the page into the scratchpad (not committed). */
+async function shot(page: Page, name: string) {
+  await page.screenshot({ path: `/tmp/claude-1000/s/600918373512/scratchpad/${name}.png` })
+}
+
 /** Points `camera`'s phone at the code on `shown`'s screen. */
 async function look(camera: Page, shown: Page) {
   const picture = await shown.getByRole('img', { name: 'Your code as a QR code' }).screenshot()
@@ -51,28 +56,55 @@ test('two scans, one each way: no check code, the admin picks the player, the ne
   await openAddDevice(admin)
   await addGroup(newcomer, 'Join a group')
 
-  // The admin's camera is on and its own code is not shown yet; the new phone shows its code and a box that opens its camera.
+  // One box each, and no camera yet. The admin: a dashed box and "Scan". The new phone: its own code and "Next", no dashed box.
   await expect(admin.getByText('Scan the device first')).toBeVisible()
   await expect(admin.getByRole('img', { name: 'Your code as a QR code' })).toHaveCount(0)
-  await expect(admin.getByLabel('Camera')).toBeVisible()
+  await expect(admin.getByLabel('Camera')).toHaveCount(0)
+  await expect(admin.getByRole('button', { name: 'Step 1, Scan', exact: true })).toBeVisible()
+  // The numbers follow the order the two people press the buttons, across both devices: the badge shows it, a screen reader reads "Step 1, Scan".
+  await expect(admin.getByRole('button', { name: 'Step 1, Scan', exact: true })).toHaveText('1Scan')
   await expect(newcomer.getByRole('img', { name: 'Your code as a QR code' })).toBeVisible()
-  // First scan: the admin scans the new phone's code, and its own code takes the place of the line.
+  await expect(newcomer.getByLabel('Camera')).toHaveCount(0)
+  await expect(newcomer.getByText('Scan the admin’s code')).toHaveCount(0)
+  await expect(newcomer.getByRole('button', { name: 'Step 3, Scan', exact: true })).toHaveCount(0)
+  await expect(newcomer.locator('.settings-step').getByRole('button', { name: 'Back', exact: true })).toHaveCount(0)
+  await shot(admin, 'one-box-admin-1-dashed')
+  await shot(newcomer, 'one-box-new-1-code')
+  // "Scan" opens the camera in the admin's box (the dashed box is gone); the other phone's code is scanned, and the admin's own code takes the camera's place.
+  await admin.getByRole('button', { name: 'Step 1, Scan', exact: true }).click()
+  await expect(admin.getByLabel('Camera')).toBeVisible()
+  await expect(admin.getByText('Scan the device first')).toHaveCount(0)
+  await shot(admin, 'one-box-admin-2-camera')
   await look(admin, newcomer)
   await expect(admin.getByText('Waiting for the new device…')).toBeVisible({ timeout: 20_000 })
   await expect(admin.getByRole('img', { name: 'Your code as a QR code' })).toBeVisible()
+  await expect(admin.getByLabel('Camera')).toHaveCount(0)
   await expect(admin.getByText('Scan the device first')).toHaveCount(0)
-  // Second scan, the other way.
+  await shot(admin, 'one-box-admin-3-own-code')
+  // The new phone: "Next" gives the dashed box; "Back" brings the code back; "Scan" opens the camera, and "Back" stays below it.
+  await expect(newcomer.getByRole('button', { name: 'Step 2, Next', exact: true })).toHaveText('2Next')
+  await newcomer.getByRole('button', { name: 'Step 2, Next', exact: true }).click()
+  await expect(newcomer.getByText('Scan the admin’s code')).toBeVisible()
+  await expect(newcomer.getByRole('img', { name: 'Your code as a QR code' })).toHaveCount(0)
+  await expect(newcomer.getByLabel('Camera')).toHaveCount(0)
+  await shot(newcomer, 'one-box-new-2-dashed')
+  await newcomer.locator('.settings-step').getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(newcomer.getByRole('img', { name: 'Your code as a QR code' })).toBeVisible()
+  await newcomer.getByRole('button', { name: 'Step 2, Next', exact: true }).click()
   await look(newcomer, admin)
-  await newcomer.getByRole('button', { name: 'Scan the admin’s code' }).click()
+  await newcomer.getByRole('button', { name: 'Step 3, Scan', exact: true }).click()
+  await expect(newcomer.getByLabel('Camera')).toBeVisible()
+  await expect(newcomer.locator('.settings-step').getByRole('button', { name: 'Back', exact: true })).toBeVisible()
+  await shot(newcomer, 'one-box-new-3-camera')
   // Side by side there is no check code; the new phone shows the group and asks.
-  await expect(newcomer.getByRole('button', { name: 'Join Friday table' })).toBeVisible({ timeout: 30_000 })
+  await expect(newcomer.getByRole('button', { name: 'Step 4, Join Friday table' })).toBeVisible({ timeout: 30_000 })
   await expect(newcomer.getByText('The admin is Wren.')).toBeVisible()
   await expect(newcomer.getByText('Check code')).toHaveCount(0)
-  await newcomer.getByRole('button', { name: 'Join Friday table' }).click()
+  await newcomer.getByRole('button', { name: 'Step 4, Join Friday table' }).click()
 
   await admin.getByRole('button', { name: '+ New player' }).click({ timeout: 30_000 })
   await admin.getByLabel('New player’s name').fill('Tobin')
-  await admin.getByRole('button', { name: /^Add( with the lock)?$/ }).click()
+  await admin.getByRole('button', { name: /^Step 5, Add( with the lock)?$/ }).click()
   await expect(admin.getByText('The device is in the group.')).toBeVisible({ timeout: 30_000 })
   await admin.getByRole('button', { name: 'OK', exact: true }).click()
   await expectMe(newcomer, 'Tobin')
@@ -107,6 +139,7 @@ test('a joining code opened as a link takes it as the other phone’s code', asy
   await expect(opened.getByRole('heading', { name: 'Join a group' })).toBeVisible()
   expect(opened.url()).not.toContain('pair')
   await expect(opened.getByText('Waiting for the admin’s device…')).toBeVisible()
+  await admin.getByRole('button', { name: 'Step 1, Scan', exact: true }).click()
   // The admin scans its code. A link counts as text (review F9): both screens show the same check code.
   await look(admin, opened)
   const code = /^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/
@@ -114,10 +147,10 @@ test('a joining code opened as a link takes it as the other phone’s code', asy
   const check = (await admin.getByRole('status').locator('strong').textContent())!
   await expect(opened.getByRole('status').locator('strong')).toHaveText(check, { timeout: 30_000 })
   // The names of the group go to the new device only after the admin says they match.
-  await expect(opened.getByRole('button', { name: 'Join Friday table' })).toHaveCount(0)
+  await expect(opened.getByRole('button', { name: 'Step 4, Join Friday table' })).toHaveCount(0)
   await admin.getByRole('button', { name: 'Matches', exact: true }).click()
   await opened.getByRole('button', { name: 'Matches', exact: true }).click()
-  await expect(opened.getByRole('button', { name: 'Join Friday table' })).toBeVisible({ timeout: 30_000 })
+  await expect(opened.getByRole('button', { name: 'Step 4, Join Friday table' })).toBeVisible({ timeout: 30_000 })
 })
 
 test('an iPhone’s browser says to add the app to the Home Screen first, and joins nothing', async ({ browser }) => {
@@ -126,5 +159,5 @@ test('an iPhone’s browser says to add the app to the Home Screen first, and jo
   const page = await context.newPage()
   await page.goto('/#pair=1.AAAA.BBBB')
   await expect(page.getByText('Add the app to the Home Screen first, and scan from there.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Scan the admin’s code' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Scan/ })).toHaveCount(0)
 })

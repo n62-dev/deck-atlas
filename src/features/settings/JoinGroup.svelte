@@ -9,6 +9,7 @@
   import OtherVersion from './OtherVersion.svelte'
   import Pairing from './Pairing.svelte'
   import QrCode from './QrCode.svelte'
+  import StepButton from './StepButton.svelte'
   import { inIphoneBrowser, takePairLink } from './pair-link'
   import { holdUpdates } from '../../ui/hold-updates'
   import { keepScreenOn } from '../../ui/wake-lock'
@@ -143,7 +144,7 @@
     <p>The admin is {intro.adminName}.</p>
   </div>
   <div class="settings-step">
-    <button type="button" class="kit-button primary wide" disabled={confirming} onclick={() => void join()}>Join {intro.groupName}</button>
+    <StepButton n={4} label="Join {intro.groupName}" disabled={confirming} onclick={() => void join()} />
     <button type="button" class="kit-button quiet wide" onclick={() => start()}>Cancel</button>
   </div>
   {#if failed}<div role="alert" class="settings-result problem">That didn’t work. Cancel and start again.</div>{/if}
