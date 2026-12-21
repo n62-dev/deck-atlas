@@ -16,8 +16,8 @@ export const MAX_BAD_HELLOS = 5
 export const EXPIRES = 10 * 60_000
 /** The admin's side waits this long at most, after the welcome was sent, for the new device to leave. */
 export const STAY = 20_000
-/** The new device waits this long at most, after its `go`, for the welcome (the admin's person picks the player and signs in that time). */
-export const WELCOME_WAIT = 60_000
+/** The new device waits this long at most, after its `go`, for the welcome: the admin's person picks the player and signs in that time, with a passkey or a security key over NFC. */
+export const WELCOME_WAIT = 3 * 60_000
 
 export interface JoinOptions {
   keys: PhoneKeys

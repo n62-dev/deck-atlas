@@ -77,6 +77,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   /** What `hello` said, kept until the reveal. */
   let pending: { keys: PublicKeys; commit: string; compare: boolean; refused: boolean } | null = null
   let namesSent = false
+  let welcomed = false
   let isRefused = false
   const [candidate, resolveCandidate] = deferred<Candidate>()
   const [went, resolveWent] = deferred<{ rank: Rank | null }>()
@@ -153,14 +154,16 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
       if (!who) throw new RangeError('Nobody has joined this room')
       await went
       const [peerId, text] = [who.peerId, message({ ...welcome })]
-      await actions.welcome.send(text, { target: peerId })
-      note('joining', `welcome sent, ${text.length} bytes`)
       // Not left at once: a send is done when its last chunk is handed to the connection, and leaving closes it, so a welcome still on its way would be lost (worse to a slow phone).
-      // The new device leaves when it has the welcome (or gave up); at most `STAY`, so the room can't be kept for ever.
+      // The new device leaves when it has the welcome (or gave up); at most `STAY` from here, so the room can't be kept for ever, even if the send fails.
+      welcomed = true
       const limit = setTimeout(resolveGone, options.stay ?? STAY)
       void gone.then(() => clearTimeout(limit)).then(opened.close).catch(error => note('send failed', kindOf(error)))
+      await actions.welcome.send(text, { target: peerId })
+      note('joining', `welcome sent, ${text.length} bytes`)
     },
-    close: opened.close,
+    // The admin's screen closes right after Add: once the welcome is on its way, that waits for the stay above instead of cutting it short.
+    close: () => (welcomed ? gone.then(opened.close) : opened.close()),
   }
 }
 

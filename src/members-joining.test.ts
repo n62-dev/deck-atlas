@@ -265,6 +265,19 @@ it('the admin’s side stays in the room after the welcome until the new device 
   expect([newRoom.isLeft, adminRoom.isLeft]).toEqual([true, true])
 })
 
+it('the admin’s screen closing right after the welcome does not cut the stay short: the room is left once the new device has left', async () => {
+  const w = await aWorld([])
+  const { rawAdmin, rawNew, adminRoom } = await readyForWelcome(w)
+  await rawAdmin.welcome(NOTHING)
+  const closing = rawAdmin.close()
+  await w.settle()
+  expect(adminRoom.isLeft).toBe(false)
+  expect(await rawNew.welcome).not.toBeNull()
+  await rawNew.close()
+  await closing
+  expect(adminRoom.isLeft).toBe(true)
+})
+
 it('the admin’s side leaves after its time at the latest when the new device never does', async () => {
   const w = await aWorld([])
   const { rawAdmin, adminRoom } = await readyForWelcome(w, { stay: 60 })
