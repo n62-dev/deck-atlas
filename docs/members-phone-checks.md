@@ -53,3 +53,17 @@ storage of its own).
   stays until the new device has left (at most 20 s). The new device gives up after 3 min, and Cancel ends the wait at once; either way the
   keys are forgotten. Leftover keys without a list are replaced. Joining steps are written to the connection log, which the "Join a group"
   page can now send. Retest A2 from a clean iPhone app; remove the dead Tobin device on the fp6 (it is the device removed in 7).
+- **A2 retest (b55869f on the iPhone, fp6 still on the old build):** joined, "You are Tobin", online dots; "Remove Tobin's old device"
+  removed the dead device (admin key asked twice: as built, two signed lists; one prompt is for after the move, Norman). The welcome got
+  through with the old admin build by luck (bug hunt H7); the protocol version comes before the move (Norman: "Protocol version now").
+- **Join screens:** the admin's QR code showed before the device was scanned (confusing). Now steps (2d773ea): admin camera + dashed box
+  "Scan the device first" where its code appears; new device: its code + a dashed box "Scan the admin’s code" that opens the camera.
+- **A4 (join by text, two phones):** pasting the admin's link before the admin had the device's code left the iPhone on "Waiting for
+  the other device…" with no way back (H3, being fixed: Cancel, a time limit, "the admin’s device"). Then, codes typed by hand both
+  ways: the phones never met (no hello in either log). Each phone went hidden while the other was typed on (screen lock); relays drop then,
+  and Trystero re-announces only once a minute after its warm-up. Fixes: screen kept on during joining; the joining room is entered again
+  when the app comes back to the front. Phone-to-phone text joining is a side road (no easy text path to the iPhone: copy via the camera
+  app's link, or PairDrop's message); text mode is tested in D10 with the Pi.
+- **Bug hunt (Opus, read only, `deck-atlas-tests/2026-12-21-members/bug-hunt-report.md`):** H1 a short drop made the admin leave right
+  after Add; H2 a welcome that fails leaves a dead listed device and blocks every later Add; H3–H5, H8 joining annoyances. Fixing H1–H5,
+  H8 now; H6, H9–H11 after the move.
