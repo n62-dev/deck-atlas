@@ -75,6 +75,11 @@ test('two scans, one each way: no check code, the admin picks the player, the ne
   await expect(admin.getByLabel('Camera')).toBeVisible()
   await expect(admin.getByText('Scan the device first')).toHaveCount(0)
   await shot(admin, 'one-box-admin-2-camera')
+  // "Back" under the camera goes one step back, to the dashed box.
+  await admin.locator('.settings-step').getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(admin.getByText('Scan the device first')).toBeVisible()
+  await expect(admin.getByLabel('Camera')).toHaveCount(0)
+  await admin.getByRole('button', { name: 'Step 1, Scan', exact: true }).click()
   await look(admin, newcomer)
   await expect(admin.getByText('Waiting for the new device…')).toBeVisible({ timeout: 20_000 })
   await expect(admin.getByRole('img', { name: 'Your code as a QR code' })).toBeVisible()

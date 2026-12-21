@@ -111,7 +111,8 @@
     {:else if mode === 'ready'}
       <StepButton n={first ? 1 : 3} label="Scan" disabled={!own} onclick={() => (mode = 'scan')} />
     {/if}
-    {#if !first && mode !== 'show'}<button type="button" class="kit-button quiet wide" onclick={() => (mode = 'show')}>Back</button>{/if}
+    <!-- One step back: from the camera to the dashed box (both sides), from the dashed box to this device's code (the new device). -->
+    {#if mode === 'scan' || (!first && mode === 'ready')}<button type="button" class="kit-button quiet wide" onclick={() => (mode = mode === 'scan' ? 'ready' : 'show')}>Back</button>{/if}
   </div>
   <div class="settings-step">
     <button type="button" class="kit-button quiet wide" onclick={() => (mode = 'text')}>Join by text</button>
