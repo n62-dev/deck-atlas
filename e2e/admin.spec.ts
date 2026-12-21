@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { FRIDAY, startingFile } from './atlas-group.js'
 import { FakeRelay } from './fake-relay.js'
 import { savedGames } from './helpers.js'
-import { addGroup, joinGroup, leaveGroup, openAddDevice, openGroup, openTab, phone, startGroup, test } from './phones.js'
+import { addGroup, joinGroup, openAddDevice, openGroup, openTab, phone, startGroup, test } from './phones.js'
 
 /* The admin panel (docs/members-design.md sections 1, 4, 5; M6b): who sees it, devices, Fresh start, hand over, the recovery code and the admin's rights over games. Made-up data only. */
 
@@ -108,7 +108,7 @@ test('a device the admin removed is told through the door of the old room, shows
   await expect(wren.getByText(/^Tobin, removed \w{3} \d{1,2} \w{3}$/)).toBeVisible()
 })
 
-test('a removed device that left the group is refused when it scans in again, says so on its own screen, and joins with new keys (members-3, members-4)', async ({ browser, browserName }) => {
+test('a removed device that was not told scans in with the admin, is refused, says so on its own screen, and joins again with new keys (members-3, members-4)', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   test.slow()
   const { wren, tobin } = await twoPhones(browser)
@@ -118,25 +118,29 @@ test('a removed device that left the group is refused when it scans in again, sa
   await wren.getByRole('dialog', { name: /^Remove / }).getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(wren.getByRole('status')).toContainText('was removed.')
   await backToGroupPage(wren)
-  // Tobin leaves the group (nobody told him, or he was told: the same button) and scans in again with his old keys.
+  // With Wren the only device left, the door to the old room closes at once: Tobin is not told. His group page looks as before, and he catches up the way a device that was away does.
   await openGroup(tobin)
-  await leaveGroup(tobin, 'Friday table')
-  await backToGroupPage(wren)
+  await expect(tobin.getByRole('heading', { name: 'Share' })).toBeVisible()
+  await expect(tobin.getByRole('button', { name: 'Join again with new keys' })).toHaveCount(0)
   await openAddDevice(wren)
-  await addGroup(tobin, 'Join a group')
+  await tobin.getByRole('button', { name: 'Scan in with the admin' }).click()
+  await expect(tobin.getByRole('heading', { name: 'Scan in with the admin' })).toBeVisible()
   const [adminCode, newCode] = [await wren.getByRole('textbox', { name: 'Your code' }).inputValue(), await tobin.getByRole('textbox', { name: 'Your code' }).inputValue()]
   await wren.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)
   await wren.getByRole('button', { name: 'Show the check code' }).click()
   await tobin.getByRole('textbox', { name: 'The admin’s code' }).fill(adminCode)
   await tobin.getByRole('button', { name: 'Show the check code' }).click()
   for (const page of [wren, tobin]) await page.getByRole('button', { name: 'Matches', exact: true }).click()
-  // The admin refuses the old keys and says why; the new device says it too and, being in no group, offers new keys.
+  // The admin refuses the old keys and says why; the device says it too, and offers new keys.
   await expect(wren.getByRole('alert')).toContainText('It has to join again with new keys', { timeout: 30_000 })
   await expect(tobin.getByRole('alert')).toContainText('The admin removed this device', { timeout: 30_000 })
   await expect(tobin.getByRole('button', { name: /^Join Friday table/ })).toHaveCount(0)
+  // Joining again leaves the group, after a question, and the app starts anew on the join page.
   await tobin.getByRole('button', { name: 'Join again with new keys' }).click()
-  // The app starts anew on the join screen; with the new keys the admin adds it back.
+  await expect(tobin.getByText('This device leaves the group and gets new keys. Then scan in with the admin.')).toBeVisible()
+  await tobin.getByRole('button', { name: 'Join again', exact: true }).click()
   await expect(tobin.getByRole('textbox', { name: 'Your code' })).toBeVisible({ timeout: 30_000 })
+  // With the new keys the admin adds it back.
   await backToGroupPage(wren)
   await joinGroup(wren, tobin, 'Tobin')
 })

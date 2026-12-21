@@ -19,7 +19,8 @@
    */
   const { group, gameRunning = false }: { group?: string; gameRunning?: boolean } = $props()
 
-  let own = $state<Code>()
+  // Raw, not a proxy: the code holds this device's keys, which can't be cloned through one.
+  let own = $state.raw<Code>()
   let joining = $state<Joining>()
   let intro = $state<Intro>()
   /** The codes came as text: the check code has to match before it goes on. */
