@@ -119,6 +119,8 @@
   <span class="orb" bind:this={orb} style:--turn="{turn}deg"><Orb>{#if Icon}<Icon />{/if}</Orb></span>
 </button>
 <i class="socket"></i>
+<!-- The iPhone's home indicator strip, as Android's own bar under the page: the orb sits on its line and goes under it, and it takes no presses, so a swipe up there stays the iPhone's "go home". No height elsewhere. -->
+<i class="floor"></i>
 
 {#if open}
   <div class="fan" aria-hidden="true">
@@ -129,8 +131,8 @@
 {/if}
 
 <style>
-  /* Over the area, which runs to the bottom and keeps room at its end (--way-room in app.css). On an iPhone it stands above the home
-     indicator, because a swipe up from the very bottom is the iPhone's own "go home". */
+  /* Over the area, which runs to the bottom and keeps room at its end (--way-room in app.css). On an iPhone it stands on the home
+     indicator's strip (.floor), as on Android on the system's bar: a little more than half of it shows, the rest goes under the strip. */
   .way {
     position: fixed;
     z-index: 60;
@@ -190,6 +192,16 @@
     border-radius: 50%;
     background: #5b6069;
     pointer-events: none;
+  }
+  /* The strip under the area on an iPhone (App.svelte pads <main> by it): drawn over the orb's lower part and catching presses there, so
+     the orb ends at the strip's line as at the screen's edge on Android, and a swipe up from the very bottom is only the iPhone's. Norman,
+     2026-12-21: the orb drawn over the strip looked like a black panel with the orb higher up than on Android. */
+  .floor {
+    position: fixed;
+    z-index: 61;
+    inset: auto 0 0;
+    height: env(safe-area-inset-bottom);
+    background: var(--color-bg);
   }
   .way:focus-visible {
     outline: 2px solid var(--portal);
