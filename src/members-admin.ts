@@ -32,6 +32,8 @@ export interface Pick {
   name: string
   kind: PhoneKind
   label: string
+  /** An earlier device of the same player that gets a label in the same list: "when a second device is added, both get labelled" (Norman, 2026-12-20). */
+  relabel?: { id: string; label: string }
 }
 
 /** `new`: not on the list; `listed`: on it (it was away, or lost the secret); `removed`: it was removed, and has to join with new keys. */
@@ -64,12 +66,14 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
 
   return {
     candidate, went: side.went, close: side.close,
-    async add({ player, name, kind, label }, passkey) {
+    async add({ player, name, kind, label, relabel }, passkey) {
       const found = await who('new')
       const [list, have] = [await currentList(db), await newestSecret(db)]
       if (!list || !have) throw new RangeError('This phone is not the admin of a group yet')
       const entry: ListPhone = { id: found.id, keys: wireKeys(found.keys), player: kind === 'server' ? serverPlayer(found.id) : player, name, kind, label, added: now() }
-      const taken = await takeList(db, await signList(addPhone(bodyOf(list), entry), phone.keys, passkey), now())
+      const added = addPhone(bodyOf(list), entry)
+      const body = relabel ? { ...added, phones: added.phones.map(listed => (listed.id === relabel.id ? { ...listed, label: relabel.label } : listed)) } : added
+      const taken = await takeList(db, await signList(body, phone.keys, passkey), now())
       if (!taken) throw new RangeError('The list was not taken')
       const gift = await makeGift({ keys: phone.keys, list: bodyOf(taken), secret: have.secret, to: [found.id] })
       await side.welcome({ lists: [taken], gift })

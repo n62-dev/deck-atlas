@@ -24,3 +24,11 @@ export async function loadOwnPhone(): Promise<Phone> {
   }
   return phoneOf(keys)
 }
+
+/**
+ * New keys for this phone, for a device that was removed and joins again (docs/members-design.md section 8): a removed phone's id can't be listed again. They are the phone's keys
+ * for every group on it, so another group the phone is in would have to be joined again; the screen says so. The app starts anew after it.
+ */
+export async function renewOwnPhone(): Promise<void> {
+  await savePhoneKeys(await makePhoneKeys(SUITE))
+}

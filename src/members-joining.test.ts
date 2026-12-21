@@ -76,6 +76,20 @@ it('adds a server as a device of its own kind with a label, which owns no player
   expect(await side.done).toMatchObject({ caughtUp: false })
 })
 
+it('labels an earlier device of the same player in the same list as the second one is added', async () => {
+  const w = await aWorld([])
+  const { adminSide, side } = await bothScanned(w, 'cleo')
+  await adminSide.candidate
+  await side.intro
+  await side.confirm()
+  const before = w.phones.ben.made.id
+  const list = await adminSide.add({ player: 'players/ben', name: 'Ben', kind: 'device', label: 'tablet', relabel: { id: before, label: 'main' } }, w.g.keyA.assert)
+  expect(list.version).toBe(2)
+  expect(list.phones.find(({ id }) => id === before)).toMatchObject({ label: 'main' })
+  expect(list.phones.find(({ id }) => id === w.phones.cleo.made.id)).toMatchObject({ label: 'tablet', player: 'players/ben' })
+  expect(await side.done).toMatchObject({ caughtUp: false })
+})
+
 it('does not go on for a phone whose keys are not the ones scanned, or that is not the phone on the line, and takes the real one afterwards', async () => {
   const w = await aWorld([])
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]

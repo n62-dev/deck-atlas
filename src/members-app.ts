@@ -1,10 +1,13 @@
 import { readStartingFile, type StartingFile } from './core/starting-file'
 import { fromBase64Url, toBase64Url } from './crypto/bytes'
 import { checkCode, newPairCode, pairLink, readPairLink, type PairCode } from './crypto/joining'
+import type { PhoneKind } from './crypto/list'
 import type { PasskeySigner } from './crypto/list-accept'
 import { askPasskey, createPasskey } from './crypto/passkey'
+import { mergeFinder } from './core/merged-into'
 import { Database, db, ownPhone } from './db/database'
 import { create } from './db/edit'
+import { renewOwnPhone } from './db/own-phone'
 import { chooseGroup } from './db/groups'
 import { currentList, membersDatabaseName } from './db/members-database'
 import { startGroup } from './db/start-group'
@@ -87,6 +90,9 @@ export async function newCode(): Promise<Code> {
   return { pair, text: pairLink(pair) }
 }
 
+/** Whether a scanned or pasted text is a joining code. */
+export const isCode = (text: string): boolean => readPairLink(text) !== null
+
 /** The check code of both codes, which the two people compare out loud. null if the typed text isn't a code. */
 export async function checkOf(own: Code, otherText: string): Promise<string | null> {
   const other = readPairLink(otherText)
@@ -128,8 +134,8 @@ export interface Adding {
   status: Promise<Status>
   /** The device's person said yes. */
   confirmed: Promise<unknown>
-  /** Adds a new device to the list (asks for the passkey if the group has any), and sends it the group. */
-  add: (pick: { player: string; newPlayer: string; name: string }) => Promise<void>
+  /** Adds a new device to the list (asks for the passkey if the group has any), and sends it the group. A server needs its `label` and has no player. */
+  add: (pick: { kind: PhoneKind; player: string; newPlayer: string; label: string; relabel?: { id: string; label: string } }) => Promise<void>
   /** A listed device that was away: sends it what it lacks. */
   catchUp: () => Promise<void>
   close: () => Promise<void>
@@ -146,14 +152,32 @@ export async function addDevice(own: Code, deviceText: string, groupName: string
     status: side.candidate.then(found => found.status),
     confirmed: side.went,
     // A new player is made first, as the admin's own record: a guest, until this device is on the list for them.
-    add: async ({ player, newPlayer, name }) => {
+    add: async ({ kind, player, newPlayer, label, relabel }) => {
       const passkey = await passkeyFor(db)
-      await side.add({ player: newPlayer ? await create(db, 'players', { name: newPlayer }) : player, name, kind: 'device', label: '' }, passkey)
+      // The list's `name` is the player's name, what the group page shows (a server's is its label); the new device types nothing.
+      const name = kind === 'server' ? label : newPlayer || ((await db.players.get(player))?.name ?? '')
+      const id = kind === 'server' ? '' : newPlayer ? await create(db, 'players', { name: newPlayer }) : player
+      await side.add({ player: id, name, kind, label, relabel }, passkey)
     },
     catchUp: side.catchUp,
     close: side.close,
   }
 }
+
+/** The devices the list gives this player, with their labels: when a second one is added, the admin labels both. */
+export async function devicesOf(player: string): Promise<{ id: string; label: string }[]> {
+  const [list, players] = [await currentList(db), await db.players.toArray()]
+  const find = mergeFinder(players)
+  return (list?.phones ?? []).filter(phone => phone.kind === 'device' && find(phone.player) === find(player)).map(({ id, label }) => ({ id, label }))
+}
+
+/** Whether the group's list names a passkey, so that adding a device asks for the lock. */
+export async function groupHasPasskey(): Promise<boolean> {
+  return ((await currentList(db))?.admin.passkeys.length ?? 0) > 0
+}
+
+/** A removed device joins again: new keys for this phone (its old id can't be listed again). The screen starts the app anew after it. */
+export const renewKeys = renewOwnPhone
 
 // --- Files ---
 

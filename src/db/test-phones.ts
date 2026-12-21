@@ -44,12 +44,12 @@ export function inGroup(phone: Phone): Database {
 }
 
 /** The admin adds a phone for this player to the list; the new phone holds the list and the data the admin has. */
-export async function addDevice(admin: Database, player: string, name: string, phone?: Phone): Promise<Database> {
+export async function addDevice(admin: Database, player: string, name: string, phone?: Phone, more: { kind?: 'device' | 'server'; label?: string } = {}): Promise<Database> {
   const made = phone ?? await aPhone()
   // Later than what was made so far: a record made for the player a moment before is made before their phone was added.
   if (vi.isFakeTimers()) vi.setSystemTime(Date.now() + 1000)
   const list = (await currentList(admin))!
-  const entry = { id: made.id, keys: wireKeys(made.publicKeys), player, name, kind: 'device' as const, label: '', added: Date.now() }
+  const entry = { id: made.id, keys: wireKeys(made.publicKeys), player, name, kind: more.kind ?? 'device', label: more.label ?? '', added: Date.now() }
   await takeList(admin, await signList(addPhone(bodyOf(list), entry), (await admin.phone).keys, null))
   const db = inGroup(made)
   await send(admin, db)
