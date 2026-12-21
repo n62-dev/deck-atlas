@@ -25,7 +25,7 @@
   <div class="settings-step">
     <Confirm
       title="Join again"
-      lines={['This device leaves the group and gets new keys. Then scan in with the admin.']}
+      lines={['This device leaves the group: its keys and the group’s data on it go. Then scan in with the admin; the data comes back from the others.']}
       keep="Cancel"
       act="Join again"
       onKeep={() => (asking = false)}

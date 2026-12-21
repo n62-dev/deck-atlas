@@ -17,7 +17,7 @@ Branch `r2-a` (from f3b9ae0). For the coordinator who merges; `members-design.md
 
 - Group page, a quiet button below Share, members only: "Scan in with the admin". Its page has that title.
 - Join page, problems (red box, then "Start again"): "<group name> is already on this device. Open it there." and "That admin is in <group name>, not in this group. Nothing was added and nothing was shared."
-- Refused screen (group mode): the existing "The admin removed this device. It can’t join with its old keys." then "Join again with new keys" and "Cancel"; the Confirm "Join again" says "This device leaves the group and gets new keys. Then scan in with the admin." (buttons "Cancel", "Join again"). In "+" mode the refused screen has only "Start again" (it can't happen with new keys).
+- Refused screen (group mode): the existing "The admin removed this device. It can’t join with its old keys." then "Join again with new keys" and "Cancel"; the Confirm "Join again" says "This device leaves the group: its keys and the group’s data on it go. Then scan in with the admin; the data comes back from the others." (buttons "Cancel", "Join again"). In "+" mode the refused screen has only "Start again" (it can't happen with new keys).
 - With a game running, in place of the button: "Join again after the game."
 
 ## Open points

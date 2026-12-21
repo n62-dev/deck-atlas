@@ -137,7 +137,7 @@ test('a removed device that was not told scans in with the admin, is refused, sa
   await expect(tobin.getByRole('button', { name: /^Join Friday table/ })).toHaveCount(0)
   // Joining again leaves the group, after a question, and the app starts anew on the join page.
   await tobin.getByRole('button', { name: 'Join again with new keys' }).click()
-  await expect(tobin.getByText('This device leaves the group and gets new keys. Then scan in with the admin.')).toBeVisible()
+  await expect(tobin.getByText('This device leaves the group: its keys and the group’s data on it go. Then scan in with the admin; the data comes back from the others.')).toBeVisible()
   await tobin.getByRole('button', { name: 'Join again', exact: true }).click()
   await expect(tobin.getByRole('textbox', { name: 'Your code' })).toBeVisible({ timeout: 30_000 })
   // With the new keys the admin adds it back.
