@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { db } from '../../db/database'
+  import { listGroups } from '../../db/groups'
   import { renewKeys } from '../../members-app'
   import Confirm from '../../ui/Confirm.svelte'
   import { Attempt } from './attempt.svelte'
@@ -12,6 +14,9 @@
   const { adminName, onLeave }: { adminName: string; onLeave: () => void } = $props()
 
   let asking = $state(false)
+  // The keys are this phone's for every group on it: new ones would drop it from the others, so joining again is offered only when this is its one group.
+  let others = $state(0)
+  void listGroups(db).then(groups => (others = groups.length - 1), () => {})
   const saving = new Attempt()
 
   async function again() {
@@ -28,7 +33,7 @@
   <div class="settings-step">
     <Confirm
       title="Join again"
-      lines={['This phone gets new keys, for every group on it. Then scan in with the admin.']}
+      lines={['This phone gets new keys. Then scan in with the admin.']}
       keep="Cancel"
       act="Join again"
       onKeep={() => (asking = false)}
@@ -37,7 +42,11 @@
   </div>
 {:else}
   <div class="settings-step">
-    <button type="button" class="kit-button primary wide" onclick={() => (asking = true)}>Join again with new keys</button>
+    {#if others > 0}
+      <p class="others">To join again with new keys, first leave the other groups on this phone.</p>
+    {:else}
+      <button type="button" class="kit-button primary wide" onclick={() => (asking = true)}>Join again with new keys</button>
+    {/if}
     <button type="button" class="kit-button red wide" onclick={onLeave}>Leave the group</button>
   </div>
 {/if}
@@ -56,6 +65,11 @@
     margin-bottom: 6px;
     font-size: 1.25rem;
     font-weight: 700;
+  }
+
+  .others {
+    margin-bottom: 12px;
+    text-align: center;
   }
 
   p {
