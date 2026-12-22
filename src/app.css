@@ -16,6 +16,16 @@ body,
 #app {
   height: 100%;
 }
+/* An iPhone's home-screen app with the page under the status bar gets a window one status bar too short: everything fixed to its bottom stood
+   44 px too high, over a black band (Norman's iPhone, 2026-12-22). A page as tall as the whole screen (100vh there) makes iOS lay out the
+   window to the edge. Only there: elsewhere 100vh can be taller than the window (et-27). */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    html {
+      height: 100vh;
+    }
+  }
+}
 
 html {
   color-scheme: dark;

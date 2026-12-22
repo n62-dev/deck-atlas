@@ -87,3 +87,11 @@ storage of its own).
   opened again. Pinch stopped app-wide on WebKit (see atlas-design.md, "Norman's iPhone test, 2026-12-21"). **To check on the iPhone.**
 - **Map card:** a new deck without a style showed in the card under the map. Fixed.
 - **Still open:** the iPhone check of the two-finger fix, D10 (the Pi by text), E11 and C9 on the emulators.
+
+## Findings (2026-12-22, night)
+- **iPhone, two fingers:** ok (Norman).
+- **iPhone, black bar at the bottom too high** on every screen: the home-screen app's window was one status bar (44 px) too short, on top of the
+  34 px strip. The page is now as tall as the screen there (`app.css`, iPhone home-screen app only). Ok on the iPhone (Norman).
+- **E11 and C9** ok on two emulators with made-up data, also undoing the release and releasing again. **D10** left out: joining by text was tested
+  several times before (Norman).
+- **Trial run of the moving script** on the real backup: nothing unreadable, and the app accepts the file (Norman ran it; only counts seen).
