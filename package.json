@@ -19,21 +19,21 @@
     "move-to-members": "node tools/move-to-members/run.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^24.19.5",
     "fake-indexeddb": "^6.2.9",
-    "svelte": "^5.61.0",
-    "svelte-check": "^4.8.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.1",
     "tailwindcss": "^4.3.2",
     "typescript": "~6.0.2",
-    "vite": "^8.2.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.91.0",
+    "@lucide/svelte": "^1.94.0",
     "dexie": "^4.4.7",
     "qr": "^0.7.2",
     "trystero": "0.27.0"
