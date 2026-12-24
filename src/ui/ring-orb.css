@@ -1,5 +1,7 @@
 /* An orb on the ring round the device on home, with its name: the portals (Home.svelte) and the types of game (TypeOrbs.svelte). The device's
-   box sets --d (its size), --o (the orb's) and --r (the ring's radius); each orb sets --a, its angle clockwise from the top. */
+   box sets --d (its size), --o (the orb's) and --r (the ring's radius); each orb sets --a, its angle clockwise from the top.
+   The height is "+ r * -1 * cos", not "- r * cos": Chromium 138 gets the second wrong at exactly 0° (the orb at the top stood 116 px too low,
+   over Battlefield; seen on a Samsung phone, 2026-12-24). */
 .ring-orb {
   position: absolute;
   left: 50%;
@@ -11,7 +13,7 @@
   border-radius: 50%;
   background: none;
   color: var(--text);
-  translate: calc(-50% + var(--r) * sin(var(--a))) calc(-50% - var(--r) * cos(var(--a)));
+  translate: calc(-50% + var(--r) * sin(var(--a))) calc(-50% + var(--r) * -1 * cos(var(--a)));
   transition: translate 0.5s var(--settle-6), scale 0.45s var(--settle-4), opacity 0.3s;
 }
 .ring-orb .orb {
