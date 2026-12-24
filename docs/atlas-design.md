@@ -429,9 +429,9 @@ pressed with several fingers at once (`e2e/filters.spec.ts`, `e2e/atlas.spec.ts`
   games, the row's record), on a tie by name. The default shows as chosen in the window, not on the page; another shows on the page as a
   blue chip ("Newest first", "Most played") with ×, and the undo arrow resets it with the filters. Kept while Atlas is open, as the filters.
   The list and the map's "found" order follow it; the count doesn't change.
-- **Newest** goes by when the deck was added: decks have no such field, so it is the oldest of its stored edit times (a new owner renews
-  them all). The decks moved from the old page were all added at the move and tie, so they keep their order by name; decks added since come
-  first.
+- **Newest** goes by when the deck was added: decks have no such field, so it is the time of the edit that made it (`readAdded` in `src/db/deck-list.ts`),
+  which stays through later changes, a new owner and a Fresh start. The day a deck from the old page was added isn't known: those tie, so they keep their
+  order by name; decks added since come first. The same within Favourites.
 - **Record** is a button when the deck has games: the card with a chevron (›) at its end, which opens Chronicle › Games with only this deck
   chosen (a blue chip). Back returns to the deck's page (see "Filters and sorting (fb-9, built)" in
   [chronicle-design.md](chronicle-design.md)). Without games it stays a plain card, "No games yet."

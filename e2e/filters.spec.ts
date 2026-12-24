@@ -237,3 +237,29 @@ test('Chronicle: table size as circles under its heading, the year with a second
   await filterWindow(page).getByRole('button', { name: 'Close', exact: true }).click()
   await expectNoPageOverflow(page)
 })
+
+test('Atlas: Newest first puts the deck added last on top, and a change to an older one leaves the order', async ({ browser }) => {
+  const page = await phone(browser)
+  await page.route('https://api.scryfall.com/**', route => route.abort('internetdisconnected'))
+  await groupWith(page, FRIDAY)
+  const form = page.getByRole('region', { name: /^(New deck|Change the deck)$/ })
+  for (const commander of ['Aragorn', 'Zur']) {
+    await page.getByRole('button', { name: '+ Deck' }).click()
+    await form.getByRole('textbox', { name: 'Commander', exact: true }).fill(commander)
+    await form.getByRole('button', { name: 'Add the deck' }).click()
+    await expect(form).toBeHidden()
+  }
+  await pickFilter(page, 'Sort', 'Newest first')
+  await expect(chosenFilters(page)).toContainText('Newest first')
+  // Decks without a style stand in their fold; those from the starting file by name, after the added ones.
+  const unstyled = page.locator('details.unstyled')
+  await unstyled.locator('summary').click()
+  await expect(unstyled.locator('.deck b')).toHaveText(['Zur', 'Aragorn', 'Lathril', 'Yuriko'])
+  await unstyled.locator('.deck', { hasText: 'Aragorn' }).click()
+  await page.getByRole('button', { name: 'Change the deck' }).click()
+  await form.getByRole('group', { name: 'Bracket' }).getByRole('button', { name: '2', exact: true }).click()
+  await form.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('region', { name: 'Deck', exact: true }).getByRole('button', { name: 'Back', exact: true }).click()
+  if (!(await unstyled.evaluate(fold => (fold as HTMLDetailsElement).open))) await unstyled.locator('summary').click()
+  await expect(unstyled.locator('.deck b')).toHaveText(['Zur', 'Aragorn', 'Lathril', 'Yuriko'])
+})

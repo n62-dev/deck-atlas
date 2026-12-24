@@ -142,20 +142,16 @@ describe('search and chips', () => {
     for (const style of ['aggro', 'control', 'combo', 'midrange'] as const) expect(find({ style })).not.toContain('Lone Wolf')
   })
 
-  it('sorts by name, the newest first (its oldest stored edit) or the most played first, by name on a tie, with any filter (fb-9)', () => {
-    const edited = (time: number) => ({ edits: { commander: { time, byOwner: true }, label: { time: time + 9, byOwner: true } } })
-    const stored = decks.map((one, index) => ({ ...one, ...edited([30, 10, 20, 40][index] ?? 0) }))
-    const listedStored = listDecks(players, stored, games)
+  it('sorts by name, the newest first or the most played first, by name on a tie, with any filter (fb-9)', () => {
+    const listedStored = listDecks(players, decks, games, null, new Map([['regent', 20], ['tide', 20], ['pair', 30]]))
     const sorted = (sort: DeckFilter['sort'], rest: Partial<DeckFilter> = {}) => names(findDecks(listedStored, { ...NO_FILTER, ...rest, sort }))
     expect(sorted('name')).toEqual(['Lone Wolf', 'Regent', 'Thrasia + Vorn', 'Tide Warden'])
-    // Added at 40, 30, 20 and 10.
-    expect(sorted('newest')).toEqual(['Lone Wolf', 'Regent', 'Thrasia + Vorn', 'Tide Warden'])
+    // Regent and Tide Warden at the same time; Lone Wolf is from before the move.
+    expect(sorted('newest')).toEqual(['Thrasia + Vorn', 'Regent', 'Tide Warden', 'Lone Wolf'])
     // Thrasia + Vorn and Tide Warden (with the copy merged into it) 3 games by their owner, by name; Regent 2; Lone Wolf none.
     expect(sorted('played')).toEqual(['Thrasia + Vorn', 'Tide Warden', 'Regent', 'Lone Wolf'])
     expect(sorted('played', { player: 'ada' })).toEqual(['Regent', 'Lone Wolf'])
     expect(isFiltered({ ...NO_FILTER, sort: 'newest' })).toBe(false)
-    // A deck without stored edits (made in a test) counts as the oldest.
-    expect(list.every(({ added }) => added === 0)).toBe(true)
   })
 })
 
