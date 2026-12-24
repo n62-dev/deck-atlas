@@ -153,7 +153,7 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
   rolled, **Pick second player** offers the two beside the first. Only then is it "End turn". Several fingers at once pick one player. A
   blue arrow from the first to the second player, on the line between their tiles, shows the direction until the first turn ends. The
   light of the big button falls on whoever's turn it is (a radial glow from the button's middle into their tile), and a blue border stands round it (Norman, 2026-12-24; Settings › Battlefield ›
-  Border on active player, on at first; at half strength in AMOLED mode while the controls sleep).
+  Border on active player, on at first; in AMOLED mode only while the controls are awake).
 - **Undo** (in the menu) takes back the latest change of the whole table, as often as needed, including turns and knock-outs. A first
   player chosen on the start screen is no change at the table.
 - **Two-Headed Giant:** the teams are the two columns. Teammates share life (60), poison (limit 15), the turn and the question "Out?"; either
@@ -341,7 +341,7 @@ part is in `amoled.css`, `lights.svelte.ts` and `wander.ts`.
   a gravestone's line and "Back in". A touch on a tile brings that tile's things back for 5 seconds. Whoever's turn it is has their name in
   blue.
 - **The big button** is only its blue words, which work on the first tap. While the controls are awake (the turn passed, or a tap on the
-  orbs) the blue button, its grey ring with the turn mark, the four orbs with their bars and the light on whoever's turn it is come back
+  orbs) the blue button, its grey ring with the turn mark, the four orbs with their bars, and the light and the blue border on whoever's turn it is come back
   together and fade together after 5 seconds (Norman), so nothing but the words stays lit longer. The first tap on a hidden orb only wakes
   them. The sun or moon is dimmer while asleep, the plane's name hidden.
 - **Warnings** light the border for 5 seconds when they change; after that the life total keeps the warning's colour.

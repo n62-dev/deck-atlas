@@ -286,6 +286,11 @@ for (const { label, change, next } of [
       const light = getComputedStyle(seat, '::before')
       return light.display !== 'none' && Number(light.opacity) > 0 ? [[Number(seat.dataset.playerId), light.getPropertyValue('--halo').trim()]] : []
     }))
+    /** The tiles with the blue border (Settings › Border on active player, on at first). */
+    const bordered = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.table .seat')].flatMap(seat => {
+      const border = getComputedStyle(seat, '::after')
+      return border.borderTopWidth === '3px' && Number(border.opacity) > 0 ? [[Number(seat.dataset.playerId), border.opacity]] : []
+    }))
     const asleep = async () => {
       await expect(strip).not.toHaveClass(/awake/)
       await settled(page)
@@ -293,10 +298,11 @@ for (const { label, change, next } of [
       await expect(middle).toHaveCSS('color', 'rgb(127, 208, 240)') // the words stay, in blue
       await expect(menu).toHaveCSS('opacity', '0')
       await expect(strip.locator('.joins')).toHaveCSS('opacity', '0')
-      // No ring, no mark, no light.
+      // No ring, no mark, no light, no border.
       expect(await middle.evaluate(el => getComputedStyle(el).boxShadow)).toMatch(/^(none|rgba\(0, 0, 0, 0\) .*)$/)
       expect(await mark.evaluate(el => getComputedStyle(el).display === 'none' || getComputedStyle(el).opacity === '0')).toBe(true)
       expect(await lit()).toEqual([])
+      expect(await bordered()).toEqual([])
     }
     const awake = async (seats: number[]) => {
       await expect(strip).toHaveClass(/awake/)
@@ -308,6 +314,7 @@ for (const { label, change, next } of [
       await expect(mark).toBeVisible()
       await expect(mark).toHaveCSS('opacity', '1')
       expect(await lit()).toEqual(seats.map(seat => [seat, change ? '2' : '1']))
+      expect(await bordered()).toEqual(seats.map(seat => [seat, '1']))
     }
     await asleep()
 
@@ -348,7 +355,7 @@ test('gravestones, the player window and the end screen work in AMOLED mode', as
   await expect(chip).toHaveCSS('background-color', 'rgb(27, 27, 29)')
 })
 
-test('AMOLED mode off: everything stays in its place', async ({ page }) => {
+test('AMOLED mode off: everything stays in its place, the blue border too', async ({ page }) => {
   await pickByHand(page)
   await page.clock.install({ time: new Date('2026-12-18T20:00:00') })
   await openStart(page, 4)
@@ -362,4 +369,5 @@ test('AMOLED mode off: everything stays in its place', async ({ page }) => {
   expect(await wandering(page)).toEqual(before)
   await expect(tile(page, 2).locator('.name')).toHaveCSS('opacity', '1')
   await expect(tile(page, 2).locator('.half span').first()).toHaveCSS('visibility', 'visible')
+  expect(await tile(page, 0).evaluate(seat => [getComputedStyle(seat, '::after').borderTopWidth, getComputedStyle(seat, '::after').opacity])).toEqual(['3px', '1'])
 })
