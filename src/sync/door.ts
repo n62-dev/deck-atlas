@@ -32,7 +32,7 @@ export interface DoorOptions {
   removed: Set<string>
   /** The signed lists a phone that is behind needs to take the newest one, in order, the newest last (`listsAbove` with no rank): the handover lists, then the current one. */
   lists: () => Promise<unknown[]>
-  /** Asked before each gift: false once the door is to close (the time is up, everyone has been seen). */
+  /** Asked before each gift: false once the door is to close (the time is up). */
   isOpen: () => Promise<boolean>
   join?: JoinRoom
   /** The protocol version this phone speaks (`PROTOCOL`); a test gives another. */

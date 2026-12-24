@@ -51,12 +51,17 @@ it('counts a phone as seen only in a room newer than the door’s, once, and ign
   expect((await currentDoor(db))!.seen).toEqual([ben, cleo])
 })
 
-it('stays open until the 30 days are up or every other phone of the list has been seen, and not for a phone that is off the list', async () => {
+it('without a removed phone on the list, stays open until the 30 days are up or every other phone has been seen, and not for a phone that is off the list', async () => {
   const { db, list, ada, ben, cleo } = await listed()
   const door = { number: 1, openedAt: NOW, seen: [ben] }
   expect(doorIsOpen(door, list, ada, NOW + DOOR_MS - 1)).toBe(true)
   expect(doorIsOpen(door, list, ada, NOW + DOOR_MS)).toBe(false)
   expect(doorIsOpen({ ...door, seen: [ben, cleo] }, list, ada, NOW)).toBe(false)
+  // With one, all seen or not: it may still come and is told.
+  const removed = [{ id: 'gone', name: 'Gone', at: NOW, keys: list.phones[0].keys }]
+  expect(doorIsOpen({ ...door, seen: [ben, cleo] }, { ...list, removed }, ada, NOW + DOOR_MS - 1)).toBe(true)
+  expect(doorIsOpen({ ...door, seen: [ben, cleo] }, { ...list, removed }, ada, NOW + DOOR_MS)).toBe(false)
+  expect(doorIsOpen({ ...door, seen: [ben, cleo] }, { ...list, removed }, ben, NOW)).toBe(false)
   expect(doorIsOpen(door, list, 'someone-else', NOW)).toBe(false)
   expect(await awayDevices(db, ada, NOW)).toEqual([])
 })

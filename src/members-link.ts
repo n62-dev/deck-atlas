@@ -87,7 +87,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
   let queue: Promise<unknown> = Promise.resolve()
 
   // The door to the old room (docs/members-design.md section 1): at most one, kept by the record in the database, which says whether it is still to be open.
-  let door: { number: number; door: Door } | null = null
+  let door: { number: number; removed: number; door: Door } | null = null
   let doorWork: Promise<unknown> = Promise.resolve()
   const inDoorQueue = <T>(work: () => Promise<T>): Promise<T> => {
     const done = doorWork.then(work)
@@ -102,7 +102,8 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
     const record = await currentDoor(db)
     const [list, secret] = [await currentList(db), record && await secretNumbered(db, record.number)]
     const wanted = record && list && secret && await stillOpen(record.number) ? { number: record.number, list, secret } : null
-    if (door && door.number !== wanted?.number) {
+    // Opened again also when a recovery brought a removed phone back: it gets the gift now, not the word that it was removed.
+    if (door && (door.number !== wanted?.number || door.removed !== wanted.list.removed.length)) {
       const closing = door
       door = null
       await closing.door.leave()
@@ -110,6 +111,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
     if (!wanted || door) return
     door = {
       number: wanted.number,
+      removed: wanted.list.removed.length,
       door: await openDoor({
         keys: phone.keys, room: await roomOf(wanted.list.suite, wanted.secret, wanted.list.group), listed: await listedUsers(wanted.list),
         removed: await removedUsers(wanted.list), lists: () => allLists(db), secretNumber: store.secretNumber, gift: store.gift, join: options.join, protocol: options.protocol, limits: options.limits,
@@ -141,7 +143,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
           events.onRemoved?.()
           void inDoorQueue(syncDoor).catch(() => {})
         },
-        // Whoever is seen in this (new) room is not away: the door closes when everyone has been seen.
+        // Whoever is seen in this (new) room is not away.
         onOnline: phones => {
           events.onOnline?.(phones)
           if (phones.some(id => id !== phone.id)) void noteHeard(db, clock()).catch(noop)

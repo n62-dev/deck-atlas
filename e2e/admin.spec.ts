@@ -109,11 +109,8 @@ test('Devices lists every device, and removing one asks first and leaves the oth
 test('a device the admin removed is told through the door of the old room, shows that it was removed, with its data hidden, and the admin panel’s Devices lists it in the Removed fold by name and date', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   test.slow()
-  const { wren, tobin, relay } = await twoPhones(browser)
-  // A third device that is then away keeps the admin's door to the old room open (it closes once every listed device has been seen in the new room).
-  const cleo = await phone(browser, relay.serve.bind(relay))
-  await joinGroup(wren, cleo, 'Cleo')
-  await cleo.close()
+  // A group of two: nobody else is away, and the admin's door to the old room is open all the same (30 days after a removal).
+  const { wren, tobin } = await twoPhones(browser)
   await openPanel(wren)
   await row(wren, 'Devices').click()
   await wren.locator('.adm-row').filter({ hasText: 'Tobin' }).getByRole('button', { name: 'Remove' }).click()
@@ -141,17 +138,41 @@ test('a device the admin removed is told through the door of the old room, shows
   await expect(wren.getByText(/^Tobin, removed \w{3} \d{1,2} \w{3}$/)).toBeVisible()
 })
 
-test('a removed device that was not told scans in with the admin, is refused, says so on its own screen, and joins again with new keys (members-3, members-4)', async ({ browser, browserName }) => {
+test('a device that was off when the admin removed it is told when it comes back, and still says so after a reload', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   test.slow()
   const { wren, tobin } = await twoPhones(browser)
+  await tobin.goto('about:blank')
   await openPanel(wren)
   await row(wren, 'Devices').click()
   await wren.locator('.adm-row').filter({ hasText: 'Tobin' }).getByRole('button', { name: 'Remove' }).click()
   await wren.getByRole('dialog', { name: /^Remove / }).getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(wren.getByRole('status')).toContainText('was removed.')
-  await backToGroupPage(wren)
-  // With Wren the only device left, the door to the old room closes at once: Tobin is not told. His group page looks as before, and he catches up the way a device that was away does.
+  await tobin.goto('/')
+  await openGroup(tobin)
+  await expect(tobin.getByRole('heading', { name: 'Wren removed this device' })).toBeVisible({ timeout: 30_000 })
+  await tobin.goto('/')
+  await openGroup(tobin)
+  await expect(tobin.getByRole('heading', { name: 'Wren removed this device' })).toBeVisible()
+})
+
+test('a removed device that was not told scans in with the admin, is refused, says so on its own screen, and joins again with new keys (members-3, members-4)', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  test.slow()
+  const { wren, tobin } = await twoPhones(browser)
+  // Tobin's device is off at the removal and for the 30 days that the door to the old room is open.
+  await tobin.goto('about:blank')
+  await openPanel(wren)
+  await row(wren, 'Devices').click()
+  await wren.locator('.adm-row').filter({ hasText: 'Tobin' }).getByRole('button', { name: 'Remove' }).click()
+  await wren.getByRole('dialog', { name: /^Remove / }).getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(wren.getByRole('status')).toContainText('was removed.')
+  for (const page of [wren, tobin]) {
+    await page.clock.setSystemTime(Date.now() + 31 * 24 * 3600 * 1000)
+    await page.goto('/')
+  }
+  await openGroup(wren)
+  // Tobin is not told. His group page looks as before, and he catches up the way a device that was away does.
   await openGroup(tobin)
   await expect(tobin.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
   await expect(tobin.getByRole('button', { name: 'Join again with new keys' })).toHaveCount(0)

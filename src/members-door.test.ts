@@ -65,11 +65,10 @@ it('gives an away device the gift when it comes back within the 30 days, and it 
   expect(giftsTo(w, 'dan').length).toBeGreaterThan(0)
   expect(new Set(giftsTo(w, 'dan').map(line => line.from))).toEqual(new Set([userId.get('ada'), userId.get('cleo')]))
   expect(w.world.log.filter(line => line.to === userId.get('dan') && line.action === 'edits' && line.delivered && line.from === userId.get('ada')).length).toBeLessThanOrEqual(1)
-  // Everyone has been seen in the new room now: the doors close.
-  expect(await rooms(w, 'ada')).toBe(1)
+  // Everyone has been seen in the new room now: the doors stay open all the same, for Xena (the 30 days were not up yet).
+  expect(await rooms(w, 'ada')).toBe(2)
   expect(await rooms(w, 'ben')).toBe(1)
-  expect(await rooms(w, 'cleo')).toBe(1)
-  // Dan opened a door of his own when he moved, and closed it again: all three were in the new room already.
+  expect(await rooms(w, 'cleo')).toBe(2)
   expect(await rooms(w, 'dan')).toBe(1)
   expect((await currentDoor(w.phones.ada.db))!.seen).toContain(w.phones.dan.made.id)
   expect(await awayDevices(w.phones.ada.db, w.phones.ada.made.id, clock.now + DOOR_MS * 2)).toEqual([])
@@ -122,7 +121,7 @@ it('tells the removed device the newest list, once for each connection, and give
 
 it('a removed device that was away learns it was removed when it comes back, also across a change of passkeys, and gets no gift; a stranger gets nothing', async () => {
   clock.now = NOW
-  // Dan is away too, so the doors stay open (they close once every listed device has been seen in the new room, or after 30 days).
+  // Dan is away too, which changes nothing for her: the doors stay open for 30 days (`members-door-removed.test.ts` has the group with nobody away).
   const w = await aWorld(['cleo', 'dan', 'xena'], ['cleo'])
   const { ada } = w.phones
   for (const name of ['ada', 'ben', 'cleo', 'dan', 'xena'] as const) userId.set(name, await userOf(w, name))
@@ -162,7 +161,7 @@ it('a removed device that was away learns it was removed when it comes back, als
   await port.leave()
 })
 
-it('closes the doors when the last away device is seen in the new room, also when it came by a file', async () => {
+it('counts the last away device as seen when it came by a file, and keeps the doors open for the removed one until the 30 days are up', async () => {
   const w = await afterRemoval()
   const file = await exportMembersFile(w.phones.ben.db)
   clock.now = NOW + 5 * 24 * 3600 * 1000
@@ -171,10 +170,10 @@ it('closes the doors when the last away device is seen in the new room, also whe
   expect(await rooms(w, 'cleo')).toBe(2)
   await connect(w, 'dan')
   await w.settle()
-  expect(await rooms(w, 'ada')).toBe(1)
+  expect(await rooms(w, 'ada')).toBe(2)
   expect(await rooms(w, 'ben')).toBe(1)
-  expect(await rooms(w, 'cleo')).toBe(1)
-  expect(await awayDevices(w.phones.ada.db, w.phones.ada.made.id, clock.now)).toEqual([])
+  expect(await rooms(w, 'cleo')).toBe(2)
+  for (const now of [clock.now, NOW + DOOR_MS]) expect(await awayDevices(w.phones.ada.db, w.phones.ada.made.id, now)).toEqual([])
   // The door of the phone that came by the file: it moved by itself nowhere (it started in the new room), so it has none.
   expect(await currentDoor(w.phones.dan.db)).toBeNull()
   expect(await rooms(w, 'dan')).toBe(1)
