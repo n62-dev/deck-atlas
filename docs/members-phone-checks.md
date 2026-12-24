@@ -64,7 +64,7 @@ storage of its own).
   and Trystero re-announces only once a minute after its warm-up. Fixes: screen kept on during joining; the joining room is entered again
   when the app comes back to the front. Phone-to-phone text joining is a side road (no easy text path to the iPhone: copy via the camera
   app's link, or PairDrop's message); text mode is tested in D10 with the Pi.
-- **Bug hunt (Opus, read only, `deck-atlas-tests/2026-12-21-members/bug-hunt-report.md`):** H1 a short drop made the admin leave right
+- **Bug hunt (Opus, read only, `deck-atlas-reports/2026-12-21-members/bug-hunt-report.md`):** H1 a short drop made the admin leave right
   after Add; H2 a welcome that fails leaves a dead listed device and blocks every later Add; H3–H5, H8 joining annoyances. Fixing H1–H5,
   H8 now; H6, H9–H11 after the move.
 

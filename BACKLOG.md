@@ -106,7 +106,7 @@ sort them when their screen is worked on, each with Norman's OK where the look c
 At Chrome's zoom of 200 % (about 206 x 391 css px) the type box, Planechase and "40 life" take three full-width rows, and the six seat
 tiles shrink to bars of about 90 x 29 px: only the names show. Deck names, "same as last game" and the places ("1st", "2nd", "4th · scry
 1") are cut off, so what "first?" drew can't be seen, and the arrow sits in the "40 life" row. Needs a layout decision from Norman.
-Report: `../deck-atlas-tests/2026-12-19-turn-order-2/findings.md`.
+Report: `../deck-atlas-reports/2026-12-19-turn-order-2/findings.md`.
 
 Not covered by the emulator tests yet: a tablet; the battlefield itself at 150 % and 200 % with 6 players (picking, the arrow); sideways
 (landscape) with 6 players; Chrome killed during the "first?" animation.
@@ -135,7 +135,7 @@ Four Free-for-all games with 3 players, all recorded live with a timeline (step 
 ## From the architecture pass
 
 Findings of the pass of 2026-12-16 that wait for a later change. The reports lie next to the repo, in
-`../deck-atlas-app-architecture-pass/reports/`, under these ids.
+`../deck-atlas-reports/architecture-pass/reports/`, under these ids.
 
 - **The owner's edit can lose** (Norman, 2026-12-16): a phone acting on old data, one that hasn't heard yet that the owner uses the app or one from
   before the owner took their answer back and gave it again, makes an edit that takes over the owner's rank and wins; it can even give the deck away.

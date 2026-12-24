@@ -306,7 +306,7 @@ Each with its attacks from section 2 written as failing tests first. Workers are
   needed then. Plan:
   - **21 Dec:** the independent Opus review (design and code); fix everything it finds (Norman); check that the moving script's output is the starting file the app
     reads, finish it if not, tests on made-up data.
-  - [x] **The Opus review's fixes (Norman, 2026-12-21 evening):** the review is `deck-atlas-tests/2026-12-21-members/opus-security-review.md` (F1–F19). Fixed in round 1 (`members-fix-a.md`, `members-fix-b.md`) and round 2 (`members-r2-a.md`, `members-r2-b.md`). Decided:
+  - [x] **The Opus review's fixes (Norman, 2026-12-21 evening):** the review is `deck-atlas-reports/2026-12-21-members/opus-security-review.md` (F1–F19). Fixed in round 1 (`members-fix-a.md`, `members-fix-b.md`) and round 2 (`members-r2-a.md`, `members-r2-b.md`). Decided:
     - [x] **Waiting edits are dropped** (F1): a removed device's edits never count; the admin re-enters by hand what is missing. No panel row, no "Add them"/"Drop them".
     - [x] **Records lock when a device is added** (F4): once a player has a device on the list, a non-owner edit of that player's records counts only if it is in `kept`, whatever its date. Adding the device puts the current winners of the player's records into `kept`. Time only orders last-writer-wins. Also: a non-kept edit dated before its signer's own `added` doesn't count.
     - [x] **The recovery code ranks above everything** (F2, F6, F7): a higher term is exempt from the monotonic checks (cutoff, removed); the recovery screen can drop the security keys.
