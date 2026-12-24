@@ -43,6 +43,19 @@ describe('saving a finished game', () => {
     expect(game.timeline!.map(entry => entry.kind)).toEqual(['first', 'first', 'life', 'knock-out'])
   })
 
+  it('saves a game once, also when it is back at the table after Done; another game of the same players is another', async () => {
+    const { phone, seats, running, ending } = await aTable()
+    const finished = { type: 'free-for-all', running, seats, planechase: false, startedAt: 500, ending } as const
+    const id = await saveGame(phone, finished)
+    expect(await saveGame(phone, { ...finished, ending: { ...ending, winners: [1], endedAt: 9500 } })).toBe(id)
+    expect((await phone.games.toArray()).map(game => game.result.winners)).toEqual([[2]])
+    expect(await saveGame(phone, { ...finished, startedAt: 501 })).not.toBe(id)
+    // One that was deleted meanwhile doesn't count.
+    await edit<'games'>(phone, id, { deletedAt: 9900 })
+    expect(await saveGame(phone, finished)).not.toBe(id)
+    expect(await phone.games.count()).toBe(3)
+  })
+
   it('holds nothing an older version refuses, with "Can’t lose" on and life below 0 (one entry it doesn’t know, and it refuses the whole game)', async () => {
     const { phone, seats } = await aTable()
     let running = begin({ startingLife: 40, commanders: [1, 1, 1] })

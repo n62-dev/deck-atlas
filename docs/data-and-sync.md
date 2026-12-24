@@ -251,7 +251,7 @@ nothing marks it, and no statistic needs to ask. A game added afterwards by the 
   The installed app and a browser tab share them: a change is saved on top of what is stored, so one window never overwrites what the other
   saved, and each shows the other's changes at once (stats-11, `src/preferences.svelte.ts`). A save that fails (storage full or blocked) leaves
   `saved` false and the change holds until the app is closed; nothing shows that yet, since Settings' pages are being changed by et-28 and et-29.
-  Once the game is over, the same place keeps its `Ending` (`src/core/ending.ts`: winners, winning move and its type, description, number of turns) and `startedAt`, which becomes `playedAt`, so a reload on the end screen loses nothing. **Done** saves the game with `saveGame` (`src/db/finish-game.ts`, which uses `create`) and then clears the running game. If saving fails the game stays and the screen says so.
+  Once the game is over, the same place keeps its `Ending` (`src/core/ending.ts`: winners, winning move and its type, description, number of turns) and `startedAt`, which becomes `playedAt`, so a reload on the end screen loses nothing. **Done** saves the game with `saveGame` (`src/db/finish-game.ts`, which uses `create`) and then clears the running game. A game that is saved already (the same start and players: a force stop right after Done can bring it back) isn't saved twice. If saving fails the game stays and the screen says so.
 - Life, knock-out turns and charts come from the timeline. Its entries name the commander, not only the opponent: 21 damage counts
   per commander.
 - How the ranking counts games is in [chronicle-design.md](chronicle-design.md).

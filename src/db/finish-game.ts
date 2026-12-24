@@ -22,9 +22,15 @@ export interface FinishedGame {
  * is the only time its other fields are written. Every seat is a side, or teammates share one, and the winners are sides. A game has one
  * winning side or a draw, so it isn't saved without a winner. It keeps the rules it was played with: what turn order balance gave, and
  * how commander damage counted. Returns the game's id.
+ *
+ * A game that is saved already isn't saved again: when Android force-stops the browser right after Done, the finished game can be back at the table.
  */
-export function saveGame(db: Database, { type, running, seats, planechase, startedAt, ending }: FinishedGame): Promise<string> {
-  if (ending.winners.length === 0) return Promise.reject(new Error('A game without a winner or a draw is not saved.'))
+export async function saveGame(db: Database, { type, running, seats, planechase, startedAt, ending }: FinishedGame): Promise<string> {
+  if (ending.winners.length === 0) throw new Error('A game without a winner or a draw is not saved.')
+  // The same start, to the millisecond, and the same players. Its decks may have been changed since.
+  const saved = (await db.games.toArray()).find(game => game.playedAt === startedAt && game.endedAt !== null && game.deletedAt === null
+    && game.result.seats.length === seats.length && game.result.seats.every(({ player }, seat) => player === seats[seat].player))
+  if (saved) return saved.id
   const { table, setup, timeline } = running
   return create(db, 'games', {
     result: {
