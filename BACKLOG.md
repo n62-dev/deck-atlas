@@ -45,7 +45,7 @@ phone, removals, Fresh start and the recovery code, shown at the right moments. 
 ## Adding a game by hand (Norman, 2026-12-20)
 
 After the members update (M7): a way to enter a game that was played without the app. Only the admin's device may add or bin a game
-([docs/members-design.md](docs/members-design.md), section 1). How it looks is to be decided.
+([docs/members-design.md](docs/members-design.md), section 1). Three looks to pick from: `mockups/add-game.html` (A recommended).
 
 ## The server package (Norman, 2026-12-20)
 
@@ -85,7 +85,7 @@ Not wanted for now (Norman, 2026-12-18): the next view is drawn only once it sli
 ## Favourite decks (Norman, 2026-12-18)
 
 Mark decks as favourites, so they are easy to find in Atlas. Norman's wish from the train test; how it looks and where it is kept is to
-be decided.
+be decided: three looks in `mockups/favourite-decks.html` (A recommended, kept on the own phone only).
 
 ## Chronicle: Games tab and head to head (Norman's picks, 2026-12-18)
 
@@ -146,7 +146,6 @@ Findings of the pass of 2026-12-16 that wait for a later change. The reports lie
 - `build-10`: two retries in CI let a test that fails now and then pass without a trace.
 - `build-12`: `npm audit` stops every deploy at any advisory, and runs only when someone pushes.
 - `tests-9`: the iPhone half of CI runs no multi-touch, service-worker or Wi-Fi test.
-- `tests-14`: the phone's real receive path (key check, "outdated" flag) has no test; the test phones go round it.
 - `tests-15`: "600 games are 1.5 MB compressed" has no test or script behind it.
 - From fb-4: a new, empty phone freezes 0.8 s (1000 games) to 1.7 s (2000) while data arrives, because home reads all games again after each message. Left alone on purpose (2026-12-24): the group is far from 1000 games.
 - From a-4: the measuring scripts `tools/measure-burn-in.mjs` and `tools/measure-sharing/run.mjs` aren't type-checked; they would need types
