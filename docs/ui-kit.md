@@ -55,11 +55,12 @@ a circle for icon buttons, circle chips and orbs.
 and 3 for the admin. Used in the window "What’s new" (the question card with one main button, OK; once per phone, on home only) and on
 Settings › About › What’s new. An entry (`src/core/whats-new.ts`) only for what people at the table notice, never for fixes.
 
-The members screens (M6b, `src/features/settings/members.css`) add four small kinds, built from the same colours; they are used only there:
+The members screens (M6b, `src/features/settings/members.css`) add a few small kinds, built from the same colours; they are used only there:
 
 | Kind | Class | Measures | Where |
 |---|---|---|---|
 | Card with rows | `adm-card`, `adm-row` | `--tile`, corners 18, padding 14; a row 48 px high with a line under it, its name in 600 and a 13 px `--soft` line under that, a button at the end | the admin panel's devices, passkeys, waiting edits, deleted games; the security keys added at the start |
+| Steps of the guide | `GuideSteps.svelte` | the card with rows; before each step its number, 700 in `--strong`, 1rem wide; none where the rows are one or the other; a step at most 6 words, one short line under it | the admin's guide (Admin › Guide), the recovery page on a member's phone |
 | Red line | `red-line` | filled #b4231f, white 15 px 700, corners 14, the blue main button right under it | "Admin actions: no passkey" |
 | Progress bars | `steps` | one 4 px bar for each step, `--strong` where reached | starting a group |
 | Recovery code | `code-groups` | `--tile`, corners 18, 20 px monospace 700, groups of four | the recovery code, shown once (`RecoveryCode.svelte`) |

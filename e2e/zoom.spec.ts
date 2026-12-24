@@ -402,6 +402,12 @@ test('Settings at 150 % and 200 %, each page, also with a "?" open', async ({ br
     if (topic === 'Group') {
       await page.getByRole('button', { name: 'Admin', exact: true }).click()
       await usable(page, '.settings', 'Settings, the admin panel')
+      await page.getByRole('button', { name: 'Guide' }).click()
+      await usable(page, '.settings', 'Settings, the admin’s guide')
+      await page.getByRole('button', { name: 'You get a new phone' }).click()
+      await usable(page, '.settings', 'Settings, a case of the guide')
+      await page.getByRole('button', { name: 'Back', exact: true }).click()
+      await page.getByRole('button', { name: 'Back', exact: true }).click()
       await page.getByRole('button', { name: 'Add a device' }).click()
       await usable(page, '.settings', 'Settings, adding a device')
       await page.getByRole('button', { name: 'Back', exact: true }).click()

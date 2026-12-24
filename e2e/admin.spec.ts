@@ -40,14 +40,15 @@ test('only the admin sees the panel; with no passkey it says so in red and offer
   await openPanel(wren)
   await expect(wren.getByText('Admin actions: no passkey')).toBeVisible()
   await expect(wren.getByRole('button', { name: 'Add a passkey' })).toBeVisible()
-  for (const name of ['Add a device', 'Devices', 'Passkeys', 'Deleted games', 'Fresh start', 'Hand over', 'Recovery code']) await expect(row(wren, name)).toBeVisible()
+  for (const name of ['Guide', 'Add a device', 'Devices', 'Passkeys', 'Deleted games', 'Fresh start', 'Hand over', 'Recovery code']) await expect(row(wren, name)).toBeVisible()
   await expect(row(wren, 'Devices')).toContainText('2 devices')
   await expect(row(wren, 'Passkeys')).toContainText('none')
 
   await openGroup(tobin)
   await expect(panel(tobin)).toHaveCount(0)
   await tobin.getByRole('button', { name: 'Admin recovery' }).click()
-  await expect(tobin.getByLabel('Paste or type the whole code')).toBeVisible()
+  await expect(tobin.locator('.adm-row')).toHaveText([/Paste the recovery code/, /Keep the new code/, /Remove the lost phone/])
+  await expect(tobin.getByLabel('Recovery code')).toBeVisible()
   await expect(tobin.getByRole('button', { name: 'Add a device' })).toHaveCount(0)
 })
 
@@ -270,7 +271,7 @@ test('handing over makes the other device the admin, and the old admin takes it 
   await wren.getByRole('button', { name: 'Admin recovery' }).click()
   // Wren has met the group since its newest list (Tobin is online), so there is no warning; and no security key is listed to drop.
   await expect(wren.getByText('hasn’t met the group since its newest list')).toHaveCount(0)
-  const typed = wren.getByLabel('Paste or type the whole code')
+  const typed = wren.getByLabel('Recovery code')
   await typed.fill('0000 0000 0000 0000 0000 0000 0000 0000')
   await wren.getByRole('button', { name: 'Continue' }).click()
   await expect(wren.getByRole('alert')).toContainText('That is not the recovery code.')

@@ -4,6 +4,11 @@ What changed for people using Deck Atlas at [atlas.n62.dev](https://atlas.n62.de
 an entry is a day, not a version; the build in Settings › About names the exact one. Short and plain: what someone at the table
 notices. Fixes that could have changed a saved game or lost data come first, marked **Important**.
 
+## 2026-12-25
+
+- Admin › Guide: what the admin does when a phone is lost, someone leaves, there is a new phone, the recovery code is lost or something is
+  broken. The recovery page on the other phones shows the steps for a lost admin phone.
+
 ## 2026-12-24
 
 - **Important:** a finished game is saved once, also when the browser was force-stopped right after Done.

@@ -36,12 +36,6 @@ because files work everywhere.
 
 Replaced the same day by a secret per phone and a signed list of members: [docs/members-design.md](docs/members-design.md), on the branch `members`.
 
-## Guiding a new admin (Norman, 2026-12-21)
-
-When a group sets up the app someone is made the admin, and the app doesn't guide them. A fuller guide: what the admin does, when, how to deal with a lost
-phone, removals, Fresh start and the recovery code, shown at the right moments. The window that says once "You are the admin" and where the shield is
-(`AdminWelcome.svelte`, 2026-12-21) is the first step.
-
 ## The server package (Norman, 2026-12-20)
 
 After M7 (step M8 in [docs/members-design.md](docs/members-design.md)): so that others can replicate the Pi, put into the repo

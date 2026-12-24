@@ -4,7 +4,9 @@
   import { db, live } from '../../db/database'
   import { behindTheGroup, freshCode, recoveryCodeIsRight, removedToBringBack, takeOver } from '../../members-panel'
   import { Attempt } from './attempt.svelte'
+  import { ADMIN_LOST } from './admin-guide'
   import Choice from './Choice.svelte'
+  import GuideSteps from './GuideSteps.svelte'
   import NotSaved from './NotSaved.svelte'
   import RecoveryCode from './RecoveryCode.svelte'
 
@@ -49,10 +51,11 @@
 </script>
 
 {#if code === null}
+  <h2 class="kit-head">The admin’s phone is lost</h2>
+  <GuideSteps steps={ADMIN_LOST} />
   <form class="settings-form settings-step" onsubmit={check}>
-    <p>If the admin’s device and its passkeys are lost, the recovery code makes this device the admin.</p>
     {#if behind}<div role="alert" class="settings-result problem">This device hasn’t met the group since its newest list. Open the app with the others nearby first, or this may undo what they did since.</div>{/if}
-    <label for="recovery-code">Paste or type the whole code</label>
+    <label for="recovery-code">Recovery code</label>
     <div><input id="recovery-code" class="kit-field" bind:value={typed} autocomplete="off" autocapitalize="off" spellcheck="false" aria-invalid={wrong} /></div>
     {#if wrong}<p role="alert" class="settings-problem">That is not the recovery code.</p>{/if}
     <button class="kit-button primary wide" disabled={!typed.trim()}>Continue</button>

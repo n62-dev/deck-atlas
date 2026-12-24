@@ -3,8 +3,8 @@
   import '../../ui/confirm.css'
 
   /**
-   * The window a new admin sees once, the first time the group's page opens on the admin's phone: where the admin panel is (BACKLOG.md,
-   * "Guiding a new admin"). The question card's look, one button. Closing it any other way (a tap beside it, back) counts as seen too.
+   * The window a new admin sees once, the first time the group's page opens on the admin's phone: where the admin panel is, with the
+   * guide in it (`admin-guide.ts`). The question card's look, one button. Closing it any other way (a tap beside it, back) counts as seen too.
    */
   const { onOk }: { onOk: () => void } = $props()
   let ok: HTMLButtonElement
