@@ -111,6 +111,8 @@ Four Free-for-all games with 3 players, all recorded live with a timeline (step 
 - **"What's new" in the app:** with people from outside the group (Reddit), the update says in one line what changed, or a short
   window appears once after an update marked important; the text comes from `CHANGELOG.md`. A new kit piece: rules in
   `docs/ui-kit.md` and Norman's OK first.
+  Norman's pick, 2026-12-24: **B of `mockups/whats-new.html`**, a small window once, in the next update; again under Settings › About. Plan and texts:
+  `../deck-atlas-reports/2026-12-24/whats-new.md` (it proposes a small list in the code instead of `CHANGELOG.md`).
 - **Who goes first:** Simbru went first, clockwise, in all four games (1 in 216 by chance). 60 test games in Chromium (roll at Start
   and "first?", motion on) drew every seat and both directions, so nothing found; look again after the next game nights.
 - **End turn forgotten** 6 times in 4 games, caught up by tapping it twice (about 0.65 s apart). Norman: only because the group isn't
