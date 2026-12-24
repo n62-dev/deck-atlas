@@ -1,15 +1,17 @@
 import { userIdOf } from '../crypto/identity'
-import { checkCode, commitTo, keysOfCode, newJoinNonce, pairSuite, readCommit, readNonce, type Welcome } from '../crypto/joining'
-import { type PublicKeys } from '../crypto/keys'
+import { checkCode, commitTo, keysOfCode, newJoinNonce, pairSuite, readCommit, readNonce } from '../crypto/joining'
+import type { PublicKeys } from '../crypto/keys'
 import { wireKeys, type Rank } from '../crypto/list'
-import { deferred, MAX_BAD_HELLOS, open, REJOIN_WAIT, STAY, stopping, versionOf, WELCOME_WAIT, type JoinOptions } from './joining-open'
+import { deferred, MAX_BAD_HELLOS, open, REJOIN_WAIT, STAY, stopping, versionOf, WELCOME_TRIES, WELCOME_WAIT, type JoinOptions } from './joining-open'
 import { kindOf, note } from './log'
 import { message, parse, readRank } from './members-wire'
 import { PROTOCOL } from './protocol'
 
+import type { AdminSide, Candidate } from './joining-admin-side'
 import type { Intro } from './joining-open'
 
 export { EXPIRES, REJOIN_WAIT, STAY, WELCOME_WAIT, type Intro, type JoinOptions } from './joining-open'
+export type { AdminSide, Candidate } from './joining-admin-side'
 export { joinAsNew, type NewSide } from './joining-new'
 
 /**
@@ -29,7 +31,10 @@ export { joinAsNew, type NewSide } from './joining-new'
  *    the codes shows it only once they matched, so a swapped code can't make it offer "Join again" (re-review N5);
  * 5. the new device's user confirms: `go`, with the rank of the list it holds if it holds one (a listed device that was away comes back this way); the admin's side takes it only after
  *    it sent `names`;
- * 6. the admin's side (its user picks the player, kind and label, and signs with the passkey in src/members-link.ts) sends `welcome`: the lists and the gift.
+ * 6. the admin's side (its user picks the player, kind and label, and signs with the passkey in src/members-link.ts) sends `welcome`: the lists and the gift;
+ * 7. the new device, once it has taken the welcome in, says `got`, and only then is it added for the admin's side. A send that went through says nothing: it is done when the connection
+ *    has the bytes, also when the connection is dead and has not noticed (Norman's move, 23 Dec 2026). A device that drops out before its `got` is waited for (`REJOIN_WAIT`) and sent the
+ *    welcome again. `hello` and `intro` say whether a side knows `got` (`confirms`); with a device that doesn't, the send counts, as before.
  * `stopped`: either person said the check codes differ (or went back); the other side is told, so that neither waits for nothing.
  * The new device leaves once it has the welcome (or gave up: no welcome within `WELCOME_WAIT` of its `go`, or its user cancelled). The admin's side stays after it sent the welcome until
  * the new device has left, at most `STAY` (a send is done when its last chunk is handed to the connection, and leaving closes the connection: what is still on its way would be lost).
@@ -39,45 +44,19 @@ export { joinAsNew, type NewSide } from './joining-new'
  * cancelled; the admin's side takes the room's `expires` as the same.
  */
 
-export interface Candidate {
-  /** The phone id: what the new device's code showed. */
-  id: string
-  keys: PublicKeys
-  userId: string
-  /** The check code of both codes and both nonces. */
-  check: string
-  /** Either side got the other's code as text: the two people compare the check codes before the admin goes on (`introduce`). */
-  compare: boolean
-}
-
-export interface AdminSide {
-  /** The new device, once its keys have been checked against its code and its nonce against its commitment. A refused device comes the same way. */
-  candidate: Promise<Candidate>
-  /** Sends `names` once, after the two people said the check codes match. Without anything to compare this is done at once. Does nothing for a refused device. */
-  introduce: () => Promise<void>
-  /** Its user confirmed (`go`); the rank of the list it holds, null if it holds none. */
-  went: Promise<{ rank: Rank | null }>
-  /** Sends the welcome (after `went`). The room is left later, once the new device has left it (at most `STAY`), not before this returns. */
-  welcome: (welcome: Welcome) => Promise<void>
-  /** The new device's person stopped (the check codes differ), or it sent a reveal that is not its commitment: nothing will come. */
-  stopped: Promise<void>
-  /** The room's time is up (`expires`, from the start of the joining): nothing will come, and nothing is signed either; not the new device's doing (bug hunt J10). */
-  expired: Promise<void>
-  /** The new device runs another protocol version (`protocol.ts`): it is not gone on with. Which of the two is the older one: this device or the other. */
-  outdated: Promise<'this' | 'other'>
-  /** This side stops: tells the other, and leaves the room. */
-  stop: () => Promise<void>
-  close: () => Promise<void>
-}
-
 export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses?: (id: string) => Promise<boolean> }): Promise<AdminSide> {
   let who: { peerId: string; userId: string } | null = null
   /** What `hello` said, kept until the reveal. */
   let pending: { keys: PublicKeys; commit: string; compare: boolean; refused: boolean } | null = null
   /** The commitment of the hello that was listened to: a hello again with another one is not (bug hunt J5), its reveal could not match. */
   let committed: string | null = null
+  /** Its hello said that it says `got`. */
+  let confirms = false
+  let hasGot = false
   let namesSent = false
   let welcomed = false
+  /** A welcome was sent at least once, whether it arrived or not. */
+  let hasSent = false
   let isRefused = false
   /** The new device is in the room (it said hello and has not left since); `arrived` settles when it comes back. */
   let here = false
@@ -89,6 +68,9 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   // Let, not const: a send that failed after the device's leave had resolved it starts it again (bug hunt J1: else the next welcome would leave the room as soon as it is handed off).
   let [gone, resolveGone] = deferred<void>()
   const [outdated, resolveOutdated] = deferred<'this' | 'other'>()
+  const [got, resolveGot] = deferred<void>()
+  /** Settles when the connection that the new device is on now is gone: it left, or it came back on another one. */
+  let [dropped, resolveDropped] = deferred<void>()
   const protocol = options.protocol ?? PROTOCOL
   let [arrived, resolveArrived] = deferred<void>()
   const halt = () => ((hasStopped = true), resolveStopped())
@@ -99,19 +81,24 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   opened.room.onPeerLeave(({ peerId }) => {
     if (peerId !== who?.peerId) return
     here = false
+    resolveDropped()
     ;[arrived, resolveArrived] = deferred<void>()
-    if (welcomed) resolveGone()
+    if (welcomed && !confirms) resolveGone()
   })
   opened.room.onPeerJoin(({ peerId, userId }) => who && userId === who.userId && returned(peerId))
   const bad = new Map<string, number>()
   const [nonce, suite] = [options.nonce ?? newJoinNonce(), pairSuite(options.own, options.scanned)]
 
   const returned = (peerId: string) => {
-    if (who) who = { peerId, userId: who.userId }
+    if (who && (!here || who.peerId !== peerId)) {
+      resolveDropped()
+      ;[dropped, resolveDropped] = deferred<void>()
+      who = { peerId, userId: who.userId }
+    }
     here = true
     resolveArrived()
   }
-  const sendIntro = (peerId: string) => actions.intro.send(message({ keys: wireKeys(opened.publicKeys), nonce, text: options.byText === true, protocol }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
+  const sendIntro = (peerId: string) => actions.intro.send(message({ keys: wireKeys(opened.publicKeys), nonce, text: options.byText === true, confirms: true, protocol }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
   const sendNames = (peerId: string) => actions.names.send(message({ ...options.intro }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
   const sendRefused = (peerId: string) => actions.refused.send(message({}), { target: peerId }).catch(error => note('send failed', kindOf(error)))
 
@@ -162,6 +149,7 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     }
     who = { peerId, userId }
     committed = commit
+    confirms = body?.confirms === true
     here = true
     note('joining', 'hello received')
     note('joining', 'candidate')
@@ -191,6 +179,12 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
     } else if (!waiting.compare) await introduce() // Nothing to compare when both scanned: the names go at once.
   })
   actions.stopped.onMessage((_, { userId }) => userId === who?.userId && halt())
+  actions.got.onMessage((_, { userId }) => {
+    if (userId !== who?.userId || !hasSent) return
+    if (!hasGot) note('joining', 'got received')
+    hasGot = true
+    resolveGot()
+  })
   actions.go.onMessage((text, { userId }) => {
     if (userId !== who?.userId || !namesSent) return
     const message = parse(text)
@@ -200,20 +194,59 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
       resolveWent({ rank })
     }
   })
+  /** A drop is waited out for a while: the device may be back in a moment. One that stopped, or is not back, is not sent to (nothing is lost: asking again sends it). */
+  const present = async () => {
+    if (!here && !hasStopped) {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      await Promise.race([arrived, got, stopped, expired, new Promise<void>(done => (timer = setTimeout(done, options.rejoinWait ?? REJOIN_WAIT)))])
+      clearTimeout(timer)
+    }
+    if (!hasGot && (!here || hasStopped)) throw new RangeError('The new device is not in the room')
+  }
+
+  /** Sends the welcome until the new device says `got`: again whenever it dropped out and came back. Throws if it doesn't come back, stops, or stays silent for `STAY`. */
+  const untilGot = async (text: string) => {
+    for (let tries = 0; !hasGot && tries < WELCOME_TRIES; tries++) {
+      await present()
+      if (hasGot) return
+      const gone = dropped
+      hasSent = true
+      const sending = actions.welcome.send(text, { target: who!.peerId }).then(() => note('joining', `welcome sent, ${text.length} bytes`), error => note('send failed', kindOf(error)))
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const silent = new Promise<'silent'>(done => (timer = setTimeout(() => done('silent'), options.stay ?? STAY)))
+      const end = await Promise.race([got.then(() => 'got'), gone.then(() => 'dropped'), stopped.then(() => 'stopped'), expired.then(() => 'expired'), silent])
+      clearTimeout(timer)
+      if (end === 'got') return void (await Promise.race([sending, gone]))
+      note('joining', `no got: ${end}`)
+      if (end !== 'dropped') break
+    }
+    if (!hasGot) throw new RangeError('The new device did not say that it got the group')
+  }
+
   return {
     candidate, went, stopped, expired, outdated, introduce,
     stop: () => stopping(actions, opened),
     welcome: async welcome => {
       if (!who) throw new RangeError('Nobody has joined this room')
       await went
-      // A drop is waited out for a while: the device may be back in a moment. One that stopped, or is not back, is not sent to (nothing is lost: asking again sends it).
-      if (!here && !hasStopped) {
-        let timer: ReturnType<typeof setTimeout> | undefined
-        await Promise.race([arrived, new Promise<void>(done => (timer = setTimeout(done, options.rejoinWait ?? REJOIN_WAIT)))])
-        clearTimeout(timer)
-      }
-      if (!here || hasStopped) throw new RangeError('The new device is not in the room')
       const text = message({ ...welcome })
+      if (confirms) {
+        welcomed = true
+        try {
+          await untilGot(text)
+        } catch (error) {
+          // Whoever closed this side meanwhile is let go; without a close the room stays for another try (asking again).
+          welcomed = false
+          resolveGone()
+          ;[gone, resolveGone] = deferred<void>()
+          throw error
+        }
+        resolveGone()
+        void opened.close().catch(error => note('send failed', kindOf(error)))
+        return
+      }
+      // A device of a build that doesn't say `got`: the send counts.
+      await present()
       // From here a leave of the new device counts: it has the welcome (or gave up).
       welcomed = true
       try {

@@ -10,8 +10,8 @@ import { APP_ID, joinReal, type Incoming, type JoinRoom, type PeerContext, type 
 
 /** What both sides of the one-time joining room (`joining-room.ts`) use: the room itself with its gate and actions, its limits, and the small helpers. */
 
-export const SIZES = { hello: 16 * 1024, intro: 16 * 1024, reveal: 1024, names: 16 * 1024, refused: 16 * 1024, stopped: 1024, go: 4 * 1024, welcome: MAX_RECEIVE }
-export const NAMES = ['hello', 'intro', 'reveal', 'names', 'refused', 'stopped', 'go', 'welcome'] as const
+export const SIZES = { hello: 16 * 1024, intro: 16 * 1024, reveal: 1024, names: 16 * 1024, refused: 16 * 1024, stopped: 1024, go: 4 * 1024, welcome: MAX_RECEIVE, got: 1024 }
+export const NAMES = ['hello', 'intro', 'reveal', 'names', 'refused', 'stopped', 'go', 'welcome', 'got'] as const
 export type Name = (typeof NAMES)[number]
 export const MAX_BAD_HELLOS = 5
 export const EXPIRES = 10 * 60_000
@@ -21,6 +21,10 @@ export const STAY = 20_000
 export const WELCOME_WAIT = 3 * 60_000
 /** The admin's side waits this long at most, before it sends the welcome, for a new device that dropped out of the room for a moment to come back. */
 export const REJOIN_WAIT = 30_000
+/** The new device waits this long at most, after its `got`, for the admin's device to leave (which it does once it has it). */
+export const GOT_WAIT = 5000
+/** The admin's side sends the welcome at most this often in one Add, each time the new device dropped out and came back. */
+export const WELCOME_TRIES = 5
 
 export interface JoinOptions {
   keys: PhoneKeys
@@ -38,6 +42,8 @@ export interface JoinOptions {
   welcomeWait?: number
   /** The admin's side: how long it waits for a new device that dropped out before the welcome to come back (`REJOIN_WAIT`). */
   rejoinWait?: number
+  /** The new device's side: it says `got` once it has taken the welcome in, and the admin's side counts on nothing less. Left out, it is a device of a build before that (23 Dec 2026). */
+  confirms?: boolean
   /** The protocol version this side speaks (`PROTOCOL`); a test gives another. */
   protocol?: number
 }

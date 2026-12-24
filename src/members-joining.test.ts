@@ -78,12 +78,12 @@ it('adds a new device with two scans: the check codes match, the admin picks who
   expect((await joined.db.list.get('current'))!.list).toEqual(list)
   expect((await joined.db.secrets.get(1))!.gift).toMatchObject({ number: 1 })
 
-  // The device sent its keys with the commitment to its nonce, then the nonce, then its rank, and nothing else: no name.
+  // The device sent its keys with the commitment to its nonce, then the nonce, then its rank, then that it got the group, and nothing else: no name.
   const sent = w.world.log.filter(line => line.from === found.userId)
-  expect(sent.map(line => [line.action, Object.keys(JSON.parse(line.text)).sort()])).toEqual([['hello', ['commit', 'keys', 'protocol', 'text']], ['reveal', ['nonce']], ['go', ['rank']]])
+  expect(sent.map(line => [line.action, Object.keys(JSON.parse(line.text)).sort()])).toEqual([['hello', ['commit', 'confirms', 'keys', 'protocol', 'text']], ['reveal', ['nonce']], ['go', ['rank']], ['got', []]])
   // The admin's side sent its keys with its nonce, then the names once, and nothing before.
   const fromAdmin = w.world.log.filter(line => line.to === found.userId && ['intro', 'names', 'welcome'].includes(line.action))
-  expect(fromAdmin.map(line => [line.action, line.action === 'welcome' ? 'welcome' : Object.keys(JSON.parse(line.text)).sort()])).toEqual([['intro', ['keys', 'nonce', 'protocol', 'text']], ['names', ['adminName', 'group', 'groupName']], ['welcome', 'welcome']])
+  expect(fromAdmin.map(line => [line.action, line.action === 'welcome' ? 'welcome' : Object.keys(JSON.parse(line.text)).sort()])).toEqual([['intro', ['confirms', 'keys', 'nonce', 'protocol', 'text']], ['names', ['adminName', 'group', 'groupName']], ['welcome', 'welcome']])
 
   // In the group's room it gets what the others have, and they take its list.
   await w.connect('cleo')
@@ -224,7 +224,8 @@ it('refuses a welcome whose gift is not the admin’s, and one for another list:
   const current = bodyOf((await ada.db.list.get('current'))!.list)
   const list = await signList(addPhone(current, { ...w.phones.cleo.made.entry, added: NOW }), ada.phone.keys, w.g.keyA.assert)
   const gift = await makeGift({ keys: w.phones.ben.phone.keys, list: bodyOf(list), secret: w.secret, to: [w.phones.cleo.made.id] })
-  await rawAdmin.welcome({ lists: [JSON.parse(JSON.stringify(list))], gift: JSON.parse(JSON.stringify(gift)) })
+  // The admin's side is told, and doesn't take it for added.
+  await expect(rawAdmin.welcome({ lists: [JSON.parse(JSON.stringify(list))], gift: JSON.parse(JSON.stringify(gift)) })).rejects.toThrow('did not say')
   expect(await side.done).toBeNull()
   expect(await w.phones.cleo.db.list.count()).toBe(0)
   expect(await w.phones.cleo.db.secrets.count()).toBe(0)
@@ -539,7 +540,7 @@ it('when the move to the new secret fails after the removal, asking again only m
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
   // A link whose first move fails (the connection dropped just then).
   let moves = 0
-  const link = { refresh: async () => {}, moveToNewestSecret: async () => { if (++moves === 1) throw new Error('offline') } } as unknown as Link
+  const link = { refresh: async () => {}, connection: () => ({ online: () => [] }), moveToNewestSecret: async () => { if (++moves === 1) throw new Error('offline') } } as unknown as Link
   const { ada, cleo } = w.phones
   const adminSide = await startAdminJoining(ada.db, ada.phone, link, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join }, () => NOW)
   const side = await startJoining(cleo.phone, { own: newcomer, scanned: admin, join: w.world.join }, () => cleo.db)

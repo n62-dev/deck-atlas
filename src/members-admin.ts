@@ -157,13 +157,16 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
         added = { list: taken, have, pick: { player, kind } }
       }
       if (!delivered) {
-        const gift = await makeGift({ keys: phone.keys, list: bodyOf(added.list), secret: added.have.secret, to: [(await candidate).id] })
-        await side.welcome({ lists: [added.list], gift }).catch(error => {
+        const gift = await makeGift({ keys: phone.keys, list: bodyOf(added.list), secret: added.have.secret, to: [found.id] })
+        // Before the welcome, and not waited for: the group's own room then knows the device, and shows it there even if its word that it got the group is lost.
+        const told = link?.refresh().catch(error => note('send failed', kindOf(error)))
+        const isIn = () => link?.connection().online().includes(found.id) === true
+        if (!isIn()) await side.welcome({ lists: [added.list], gift }).catch(error => {
           note('send failed', kindOf(error))
-          throw new Error(NOT_DELIVERED)
+          if (!isIn()) throw new Error(NOT_DELIVERED)
         })
         delivered = true
-        await link?.refresh()
+        await told
       }
       // The old device goes after the new one is in, so that the player is never without one if this fails: the normal removal, which also makes the new secret (sealed for the new device too).
       if (remove?.length) {

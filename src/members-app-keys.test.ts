@@ -94,7 +94,7 @@ it('forgets the keys again when the welcome is refused: the group is not joined,
   // The list is the admin's and well formed, but for another group than the one the intro named.
   const list = await signList(addPhone(bodyOf((await w.phones.ada.db.list.get('current'))!.list), { ...w.phones.cleo.made.entry, id: own.phone.id, keys: wireKeys(own.phone.publicKeys), added: NOW }), w.phones.ada.phone.keys, w.g.keyA.assert)
   const gift = await makeGift({ keys: w.phones.ada.phone.keys, list: bodyOf(list), secret: w.secret, to: [own.phone.id] })
-  await rawAdmin.welcome({ lists: [JSON.parse(JSON.stringify(list))], gift: JSON.parse(JSON.stringify(gift)) })
+  await expect(rawAdmin.welcome({ lists: [JSON.parse(JSON.stringify(list))], gift: JSON.parse(JSON.stringify(gift)) })).rejects.toThrow('did not say')
   expect(await confirmed).toBe(false)
   expect(await loadGroupKeys('group-refused-welcome', 1)).toBeUndefined()
   expect(await loadGroupKeys(GROUP, 1)).toBeUndefined()

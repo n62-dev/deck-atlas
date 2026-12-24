@@ -1,7 +1,7 @@
 import { userIdOf } from '../crypto/identity'
 import { checkCode, commitTo, keysOfCode, newJoinNonce, pairSuite, readNonce, type Welcome } from '../crypto/joining'
 import { wireKeys, type Rank } from '../crypto/list'
-import { deferred, MAX_BAD_HELLOS, open, readIntro, stopping, versionOf, WELCOME_WAIT, type Intro, type JoinOptions } from './joining-open'
+import { deferred, GOT_WAIT, MAX_BAD_HELLOS, open, readIntro, stopping, versionOf, WELCOME_WAIT, type Intro, type JoinOptions } from './joining-open'
 import { kindOf, note } from './log'
 import { message, parse } from './members-wire'
 import { PROTOCOL } from './protocol'
@@ -31,6 +31,8 @@ export interface NewSide {
   welcome: Promise<Welcome | null>
   /** Stops waiting at once (the user cancelled): `welcome` resolves null and the admin's side is told (`stopped`). Does nothing once the welcome is in. */
   giveUp: () => void
+  /** The welcome was taken in: tells the admin's side, and waits until it has left (at most `GOT_WAIT`), so that leaving doesn't cut the word off. Never a throw. */
+  got: () => Promise<void>
   close: () => Promise<void>
 }
 
@@ -51,6 +53,11 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   /** The admin's side is told that this side gave up, so that it signs nothing for a device that is gone. Leaving waits for it. */
   let told: Promise<unknown> = Promise.resolve()
   let adminNonce: string | undefined
+  /** The admin's build knows `got` (its intro says so); one of before 23 Dec 2026 doesn't. */
+  let adminHears = false
+  /** The welcome was taken in (`got`): said again if the admin comes back or sends the welcome again. */
+  let taken = false
+  const [adminLeft, resolveAdminLeft] = deferred<void>()
   const settle = (value: Welcome | null) => {
     clearTimeout(waiting)
     settled = true
@@ -70,7 +77,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   const { actions, gate } = opened
   const bad = new Map<string, number>()
   const protocol = options.protocol ?? PROTOCOL
-  const hello = message({ keys: wireKeys(opened.publicKeys), commit, text: options.byText === true, protocol })
+  const hello = message({ keys: wireKeys(opened.publicKeys), commit, text: options.byText === true, confirms: options.confirms === true, protocol })
 
   void opened.expired.then(() => {
     if (settled) return
@@ -79,6 +86,10 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     settle(null)
   })
   const reveal = (peerId: string) => actions.reveal.send(message({ nonce }), { target: peerId }).catch(error => note('send failed', kindOf(error)))
+  const sendGot = async () => {
+    if (who) await actions.got.send(message({}), { target: who.peerId }).then(() => note('joining', 'got sent'), error => note('send failed', kindOf(error)))
+  }
+  opened.room.onPeerLeave(({ peerId }) => taken && peerId === who?.peerId && resolveAdminLeft())
   opened.room.onPeerJoin(({ peerId }) => void actions.hello.send(hello, { target: peerId }).then(() => note('joining', 'hello sent'), error => note('send failed', kindOf(error))))
   actions.intro.onMessage(async (text, { peerId, userId }) => {
     const body = parse(text)
@@ -87,8 +98,11 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     if (who) {
       if (userId !== who.userId || heard !== adminNonce) return
       const same = versionOf(body, protocol)
-      if (same === 'same') ((who = { peerId, userId }), await reveal(peerId))
-      else if (same !== 'bad') resolveOutdated(same)
+      if (same === 'same') {
+        who = { peerId, userId }
+        await reveal(peerId)
+        if (taken) await sendGot()
+      } else if (same !== 'bad') resolveOutdated(same)
       return
     }
     const keys = await keysOfCode(body?.keys, options.scanned).catch(() => null)
@@ -105,6 +119,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     if (found !== 'same') return resolveOutdated(found)
     who = { peerId, userId }
     adminNonce = heard
+    adminHears = body?.confirms === true
     note('joining', 'intro received')
     resolveCompare(options.byText === true || textFlag === true)
     resolveCheck(await checkCode(options.own, options.scanned, { admin: heard, device: nonce }))
@@ -142,6 +157,8 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
     waitForWelcome()
   })
   actions.welcome.onMessage((text, { userId }) => {
+    // Sent again: the admin's side did not hear the first `got`.
+    if (userId === who?.userId && taken) return void sendGot()
     const body = parse(text)
     if (userId === who?.userId && named && body && Array.isArray(body.lists) && !settled) {
       note('joining', `welcome received, ${text.length} bytes`)
@@ -157,6 +174,14 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
       if (!settled) waitForWelcome()
       await actions.go.send(message({ rank }), { target: who.peerId })
       note('joining', 'go sent')
+    },
+    got: async () => {
+      if (!adminHears) return
+      taken = true
+      await sendGot()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      await Promise.race([adminLeft, new Promise<void>(done => (timer = setTimeout(done, GOT_WAIT)))])
+      clearTimeout(timer)
     },
     close: async () => {
       await told

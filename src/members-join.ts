@@ -1,4 +1,4 @@
-import { openWelcome, type PairCode } from './crypto/joining'
+import { openWelcome, type PairCode, type Welcome } from './crypto/joining'
 import { membersDatabaseName, MembersDatabase, currentList } from './db/members-database'
 import { firstList, takeList } from './db/members-store'
 import { ownRank, putSecret } from './db/members-sync'
@@ -49,14 +49,13 @@ export interface Joining {
 }
 
 export async function startJoining(phone: MemberPhone, options: Omit<JoinOptions, 'keys'>, openDb = (group: string) => new MembersDatabase(membersDatabaseName(group))): Promise<Joining> {
-  const side = await joinAsNew({ ...options, keys: phone.keys })
+  const side = await joinAsNew({ ...options, keys: phone.keys, confirms: true })
   let opened: { db: MembersDatabase; group: string } | null = null
   const database = async () => opened ??= { group: (await side.intro).group, db: openDb((await side.intro).group) }
   const scanned: PairCode = options.scanned
 
   const refuse = (why: string): null => (note('joining', `welcome refused: ${why}`), null)
-  const done = side.welcome.then(async (welcome): Promise<Joined | null> => {
-    if (!welcome) return null
+  const take = async (welcome: Welcome): Promise<Joined | null> => {
     const { db, group } = await database()
     if (!(await currentList(db))) {
       const joined = await openWelcome(phone.keys, phone.id, scanned, welcome)
@@ -78,6 +77,16 @@ export async function startJoining(phone: MemberPhone, options: Omit<JoinOptions
     if (!list?.phones.some(listed => listed.id === phone.id)) return refuse('not listed')
     note('joining', 'welcome opened, caught up')
     return { db, group, caughtUp: true, secret: taken }
+  }
+  const done = side.welcome.then(async welcome => {
+    if (!welcome) return null
+    const joined = await take(welcome).catch(async (error: unknown) => {
+      await side.stop()
+      throw error
+    })
+    // The admin's side counts this device as added only once it says so; a welcome that was no good ends its wait too.
+    await (joined ? side.got() : side.stop())
+    return joined
   }).finally(() => void side.close())
 
   return {

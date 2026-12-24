@@ -107,6 +107,26 @@ export class FakeRoom implements RoomPort {
     return this.#left
   }
 
+  /** The connection breaks off, as a Wi-Fi that goes away: both sides see the other leave, and nothing arrives until `back`. */
+  drop() {
+    const others = this.world.roomsOf(this.#key)
+    others.delete(this)
+    for (const other of others) {
+      other.#leaves.forEach(handler => handler({ peerId: this.peerId, userId: this.userId }))
+      this.#leaves.forEach(handler => handler({ peerId: other.peerId, userId: other.userId }))
+    }
+  }
+
+  /** The connection is made again, with the same ids. */
+  back() {
+    const others = this.world.roomsOf(this.#key)
+    for (const other of others) {
+      other.#joins.forEach(handler => handler({ peerId: this.peerId, userId: this.userId }))
+      this.#joins.forEach(handler => handler({ peerId: other.peerId, userId: other.userId }))
+    }
+    others.add(this)
+  }
+
   async leave() {
     if (this.#left) return
     this.#left = true
