@@ -4,6 +4,8 @@ export interface Nearby {
   /** For the first seconds after the app started looking: until then "nobody found" would be too early. */
   searching: boolean
   outdated: boolean
+  /** A phone was found, but the connection failed, and nobody is on the line since. */
+  unreachable?: boolean
   /** This phone was taken off the list. */
   removed?: boolean
   /** The ids of the devices on the line now, not this phone's other tab. */

@@ -199,7 +199,7 @@ nothing marks it, and no statistic needs to ask. Adding a game afterwards is for
   | `commander-tax` | `seat`, `commander`, `delta` | in mana |
   | `first` | `seat`, `direction` | who goes first and which way the turn goes; turn 1 |
   | `next-turn` | | to the next seat in the direction that is still in; one turn more when it passes the first seat |
-  | `knock-out` | `seat`, `how` | `how`: `life`, `commander-damage`, `poison`, `empty-library`, `gave-up`, `card-effect`, `other`; the turn comes from the replay. If it was their turn, it passes as with `next-turn` |
+  | `knock-out` | `seat`, `how` | `how`: `life`, `commander-damage`, `poison`, `empty-library`, `gave-up`, `card-says-lose` (read and shown since 2026-12-24, not offered yet), `card-effect`, `other`; the turn comes from the replay. If it was their turn, it passes as with `next-turn` |
   | `scry` | `seat` | turn order balance: that player's scry is done; how much comes from the game's `bonuses` |
   | `bonus-mana` | `seat` | turn order balance: that player used their one mana |
   | `back-in` | `seat` | an out player is in again |
@@ -499,6 +499,11 @@ swipe away the app and Safari). Allowing the camera makes the browser offer its 
 2026-12-19), under "Found but not connecting?": on the hotspot phone Settings → + Group → Scan a QR code, allow the camera and close it,
 then Search again; if still not, force quit the app and the browser (Android: Settings → Apps → Chrome → Force stop). Not proven yet: the
 log below now tells the cases apart.
+
+**Proven on an S8+ on 2026-12-24** (Android 9, Brave 1.80 with Chromium 138, Wi-Fi off for about 20 s and on again): without the camera allowed every new attempt failed
+(`requests 81, responses 0`, only `mdns` and `srflx v4-public` sent), however often the phone went back into the room; with it allowed, before or after the drop, the next attempt
+connected. So the group's page says "Found a phone, but couldn't connect" with "Allow the camera" (Norman, 2026-12-24) when Trystero reports `peer-connect-failed` and nobody is on
+the line (`NearbyNote.svelte`, `camera-address.ts`); allowing it starts the app anew. If it is allowed already or refused, it is the usual "Search again".
 
 ### Connection log (et-18)
 Built on 2026-12-17 for the hotspot tests and the trial move (Norman): each phone keeps a log of what happened between it and the others, so

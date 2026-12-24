@@ -155,3 +155,41 @@ test('Search again starts the app anew on the group’s page, not at home', asyn
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible()
   await expect(page.getByText('Nobody else online')).toBeVisible({ timeout: 15_000 })
 })
+
+test('a phone that was found but can’t be reached is said so; allowing the camera starts the app anew, and then the usual button is there', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
+  const relay = new FakeRelay()
+  const relays = relay.serve.bind(relay)
+  const wren = await phone(browser, relays)
+  await startGroup(wren, 'Wren')
+  const tobin = await phone(browser, relays)
+  await joinGroup(wren, tobin, 'Tobin')
+  await expectOnline(tobin, 'Wren')
+
+  // From the next load on, connections may only go through a relay (TURN) server, and there is none: the phones find each other and never connect. The camera is a made-up one.
+  for (const page of [wren, tobin]) {
+    await page.addInitScript(() => {
+      const Real = RTCPeerConnection
+      window.RTCPeerConnection = class extends Real {
+        constructor(config?: RTCConfiguration) {
+          super({ ...config, iceTransportPolicy: 'relay' })
+        }
+      }
+      const allowed = () => localStorage.getItem('made-up-camera') === '1'
+      navigator.permissions.query = async () => ({ state: allowed() ? 'granted' : 'prompt' }) as PermissionStatus
+      navigator.mediaDevices.getUserMedia = async () => (localStorage.setItem('made-up-camera', '1'), new MediaStream())
+    })
+    await page.reload()
+  }
+  await openGroup(tobin)
+  const line = tobin.getByText('Found a phone, but couldn’t connect')
+  await expect(line).toBeVisible({ timeout: 45_000 })
+  await expect(tobin.getByRole('button', { name: 'Search again' })).toHaveCount(0)
+  const started = tobin.waitForEvent('load')
+  await tobin.getByRole('button', { name: 'Allow the camera' }).click()
+  await started
+  await expect(tobin.getByRole('heading', { name: 'People' })).toBeVisible()
+  await expect(line).toBeVisible({ timeout: 45_000 })
+  await expect(tobin.getByRole('button', { name: 'Allow the camera' })).toHaveCount(0)
+  await expect(tobin.getByRole('button', { name: 'Search again' })).toBeVisible()
+})

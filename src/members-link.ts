@@ -148,6 +148,7 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
             await syncDoor()
           }).catch(() => {})
         },
+        onUnreachable: events.onUnreachable,
         onSecret: secret => {
           events.onSecret?.(secret)
           void link.moveToNewestSecret()

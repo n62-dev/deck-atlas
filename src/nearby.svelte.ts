@@ -7,7 +7,7 @@ import { settleAdmin } from './members-handover'
  * Sharing with the phones of the group when they are online: how many are connected, whether it has only just started looking, whether one sent something that
  * this version can't read, and whether this phone was taken off the list.
  */
-export const nearby = $state({ phones: 0, searching: false, outdated: false, removed: false, online: [] as string[], added: [] as string[] })
+export const nearby = $state({ phones: 0, searching: false, outdated: false, unreachable: false, removed: false, online: [] as string[], added: [] as string[] })
 
 /** How long "Searching…" shows after the start (or Search again, which loads the page anew): phones usually meet within a few seconds. */
 const SEARCHING = 8000
@@ -25,7 +25,9 @@ void (async () => {
       onOnline: phones => {
         nearby.online = [...new Set(phones.filter(id => id !== phone.id))]
         nearby.phones = nearby.online.length
+        if (nearby.phones) nearby.unreachable = false
       },
+      onUnreachable: () => (nearby.unreachable = nearby.phones === 0),
       onRemoved: () => ((nearby.removed = true), (nearby.phones = 0)),
     },
   })

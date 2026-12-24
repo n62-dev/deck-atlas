@@ -1,13 +1,13 @@
 import { lineIdentity, listedUsers } from '../crypto/identity'
 import { phoneId, publicKeysOf, type PhoneKeys } from '../crypto/keys'
 import { bodyOf, compareRank, rankOf, type MemberList, type Rank } from '../crypto/list'
-import type { StoredEdit } from '../crypto/edit'
 import { batcher } from './batch'
 import { Gate } from './gate'
 import { MAX_RECEIVE, PIECE, RATES, SIZES, type Rates } from './limits'
 import { kindOf, note, short } from './log'
 import { olderOf, PROTOCOL } from './protocol'
 import { ACTIONS, message, readEditsMessage, readGiftMessage, readHave, readHello, readListMessage, type Hello, type Name } from './members-wire'
+import type { GroupEvents, GroupStore } from './members-store'
 import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
 
 /**
@@ -22,45 +22,7 @@ import { APP_ID, joinReal, type JoinRoom, type Port } from './room-port'
  * Everything a message holds is checked again by the store (`takeList`, `takeEdits`, `takeGift`): the connection decides who is heard and what is sent when, not what is true.
  */
 
-export interface EditsTaken {
-  stored: number
-  forged: number
-  /** The ids that are stored now, and those that were new here. */
-  ids: string[]
-  fresh: string[]
-}
-
-/** What the connection needs from storage; src/members-link.ts makes it from the database (sync doesn't touch it). */
-export interface GroupStore {
-  list: () => Promise<MemberList | null>
-  /** Lists ranking above `rank`, in the order they can be taken, the newest last. */
-  listsAbove: (rank: Rank | null) => Promise<MemberList[]>
-  takeList: (raw: unknown) => Promise<MemberList | null>
-  /** Asked of a list that was not taken: does its signature not fit (a sender passing on forgeries)? */
-  forgedList: (raw: unknown) => Promise<boolean>
-  editIds: () => Promise<string[]>
-  editsById: (ids: string[]) => Promise<StoredEdit[]>
-  takeEdits: (raws: unknown[]) => Promise<EditsTaken>
-  /** The number of the newest secret held, 0 if none. */
-  secretNumber: () => Promise<number>
-  /** The admin's gift for the newest secret, to pass on. */
-  gift: () => Promise<unknown | null>
-  /** Opens a gift for this phone and keeps the secret; the number of the secret it brought, or null. */
-  takeGift: (raw: unknown) => Promise<number | null>
-}
-
-export interface GroupEvents {
-  /** A message that can't be read, most likely from a newer version. */
-  onProblem: () => void
-  /** Lists or edits were taken in: the screens read again. */
-  onChanged: () => void
-  /** The phones on the list that are connected now (their ids), not this one. */
-  onOnline: (phones: string[]) => void
-  /** This phone isn't on the list any more. The connection has left the room. */
-  onRemoved: () => void
-  /** A gift brought this secret: the room of the old one is no use, join the new one (`roomOf`). */
-  onSecret: (number: number) => void
-}
+export type { EditsTaken, GroupEvents, GroupStore } from './members-store'
 
 export interface GroupOptions {
   keys: PhoneKeys
@@ -271,7 +233,10 @@ export async function connectGroup({ keys, room, store, events, join = joinReal,
     })
   }
 
-  port.onError(error => note('error', `${error.code} ${error.peerId ? short(error.peerId) : ''}`))
+  port.onError(error => {
+    note('error', `${error.code} ${error.peerId ? short(error.peerId) : ''}`)
+    if (error.code === 'peer-connect-failed') events.onUnreachable?.()
+  })
   port.onPeerJoin(({ peerId, userId }) => {
     peers.set(peerId, newPeer(userId))
     note('phone joined', `${short(peerId)} ${listed.has(userId) ? 'listed' : 'ignored'}`)
