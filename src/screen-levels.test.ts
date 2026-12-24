@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { SettingsPage } from './features/settings/Settings.svelte'
-import { screenLevels, type Shown } from './screen-levels'
+import { atRest, screenLevels, type Shown } from './screen-levels'
 
 const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : page === 'admin' ? 'group' : null)
 const home: Shown = {
@@ -56,4 +56,20 @@ it('counts Settings\' pages one level each', () => {
   expect(levels({ area: 'settings', settingsPage: 'group' })).toBe(2)
   expect(levels({ area: 'settings', settingsPage: 'game-types' })).toBe(3)
   expect(levels({ area: 'settings', settingsPage: 'admin' })).toBe(3)
+})
+
+it('is at rest on home with nothing open, or with the tab bar on Atlas\'s or Chronicle\'s first screen', () => {
+  const rests = (change: Partial<Shown>) => atRest({ ...home, ...change })
+  const game = { running: true, ending: null }
+  expect(rests({})).toBe(true)
+  expect(rests({ choosing: 'home' })).toBe(false)
+  expect(rests({ game })).toBe(false)
+  for (const area of ['atlas', 'battlefield', 'chronicle', 'settings'] as const) {
+    expect(rests({ area }), area).toBe(false)
+    expect(rests({ area, tabs: true }), `${area}, tab bar`).toBe(area === 'atlas' || area === 'chronicle')
+  }
+  expect(rests({ tabs: true, choosing: 'table' })).toBe(false)
+  expect(rests({ tabs: true, area: 'atlas', openDeck: 'decks/1' })).toBe(false)
+  expect(rests({ tabs: true, area: 'chronicle', chronicle: { pages: [{}], deckOpen: false } })).toBe(false)
+  expect(rests({ tabs: true, area: 'atlas', game })).toBe(false)
 })

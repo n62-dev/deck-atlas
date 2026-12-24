@@ -54,3 +54,10 @@ export function screenLevels(shown: Shown): number {
   }
   return 0
 }
+
+/** Home with nothing open, where "What’s new" may come. With the tab bar home is the start table: there Atlas's or Chronicle's first screen instead. */
+export function atRest(shown: Shown): boolean {
+  if (shown.game.running) return false
+  if (shown.tabs) return (shown.area === 'atlas' || shown.area === 'chronicle') && screenLevels(shown) === 1
+  return shown.area === null && screenLevels(shown) === 0
+}

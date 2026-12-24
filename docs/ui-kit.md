@@ -50,6 +50,11 @@ a circle for icon buttons, circle chips and orbs.
 | Step label | `step-label` | 12 px, 800, `--strong`, uppercase, letter-spacing 0.12em, above the step's button or status (see "Step label" below) | joining a group, on both phones |
 | Toast | `Message.svelte` | a short line low on the screen above the way back, `--raised`, corners 14, 15 px 600, gone after 2.6 s, nothing to tap | "Saved" in Atlas; "Tobin was added" in Settings (`added.ts`), with `fixed` where the page is a whole screen |
 
+**News** (`NewsLines.svelte`): a list of what changed. A line is 15 px 600, at most 8 words, no full stop; under it, where to find it, 13 px
+`--soft` ("Settings › Battlefield"). Admin lines stand last under a section head "For the admin", on the admin's device only. At most 4 lines
+and 3 for the admin. Used in the window "What’s new" (the question card with one main button, OK; once per phone, on home only) and on
+Settings › About › What’s new. An entry (`src/core/whats-new.ts`) only for what people at the table notice, never for fixes.
+
 The members screens (M6b, `src/features/settings/members.css`) add four small kinds, built from the same colours; they are used only there:
 
 | Kind | Class | Measures | Where |

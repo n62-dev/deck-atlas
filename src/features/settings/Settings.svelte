@@ -1,12 +1,12 @@
 <script module lang="ts">
   /**
    * Settings' pages above its first page, null; there the groups are listed, then the topics. `join` and `start` are joining or starting a
-   * group, from the "+" (et-28), `group` the open group's page (et-26), `scan-in` "Scan in with the admin" from it; the list of modes and Planechase lie above Battlefield.
+   * group, from the "+" (et-28), `group` the open group's page (et-26), `scan-in` "Scan in with the admin" from it; the list of modes and Planechase lie above Battlefield, `whats-new` above About.
    */
-  export type SettingsPage = 'join' | 'start' | 'group' | 'scan-in' | 'admin' | 'battlefield' | 'game-types' | 'planechase' | 'display' | 'about' | null
+  export type SettingsPage = 'join' | 'start' | 'group' | 'scan-in' | 'admin' | 'battlefield' | 'game-types' | 'planechase' | 'display' | 'about' | 'whats-new' | null
 
   /** The page one level back, where Back goes. */
-  export const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : page === 'admin' || page === 'scan-in' ? 'group' : null)
+  export const pageBelow = (page: SettingsPage): SettingsPage => (page === 'game-types' || page === 'planechase' ? 'battlefield' : page === 'admin' || page === 'scan-in' ? 'group' : page === 'whats-new' ? 'about' : null)
 
   const TOPICS = [
     { page: 'battlefield', label: 'Battlefield' },
@@ -29,6 +29,7 @@
   import AdminPanel from './AdminPanel.svelte'
   import JoinGroup from './JoinGroup.svelte'
   import StartGroup from './StartGroup.svelte'
+  import NewsPage from './NewsPage.svelte'
   import Page from './Page.svelte'
   import PageRow from './PageRow.svelte'
   import PlanechaseSettings from './PlanechaseSettings.svelte'
@@ -121,9 +122,13 @@
         <Page title="Display" onBack={back}>
           <DisplaySettings {prefs} {onChange} />
         </Page>
+      {:else if page === 'whats-new'}
+        <Page title="What’s new" onBack={back}>
+          <NewsPage />
+        </Page>
       {:else}
         <Page title="About" onBack={back}>
-          <About />
+          <About onNews={() => (page = 'whats-new')} />
         </Page>
       {/if}
     </div>

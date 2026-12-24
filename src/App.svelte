@@ -12,12 +12,12 @@
   import Chronicle, { showDeckGames, showGames } from './features/chronicle/Chronicle.svelte'
   import { takeStartPage } from './features/settings/next-start'
   import { openedWithPair, takePairLink } from './features/settings/pair-link'
-  import OledQuestion from './features/settings/OledQuestion.svelte'
   import Settings, { pageBelow, type SettingsPage } from './features/settings/Settings.svelte'
+  import FirstWindows from './FirstWindows.svelte'
   import { HomeLines } from './home-lines.svelte'
   import { nearby } from './nearby.svelte'
   import { preferences } from './preferences.svelte'
-  import { screenLevels } from './screen-levels'
+  import { atRest, screenLevels } from './screen-levels'
   import type { Area } from './ui/areas'
   import { guardBack } from './ui/back-button'
   import ExitHint from './ui/ExitHint.svelte'
@@ -163,8 +163,9 @@
   onDestroy(backButton.stop)
 
   // Screens above home, each one press of back; outside Chrome the history keeps an entry for each.
-  const levels = $derived(screenLevels({ game, tabs, startTable: startSetup.current !== null, committing, choosing, area, chronicle, openDeck,
-    editingDeck, stylingDeck, settingsPage, pageBelow }))
+  const shown = $derived({ game, tabs, startTable: startSetup.current !== null, committing, choosing, area, chronicle, openDeck,
+    editingDeck, stylingDeck, settingsPage, pageBelow })
+  const levels = $derived(screenLevels(shown))
   $effect(() => backButton.follow(levels))
 
   /** The way back at the bottom, outside a game: over an area, or under the window for a new game. */
@@ -176,9 +177,6 @@
     document.documentElement.toggleAttribute('data-amoled', amoledMode(preferences.values))
     document.documentElement.toggleAttribute('data-way-back', !tabs && !game.running)
   })
-
-  // Whether the phone has an OLED screen, asked once at first start: not during a game.
-  const askOled = $derived(preferences.values.oled === null && !game.running && !openedAnew)
 </script>
 
 <main
@@ -262,9 +260,7 @@
     />
   {/if}
 
-  {#if askOled}
-    <OledQuestion onAnswer={oled => preferences.set({ oled })} />
-  {/if}
+  <FirstWindows mayAsk={!game.running && !openedAnew} atRest={atRest(shown)} />
 
   {#if exitHint}
     <ExitHint inGame={game.running} />

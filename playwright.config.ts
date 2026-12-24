@@ -23,10 +23,11 @@ export default defineConfig({
     // mostly motion.
     contextOptions: { reducedMotion: 'reduce' },
     // Every test phone has answered the OLED question of the first start with "No", so the table looks as without AMOLED mode.
-    // amoled.spec.ts asks the question and plays in AMOLED mode.
+    // amoled.spec.ts asks the question and plays in AMOLED mode. And it has seen "What's new", also that of later releases: the window would
+    // lie over home. whats-new.spec.ts shows it.
     storageState: {
       cookies: [],
-      origins: [{ origin: baseURL, localStorage: [{ name: 'deck-atlas-preferences', value: JSON.stringify({ oled: false }) }] }],
+      origins: [{ origin: baseURL, localStorage: [{ name: 'deck-atlas-preferences', value: JSON.stringify({ oled: false }) }, { name: 'deck-atlas-news-seen', value: '9999-12-31' }] }],
     },
   },
   projects: [

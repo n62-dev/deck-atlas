@@ -7,7 +7,10 @@ import { addGroup, closeAdminWelcome, expectMe, joinGroup, openTab, phone, test 
 const LOCALHOST = 'http://localhost:4174/'
 async function atLocalhost(page: Page) {
   // Another origin starts without the preferences the config gives the first one: no question about burn-in.
-  await page.addInitScript(() => localStorage.setItem('deck-atlas-preferences', JSON.stringify({ oled: false })))
+  await page.addInitScript(() => {
+    localStorage.setItem('deck-atlas-preferences', JSON.stringify({ oled: false }))
+    localStorage.setItem('deck-atlas-news-seen', '9999-12-31')
+  })
   await page.goto(LOCALHOST)
   await openTab(page, 'Settings')
 }

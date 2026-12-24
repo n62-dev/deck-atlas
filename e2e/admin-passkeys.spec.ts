@@ -6,7 +6,10 @@ import { addGroup, closeAdminWelcome, expectMe, joinGroup, openGroup, openTab, p
 
 const LOCALHOST = 'http://localhost:4174/'
 async function atLocalhost(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('deck-atlas-preferences', JSON.stringify({ oled: false })))
+  await page.addInitScript(() => {
+    localStorage.setItem('deck-atlas-preferences', JSON.stringify({ oled: false }))
+    localStorage.setItem('deck-atlas-news-seen', '9999-12-31')
+  })
   await page.goto(LOCALHOST)
   await openTab(page, 'Settings')
 }

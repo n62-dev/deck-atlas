@@ -22,10 +22,10 @@ export async function fakeScryfall(page: Page) {
   return asked
 }
 
-/** For `test.use`: these preferences on the phone from the start, like `{ oled: false, commanderArt: true }`. */
+/** For `test.use`: these preferences on the phone from the start, like `{ oled: false, commanderArt: true }`; "What's new" is seen, as in playwright.config.ts. */
 export const preferences = (values: object) => ({
   storageState: {
     cookies: [],
-    origins: [{ origin: 'http://127.0.0.1:4174', localStorage: [{ name: 'deck-atlas-preferences', value: JSON.stringify(values) }] }],
+    origins: [{ origin: 'http://127.0.0.1:4174', localStorage: [{ name: 'deck-atlas-preferences', value: JSON.stringify(values) }, { name: 'deck-atlas-news-seen', value: '9999-12-31' }] }],
   },
 })

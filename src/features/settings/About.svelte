@@ -8,11 +8,16 @@
   import licence from '../../../LICENSE?raw'
   import { isKept } from '../../db/keep-data'
   import { CREDITS } from '../../ui/credits'
+  import PageRow from './PageRow.svelte'
+
+  const { onNews }: { onNews: () => void } = $props()
 
   /** Storage protection, asked for while joining, opening a file and after a game (build-7); null where the browser can't say. */
   let kept = $state<boolean | null>(null)
   isKept().then(answer => (kept = answer))
 </script>
+
+<ul><PageRow label="What’s new" onOpen={onNews} /></ul>
 
 <h2 class="kit-head">Credits</h2>
 <ul class="credits">
@@ -46,6 +51,11 @@
 </div>
 
 <style>
+  /* Sections a little closer than on the other pages, so that About fits a phone without scrolling, also with the row above them. */
+  ul + h2.kit-head {
+    margin-top: 1.25rem;
+  }
+
   .credits {
     margin-top: -0.5rem;
     font-size: 0.875rem;
@@ -60,7 +70,7 @@
 
   /* A row like the others, its "›" turned down while it is open. */
   .licence {
-    margin-top: 2rem;
+    margin-top: 1.25rem;
     border-top: 1px solid var(--settings-line);
   }
 
@@ -97,7 +107,7 @@
   /* Small lines at the end, as a hint. */
   .kept,
   .build {
-    margin-top: 2rem;
+    margin-top: 1.25rem;
     font-size: 0.875rem;
     color: var(--settings-hint);
     text-align: center;
