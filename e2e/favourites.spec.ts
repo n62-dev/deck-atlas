@@ -12,6 +12,7 @@ const heads = (page: Page) => page.locator('.found-decks .kit-head').allInnerTex
 test('a tap on the star puts a deck on top of the list, kept after a restart, and another takes it off', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
+  await expect(page.locator('.found-decks .deck', { hasText: 'Korvold' })).toHaveCount(1) // the list has loaded
   const before = await names(page)
   expect(await heads(page)).toEqual([])
   await page.locator('.deck', { hasText: 'Korvold' }).first().click()
