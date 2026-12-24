@@ -21,6 +21,8 @@
   background:radial-gradient(circle at var(--lx, 50%) var(--ly, 50%), #8edcf8a6, #4aa9d05c calc(24% * var(--halo)), #2b7ba02e calc(52% * var(--halo)), transparent calc(82% * var(--halo))); }
 .table.teams .seat::before { --halo:2; }
 .table .seat.turn::before { opacity:1; }
+/* And a blue border round that tile (Settings › Border on active player), with teams round both; also in AMOLED mode. */
+.table.turn-border .seat.turn::after { content:""; position:absolute; inset:0; border:3px solid var(--strong); border-radius:inherit; pointer-events:none; }
 
 /* Commander art (Art.svelte), never in AMOLED mode: behind everything on the tile, turned to face its player like the tile's face, and as dark
    as in the mockup (2-game.html), so that life and name stay readable on any picture. */

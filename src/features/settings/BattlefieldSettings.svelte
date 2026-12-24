@@ -83,6 +83,7 @@
 <Switch label="Roll turn direction" checked={prefs.rollTurnDirection} onChange={rollTurnDirection => onChange({ rollTurnDirection })} />
 <Switch label="Start on the last table" checked={prefs.openLastTable} onChange={openLastTable => onChange({ openLastTable })} />
 <Switch label="Warning colours" checked={prefs.warnings} onChange={warnings => onChange({ warnings })} />
+<Switch label="Border on active player" checked={prefs.turnBorder} onChange={turnBorder => onChange({ turnBorder })} />
 <Switch label="Game timer" checked={prefs.timer} onChange={timer => onChange({ timer })} />
 <ul>
   <PageRow label="Planechase" value={planeSets.length === 1 ? planeSets[0].short : planeSets.length === 0 ? 'No sets' : `${planeSets.length} sets`} onOpen={onOpenPlanechase} />

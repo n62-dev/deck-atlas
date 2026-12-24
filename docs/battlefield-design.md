@@ -152,7 +152,8 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
   stands (life and − / + hidden, the small field still there), and a tap on one makes them first; then, unless the direction is
   rolled, **Pick second player** offers the two beside the first. Only then is it "End turn". Several fingers at once pick one player. A
   blue arrow from the first to the second player, on the line between their tiles, shows the direction until the first turn ends. The
-  light of the big button falls on whoever's turn it is (a radial glow from the button's middle into their tile).
+  light of the big button falls on whoever's turn it is (a radial glow from the button's middle into their tile), and a blue border stands round it (Norman, 2026-12-24; Settings › Battlefield ›
+  Border on active player, on at first; at half strength in AMOLED mode while the controls sleep).
 - **Undo** (in the menu) takes back the latest change of the whole table, as often as needed, including turns and knock-outs. A first
   player chosen on the start screen is no change at the table.
 - **Two-Headed Giant:** the teams are the two columns. Teammates share life (60), poison (limit 15), the turn and the question "Out?"; either

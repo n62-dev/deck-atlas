@@ -228,7 +228,7 @@
   ononline={() => online++}
 />
 
-<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners class:teams={hasTeams(table)} bind:this={element} style:grid-template-rows={rowsFor(count)} style:--reach="{reach}px" onpointerdowncapture={touched}>
+<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners class:teams={hasTeams(table)} class:turn-border={prefs.turnBorder} bind:this={element} style:grid-template-rows={rowsFor(count)} style:--reach="{reach}px" onpointerdowncapture={touched}>
   {#each table.seats as _, i (i)}
     <Tile
       index={i}

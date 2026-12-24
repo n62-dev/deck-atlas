@@ -110,6 +110,29 @@ test('warning colours can be switched off', async ({ page }) => {
   await expect(glow).not.toHaveClass(/\bon\b/)
 })
 
+test('whose turn it is has a blue border round the tile, also in AMOLED mode, until Settings switches it off', async ({ page }) => {
+  await pickByHand(page)
+  await openStart(page, 3)
+  await seatEveryone(page, 3)
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await startWith(page, 0)
+  const border = (seat: number) => page.locator(`.table [data-player-id="${seat}"]`).evaluate(tile => {
+    const { content, borderTopWidth, borderTopColor } = getComputedStyle(tile, '::after')
+    return content === 'none' ? null : `${borderTopWidth} ${borderTopColor}`
+  })
+  expect([await border(0), await border(1), await border(2)]).toEqual(['3px rgb(134, 208, 238)', null, null])
+  await page.getByRole('button', { name: /^End turn/ }).click()
+  await expect.poll(async () => [await border(0), await border(1)]).toEqual([null, '3px rgb(134, 208, 238)'])
+
+  await discardGame(page)
+  await openSettingsTopic(page, 'Battlefield')
+  await toggle(page, 'Border on active player').click()
+  await openTab(page, 'Battlefield')
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await startWith(page, 0)
+  expect(await border(0)).toBeNull()
+})
+
 test('the game timer is off until it is switched on', async ({ page }) => {
   await pickByHand(page)
   await openStart(page, 3)

@@ -23,6 +23,8 @@ export interface Preferences {
   openLastTable: boolean
   /** The tile border lights up as life, poison or commander damage get dangerous. */
   warnings: boolean
+  /** A blue border round the tile of whoever's turn it is (Norman, 2026-12-24). */
+  turnBorder: boolean
   /** The time since the game started, on the big button. */
   timer: boolean
   /** No animations, whatever the phone says. */
@@ -58,6 +60,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   rollTurnDirection: true,
   openLastTable: true,
   warnings: true,
+  turnBorder: true,
   timer: false,
   reduceMotion: false,
   home: 'atlas',
@@ -90,7 +93,7 @@ function perMode<Value>(stored: unknown, allows: (value: unknown, type: GameType
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, rollTurnOrder, rollTurnDirection, openLastTable, warnings, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned, planeSets } = saved
+  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, rollTurnOrder, rollTurnDirection, openLastTable, warnings, turnBorder, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned, planeSets } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   // Until 2026-12-16 one starting life was kept for all modes, 40 meaning each mode's own: it stays for the modes that have 40.
   const before = isStartingLife(startingLife) ? Object.fromEntries(GAME_TYPES.filter(type => MODES[type].life === 40).map(type => [type, startingLife])) : {}
@@ -104,6 +107,7 @@ export function readPreferences(stored: unknown): Preferences {
     rollTurnDirection: flag(rollTurnDirection, DEFAULT_PREFERENCES.rollTurnDirection),
     openLastTable: flag(openLastTable, DEFAULT_PREFERENCES.openLastTable),
     warnings: flag(warnings, DEFAULT_PREFERENCES.warnings),
+    turnBorder: flag(turnBorder, DEFAULT_PREFERENCES.turnBorder),
     timer: flag(timer, DEFAULT_PREFERENCES.timer),
     reduceMotion: flag(reduceMotion, DEFAULT_PREFERENCES.reduceMotion),
     home: home === 'atlas' || home === 'tabs' ? home : DEFAULT_PREFERENCES.home,
