@@ -285,11 +285,14 @@ Norman's pick from `mockups/planechase.html`: the plane's full text, and the pla
 A player who is out gets a gravestone on their tile (`Gravestone.svelte`, `gravestone.ts`): the symbol of what killed them, a line of
 flavour text and "Back in".
 
-- **Symbols:** broken heart (life), swords (commander damage), drop (poison), book (empty library), flag (gave up), sparkles (card effect),
-  skull (other). The same symbol stands in the list of places at the end.
+- **Symbols:** broken heart (life), swords (commander damage), drop (poison), book (empty library), flag (gave up), gavel (a card says "you lose"; read and
+  shown, not offered yet, see BACKLOG.md), sparkles (card effect), skull (other). The same symbol stands in the list of places at the end.
 - **Lines** (Norman's pick, 2026-12-18): Magic's lore for each way out, and a friend's lines for poison. At most 60 characters, so they
   fit 6 players on a small phone. The line depends on the game's start, the seat and the turn, so it stays the same during the game; it isn't
   saved.
+- **How the life ran out** (`src/core/last-hits.ts`, 2026-12-24): out by life, the line looks back over that turn. **Drained:** someone else gained about as much (1 more or less)
+  within 5 seconds of the last hit. **Trampled:** one hit of 10 or more. **Burned:** three or more hits of 1 to 3 and none bigger. Otherwise the plain lines for life. Changes at
+  most 3 seconds apart are one hit, commander damage counts too. Only as exact as people enter damage; nothing of it is stored.
 - A tile of someone who is out is plain, without commander art.
 
 ## Touch rules

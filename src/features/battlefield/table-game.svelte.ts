@@ -1,6 +1,7 @@
 import { firstNameOf } from '../../core/deck-names'
 import { endedIn, isDraw, moveTypeOf, turnsWithin, wonBy, type Ending } from '../../core/ending'
 import { GAME_TYPES, type GameType } from '../../core/game-types'
+import { lastHits } from '../../core/last-hits'
 import { back, planeswalk, roll, startDeck, turnKey, withCounters, type PlanarDeck } from '../../core/planar-deck'
 import { BONUSES, type Bonus } from '../../core/turn-order'
 import { canUndo, change, chosenFirst, pickingOf, QUICK_TAPS, secondChoices, undo, type Running } from '../../core/running'
@@ -8,6 +9,7 @@ import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
 import type { Change, Entry, KnockOutHow } from '../../core/timeline'
 import type { SeatIds } from '../../db/seating'
 import { planeCards } from '../../ui/planes.svelte'
+import { lineFor } from './gravestone'
 import { drawDirection } from './start'
 
 /**
@@ -51,6 +53,12 @@ export class TableGame {
   /** Two-Headed Giant: seats share a side. */
   get teams(): boolean {
     return this.current !== null && hasTeams(this.current.table)
+  }
+
+  /** The line on the gravestone of a player who is out, the same one for the whole game (its start picks it); empty while they are in. */
+  epitaph(seat: number): string {
+    const out = this.current?.table.seats[seat]?.out
+    return this.current && out ? lineFor(out.how, this.startedAt + seat + out.turn, lastHits(this.current.timeline, this.current.table.sides, seat)) : ''
   }
 
   /** Whose commander it is: the player, or with a partner the commander, by first name. */

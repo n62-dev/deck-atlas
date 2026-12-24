@@ -10,6 +10,7 @@ export const HOW: Record<KnockOutHow, string> = {
   poison: 'poison',
   'empty-library': 'empty library',
   'gave-up': 'gave up',
+  'card-says-lose': 'card says “you lose”',
   'card-effect': 'card effect',
   other: 'other',
 }

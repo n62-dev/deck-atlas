@@ -1,4 +1,5 @@
-import { BookOpen, Droplet, Flag, HeartCrack, Skull, Sparkles, Swords } from '@lucide/svelte'
+import { BookOpen, Droplet, Flag, Gavel, HeartCrack, Skull, Sparkles, Swords } from '@lucide/svelte'
+import type { LastHits } from '../../core/last-hits'
 import type { KnockOutHow } from '../../core/timeline'
 
 /**
@@ -70,6 +71,15 @@ export const GRAVES: Record<KnockOutHow, { icon: typeof Skull; lines: string[] }
       'Yielded with honour',
     ],
   },
+  // Drafts, not Norman's picks yet (2026-12-24).
+  'card-says-lose': {
+    icon: Gavel,
+    lines: [
+      'A pact came due',
+      'Struck out by Azorius law',
+      'Fate sealed on Theros',
+    ],
+  },
   'card-effect': {
     icon: Sparkles,
     lines: [
@@ -92,5 +102,15 @@ export const GRAVES: Record<KnockOutHow, { icon: typeof Skull; lines: string[] }
   },
 }
 
+/** Out by life, where the last hits say more (`last-hits.ts`): lines of their own, under the same symbol and "0 life" (Norman's picks, 2026-12-18). */
+export const LAST_HITS: Record<LastHits, string[]> = {
+  burned: ['Burned', 'Scorched by dragonfire', 'Turned to ashes on Shiv', 'Fed to the Firemind', 'Lost in an Izzet experiment'],
+  drained: ['Drained', 'Bled dry by the Legion of Dusk', 'Fed to the Markov line', 'Debt collected by the Orzhov', 'Soul taken by Ob Nixilis'],
+  trampled: ['Trampled', 'Overrun by the Gruul clans', 'Crushed by the gargantuans of Naya', 'Flattened by an Eldrazi titan', 'Run down by a Tarkir horde'],
+}
+
 /** The same line every time for the same grave, so it doesn't change while the game goes on. Another game or seat may get the other line. */
-export const lineFor = (how: KnockOutHow, seed: number): string => GRAVES[how].lines[seed % GRAVES[how].lines.length]
+export function lineFor(how: KnockOutHow, seed: number, hits: LastHits | null = null): string {
+  const lines = how === 'life' && hits ? LAST_HITS[hits] : GRAVES[how].lines
+  return lines[seed % lines.length]
+}

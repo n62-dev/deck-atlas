@@ -16,8 +16,11 @@ export const MARKERS = ['monarch', 'initiative'] as const
 export type Marker = (typeof MARKERS)[number]
 export type Sky = 'day' | 'night'
 
-/** How someone went out: the three limits, or something they or the table decided. */
-export const KNOCK_OUT_HOWS = ['life', 'commander-damage', 'poison', 'empty-library', 'gave-up', 'card-effect', 'other'] as const
+/**
+ * How someone went out: the three limits, or something they or the table decided. A phone whose version doesn't know a reason refuses the whole game, so a new one is
+ * only read and shown at first, and offered (`PlayerWindow.svelte`) in a later version, once every phone reads it: `card-says-lose` is at that point.
+ */
+export const KNOCK_OUT_HOWS = ['life', 'commander-damage', 'poison', 'empty-library', 'gave-up', 'card-says-lose', 'card-effect', 'other'] as const
 export type KnockOutHow = (typeof KNOCK_OUT_HOWS)[number]
 
 /** `delta` is what really changed: asking for more than is there gives an entry with less (see `fit` in table.ts). */

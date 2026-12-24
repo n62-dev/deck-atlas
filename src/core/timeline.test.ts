@@ -13,6 +13,7 @@ const ENTRIES: unknown[] = [
   { at, kind: 'knock-out', seat: 0, how: 'commander-damage' },
   { at, kind: 'scry', seat: 2 },
   { at, kind: 'bonus-mana', seat: 3 },
+  { at, kind: 'knock-out', seat: 1, how: 'card-says-lose' },
   { at, kind: 'back-in', seat: 0 },
   { at, kind: 'still-in', seat: 0 },
   { at, kind: 'counter', seat: 1, counter: 'experience', delta: 2 },
@@ -58,7 +59,7 @@ describe('timeline entries', () => {
   it('keep everything but the aids for a finished game', () => {
     const kept = recorded(ENTRIES as Entry[])
     expect(kept.map(entry => entry.kind)).toEqual(
-      ['life', 'poison', 'commander-damage', 'commander-tax', 'first', 'next-turn', 'knock-out', 'scry', 'bonus-mana', 'back-in'])
+      ['life', 'poison', 'commander-damage', 'commander-tax', 'first', 'next-turn', 'knock-out', 'scry', 'bonus-mana', 'knock-out', 'back-in'])
   })
 
   it('are all a received game may have in its timeline', () => {

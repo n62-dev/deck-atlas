@@ -246,7 +246,7 @@
       warn={prefs.warnings}
       awake={lights.has(`seat ${i}`)}
       fresh={lights.has(`fresh ${i}`)}
-      graveSeed={game.startedAt}
+      epitaph={game.epitaph(i)}
       pictures={picturesOf(i)}
       onLife={delta => game.changeLife(i, delta)}
       onOpen={() => (opened = i)}

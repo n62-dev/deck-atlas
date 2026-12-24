@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KNOCK_OUT_HOWS } from '../../core/timeline'
-import { GRAVES, lineFor } from './gravestone'
+import { GRAVES, LAST_HITS, lineFor } from './gravestone'
 
 describe('gravestones', () => {
   it('have a symbol and at least one short line for every way of going out', () => {
@@ -9,6 +9,12 @@ describe('gravestones', () => {
       expect(GRAVES[how].lines.length, how).toBeGreaterThan(0)
       for (const line of GRAVES[how].lines) expect(line.length, line).toBeLessThanOrEqual(60)
     }
+  })
+
+  it('have lines of their own for the last hits, only when life ran out', () => {
+    for (const lines of Object.values(LAST_HITS)) for (const line of lines) expect(line.length, line).toBeLessThanOrEqual(60)
+    expect(lineFor('life', 0, 'burned')).toBe('Burned')
+    expect(lineFor('poison', 0, 'burned')).toBe(GRAVES.poison.lines[0])
   })
 
   it('show the same line for the same seed, and use every line', () => {

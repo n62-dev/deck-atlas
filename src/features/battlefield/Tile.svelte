@@ -44,8 +44,8 @@
     /** AMOLED mode: hidden things are back for a while after a touch on the tile, and its warning lights the border for a while. */
     awake: boolean
     fresh: boolean
-    /** Picks the lines on the gravestones; another game gets other ones. */
-    graveSeed: number
+    /** The line on this player's gravestone, once they are out. */
+    epitaph: string
     /** The commander art behind the tile, if it has any. */
     pictures: CardArt[]
     onLife: (delta: number) => void
@@ -58,7 +58,7 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, sides, markers, active, pick, bonuses, quick, under, columnEnd, warn, awake, fresh, graveSeed, pictures, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, seats, sides, markers, active, pick, bonuses, quick, under, columnEnd, warn, awake, fresh, epitaph, pictures, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
@@ -101,7 +101,7 @@
   <div class="glow" class:on={!seat.out && warnings.length > 0} style:--warn={worst && WARN_COLORS[worst.kind]} style:--danger={worst?.danger ?? 0}></div>
   <div class="face">
     {#if seat.out}
-      <Gravestone {name} out={seat.out} seed={graveSeed + index + seat.out.turn} onBackIn={onBackIn} />
+      <Gravestone {name} out={seat.out} line={epitaph} onBackIn={onBackIn} />
     {:else if asking}
       <div class="ask" class:early={wait.early}>
         <p>{why}. Out or still in</p>

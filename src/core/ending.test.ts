@@ -93,6 +93,7 @@ describe('the winning move', () => {
     expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'gave-up')))).toBe('gave-up')
     expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'life')))).toBeNull()
     expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'card-effect')))).toBeNull()
+    expect(moveTypeOf(play([1, 1, 1], ...start, out(1, 'card-says-lose')))).toBeNull()
     expect(moveTypeOf(play([1, 1, 1], ...start))).toBeNull()
   })
 
