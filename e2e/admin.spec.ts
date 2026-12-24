@@ -24,11 +24,11 @@ async function backToGroupPage(page: Page) {
 }
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
 
-/** Wren starts a group (no passkey) and Tobin's device joins it over the fake relay. */
-async function twoPhones(browser: Parameters<Parameters<typeof test>[2]>[0]['browser']) {
+/** Wren starts a group (no passkey), with Friday's games if asked, and Tobin's device joins it over the fake relay. */
+async function twoPhones(browser: Parameters<Parameters<typeof test>[2]>[0]['browser'], games = false) {
   const relay = new FakeRelay()
   const wren = await phone(browser, relay.serve.bind(relay))
-  const code = await startGroup(wren, 'Wren')
+  const code = await (games ? startGroup(wren, 'Wren', 'Friday table', { file: startingFile(FRIDAY, 'Wren'), me: 'Wren' }) : startGroup(wren, 'Wren'))
   const tobin = await phone(browser, relay.serve.bind(relay))
   await joinGroup(wren, tobin, 'Tobin')
   return { wren, tobin, code, relay }
@@ -110,7 +110,12 @@ test('a device the admin removed is told through the door of the old room, shows
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   test.slow()
   // A group of two: nobody else is away, and the admin's door to the old room is open all the same (30 days after a removal).
-  const { wren, tobin } = await twoPhones(browser)
+  const { wren, tobin } = await twoPhones(browser, true)
+  const [last, count] = [tobin.getByRole('button', { name: /^Last game/ }), tobin.getByText(/^\d+ games? · \d+ nights?$/)]
+  await tobin.goto('/')
+  await expect(last).toBeVisible()
+  await openTab(tobin, 'Chronicle')
+  await expect(count).toBeVisible()
   await openPanel(wren)
   await row(wren, 'Devices').click()
   await wren.locator('.adm-row').filter({ hasText: 'Tobin' }).getByRole('button', { name: 'Remove' }).click()
@@ -126,6 +131,14 @@ test('a device the admin removed is told through the door of the old room, shows
   await expect(tobin.getByRole('list', { name: 'People' })).toHaveCount(0)
   await openTab(tobin, 'Atlas')
   await expect(tobin.getByRole('heading', { name: 'This device was removed' }).filter({ visible: true })).toBeVisible()
+  // Nor does Chronicle count its games, or home name the last one (emulator test, 2026-12-24).
+  await openTab(tobin, 'Chronicle')
+  await expect(tobin.getByRole('heading', { name: 'This device was removed' }).filter({ visible: true })).toBeVisible()
+  await expect(count).toHaveCount(0)
+  await tobin.goto('/')
+  await expect(tobin.getByRole('heading', { name: 'Deck Atlas' })).toBeVisible()
+  await tobin.waitForTimeout(500)
+  await expect(last).toHaveCount(0)
 
   // The admin's group page doesn't name it; the panel's Devices lists it in the Removed fold: its name, and the day.
   await wren.getByRole('button', { name: 'Back', exact: true }).click()

@@ -70,6 +70,8 @@
   const games = live(() => readGames(db))
   const group = live(() => readGroup(db))
   const admin = live(() => isAdmin(db))
+  /** In a group whose data shows: not on a phone that was removed. */
+  const inGroup = $derived(Boolean($group && !$group.removed))
   const nightsFor = live(() => readNights(db))
   const filter = $derived($games ? rankingFilter($games, choice) : {})
   const shown = $derived($games && choice.view !== 'games' ? standings($games, choice.view, filter, choice.sort) : null)
@@ -102,7 +104,7 @@
         <div class="head"><div class="words">
           <div class="title">
             <h1>Chronicle</h1>
-            {#if $group && $games?.count && choice.view !== 'games'}
+            {#if inGroup && $games?.count && choice.view !== 'games'}
               <!-- What the ranking's number is, beside the title so that no line over the rows is spent on it (Norman, 2026-12-19). -->
               <span class="about"><Help label="About the win rate">
                 <p>How often a {choice.view === 'decks' ? 'deck' : 'player'} wins, scaled to a table of 4.</p>
@@ -111,16 +113,16 @@
               </Help></span>
             {/if}
           </div>
-          {#if $games?.count}
+          {#if inGroup && $games?.count}
             <p class="count">{$games.count} {$games.count === 1 ? 'game' : 'games'} · {$games.nights} {$games.nights === 1 ? 'night' : 'nights'}</p>
           {/if}
           </div>
           <!-- Only the admin's device adds a game that was played without the app (Norman, 2026-12-20). -->
-          {#if $group && !$group.removed && $admin && $games && (choice.view === 'games' || !$games.count)}
+          {#if inGroup && $admin && $games && (choice.view === 'games' || !$games.count)}
             <button type="button" class="kit-icon add" aria-label="Add a game" onclick={() => (pages = [{ adding: true }])}><Plus aria-hidden="true" /></button>
           {/if}
         </div>
-        {#if $group && $games?.count}
+        {#if inGroup && $games?.count}
           <div class="switch-row">
             <div class="kit-switch views" role="group" aria-label="Show">
               <button type="button" class="tap-area" aria-pressed={choice.view === 'players'} onclick={() => (choice.view = 'players')}>Players</button>
