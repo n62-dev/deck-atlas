@@ -46,6 +46,8 @@ export type Entry = { at: number } & (
   /** `seat` is the player who has the marker from now on, or null: nobody. */
   | { kind: 'marker'; marker: Marker; seat: number | null }
   | { kind: 'ascend'; seat: number; on: boolean }
+  /** "Can't lose", for the player and their team. */
+  | { kind: 'cant-lose'; seat: number; on: boolean }
   /** For the whole table; null: neither. */
   | { kind: 'day-night'; to: Sky | null }
 )
@@ -74,6 +76,7 @@ const SHAPES: Record<Kind, Record<string, (value: unknown) => boolean>> = {
   counter: { seat: SEAT, counter: oneOf(COUNTERS), delta: DELTA },
   marker: { marker: oneOf(MARKERS), seat: NOBODY_OR_SEAT },
   ascend: { seat: SEAT, on: value => typeof value === 'boolean' },
+  'cant-lose': { seat: SEAT, on: value => typeof value === 'boolean' },
   'day-night': { to: value => value === null || value === 'day' || value === 'night' },
 }
 
@@ -87,8 +90,8 @@ export function isEntry(value: unknown): value is Entry {
     && names.every(name => Object.hasOwn(shape, name) && shape[name](value[name]))
 }
 
-/** Only an aid while the game runs: "Still in", and the counters, markers and day or night. They still survive a reload and undo takes them back. */
-const AIDS: Kind[] = ['still-in', 'counter', 'marker', 'ascend', 'day-night']
+/** Only an aid while the game runs: "Still in", "Can't lose", and the counters, markers and day or night. They still survive a reload and undo takes them back. */
+const AIDS: Kind[] = ['still-in', 'cant-lose', 'counter', 'marker', 'ascend', 'day-night']
 
 /** What a finished game keeps: everything but the aids. */
 export function recorded(timeline: Entry[]): Entry[] {

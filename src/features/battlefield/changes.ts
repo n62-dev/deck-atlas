@@ -1,9 +1,11 @@
-import { limitsReached, shownLife, worstDamage, type SeatState } from '../../core/table'
+import { askedLimit, worstDamage, type SeatState } from '../../core/table'
 import type { Entry } from '../../core/timeline'
 import { BONUSES, type Bonus } from '../../core/turn-order'
 import { HOW } from '../../ui/game-words'
 
 const SIGNED = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
+/** Life as it is shown, with a real minus below 0. */
+export const lifeText = (life: number): string => (life < 0 ? `−${-life}` : `${life}`)
 
 /**
  * A change in words, for the list in the menu. `bonusOf` says what turn order balance gives a seat, for the words of its scry. `directed`:
@@ -42,15 +44,17 @@ export function describe(entry: Entry, names: string[], bonusOf: (seat: number) 
       return `${entry.marker[0].toUpperCase()}${entry.marker.slice(1)}: ${entry.seat === null ? 'nobody' : who(entry.seat)}`
     case 'ascend':
       return `${who(entry.seat)}: ascend${entry.on ? '' : ' removed'}`
+    case 'cant-lose':
+      return entry.on ? `${who(entry.seat)} can't lose` : `${who(entry.seat)} can lose again`
     case 'day-night':
       return entry.to ? `It becomes ${entry.to}` : 'No day or night'
   }
 }
 
-/** The limit a player has reached, for the question "Out?": "0 life", "10 poison" or "21 commander damage". */
+/** What the question "Out?" is about: "0 life", "10 poison" or "21 commander damage". Life below 0 as it is: "−7 life". */
 export function reasonOf(seat: SeatState): string {
-  const how = limitsReached(seat)[0]
-  if (how === 'life') return `${shownLife(seat)} life`
+  const how = askedLimit(seat)
+  if (how === 'life') return `${lifeText(seat.life)} life`
   if (how === 'poison') return `${seat.poison} poison`
   return how ? `${worstDamage(seat)} commander damage` : ''
 }

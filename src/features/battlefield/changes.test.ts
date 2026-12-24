@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { startTable, type SeatState } from '../../core/table'
 import type { Entry } from '../../core/timeline'
-import { describe as words } from './changes'
+import { describe as words, reasonOf } from './changes'
 
 const at = 0
 const names = ['Wren', 'Tobin']
@@ -22,6 +23,8 @@ describe('changes in words', () => {
     [{ at, kind: 'marker', marker: 'initiative', seat: null }, 'Initiative: nobody'],
     [{ at, kind: 'ascend', seat: 0, on: true }, 'Wren: ascend'],
     [{ at, kind: 'ascend', seat: 0, on: false }, 'Wren: ascend removed'],
+    [{ at, kind: 'cant-lose', seat: 0, on: true }, "Wren can't lose"],
+    [{ at, kind: 'cant-lose', seat: 0, on: false }, 'Wren can lose again'],
     [{ at, kind: 'day-night', to: 'night' }, 'It becomes night'],
     [{ at, kind: 'day-night', to: null }, 'No day or night'],
   ])('%j', (entry, text) => {
@@ -34,5 +37,21 @@ describe('changes in words', () => {
 
   it('does not fail for a seat without a name', () => {
     expect(words({ at, kind: 'poison', seat: 5, delta: 1 }, names)).toBe('Player 6: +1 poison')
+  })
+})
+
+describe('the reason in "Out or still in"', () => {
+  const seat = (changes: Partial<SeatState>): SeatState => ({ ...startTable({ startingLife: 40, commanders: [1, 1] }).seats[0], ...changes })
+
+  it('is the limit that is new, not one that was answered with "Still in"', () => {
+    expect(reasonOf(seat({ poison: 10 }))).toBe('10 poison')
+    expect(reasonOf(seat({ poison: 11, life: 0, answered: ['poison'] }))).toBe('0 life')
+    expect(reasonOf(seat({ poison: 11, life: 0, answered: ['life'] }))).toBe('11 poison')
+    // Asked again by a tap on "Still in": the most telling one.
+    expect(reasonOf(seat({ damage: [[0], [23]], life: -2, answered: ['commander-damage', 'life'] }))).toBe('23 commander damage')
+  })
+
+  it('says life below 0 as it is, with a real minus', () => {
+    expect(reasonOf(seat({ life: -7 }))).toBe('−7 life')
   })
 })

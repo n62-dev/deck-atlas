@@ -255,7 +255,7 @@ describe('knock-outs', () => {
     expect(isAsking(g.running.table.seats[0])).toBe(false)
   })
 
-  it('stay quiet after "Still in" until it gets worse', () => {
+  it('stay quiet after "Still in" until another limit is reached', () => {
     const g = game()
     g.do({ kind: 'life', seat: 0, delta: -40 }, { kind: 'still-in', seat: 0 })
     expect(isAsking(g.running.table.seats[0])).toBe(false)
@@ -267,20 +267,20 @@ describe('knock-outs', () => {
     expect(isAsking(g.running.table.seats[0])).toBe(true)
   })
 
-  it('ask again when what was ignored gets worse through commander damage', () => {
+  it('ask once for each limit, not again for more of the same (Norman, 2026-12-24)', () => {
     const g = game()
     g.do({ kind: 'life', seat: 0, delta: -35 }, { kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 5 })
     expect(isAsking(g.running.table.seats[0])).toBe(true)
     g.do({ kind: 'still-in', seat: 0 }, { kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 1 })
-    expect(isAsking(g.running.table.seats[0])).toBe(true)
+    expect(isAsking(g.running.table.seats[0])).toBe(false)
 
-    // At 21 from one commander with life to spare: "Still in", then one more from it asks again.
+    // At 21 from one commander with life to spare: "Still in", then one more from it doesn't ask.
     const h = game()
     h.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: COMMANDER_DAMAGE_LIMIT }, { kind: 'still-in', seat: 0 })
     expect(isAsking(h.running.table.seats[0])).toBe(false)
     h.do({ kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 1 })
     expect(h.running.table.seats[0].life).toBe(18)
-    expect(isAsking(h.running.table.seats[0])).toBe(true)
+    expect(isAsking(h.running.table.seats[0])).toBe(false)
   })
 
   it('ask again after a recovery', () => {
@@ -324,6 +324,10 @@ describe('undo', () => {
     { kind: 'counter', seat: 0, counter: 'energy', delta: 3 },
     { kind: 'marker', marker: 'monarch', seat: 2 },
     { kind: 'ascend', seat: 1, on: true },
+    { kind: 'cant-lose', seat: 0, on: true },
+    { kind: 'life', seat: 0, delta: -60 },
+    { kind: 'cant-lose', seat: 0, on: false },
+    { kind: 'still-in', seat: 0 },
     { kind: 'day-night', to: 'day' },
     { kind: 'next-turn' },
   ]

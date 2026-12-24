@@ -5,10 +5,11 @@ import { lastHits } from '../../core/last-hits'
 import { back, planeswalk, roll, startDeck, turnKey, withCounters, type PlanarDeck } from '../../core/planar-deck'
 import { BONUSES, type Bonus } from '../../core/turn-order'
 import { canUndo, change, chosenFirst, pickingOf, QUICK_TAPS, secondChoices, undo, type Running } from '../../core/running'
-import { hasTeams, limitsReached, shownLife, teamOf } from '../../core/table'
+import { askedLimit, hasTeams, shownLife, teamOf } from '../../core/table'
 import type { Change, Entry, KnockOutHow } from '../../core/timeline'
 import type { SeatIds } from '../../db/seating'
 import { planeCards } from '../../ui/planes.svelte'
+import { lifeText } from './changes'
 import { lineFor } from './gravestone'
 import { drawDirection } from './start'
 
@@ -136,7 +137,7 @@ export class TableGame {
     // The whole run of quick taps or a hold, as the tile shows it (the tester heard "lost 1 life" after holding down to 0): what really
     // changed, which near 0 can be less than what was asked; with Two-Headed Giant the team's life.
     const after = shownLife(this.current.table.seats[seat])
-    this.announcement = `${this.teamName(seat)} ${last.delta > 0 ? 'gained' : 'lost'} ${Math.abs(last.delta)} life. ${after} life remaining.`
+    this.announcement = `${this.teamName(seat)} ${last.delta > 0 ? 'gained' : 'lost'} ${Math.abs(last.delta)} life. ${lifeText(after)} life remaining.`
   }
 
   /** What the table asks before the first turn: who goes first, then who is second (core/running.ts). */
@@ -184,14 +185,20 @@ export class TableGame {
     this.enter({ kind: 'knock-out', seat, how })
   }
 
-  /** "Out" in answer to "Out?": out because of the limit that was reached. */
+  /** "Out" in answer to "Out?": out because of the limit it asked about. */
   knockOutAtLimit(seat: number): void {
-    const how = this.current && limitsReached(this.current.table.seats[seat])[0]
+    const how = this.current && askedLimit(this.current.table.seats[seat])
     if (how) this.knockOut(seat, how)
   }
 
   stillIn(seat: number): void {
     this.enter({ kind: 'still-in', seat })
+  }
+
+  /** "Can't lose" for the player and their team: nothing asks and life counts on below 0 while it is on. */
+  toggleCantLose(seat: number): void {
+    const on = !this.current?.table.seats[seat]?.cantLose
+    if (this.enter({ kind: 'cant-lose', seat, on })) this.announcement = `${this.teamName(seat)} ${on ? "can't lose" : 'can lose again'}.`
   }
 
   backIn(seat: number): void {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Ending } from '../core/ending'
+import { gamePage } from '../core/game-page'
 import { setupFor } from '../core/game-types'
 import { resultsOf } from '../core/ranking'
 import { begin, change } from '../core/running'
@@ -40,6 +41,32 @@ describe('saving a finished game', () => {
     })
     // "Still in", the treasure and the monarch only helped at the table.
     expect(game.timeline!.map(entry => entry.kind)).toEqual(['first', 'first', 'life', 'knock-out'])
+  })
+
+  it('holds nothing an older version refuses, with "Can’t lose" on and life below 0 (one entry it doesn’t know, and it refuses the whole game)', async () => {
+    const { phone, seats } = await aTable()
+    let running = begin({ startingLife: 40, commanders: [1, 1, 1] })
+    const entries: Change[] = [
+      { kind: 'first', seat: 0, direction: 'clockwise' }, { kind: 'cant-lose', seat: 0, on: true }, { kind: 'life', seat: 0, delta: -47 }, { kind: 'life', seat: 1, delta: -40 },
+      { kind: 'still-in', seat: 1 }, { kind: 'life', seat: 1, delta: -4 }, { kind: 'next-turn' }, { kind: 'knock-out', seat: 1, how: 'life' }, { kind: 'cant-lose', seat: 0, on: false },
+      { kind: 'still-in', seat: 0 }, { kind: 'knock-out', seat: 2, how: 'gave-up' },
+    ]
+    entries.forEach((entry, at) => { running = change(running, { ...entry, at: 1000 + at } as never) })
+    expect(running.timeline).toHaveLength(entries.length)
+    expect(running.table.seats.map(seat => seat.life)).toEqual([-7, -4, 40])
+    const id = await saveGame(phone, { type: 'free-for-all', running, seats, planechase: false, startedAt: 1, ending: { winners: [0], byTable: true, endedAt: 2, turns: 1, move: '', moveType: null, note: '' } })
+    const game = (await phone.games.get(id))!
+    // The kinds and ways out that the version before "Can't lose" reads (live until 2026-12-24), and its limits for a change.
+    const KINDS = ['life', 'poison', 'commander-damage', 'commander-tax', 'first', 'next-turn', 'knock-out', 'scry', 'bonus-mana', 'back-in']
+    const HOWS = ['life', 'commander-damage', 'poison', 'empty-library', 'gave-up', 'card-effect', 'other']
+    for (const entry of game.timeline!) {
+      expect(KINDS).toContain(entry.kind)
+      if ('delta' in entry) expect(Math.abs(entry.delta)).toBeLessThanOrEqual(9999)
+      if (entry.kind === 'knock-out') expect(HOWS).toContain(entry.how)
+    }
+    expect(gamePage(id, [], [], [game])!.seats.map(({ player, place, won, out }) => [player, place, won, out?.how ?? null])).toEqual([
+      [seats[0].player, 1, true, null], [seats[2].player, 2, false, 'gave-up'], [seats[1].player, 3, false, 'life'],
+    ])
   })
 
   it('keeps what turn order balance gave, the scry and the bonus mana, and says the rule was on', async () => {

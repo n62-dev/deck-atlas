@@ -34,18 +34,9 @@ export interface TableSetup {
   commanderDamage?: CommanderDamage
 }
 
-/** How bad it was when someone said "Still in". */
-interface Level {
-  life: number
-  poison: number
-  damage: number
-}
-
 export interface SeatState {
-  /**
-   * Can go below 0: what commander damage takes beyond that is remembered, so a correction gives back the right amount. Gaining life
-   * forgets it and counts up from 0.
-   */
+  /** Can go below 0: by hand only if it `countsBelow`. What commander damage takes beyond 0 is always remembered, so a correction gives back
+   *  the right amount; otherwise gaining life forgets it and counts up from 0. */
   life: number
   /** What gaining life forgot below 0. A correction of commander damage gives back that much less: 3 life, 5 damage, +1, the 5 taken back: 4. */
   forgiven: number
@@ -62,8 +53,10 @@ export interface SeatState {
   /** The turn order balance entries this player made: the scry done, the mana used. */
   used: BonusEntry[]
   out: { turn: number; how: KnockOutHow } | null
-  /** Set by "Still in": no question until it gets worse, or after a recovery. */
-  ignored: Level | null
+  /** "Can't lose" (Platinum Angel): no limit asks and life counts on below 0, until someone turns it off. For the whole team. */
+  cantLose: boolean
+  /** The limits answered with "Still in": each asks once, and again after a recovery. */
+  answered: KnockOutHow[]
 }
 
 export interface Table {
@@ -100,7 +93,8 @@ export function startTable({
       ascend: false,
       used: [],
       out: null,
-      ignored: null,
+      cantLose: false,
+      answered: [],
     })),
     first: null,
     active: null,
@@ -126,13 +120,14 @@ export const hasTeams = (table: Pick<Table, 'sides'>): boolean => new Set(table.
 /** Whose turn it is: the active player and their teammate. */
 export const isActive = (table: Table, seat: number): boolean => table.active !== null && sameSide(table, table.active, seat)
 
-/** The life to show: it stops at 0. */
-export const shownLife = (seat: SeatState): number => Math.max(0, seat.life)
+/** Whether this player's life counts on below 0: they can't lose, or 0 life was answered with "Still in". */
+const countsBelow = (seat: SeatState): boolean => seat.cantLose || seat.answered.includes('life')
+
+/** The life to show. */
+export const shownLife = (seat: SeatState): number => (countsBelow(seat) ? seat.life : Math.max(0, seat.life))
 
 /** The most taken from any single commander; 21 of it is lethal. */
 export const worstDamage = (seat: SeatState): number => Math.max(0, ...seat.damage.flat())
-
-const levelOf = (seat: SeatState): Level => ({ life: seat.life, poison: seat.poison, damage: worstDamage(seat) })
 
 /**
  * The limits this seat has reached; knocking out for one of them gives it as the reason. The most telling comes first, for "Out": a commander's
@@ -146,21 +141,21 @@ export function limitsReached(seat: SeatState): KnockOutHow[] {
   ]
 }
 
-/** Whether the table should ask "Out?": a limit is reached, and not ignored, or worse than when it was. */
-export function isAsking(seat: SeatState): boolean {
-  const { ignored } = seat
-  if (seat.out) return false
-  const level = levelOf(seat)
-  return limitsReached(seat).some(limit =>
-    !ignored
-    || (limit === 'life' && level.life < ignored.life)
-    || (limit === 'poison' && level.poison > ignored.poison)
-    || (limit === 'commander-damage' && level.damage > ignored.damage))
+/** Whether the table should ask "Out?": a limit is reached that nobody has answered yet, and the player can lose. */
+export const isAsking = (seat: SeatState): boolean => !seat.out && !seat.cantLose && limitsReached(seat).some(limit => !seat.answered.includes(limit))
+
+/** "Still in" stands on the tile: a limit was answered with it and is still reached. "Can't lose" says more, so then it doesn't. */
+export const isStillIn = (seat: SeatState): boolean => !seat.out && !seat.cantLose && !isAsking(seat) && seat.answered.length > 0
+
+/** The limit the question "Out?" is about, and the reason if the answer is "Out": the first one not answered yet. */
+export function askedLimit(seat: SeatState): KnockOutHow | undefined {
+  const reached = limitsReached(seat)
+  return reached.find(limit => !seat.answered.includes(limit)) ?? reached[0]
 }
 
-/** A change cut down to what really happens: nothing goes below 0 or past the most, and life stops at 0. */
-function fitted(current: number, delta: number): number {
-  return Math.min(Math.max(current + delta, 0), MOST) - current
+/** A change cut down to what really happens: nothing goes below `least` or past the most. */
+function fitted(current: number, delta: number, least = 0): number {
+  return Math.min(Math.max(current + delta, Math.min(current, least)), MOST) - current
 }
 
 /** The same entry with its delta cut to fit this table, or null if it would change nothing. Used for every entry that comes in. */
@@ -171,7 +166,7 @@ export function fit(table: Table, entry: Entry): Entry | null {
 
   switch (entry.kind) {
     case 'life':
-      return sized(fitted(shownLife(seat!), entry.delta))
+      return sized(fitted(shownLife(seat!), entry.delta, countsBelow(seat!) ? -MOST : 0))
     case 'poison':
       return sized(fitted(seat!.poison, entry.delta))
     case 'commander-damage': {
@@ -202,13 +197,15 @@ export function fit(table: Table, entry: Entry): Entry | null {
       return table.markers[entry.marker] === entry.seat ? null : entry
     case 'ascend':
       return seat!.ascend === entry.on ? null : entry
+    case 'cant-lose':
+      return seat!.cantLose === entry.on ? null : entry
     case 'day-night':
       return table.sky === entry.to ? null : entry
   }
 }
 
-/** Back under every limit: what was ignored doesn't count any more. */
-const settled = (seat: SeatState): SeatState => (seat.ignored && limitsReached(seat).length === 0 ? { ...seat, ignored: null } : seat)
+/** Back under a limit: its "Still in" doesn't count any more. */
+const settled = (seat: SeatState): SeatState => ({ ...seat, answered: seat.answered.filter(limit => limitsReached(seat).includes(limit)) })
 
 function changeSeats(table: Table, indexes: number[], change: (seat: SeatState, index: number) => SeatState): Table {
   return { ...table, seats: table.seats.map((seat, i) => (indexes.includes(i) ? settled(change(seat, i)) : seat)) }
@@ -282,11 +279,15 @@ export function apply(table: Table, entry: Entry): Table {
     case 'scry':
     case 'bonus-mana':
       return changeSeat(table, entry.seat, seat => ({ ...seat, used: [...seat.used, entry.kind as BonusEntry] }))
-    case 'back-in':
-      // Back in with a limit still reached is not asked about again, until it gets worse.
-      return changeTeam(table, entry.seat, seat => ({ ...seat, out: null, ignored: levelOf(seat) }))
+    case 'back-in': // With a limit still reached it is as "Still in".
+      return changeTeam(table, entry.seat, seat => ({ ...seat, out: null, answered: limitsReached(seat) }))
     case 'still-in':
-      return changeTeam(table, entry.seat, seat => ({ ...seat, ignored: levelOf(seat) }))
+      // Commander damage counted per player is that player's own question, so a teammate's is left as it was.
+      return changeTeam(table, entry.seat, (seat, i) => ({ ...seat, answered: limitsReached(seat).filter(limit =>
+        i === entry.seat || limit !== 'commander-damage' || table.commanderDamage === 'team' || seat.answered.includes(limit)) }))
+    case 'cant-lose':
+      // Turned off at a limit it asks at once, also about one answered before.
+      return changeTeam(table, entry.seat, seat => ({ ...seat, cantLose: entry.on, answered: [] }))
     case 'counter':
       return changeSeat(table, entry.seat, seat => ({ ...seat, counters: { ...seat.counters, [entry.counter]: seat.counters[entry.counter] + entry.delta } }))
     case 'marker':

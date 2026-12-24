@@ -54,6 +54,20 @@ describe('how the life ran out', () => {
     expect(last([...low, life(5, 0, -4), life(60, 2, 20), out(61)])).toBeNull()
   })
 
+  it('goes by the real hits when life counts on below 0 ("Can’t lose", "Still in")', () => {
+    const [cantLose, canLose]: Entry[] = [{ at: 0, kind: 'cant-lose', seat: 0, on: true }, { at: 5500, kind: 'cant-lose', seat: 0, on: false }]
+    const stillIn: Entry = { at: 1500, kind: 'still-in', seat: 0 }
+    const low = [cantLose, life(1, 0, -36), turn(2)]
+    // From 4 to −8, then the angel goes.
+    expect(last([...low, life(5, 0, -12), canLose, out(6)])).toBe('trampled')
+    expect(last([...low, life(5, 0, -12), life(5.2, 2, 12), canLose, out(6)])).toBe('devoured')
+    // A hit of 6 below 0 was not cut, so someone else's big gain has nothing to do with it.
+    expect(last([...low, life(5, 0, -6), life(5.2, 2, 20), canLose, out(6)])).toBeNull()
+    // Out in a later turn, nothing taken in it: the plain line.
+    expect(last([life(1, 0, -40), stillIn, life(3, 0, -4), turn(4), turn(5), out(6)])).toBeNull()
+    expect(last([life(1, 0, -40), stillIn, turn(4), life(5, 0, -4), life(60, 2, 4), out(61)])).toBe('drained')
+  })
+
   it('doesn’t look past the end of the turn, which a knock-out on one’s own turn ends too', () => {
     expect(last([life(5, 0, -4), out(6), turn(10), life(11, 1, 4)])).toBeNull()
     expect(last([life(3, 2, 4), turn(4), life(5, 0, -4), out(6)])).toBeNull()
@@ -114,6 +128,13 @@ describe('a drain of the whole table', () => {
     expect(last([...each, life(60, 3, 15), out(61)], 0, 4)).toBe('drained')
     expect(last([...each, life(60, 3, 11), out(61)], 0, 4)).toBe('drained')
     expect(last([...each, life(60, 3, 9), out(61)], 0, 4)).toBeNull()
+  })
+
+  it('takes someone below 0 at their word: nothing was cut there', () => {
+    const angel: Entry = { at: 500, kind: 'cant-lose', seat: 1, on: true }
+    const each = (tobin: number) => [angel, life(1, 0, -37), life(1, 1, -38), turn(2), life(5, 0, -5), life(10, 1, tobin), life(15, 2, -5)]
+    expect(last([...each(-5), life(60, 3, 15), out(61)], 0, 4)).toBe('drained')
+    expect(last([...each(-3), life(60, 3, 9), out(61)], 0, 4)).toBeNull()
   })
 
   it('doesn’t ask it of those who were out before, or went out in that turn by something else', () => {

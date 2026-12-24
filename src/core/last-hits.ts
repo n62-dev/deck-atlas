@@ -45,7 +45,7 @@ function turnAround({ setup, timeline }: Running, index: number): { from: number
 /**
  * What each lost to a drain of the whole table by `gainer` that took `last` from `victim`, or null. All of this has to hold, exactly:
  * - every other side still in when the turn began lost the same amount in one hit of that turn. A side that is at 0 now may have lost less in its last hit: there was no
- *   more to take. One that went out in that turn by something else doesn't count;
+ *   more to take; below 0 (commander damage, "Can't lose", "Still in") nothing was cut, so it says what it lost. One that went out in that turn by something else doesn't count;
  * - `gainer` gained, in that turn, what they lost together, or that amount once for each of them.
  */
 function tableDrain(gained: number[], losers: { victim: boolean; hits: number[]; atZero: boolean; out: boolean }[]): number | null {
@@ -83,7 +83,7 @@ export function lastHits(running: Running, seat: number): LastHits | null {
   const stateOf = (table: Table, side: number) => table.seats[sides.indexOf(side)]
   const others = [...new Set(sides)].filter(side => side !== mine && !stateOf(before, side).out)
   const loser = (side: number) => ({
-    victim: side === mine, hits: side === mine ? taken : hitsIn(entries, sides, side), atZero: stateOf(after, side).life <= 0, out: stateOf(after, side).out !== null,
+    victim: side === mine, hits: side === mine ? taken : hitsIn(entries, sides, side), atZero: stateOf(after, side).life === 0, out: stateOf(after, side).out !== null,
   })
   for (const gainer of others) {
     const gained = gainsIn(entries, sides, gainer)
@@ -91,7 +91,8 @@ export function lastHits(running: Running, seat: number): LastHits | null {
     if (amount !== null) return amount >= BIG ? 'devoured' : 'drained'
   }
   // A big hit on someone with little left: the table took only that, but the gain says how big it was (lifelink; Norman, 2026-12-24).
-  if (stateOf(after, mine).life <= 0 && others.some(side => gainsIn(entries, sides, side).some(gain => gain >= BIG && gain > last))) return 'devoured'
+  // Below 0 nothing was cut, so the hit itself says how big it was.
+  if (stateOf(after, mine).life === 0 && others.some(side => gainsIn(entries, sides, side).some(gain => gain >= BIG && gain > last))) return 'devoured'
   if (taken.some(hit => hit >= BIG)) return 'trampled'
   return taken.length >= MANY && taken.every(hit => hit <= SMALL) ? 'burned' : null
 }

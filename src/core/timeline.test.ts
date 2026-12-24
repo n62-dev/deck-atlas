@@ -20,6 +20,7 @@ const ENTRIES: unknown[] = [
   { at, kind: 'marker', marker: 'monarch', seat: 2 },
   { at, kind: 'marker', marker: 'initiative', seat: null },
   { at, kind: 'ascend', seat: 0, on: true },
+  { at, kind: 'cant-lose', seat: 3, on: true },
   { at, kind: 'day-night', to: 'night' },
   { at, kind: 'day-night', to: null },
 ]
@@ -38,6 +39,7 @@ describe('timeline entries', () => {
     ['a marker that is not one', { at, kind: 'marker', marker: 'crown', seat: 0 }],
     ['a marker for a seat that does not exist', { at, kind: 'marker', marker: 'monarch', seat: 8 }],
     ['ascend that is not on or off', { at, kind: 'ascend', seat: 0, on: 'yes' }],
+    ['"Can’t lose" that is not on or off', { at, kind: 'cant-lose', seat: 0, on: 1 }],
     ['a time of day that is not one', { at, kind: 'day-night', to: 'dusk' }],
     ['a kind from the prototype', { at, kind: 'constructor' }],
     ['no time', { kind: 'next-turn' }],
