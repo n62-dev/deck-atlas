@@ -377,7 +377,7 @@ Agreed
   "Art from Scryfall" stands under the list. Built in `EveningHead`, `EveningGames` and `GameRow`; `GameList` keeps the nights and the fold.
 - Every game was played in Battlefield, or comes from the old page. Two games recorded on two phones are two records and reach every phone.
 - In a finished game only the winning move and the description can be changed (Norman, 2026-12-15), and, by the admin's device, the decks
-  (Norman, 2026-12-24: the pen on the game's page, a field for each player, `GameDecks.svelte`). Everything else has to be right before it is
+  (Norman, 2026-12-24: the pen on the game's page, a field for each player, `GameDecks.svelte`; not one deck for two players). Everything else has to be right before it is
   saved. Two phones recorded the same game, or the winner is wrong: see "Who may change what" in [data-and-sync.md](data-and-sync.md).
 
 **A game's page** shows who won (with which decks) or the draw, the type, the number of players and turns, and when it started and ended. Then the
@@ -414,6 +414,6 @@ battlefield-design.md).
 
 Norman's pick A of `mockups/add-game.html`: **"+"** at the end of the title's line in Games, on the admin's device only, opens one page (`AddGame.svelte`,
 `src/core/add-game.ts`): the evening (today unless changed, never later), up to 6 players, each with their deck (the one they played last is filled in, others' decks
-can be picked too), **Won** (several are a draw), and an optional note. Lines left empty don't count. The type isn't asked: two players are a Duel, more a Free-for-all.
+can be picked too, but not one that is at another seat), **Won** (several are a draw), and an optional note. Lines left empty don't count. The type isn't asked: two players are a Duel, more a Free-for-all.
 It is saved at 20:00 of that evening, without turns, times or places, as a game from the old page. Its page opens afterwards: the winning move can be added there,
 the decks put right, or the game deleted.

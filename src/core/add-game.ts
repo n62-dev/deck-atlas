@@ -1,4 +1,4 @@
-import { ownersFor, type DeckOwner } from './game-decks'
+import { deckTwice, ownersFor, type DeckOwner } from './game-decks'
 import { eveningOf } from './evening'
 import { MAX_PLAYERS, typeFor } from './game-types'
 import { listed, mergeFinder } from './merged-into'
@@ -30,7 +30,7 @@ export const dayText = (date: Date): string =>
 /** The evening it is now: until 6 in the morning still yesterday's. */
 export const tonight = (now: number): string => dayText(eveningOf(now))
 
-/** What `create` saves, or null while something is missing: a day that isn't to come, 2 players or more, each once and with a deck, and a winner (several are a draw). */
+/** What `create` saves, or null while something is missing: a day that isn't to come, 2 players or more, each once and with a deck of their own seat, and a winner (several are a draw). */
 export function addedGame({ day, seats, note }: AddedGame, now: number): { result: GameResult; playedAt: number; note: string } | null {
   const [year, month, date] = day.split('-').map(Number)
   const evening = new Date(year, month - 1, date, 20)
@@ -38,6 +38,7 @@ export function addedGame({ day, seats, note }: AddedGame, now: number): { resul
   const winners = played.flatMap((seat, side) => (seat.won ? [side] : []))
   if (!day || Number.isNaN(evening.getTime()) || day > tonight(now)) return null
   if (played.length < 2 || !winners.length || played.some(seat => !seat.deck) || new Set(played.map(seat => seat.player)).size < played.length) return null
+  if (deckTwice(played.map(seat => seat.deck))) return null
   return {
     result: {
       type: typeFor('free-for-all', played.length),

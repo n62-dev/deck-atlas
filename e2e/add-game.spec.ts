@@ -23,6 +23,8 @@ test('the admin adds a game on one page: a player brings their last deck, a tap 
   await line(2).getByLabel('Player').selectOption('Isolde')
   await line(2).getByLabel('Deck').selectOption({ label: 'Edgar' })
   await line(4).getByLabel('Player').selectOption('Tobin')
+  // The decks at the other seats can't be picked (Tobin has an Atraxa of their own, which can).
+  await expect(line(4).getByLabel('Deck').locator('option:disabled')).toHaveText(['Edgar', 'Atraxa'])
   await expect(save).toBeDisabled()
   await line(2).getByRole('button', { name: 'Won' }).click()
   await form.getByLabel('Note').fill('At the lake')

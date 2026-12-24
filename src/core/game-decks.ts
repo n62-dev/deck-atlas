@@ -20,6 +20,9 @@ export function onlyDecksDiffer(before: GameResult, after: GameResult): boolean 
   return bare(before) === bare(after)
 }
 
+/** Is a deck picked for two of the seats? At a table it sits at one. */
+export const deckTwice = (decks: readonly string[]): boolean => new Set(decks).size < decks.length
+
 /** The decks someone owns, in a list to pick from. */
 export interface DeckOwner {
   id: string

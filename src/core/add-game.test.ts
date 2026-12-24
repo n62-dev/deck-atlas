@@ -26,6 +26,7 @@ it('waits until nothing is missing', () => {
   for (const change of [
     { day: '' }, { day: '2026-12-25' }, { seats: [seat(1, true)] }, { seats: [seat(1), seat(2)] },
     { seats: [seat(1, true), { ...seat(2), deck: '' }] }, { seats: [seat(1, true), { ...seat(2), player: 'players/p1' }] },
+    { seats: [seat(1, true), { ...seat(2), deck: 'decks/d1' }] },
   ]) expect(of(change), JSON.stringify(change)).toBeNull()
 })
 

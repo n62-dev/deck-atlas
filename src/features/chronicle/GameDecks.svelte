@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { DeckChoice } from '../../core/game-decks'
+  import { deckTwice, type DeckChoice } from '../../core/game-decks'
   import { db } from '../../db/database'
   import { changeDecks, readDeckChoices } from '../../db/game-admin'
   import { closeOnBack } from '../../ui/close-on-back'
@@ -16,11 +16,13 @@
   let seats = $state<DeckChoice[] | null>(null)
   let saving = $state(false)
   let problem = $state(false)
+  /** Not greyed out in the lists: two players' decks could then not be swapped. */
+  const twice = $derived(deckTwice(seats?.map(seat => seat.deck) ?? []))
   $effect(() => void readDeckChoices(db, id).then(read => (seats = read)))
   $effect(() => closeOnBack(() => onClose(false)))
 
   async function save() {
-    if (saving || !seats) return
+    if (saving || !seats || twice) return
     saving = true
     problem = false
     try {
@@ -41,10 +43,11 @@
       <label for="game-deck-{index}">{seat.player}</label>
       <DeckSelect id="game-deck-{index}" bind:value={seat.deck} owners={seat.owners} />
     {/each}
+    {#if twice}<p class="problem" role="status">Two players have the same deck</p>{/if}
     {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
     <div class="actions">
       <button type="button" class="kit-button quiet" onclick={() => onClose(false)}>Cancel</button>
-      <button type="submit" class="kit-button primary" disabled={saving}>Save</button>
+      <button type="submit" class="kit-button primary" disabled={saving || twice}>Save</button>
     </div>
   </form>
 {/if}

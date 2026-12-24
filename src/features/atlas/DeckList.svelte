@@ -56,7 +56,7 @@
   {#if starred.length}
     <h2 class="kit-head first">Favourites</h2>
     {@render rows(starred)}
-    {#if styled.length}<h2 class="kit-head">All decks</h2>{/if}
+    {#if others.length}<h2 class="kit-head">All decks</h2>{/if}
   {/if}
   {@render rows(styled)}
   {#if unstyled.length}

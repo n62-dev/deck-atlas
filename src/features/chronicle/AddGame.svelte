@@ -9,7 +9,7 @@
 
   /**
    * Adding a game that was played without the app, on one page (Norman's pick A of mockups/add-game.html, 2026-12-24), for the admin's device: the evening, who
-   * played with which deck, "Won", a note. A player's last deck is filled in. Lines left empty don't count; several winners are a draw. Two players are a Duel.
+   * played with which deck, "Won", a note. A player's last deck is filled in, unless it is at another seat. Lines left empty don't count; several winners are a draw. Two players are a Duel.
    */
   const { onBack, onAdded }: { onBack: () => void; onAdded: (id: string) => void } = $props()
 
@@ -23,9 +23,12 @@
   $effect(() => void readAddChoices(db).then(read => (choices = read)))
 
   const playerOf = (id: string) => choices?.players.find(player => player.id === id)
+  /** The decks at the other seats. */
+  const takenFrom = (seat: AddedSeat) => seats.flatMap(other => (other !== seat && other.player && other.deck ? [other.deck] : []))
   function choosePlayer(seat: AddedSeat, id: string) {
     seat.player = id
-    seat.deck = playerOf(id)?.last ?? ''
+    const last = playerOf(id)?.last ?? ''
+    seat.deck = takenFrom(seat).includes(last) ? '' : last
     if (!id) seat.won = false
   }
 
@@ -59,7 +62,7 @@
             {/each}
           </select>
           {#if seat.player}
-            <DeckSelect bind:value={seat.deck} owners={playerOf(seat.player)?.owners ?? []} empty="Deck" aria-label="Deck" />
+            <DeckSelect bind:value={seat.deck} owners={playerOf(seat.player)?.owners ?? []} empty="Deck" taken={takenFrom(seat)} aria-label="Deck" />
             <button type="button" class="kit-chip" aria-pressed={seat.won} onclick={() => (seat.won = !seat.won)}>Won</button>
           {/if}
         </div>
