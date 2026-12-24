@@ -422,4 +422,18 @@ test('the winning move and the note written on one phone reach the other', async
   await note(ben).getByRole('button', { name: 'Save' }).click()
   await expect(note(anna).locator('.text')).toHaveText('Close one', { timeout: 20_000 })
   await expect(move(anna).locator('.text')).toHaveText('Ten goblins')
+
+  // The wrong deck was picked: the admin puts it right, and only the deck changes, on both phones. Anna can't.
+  await expect(gamePage(anna).getByRole('button', { name: 'Change decks' })).toHaveCount(0)
+  await gamePage(ben).getByRole('button', { name: 'Change decks' }).click()
+  const form = gamePage(ben).getByRole('form', { name: 'Change decks' })
+  await expect(form.getByLabel('Player 2')).toHaveValue(/^decks\//)
+  await form.getByLabel('Player 2').selectOption({ label: 'Deck 1' })
+  await form.getByRole('button', { name: 'Save' }).click()
+  for (const page of [ben, anna]) {
+    await expect.poll(() => texts(gamePage(page).locator('.seat')), { timeout: 20_000 }).toEqual([
+      '1st Ben Deck 1 won', '2nd Player 3 Deck 3 out on turn 1 Other', '3rd Player 2 Deck 1 · Ben’s out on turn 1 Gave up',
+    ])
+    await expect(note(page).locator('.text')).toHaveText('Close one')
+  }
 })

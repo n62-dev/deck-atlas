@@ -376,7 +376,8 @@ Agreed
   Two-Headed Giant"), and turns and minutes only where the game kept them (a game from the old page has neither). A tap opens its page.
   "Art from Scryfall" stands under the list. Built in `EveningHead`, `EveningGames` and `GameRow`; `GameList` keeps the nights and the fold.
 - Every game was played in Battlefield, or comes from the old page. Two games recorded on two phones are two records and reach every phone.
-- In a finished game only the winning move and the description can be changed (Norman, 2026-12-15). Everything else has to be right before it is
+- In a finished game only the winning move and the description can be changed (Norman, 2026-12-15), and, by the admin's device, the decks
+  (Norman, 2026-12-24: the pen on the game's page, a field for each player, `GameDecks.svelte`). Everything else has to be right before it is
   saved. Two phones recorded the same game, or the winner is wrong: see "Who may change what" in [data-and-sync.md](data-and-sync.md).
 
 **A game's page** shows who won (with which decks) or the draw, the type, the number of players and turns, and when it started and ended. Then the

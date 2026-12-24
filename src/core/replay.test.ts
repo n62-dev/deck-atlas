@@ -316,3 +316,20 @@ it('F4: adding a player\'s first device keeps the winners of their records (and 
   expect(records[deck].label).toBe('Final')
   expect(records['decks/T.cas']).toBeDefined()
 })
+
+// Norman, 2026-12-24: the wrong deck was picked for a player, and only the admin puts it right.
+it('lets only the admin\'s device change a saved game\'s decks, and nothing else of its result', () => {
+  const game = 'games/T.g'
+  const made = edit('T1', 'T', at(10), game, { result: RESULT, playedAt: at(9) }, true)
+  const decks = { ...RESULT, seats: RESULT.seats.map((seat, i) => (i === 1 ? { ...seat, deck: 'decks/b' } : seat)) }
+  const after = (signer: string, change: object) => result([made, edit('X1', signer, at(20), game, { result: change })])[game].result
+  expect(after('A', decks)).toEqual(decks)
+  // Not the maker or another member.
+  expect(after('T', decks)).toEqual(RESULT)
+  const others = [
+    { ...decks, winners: [1] }, { ...decks, firstSeat: 0 }, { ...decks, direction: 'clockwise' }, { ...decks, type: 'duel' },
+    { ...decks, seats: decks.seats.map(seat => ({ ...seat, player: 'players/b' })) }, { ...decks, seats: decks.seats.map(seat => ({ ...seat, side: 1 - seat.side })) },
+    { ...decks, seats: [...decks.seats, { player: 'players/a', deck: 'decks/a', side: 2 }] },
+  ]
+  for (const change of others) expect(after('A', change), JSON.stringify(change)).toEqual(RESULT)
+})

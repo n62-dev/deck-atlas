@@ -30,6 +30,7 @@ game's result.
 | Player | the same: the person, or everyone if they don't use the app | always |
 | Game | everyone, but only the winning move, its type and the description | after **Done** |
 | The group's name | everyone, and never as its owner, so the newest name wins: there is no admin, and whoever started the group may leave | always |
+| A game's decks | the admin's device (Norman, 2026-12-24; `src/core/game-decks.ts`): an edit of `result` in which nothing but the decks differs. The timeline goes by seat, so nothing else moves. A phone with an older version stores the edit and counts it after its update, as the records are worked out again at each start | after **Done** |
 | Everything else in a game | nobody | it has to be right before **Done** |
 
 - Anyone can add a deck for someone else, for example while seating the table. From then on it is that person's deck.

@@ -6,7 +6,7 @@ import { listedUsers, removedUsers } from './crypto/identity'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { currentDoor, doorIsOpen, markSeen, openDoorRecord } from './db/members-doors'
 import { phoneOf, type Phone } from './db/own-phone'
-import { isForgedList, takeEditsChecked, takeList } from './db/members-store'
+import { isForgedList, refresh, takeEditsChecked, takeList } from './db/members-store'
 import { allLists, editIds, editsById, listsAbove, newestSecret, noteHeard, noteRefused, putSecret, replaceSecret, secretNumbered } from './db/members-sync'
 import { takeSnapshot } from './db/snapshots'
 import { openDoor, type Door } from './sync/door'
@@ -127,6 +127,8 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
   const snapshot = () => (snapshotting ??= takeSnapshot(db, clock()).finally(() => (snapshotting = null)))
 
   const noop = () => {}
+  // An app that was just updated may count an edit that the one before stored and left out (a game's decks, 2026-12-24).
+  await refresh(db, clock()).catch(noop)
   const open = async () => {
     const [list, have] = [await currentList(db), await newestSecret(db)]
     if (!list || !have) throw new RangeError('This phone has no group yet')

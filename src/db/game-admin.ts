@@ -1,3 +1,5 @@
+import { deckChoices, withDecks, type DeckChoice } from '../core/game-decks'
+import { mergeFinder } from '../core/merged-into'
 import { edit } from './edit'
 import type { Database } from './database'
 
@@ -13,6 +15,25 @@ export async function deleteGameForGood(db: Database, id: string): Promise<void>
   const game = await db.games.get(id)
   const now = Date.now()
   await edit(db, id, { goneAt: now, deletedAt: game?.deletedAt ?? now })
+}
+
+/** Puts the decks of a finished game right, one for each seat; everything else of the game stays (src/core/game-decks.ts). Nothing is written if none changed. */
+export async function changeDecks(db: Database, id: string, decks: readonly string[]): Promise<void> {
+  const game = await db.games.get(id)
+  if (!game) throw new Error(`${id} doesn't exist.`)
+  const all = await db.decks.toArray()
+  const deckOf = mergeFinder(all)
+  // A deck that was merged since is still the one that was played.
+  const next = game.result.seats.map((seat, index) => (deckOf(seat.deck) === deckOf(decks[index]) ? seat.deck : decks[index]))
+  if (game.result.seats.every((seat, index) => seat.deck === next[index])) return
+  for (const id of next) if (!all.some(deck => deck.id === id)) throw new Error(`${id} doesn't exist.`)
+  await edit<'games'>(db, id, { result: withDecks(game.result, next) })
+}
+
+/** What the form for that shows, seat by seat; null if this phone doesn't have the game. */
+export async function readDeckChoices(db: Database, id: string): Promise<DeckChoice[] | null> {
+  const game = await db.games.get(id)
+  return game ? deckChoices(game.result, await db.players.toArray(), await db.decks.toArray()) : null
 }
 
 /** A game in the bin, for the admin panel. */

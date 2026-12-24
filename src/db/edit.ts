@@ -1,7 +1,8 @@
 import { allows, fieldsOf, kindOf, type Kind, type Records } from '../core/fields'
+import { onlyDecksDiffer } from '../core/game-decks'
 import { mergeFinder } from '../core/merged-into'
 import { mayEdit, ownerOf, usesApp } from '../core/permission'
-import { GROUP_ID } from '../core/records'
+import { GROUP_ID, type GameResult } from '../core/records'
 import { newRecordId } from '../core/record-ids'
 import type { Fields } from '../core/values'
 import { signEdit } from '../crypto/edit'
@@ -21,16 +22,16 @@ export class NotOwner extends Error {
   }
 }
 
-/** What can still change later. A finished game is final, except for how it was won and its description. */
+/** What can still change later. A finished game is final, except for how it was won, its description and, by the admin's device, its decks (`changeDecks`). */
 export interface Editable {
   players: Values<'players'>
   decks: Values<'decks'>
-  games: Pick<Values<'games'>, 'winningMove' | 'winningMoveType' | 'note' | 'deletedAt' | 'goneAt'>
+  games: Pick<Values<'games'>, 'winningMove' | 'winningMoveType' | 'note' | 'deletedAt' | 'goneAt' | 'result'>
   group: Values<'group'>
 }
 const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
 /** And these, by the admin's device only (the replay says so too): to the bin, back out of it, and for good. */
-const ADMIN_IN_GAMES = ['deletedAt', 'goneAt']
+const ADMIN_IN_GAMES = ['deletedAt', 'goneAt', 'result']
 
 /**
  * Adds a player, a deck, a finished game or the group's name and returns its id: a signed edit by this phone (docs/members-design.md section 3), taken in
@@ -79,6 +80,7 @@ async function allowed(db: Database, record: Fields, values: Fields): Promise<vo
     const names = Object.keys(values)
     if (names.some(name => !EDITABLE_IN_GAMES.includes(name) && !ADMIN_IN_GAMES.includes(name))) throw new Error('A finished game is final.')
     if (!admin && names.some(name => ADMIN_IN_GAMES.includes(name))) throw new NotOwner('the admin')
+    if (names.includes('result') && !onlyDecksDiffer(record.result as unknown as GameResult, values.result as unknown as GameResult)) throw new Error('A finished game is final.')
     return
   }
   // The group's name: the admin's device only. `list.admin.phone` is this phone's id there.

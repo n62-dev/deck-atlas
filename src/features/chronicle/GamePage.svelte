@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Trash2 } from '@lucide/svelte'
+  import { Pencil, Trash2 } from '@lucide/svelte'
   import { MODES } from '../../core/game-types'
   import { ordinal } from '../../core/player-page'
   import { db, live } from '../../db/database'
@@ -7,7 +7,9 @@
   import { readGamePage } from '../../db/standings'
   import ConfirmDialog from '../../ui/ConfirmDialog.svelte'
   import { HOW, listOf } from '../../ui/game-words'
+  import GameDecks from './GameDecks.svelte'
   import GameNotes from './GameNotes.svelte'
+  import Message from '../../ui/Message.svelte'
   import Page from './Page.svelte'
   import { dayOf, timeOf } from '../../ui/when'
 
@@ -21,14 +23,17 @@
 
   // undefined until it has been read, null if this phone doesn't have the game.
   const page = live(() => readGamePage(db, id))
-  // Only the admin's device may put a game in the bin (docs/members-design.md section 1); it comes back, or goes for good, in the admin panel.
+  // Only the admin's device may change the decks (`GameDecks`) or put a game in the bin (docs/members-design.md section 1); it comes back, or goes for good, in the admin panel.
   const admin = live(() => isAdmin(db))
   let deleting = $state(false)
+  let changing = $state(false)
+  let message: Message
   const capital = (words: string) => words[0].toUpperCase() + words.slice(1)
 </script>
 
 <Page label="Game" title={$page ? dayOf($page.evening, true) : ''} {onBack}>
   {#snippet icons()}
+    {#if $admin && $page}<button type="button" class="kit-icon" aria-label="Change decks" aria-pressed={changing} onclick={() => (changing = !changing)}><Pencil aria-hidden="true" /></button>{/if}
     {#if $admin && $page}<button type="button" class="kit-icon" aria-label="Delete game" onclick={() => (deleting = true)}><Trash2 aria-hidden="true" /></button>{/if}
   {/snippet}
   {#if $page === null}
@@ -51,7 +56,8 @@
       </p>
     </div>
 
-    <h3>{played ? 'Places' : 'Players'}</h3>
+    <h3>{changing ? 'Decks' : played ? 'Places' : 'Players'}</h3>
+    {#if changing}<GameDecks {id} onClose={saved => ((changing = false), saved && message.show('Saved'))} />{:else}
     <ol class="seats">
       {#each seats as seat, index (index)}
         <li class="seat" class:winner={seat.won && !draw}>
@@ -72,11 +78,14 @@
         </li>
       {/each}
     </ol>
+    {/if}
 
     <GameNotes {game} {draw} />
 
   {/if}
 </Page>
+
+<Message fixed bind:this={message} />
 
 {#if deleting}
   <ConfirmDialog

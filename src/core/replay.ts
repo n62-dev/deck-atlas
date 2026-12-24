@@ -1,6 +1,8 @@
 import { allows, fieldsOf, kindOf, type Kind } from './fields'
+import { onlyDecksDiffer } from './game-decks'
 import { followMerges } from './merged-into'
 import { makerOf } from './record-ids'
+import type { GameResult } from './records'
 import type { Fields } from './values'
 
 /**
@@ -59,6 +61,8 @@ export const MAX_AHEAD_CREATE = MAX_AHEAD
 const EDITABLE_IN_GAMES = ['winningMove', 'winningMoveType', 'note']
 /** And these, only by the admin's device (Norman, 2026-12-20): to the bin, back out of it, and for good. */
 const ADMIN_IN_GAMES = ['deletedAt', 'goneAt']
+/** The admin's device may also put the decks right (Norman, 2026-12-24), and nothing else of the result. A phone from before that stores such an edit and counts it once it is updated. */
+const decksOnly = (record: Fields, edit: Edit) => onlyDecksDiffer(record.result as unknown as GameResult, edit.fields.result as unknown as GameResult)
 /** A player's phones are in the member list now. */
 const NOT_IN_EDITS = ['phones']
 
@@ -120,7 +124,7 @@ export function replay(edits: Iterable<Edit>, list: ReplayList, now: number): Re
       // After "delete for good" nothing counts on a game either.
       if (typeof record.goneAt === 'number') return false
       const byAdmin = edit.signer === list.admin
-      return Object.keys(edit.fields).every(name => EDITABLE_IN_GAMES.includes(name) || (byAdmin && ADMIN_IN_GAMES.includes(name)))
+      return Object.keys(edit.fields).every(name => EDITABLE_IN_GAMES.includes(name) || (byAdmin && (ADMIN_IN_GAMES.includes(name) || (name === 'result' && decksOnly(record, edit)))))
     }
     // The group's name and the like: the admin's device only, once the group is made (Norman, 2026-12-20).
     if (kind === 'group') return edit.signer === list.admin

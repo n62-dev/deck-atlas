@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { userIdOf } from './crypto/identity'
 import { publicKeysOf } from './crypto/keys'
-import { takeEdits } from './db/members-store'
+import { takeEdits, readRecords } from './db/members-store'
 import { aWorld, at, NOW } from './members-test-world'
 
 const userOf = async (phone: Awaited<ReturnType<typeof aWorld>>['phones']['ada']) => (await userIdOf(await publicKeysOf(phone.made.keys)))!
@@ -58,4 +58,15 @@ it('takes a snapshot when the link starts and, after a week, when the data chang
   await ben.share((await w.phones.ben.db.edits.toArray()).map(({ id }) => id))
   await w.settle()
   expect(await w.phones.ada.db.snapshots.count()).toBe(2)
+})
+
+it('works the records out again when the link starts: an app that was just updated may count an edit the one before left out', async () => {
+  const w = await aWorld([])
+  const { db } = w.phones.ben
+  await takeEdits(db, [await w.makePlayer('ben', 'Ben')], NOW)
+  // As the version before would have left them, with the edit stored.
+  const row = (await readRecords(db)).find(({ id }) => id === w.player('ben'))!
+  await db.records.put({ ...row, name: 'Before' } as typeof row)
+  await w.connect('ben')
+  expect((await w.records('ben'))[w.player('ben')]).toMatchObject({ name: 'Ben' })
 })
