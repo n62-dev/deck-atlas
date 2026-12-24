@@ -42,6 +42,8 @@ export interface Preferences {
   mentionDuplicates: boolean
   /** The pairs mentioned already (`pairKey`), which aren't mentioned again on this phone. */
   mentioned: string[]
+  /** Decks marked with the star: on top of Atlas's list, on this phone only (Norman, 2026-12-24). */
+  favourites: string[]
   /** The sets Planechase's deck is made from (Settings › Battlefield › Planechase); the Anthology alone at first. */
   planeSets: PlaneSet[]
 }
@@ -68,6 +70,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   commanderArt: false,
   mentionDuplicates: true,
   mentioned: [],
+  favourites: [],
   planeSets: DEFAULT_PLANE_SETS,
 }
 
@@ -93,7 +96,7 @@ function perMode<Value>(stored: unknown, allows: (value: unknown, type: GameType
 /** What was stored, with the default for everything that is missing or doesn't make sense. */
 export function readPreferences(stored: unknown): Preferences {
   const saved = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {}
-  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, rollTurnOrder, rollTurnDirection, openLastTable, warnings, turnBorder, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned, planeSets } = saved
+  const { startingLife, lives, commanderDamage, gameType, players, turnOrderBalance, rollTurnOrder, rollTurnDirection, openLastTable, warnings, turnBorder, timer, reduceMotion, home, oled, commanderArt, mentionDuplicates, mentioned, favourites, planeSets } = saved
   const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
   // Until 2026-12-16 one starting life was kept for all modes, 40 meaning each mode's own: it stays for the modes that have 40.
   const before = isStartingLife(startingLife) ? Object.fromEntries(GAME_TYPES.filter(type => MODES[type].life === 40).map(type => [type, startingLife])) : {}
@@ -115,6 +118,7 @@ export function readPreferences(stored: unknown): Preferences {
     commanderArt: flag(commanderArt, DEFAULT_PREFERENCES.commanderArt),
     mentionDuplicates: flag(mentionDuplicates, DEFAULT_PREFERENCES.mentionDuplicates),
     mentioned: Array.isArray(mentioned) ? mentioned.filter(key => typeof key === 'string') : [],
+    favourites: Array.isArray(favourites) ? favourites.filter(id => typeof id === 'string') : [],
     planeSets: Array.isArray(planeSets) && planeSets.every(isPlaneSet) ? [...new Set(planeSets)] : DEFAULT_PLANE_SETS,
   }
 }

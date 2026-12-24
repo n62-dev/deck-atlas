@@ -8,7 +8,7 @@ describe('readPreferences', () => {
   })
 
   it('keeps what makes sense', () => {
-    const chosen = { lives: { duel: 30, 'two-headed-giant': 30 }, commanderDamage: { 'two-headed-giant': 'player' }, gameType: 'two-headed-giant', players: 6, turnOrderBalance: true, rollTurnOrder: false, rollTurnDirection: false, openLastTable: false, warnings: false, turnBorder: false, timer: true, reduceMotion: true, home: 'tabs', oled: false, commanderArt: true, mentionDuplicates: false, mentioned: ['decks/a decks/b'], planeSets: ['opca', 'moc'] }
+    const chosen = { lives: { duel: 30, 'two-headed-giant': 30 }, commanderDamage: { 'two-headed-giant': 'player' }, gameType: 'two-headed-giant', players: 6, turnOrderBalance: true, rollTurnOrder: false, rollTurnDirection: false, openLastTable: false, warnings: false, turnBorder: false, timer: true, reduceMotion: true, home: 'tabs', oled: false, commanderArt: true, mentionDuplicates: false, mentioned: ['decks/a decks/b'], favourites: ['decks/a'], planeSets: ['opca', 'moc'] }
     expect(readPreferences(chosen)).toEqual(chosen)
   })
 

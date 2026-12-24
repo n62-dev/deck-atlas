@@ -466,6 +466,11 @@ pressed with several fingers at once (`e2e/filters.spec.ts`, `e2e/atlas.spec.ts`
   only where gesture events exist, so Chrome's scrolling is untouched). The way back also lets go when it loses its finger
   (`lostpointercapture`). Not testable in Chromium: Norman's iPhone is the test.
 
+### Favourites (Norman's pick A, 2026-12-24)
+
+The star on a deck's page marks it (blue and filled). Marked decks stand on top of the list under **Favourites**, the others under **All decks**, each in the chosen
+order; search and filters work on both. Kept on this phone only (`favourites` in the preferences), so everyone has their own.
+
 ### Less text (tx-1)
 
 Norman, 2026-12-17: less text; what needs explaining goes behind the one "?" (`src/ui/Help.svelte`, see "Less text" in

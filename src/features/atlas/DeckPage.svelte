@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronRight, Pencil } from '@lucide/svelte'
+  import { ChevronRight, Pencil, Star } from '@lucide/svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
   import { percent } from '../../core/ranking'
   import { db, live } from '../../db/database'
@@ -16,8 +16,11 @@
    * docs/atlas-design.md. The pen beside the name (`onChange(false)`) opens the form, `onChange(true)` with the style first. A deleted deck offers Restore, and to its owner "Delete for good", which both ask first.
    * The record and "All games" open Chronicle's Games with the deck chosen (`onChronicle(deck)`), a last game its page (`onChronicle(deck, game)`, fb-9).
    */
-  const { id, onBack, onChange, onChronicle, onRestored, onGone }: {
+  const { id, favourite, onFavourite, onBack, onChange, onChronicle, onRestored, onGone }: {
     id: string
+    /** Marked with the star, on this phone (Norman, 2026-12-24): then it is on top of Atlas's list. */
+    favourite: boolean
+    onFavourite: (on: boolean) => void
     onBack: () => void
     onChange: (style: boolean) => void
     onChronicle: (deck: string, game?: string) => void
@@ -38,6 +41,7 @@
     <!-- The pen at the end of Back's line, as the group's name in Settings (et-40, Norman 2026-12-18). -->
     <TopBar title={$page ? deckName($page.deck) : ''} {onBack}>
       {#snippet icons()}
+        {#if $page && $page.deck.deletedAt === null}<button type="button" class="kit-icon star" aria-label="Favourite" aria-pressed={favourite} onclick={() => onFavourite(!favourite)}><Star aria-hidden="true" /></button>{/if}
         {#if $page?.mayChange}<button type="button" class="kit-icon" aria-label="Change the deck" onclick={() => onChange(false)}><Pencil aria-hidden="true" /></button>{/if}
       {/snippet}
     </TopBar>
@@ -161,6 +165,12 @@
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
+  }
+  .star[aria-pressed='true'] {
+    color: var(--strong);
+  }
+  .star[aria-pressed='true'] :global(svg) {
+    fill: currentColor;
   }
   .description {
     margin: 8px 2px 0;

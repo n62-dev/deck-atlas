@@ -38,6 +38,7 @@
     onOpenSettings: () => void; onChronicle: (deck: string, game?: string) => void
   } = $props()
   let merging = $state<string | null>(null)
+  const star = (id: string, on: boolean) => onPrefs({ favourites: on ? [...prefs.favourites, id] : prefs.favourites.filter(other => other !== id) })
 
   // undefined until it has been read; the group null without one.
   const decks = live(() => readDeckList(db))
@@ -133,6 +134,7 @@
             <div class="found-decks">
               <DeckList
                 {found}
+                favourites={prefs.favourites}
                 filtered={foundIds !== null}
                 {artOf}
                 {chosen}
@@ -154,6 +156,8 @@
       {#key openDeck}
         <DeckPage
           id={openDeck} {onChronicle}
+          favourite={prefs.favourites.includes(openDeck)}
+          onFavourite={on => star(openDeck!, on)}
           onBack={() => (openDeck = null)}
           onChange={style => { editing = true; styling = style }}
           onRestored={() => done('Restored')}
