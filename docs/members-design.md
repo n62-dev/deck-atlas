@@ -167,6 +167,8 @@ messages are refused before they arrive (`onReceive` sees the sender and the siz
 times a second. The same gate stops a flood: one invalid signature from a listed phone, or a flood, stops reading from that phone for 10 minutes, also if it connects again (`BLOCK`; Norman, 2026-12-21). Checking costs 0.08 ms.
 Two rooms at once (the group's and a one-time one) work.
 
+**A device that never got the group (2026-12-24).** If a joining breaks off after the admin's Add, the device is on the list without the group. The admin's phone that added it remembers this (`db/without-group.ts`, `localStorage`, for each group; not shared, so a new admin doesn't know it) until the device says it got the group, is seen online, or is off the list. Admin > Devices then says "Didn’t get the group", and "Add a device" names the player's old devices by label, else by that, else by the day they were added. Nothing is removed by itself.
+
 **No "Something's wrong" screen (Norman, 2026-12-20).** No detection logic either. The admin actions (add, remove, Fresh start, passkeys) are an admin panel on the admin's device, mentioned once when the group starts. Members tell the admin.
 
 ### Protocol version (Norman, 2026-12-21)

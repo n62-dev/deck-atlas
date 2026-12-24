@@ -12,6 +12,7 @@ import { forgetGroupPhone, keepGroupPhone, loadGroupPhone, newPhone, type Phone 
 import { chooseGroup, holdsGroup, leaveOpenGroup } from './db/groups'
 import { currentList, groupOfDatabase, membersDatabaseName, type MembersDatabase } from './db/members-database'
 import { newGroupId, startGroup } from './db/start-group'
+import { withoutGroup } from './db/without-group'
 import { startAdminJoining, type Status } from './members-admin'
 import { exportMembersFile, importMembersFile } from './members-file-link'
 import { startJoining } from './members-join'
@@ -261,11 +262,12 @@ async function guestWithoutDevice(name: string): Promise<string | null> {
   return players.find(player => player.name === name && !player.deletedAt && !player.mergedInto && !usesApp(player.id, players) && !list?.phones.some(listed => find(listed.player) === find(player.id)))?.id ?? null
 }
 
-/** The devices the list gives this player, with their labels: when a second one is added, the admin labels both. `own`: this phone (the admin's), which can't be removed. */
-export async function devicesOf(player: string): Promise<{ id: string; label: string; own: boolean }[]> {
+/** The devices the list gives this player, with their labels, when they were added and whether they never got the group: when a second one is added, the admin labels both. `own`: this phone (the admin's), which can't be removed. */
+export async function devicesOf(player: string): Promise<{ id: string; label: string; added: number; noGroup: boolean; own: boolean }[]> {
   const [list, players, mine] = [await currentList(db), await db.players.toArray(), (await openPhone()).id]
   const find = mergeFinder(players)
-  return (list?.phones ?? []).filter(phone => phone.kind === 'device' && find(phone.player) === find(player)).map(({ id, label }) => ({ id, label, own: id === mine }))
+  const without = list ? withoutGroup(list.group) : []
+  return (list?.phones ?? []).filter(phone => phone.kind === 'device' && find(phone.player) === find(player)).map(({ id, label, added }) => ({ id, label, added, noGroup: without.includes(id), own: id === mine }))
 }
 
 /** Whether the group's list names a passkey, so that adding a device asks for the lock. */

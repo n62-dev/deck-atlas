@@ -7,6 +7,7 @@ import { DEVICE_STOPPED, NOT_DELIVERED, REMOVAL_LEFT, takeFrom, underAdminLock }
 import { freshStart, keptForNewDevice, type FreshStartOptions } from './db/fresh-start'
 import { currentList, type MembersDatabase } from './db/members-database'
 import { listsAbove, newestSecret, putSecret } from './db/members-sync'
+import { clearWithoutGroup, markWithoutGroup } from './db/without-group'
 import type { Link, MemberPhone } from './members-link'
 import { joinAsAdmin, type Candidate, type Intro, type JoinOptions } from './sync/joining-room'
 import { kindOf, note } from './sync/log'
@@ -25,6 +26,7 @@ export async function adminRemove(db: MembersDatabase, phone: MemberPhone, ids: 
     const start = await freshStart(db, { remove: ids }, now)
     if (!start) return null
     const list = await takeFrom(db, from, await signList(start.body, phone.keys, passkey), now)
+    clearWithoutGroup(list.group, ids)
     await makeNextSecret(db, phone, list, now)
     return list
   })
@@ -152,6 +154,8 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
           const signed = await signList(relabelled, phone.keys, passkey)
           // The passkey may take a while: not taken if the device stopped meanwhile.
           if (gone) throw new Error(DEVICE_STOPPED)
+          // Before the list, so that it is marked also if this app is closed right after.
+          markWithoutGroup(list.group, found.id)
           return { taken: await takeFrom(db, list, signed, now()), have }
         })
         added = { list: taken, have, pick: { player, kind } }
@@ -166,6 +170,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
           if (!isIn()) throw new Error(NOT_DELIVERED)
         })
         delivered = true
+        clearWithoutGroup(added.list.group, [found.id])
         await told
       }
       // The old device goes after the new one is in, so that the player is never without one if this fails: the normal removal, which also makes the new secret (sealed for the new device too).
@@ -183,6 +188,7 @@ export async function startAdminJoining(db: MembersDatabase, phone: MemberPhone,
       const lists = await listsAbove(db, rank)
       const gift = await makeGift({ keys: phone.keys, list: bodyOf(list), secret: have.secret, to: [found.id] })
       await side.welcome({ lists: lists.length > 0 ? lists : [list], gift })
+      clearWithoutGroup(list.group, [found.id])
     },
   }
 }

@@ -5,6 +5,7 @@ import type { Database } from './database'
 import { edit } from './edit'
 import { REFUSALS } from './members-sync'
 import { clearLastTable, clearRunningGame } from './running-game'
+import { forgetWithoutGroup } from './without-group'
 
 /** Which group this phone is in, and whose phone it is. See "Group" in docs/data-and-sync.md and section 3 of docs/members-design.md. */
 
@@ -72,7 +73,9 @@ export async function leaveGroup(db: Database, storage: Pick<Storage, 'getItem' 
   })
   clearRunningGame(storage, db.name)
   clearLastTable(storage, db.name)
-  if (group) forgetAdminWelcome(group, storage)
+  if (!group) return
+  forgetAdminWelcome(group, storage)
+  forgetWithoutGroup(group, storage)
 }
 
 /** Whether this phone holds any of the group's decks or games, which leaving would delete. */

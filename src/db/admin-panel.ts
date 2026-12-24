@@ -5,6 +5,7 @@ import { freshStart, type FreshStartOptions } from './fresh-start'
 import { awayDevices } from './members-doors'
 import { currentList, type MembersDatabase } from './members-database'
 import { listSnapshots } from './snapshots'
+import { withoutGroup } from './without-group'
 
 /** What the admin panel shows (docs/members-design.md sections 1, 4 and 5): the devices and what a Fresh start would change. Reading only. */
 
@@ -18,6 +19,8 @@ export interface DeviceRow {
   own: boolean
   /** When the door to the old room closed on it still away; null if it is not away. */
   awaySince: number | null
+  /** It was added here but never said that it got the group. */
+  noGroup: boolean
 }
 
 /** Every listed device, the admin's own first. A label shows only for a player with two or more devices, and always for a server (`readList` requires one). */
@@ -29,9 +32,10 @@ export async function devicesOf(db: MembersDatabase, own: string, now = Date.now
   const list = await currentList(db)
   if (!list) return []
   const away = new Map((await awayDevices(db, own, now)).map(({ phone, since }) => [phone.id, since]))
+  const without = withoutGroup(list.group)
   const count = (player: string) => list.phones.filter(phone => phone.kind === 'device' && phone.player === player).length
   const row = (phone: ListPhone): DeviceRow => ({
-    id: phone.id, name: phone.name, server: phone.kind === 'server', own: phone.id === own, awaySince: away.get(phone.id) ?? null,
+    id: phone.id, name: phone.name, server: phone.kind === 'server', own: phone.id === own, awaySince: away.get(phone.id) ?? null, noGroup: without.includes(phone.id),
     label: phone.kind === 'server' || count(phone.player) >= 2 ? phone.label : '',
   })
   return [...list.phones].sort((a, b) => Number(b.id === own) - Number(a.id === own) || a.name.localeCompare(b.name)).map(row)

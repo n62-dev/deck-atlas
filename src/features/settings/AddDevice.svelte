@@ -6,6 +6,7 @@
   import { Attempt } from './attempt.svelte'
   import CheckCode from './CheckCode.svelte'
   import NotSaved from './NotSaved.svelte'
+  import { removeTexts, type OldDevice } from './old-devices'
   import OtherVersion from './OtherVersion.svelte'
   import Page from './Page.svelte'
   import Pairing from './Pairing.svelte'
@@ -49,7 +50,7 @@
   let label = $state('')
   let oldLabel = $state('')
   /** The devices the picked player has already. */
-  let existing = $state<{ id: string; label: string; own: boolean }[]>([])
+  let existing = $state<(OldDevice & { own: boolean })[]>([])
   /** The player's old devices to take off the list in the same step. */
   let removing = $state<string[]>([])
   let lock = $state(false)
@@ -134,6 +135,8 @@
   const who = $derived(typing ? newPlayer.trim() : (group.players.find(one => one.id === player)?.name ?? ''))
   /** The devices that stay. */
   const staying = $derived(existing.filter(one => !removing.includes(one.id)))
+  const old = $derived(existing.filter(one => !one.own))
+  const texts = $derived(removeTexts(who, old))
   /** One device stays: both get a label. Two or more: only the new one. None: no label. */
   const needsOld = $derived(!server && staying.length === 1)
   const ready = $derived(
@@ -226,12 +229,12 @@
         <div><input class="kit-field" bind:value={newPlayer} maxlength="40" autocomplete="off" placeholder="Name" disabled={locked} aria-label="New player’s name" /></div>
       </div>
     {/if}
-    {#if existing.some(one => !one.own)}
+    {#if old.length}
       <h2 class="kit-head">Old device</h2>
       <div class="chips" role="group" aria-label="Old device">
-        {#each existing.filter(one => !one.own) as one (one.id)}
+        {#each old as one (one.id)}
           <button type="button" class="kit-chip" aria-pressed={removing.includes(one.id)} onclick={() => toggle(one.id)}>
-            {existing.length === 1 ? `Remove ${who}’s old device` : `Remove ${who}’s ${one.label || 'device'}`}
+            {existing.length === 1 ? `Remove ${who}’s old device` : texts.get(one.id)}
           </button>
         {/each}
       </div>

@@ -175,14 +175,9 @@ export async function closeAdminWelcome(page: Page) {
   await welcome.getByRole('button', { name: 'OK', exact: true }).click()
   await expect(welcome).toBeHidden()
 }
-/**
- * `newcomer` joins `admin`'s group by the two codes, as text (docs/members-design.md section 4; a test phone has no camera, so both screens offer text): the admin's "Add a device"
- * and the newcomer's "Join a group" show a code each, each takes the other's, the check codes are compared, the newcomer goes on by itself and the admin picks the player. Both phones need
- * the same fake relay. The newcomer ends on the group's page as `player`: a player of the group that the admin picks, or a new one if the name isn't in the list. `labels` fill the
- * label fields the admin is asked for when the player has a device already; `server` adds the newcomer as a server with that label ("Add a server", no player); `removeOld` also takes the player's old device off the list in the same step; `plus` opens "Add a device" from the "+" by People instead of the admin panel (and OK comes back to the group's page).
- */
-export async function joinGroup(admin: Page, newcomer: Page, player: string, labels: { old?: string; new?: string; server?: string; removeOld?: boolean; plus?: boolean } = {}): Promise<string> {
-  await openAddDevice(admin, labels.server ? 'server' : 'device', labels.plus)
+/** The first half of a joining by text: both show a code and take the other's, and both say the check codes match; the admin is asked for the player next. Returns the check code. */
+export async function matchCodes(admin: Page, newcomer: Page, kind: 'device' | 'server' = 'device', plus = false): Promise<string> {
+  await openAddDevice(admin, kind, plus)
   await addGroup(newcomer, 'Join a group')
   const [adminCode, newCode] = [await admin.getByRole('textbox', { name: 'Your code' }).inputValue(), await newcomer.getByRole('textbox', { name: 'Your code' }).inputValue()]
   await admin.getByRole('textbox', { name: 'The new device’s code' }).fill(newCode)
@@ -194,6 +189,17 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   const check = (await admin.getByRole('status').locator('strong').first().textContent())!
   await expect(newcomer.getByRole('status').locator('strong').first()).toHaveText(check, { timeout: 30_000 })
   for (const page of [admin, newcomer]) await page.getByRole('button', { name: 'Matches', exact: true }).click()
+  return check
+}
+
+/**
+ * `newcomer` joins `admin`'s group by the two codes, as text (docs/members-design.md section 4; a test phone has no camera, so both screens offer text): the admin's "Add a device"
+ * and the newcomer's "Join a group" show a code each, each takes the other's, the check codes are compared, the newcomer goes on by itself and the admin picks the player. Both phones need
+ * the same fake relay. The newcomer ends on the group's page as `player`: a player of the group that the admin picks, or a new one if the name isn't in the list. `labels` fill the
+ * label fields the admin is asked for when the player has a device already; `server` adds the newcomer as a server with that label ("Add a server", no player); `removeOld` also takes the player's old device off the list in the same step; `plus` opens "Add a device" from the "+" by People instead of the admin panel (and OK comes back to the group's page).
+ */
+export async function joinGroup(admin: Page, newcomer: Page, player: string, labels: { old?: string; new?: string; server?: string; removeOld?: boolean; plus?: boolean } = {}): Promise<string> {
+  const check = await matchCodes(admin, newcomer, labels.server ? 'server' : 'device', labels.plus)
   // The new device goes on by itself (no Join button) and the admin is asked for the player.
   if (labels.server) {
     await admin.getByLabel('Label', { exact: true }).fill(labels.server)

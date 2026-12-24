@@ -10,7 +10,7 @@
 
   /**
    * "Devices" in the admin panel: every device of the group, here and only here (docs/members-design.md sections 1 and 4). A label shows only for a player with two or more
-   * devices; a server says so; a device still away after the door of the old room closed says "Away since <date>". Remove is a Fresh start of today's data without it.
+   * devices; a server says so; a device still away after the door of the old room closed says "Away since <date>", and one that was added but never got the group says so. Remove is a Fresh start of today's data without it.
    * At the end, folded, the devices that were removed, by name and day (Norman, 2026-12-24).
    */
   const { onDone }: { onDone: (text: string) => void } = $props()
@@ -33,7 +33,7 @@
     <div class="adm-row">
       <span class="grow">
         <b>{named(device)}</b>
-        <small>{device.own ? 'This device' : device.server ? 'Server' : 'Device'}{#if device.awaySince !== null} · Away since {dayOf(new Date(device.awaySince))}{/if}</small>
+        <small>{device.own ? 'This device' : device.server ? 'Server' : 'Device'}{device.awaySince === null ? '' : ` · Away since ${dayOf(new Date(device.awaySince))}`}{device.noGroup ? ' · Didn’t get the group' : ''}</small>
       </span>
       {#if !device.own}<button type="button" class="kit-button red" onclick={() => (removing = device)}>Remove</button>{/if}
     </div>

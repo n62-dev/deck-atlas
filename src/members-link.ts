@@ -9,6 +9,7 @@ import { phoneOf, type Phone } from './db/own-phone'
 import { isForgedList, refresh, takeEditsChecked, takeList } from './db/members-store'
 import { allLists, editIds, editsById, listsAbove, newestSecret, noteHeard, noteRefused, putSecret, replaceSecret, secretNumbered } from './db/members-sync'
 import { takeSnapshot } from './db/snapshots'
+import { clearWithoutGroup } from './db/without-group'
 import { openDoor, type Door } from './sync/door'
 import { connectGroup, type GroupConnection, type GroupEvents, type GroupOptions, type GroupStore } from './sync/members-connection'
 
@@ -146,6 +147,8 @@ export async function linkGroup(db: MembersDatabase, phone: MemberPhone, { event
         // Whoever is seen in this (new) room is not away.
         onOnline: phones => {
           events.onOnline?.(phones)
+          // Whoever is in this room holds the group. Before `noteHeard`, whose write has the admin panel read again.
+          clearWithoutGroup(list.group, phones)
           if (phones.some(id => id !== phone.id)) void noteHeard(db, clock()).catch(noop)
           void inDoorQueue(async () => {
             await markSeen(db, phones.filter(id => id !== phone.id), room)
