@@ -191,7 +191,8 @@ nothing marks it, and no statistic needs to ask. A game added afterwards by the 
 - **After Done** only `winningMove`, `winningMoveType` and `note` can change; see "Who may change what".
 - **The timeline** is a list of entries, each with the time `at` and a `kind`. The table's numbers are worked out from them by replaying
   (`src/core/table.ts`), so nothing is stored twice and undo is taking the last entry away. Seats are indexes in `seats`. An entry's `delta` is
-  what really changed: nothing goes below 0, and a loss of life stops at 0, so a request for more gives an entry with less.
+  what really changed: nothing goes below 0, so a request for more gives an entry with less. Only life goes below 0, and only for someone who
+  can't lose or is still in at 0 (since 2026-12-24).
 
   | Kind | Fields besides `at` | Meaning |
   |---|---|---|
@@ -206,17 +207,23 @@ nothing marks it, and no statistic needs to ask. A game added afterwards by the 
   | `bonus-mana` | `seat` | turn order balance: that player used their one mana |
   | `back-in` | `seat` | an out player is in again |
   | `still-in` | `seat` | the answer to "Out?"; running game only, left out when the game is saved (`recorded` in `src/core/timeline.ts`) |
+  | `cant-lose` | `seat`, `on` | "Can't lose", for the player and their team; since 2026-12-24, running game only |
   | `counter` | `seat`, `counter` (`energy`, `experience`, `treasure`, `rad`), `delta` | running game only, as `still-in` |
   | `marker` | `marker` (`monarch`, `initiative`), `seat` or null | who has it from now on, null for nobody; running game only |
   | `ascend` | `seat`, `on` | running game only |
   | `day-night` | `to` (`day`, `night` or null) | for the whole table; running game only |
 
-  The last five rows are **aids** (`AIDS` in `src/core/timeline.ts`): they survive a reload and undo takes them back, but a finished game doesn't keep
+  The last six rows are **aids** (`AIDS` in `src/core/timeline.ts`): they survive a reload and undo takes them back, but a finished game doesn't keep
   them (`recorded`). Quick taps on the same number, within 1.8 seconds and the same way, are one entry (`change` in `src/core/running.ts`), for life as well as
   poison, commander damage, tax and counters.
 
-  Life stops at 0 only when shown: what commander damage takes beyond it is kept, so correcting that damage gives back the right amount;
-  gaining life by hand counts up from 0. Scry and bonus mana
+  What commander damage takes beyond 0 is kept, so correcting that damage gives back the right amount. A **finished game** has neither `cant-lose` nor
+  `still-in`, so a replay doesn't know who counted on below 0: there, and in every older version, life in between stops at 0 and a gain by hand
+  counts up from 0. The places, the winner, the turns and the ways out are the same (`src/core/cant-lose.test.ts`); a chart of life would differ. A finished game
+  holds only kinds and amounts that versions before 2026-12-24 accept (`src/db/finish-game.test.ts`). A **running** game with "Can't lose" in it isn't opened
+  by an older version, which shows the start screen; it stays on the phone until a new game overwrites it.
+
+  Scry and bonus mana
   (turn order balance) came with 5f and are kept with a finished game. The running game's setup also keeps, for Two-Headed Giant, `sides` (a side for each seat), and since 2026-12-16 the rules it started with (`bonuses`, `poisonLimit`, `commanderDamage`; see "A game keeps its rules"). (The end of the game is no entry: it is an `Ending` kept beside the timeline until Done.) A received game's timeline must be made of
   valid entries (`isEntry`).
 

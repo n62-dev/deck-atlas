@@ -58,6 +58,7 @@ The members screens (M6b, `src/features/settings/members.css`) add four small ki
 | Red line | `red-line` | filled #b4231f, white 15 px 700, corners 14, the blue main button right under it | "Admin actions: no passkey" |
 | Progress bars | `steps` | one 4 px bar for each step, `--strong` where reached | starting a group |
 | Recovery code | `code-groups` | `--tile`, corners 18, 20 px monospace 700, groups of four | the recovery code, shown once (`RecoveryCode.svelte`) |
+| Corner button (table) | `.bonus` in `table.css` | 44 px high, corners 14, 13 px 700, in a tile's top corner, 38 px where the slim bar's orbs are; `--raised`, or `--strong` for what is on now | scry and mana; "Can't lose", a blue square with only the shield (spoken "Can't lose"); "Still in", grey, a word or its symbol (Norman, 2026-12-24) |
 
 A card or window sets `--kit-fill: var(--raised)`, so that its fields and chips stand out from it (`confirm.css`, Chronicle's notes).
 

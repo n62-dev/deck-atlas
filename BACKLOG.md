@@ -118,6 +118,13 @@ Four Free-for-all games with 3 players, all recorded live with a timeline (step 
 - **Scry is never tapped:** it goes after the first round anyway, so nobody bothers. Mana was forgotten now and then, as without the
   app. No change for now.
 
+## Actions: drain, ping and other rare changes (Norman, 2026-12-24)
+
+- **Damage or drain to every opponent at once, with the gain:** "Drain" as drawn in `mockups/player-actions.html` (each opponent loses N, then a tap on how much I
+  gain, one Undo for all of it), and a **ping** (each opponent loses 1) without opening pages every time. Norman: useful, but maybe overengineered; how to apply it is
+  open, and it should not be inside Actions. The next update at the earliest.
+- **Later, for the Actions page:** set, double or halve life, and exchange life with a player. All of them can be stored as normal life changes.
+
 ## A force stop can lose the latest changes at the table (emulator test, 2026-12-24)
 
 Android's force stop of Chrome with a game open on the screen lost the latest changes, 2 of 2 times, up to 12 s old; clearing Chrome in the background lost

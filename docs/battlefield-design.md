@@ -134,10 +134,9 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
 - **Life:** the right half of a tile adds, the left half takes away. A tap is 1; holding counts 5 a step, the first after 0.5 s and then one
   every 0.6 s (`COUNT_HOLD` in `src/ui/press.ts`; Norman: it ran away before). Quick taps show their sum beside the number for about two
   seconds and are one change for Undo. − and + stand in the middle of their half, never so near the middle that they touch a two-digit
-  total (Norman); three digits shrink to the width of two.
-- **Life stops at 0.** What commander damage takes beyond that is remembered, so a correction or Undo gives back the right amount. Life gained
-  by hand counts up from 0, and a correction after that gives back as if the damage was never dealt (3 life, 5 commander damage, +1, the 5
-  corrected away: 4).
+  total (Norman); longer ones ("120", "−12", "−107") shrink to the width of two.
+- **Life stops at 0,** except for someone who can't lose or is still in at 0 (below): there it counts on, −7 and a gain of 3 is −4. What commander
+  damage takes beyond 0 is always remembered, so a correction or Undo gives back the right amount, and the question names it ("−4 life").
 - **The small field** shows the table in small: commander damage taken from each opponent, "me" on the player's own place, poison below.
   All places are the same size, so every field looks alike; partners are two numbers in one place. Used counters stand beside it: monarch,
   initiative, ascend and tax left, energy, experience, treasure and rad right (`Marks.svelte`). The whole field opens the player window.
@@ -145,8 +144,19 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
   green above 6 poison, yellow at 12 or more commander damage from one commander (`src/core/warnings.ts`). The border takes the colour of
   whatever is closest to knocking the player out; the numbers are coloured too. Settings › Warning colours switches them off.
 - **Knock-outs:** at 0 life, 10 poison (15 in Two-Headed Giant) or 21 damage from one commander the tile asks "Out?", also inside the player
-  window. Its buttons ignore taps for 0.6 s, because someone may still be tapping. "Still in" asks again only when it gets worse. Whoever is
-  out gets a [gravestone](#gravestones) and can come back in.
+  window. Its buttons ignore taps for 0.6 s, because someone may still be tapping. Whoever is out gets a [gravestone](#gravestones) and can
+  come back in, which counts as "Still in".
+- **"Still in"** (Norman, 2026-12-24) is only the answer to that question; the app doesn't assume why. Each reached limit is asked once, and more of the
+  same doesn't ask again. The tile shows a grey "Still in" button; a tap asks again, on that tile only, and nothing is stored unless the answer
+  is "Out". Above the limit the button goes by itself, and reaching the limit again asks again. The reason in the question, and of the
+  knock-out, is the limit that is new.
+- **"Can't lose"** (Platinum Angel and the like; Norman, 2026-12-24) is a switch at any life, in the player window's Actions. While it is on, life
+  counts on below 0 and no limit asks. It stays on until someone turns it off; at a limit that asks at once ("−7 life. Out or still in"), also
+  about one answered before. K.O. still works (conceding), and the last one in wins at once. That opponents can't win needs nothing: the app
+  only ends a game when one side is left or someone says so.
+- **On the tile** both stand in the corner of scry and mana: "Can't lose" a blue square with a shield, no words, at every size (a tap opens Actions, so
+  a stray tap doesn't switch it off); "Still in" grey, in words where there is room, else a heart with a pulse. With both, only the shield
+  shows. Beside an unused scry or mana both are symbols; with 5 and 6 players one stands at each end of the tile.
 - **Turns** pass clockwise (or the other way, as chosen) and skip players who are out; the number goes up when it comes round to whoever
   started. What isn't rolled is picked here: the big button says **Pick first player**, every name is big and blue where its life total
   stands (life and − / + hidden, the small field still there), and a tap on one makes them first; then, unless the direction is
@@ -156,8 +166,8 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
   Border on active player, on at first; in AMOLED mode only while the controls are awake).
 - **Undo** (in the menu) takes back the latest change of the whole table, as often as needed, including turns and knock-outs. A first
   player chosen on the start screen is no change at the table.
-- **Two-Headed Giant:** the teams are the two columns. Teammates share life (60), poison (limit 15), the turn and the question "Out?"; either
-  can tap. Commander damage is counted on the player who took it, by default as a team total (Settings), and a teammate deals none. Both
+- **Two-Headed Giant:** the teams are the two columns. Teammates share life (60), poison (limit 15), the turn, "Can't lose", and the question "Out?" with
+  its "Still in"; either can tap. 21 commander damage, counted per player, is only that player's question. Commander damage is counted on the player who took it, by default as a team total (Settings), and a teammate deals none. Both
   tiles light up, and the glow reaches twice as far so it covers both.
 
 ## Player window
@@ -168,12 +178,15 @@ table shows dimmed round it. It faces the player who opened it; the X, Back or a
 - **The table in small** with "me" on the own place: a tap on an opponent adds commander damage, which lowers life by the same amount (one
   change). With partners damage and tax are counted for each.
 - **One rule for every number:** a tap adds, holding opens a correction with a large − and +, where a tap is 1 and holding counts in fives.
-  Nothing goes below 0. Tax goes up by 2. Partners share one Tax cell with a half each. The "?" explains it ("How to count").
+  None of them goes below 0. Tax goes up by 2. Partners share one Tax cell with a half each. The "?" explains it ("How to count").
 - **Counters:** monarch and initiative belong to one player at a time (a tap takes them over); ascend is per player; day or night is for the
   whole table (a tap switches, holding turns it off) and shows behind End turn. Also energy, experience, treasure, poison and rad. They are
   timeline entries, so Undo and a reload keep them, but they aren't saved with the finished game.
+- **Actions** (Norman, 2026-12-24) is as wide as two squares and opens a page of the window with three: **Can't lose**, **K.O.** in red and **I win** in blue (in
+  Two-Headed Giant "We win"). Done goes back to the window, or to the table if the tile's shield opened it. More rare actions would go here
+  (BACKLOG.md).
 - **K.O.** asks how: the limit that was reached, gave up, empty library, card effect, other. "Still in" is the last, quiet button of that
-  row. **I win** (with partners "We win") sits beside K.O., with a confirmation.
+  row. **I win** asks for a confirmation.
 - With commander art, the artist's credit stands under the name: "Art by … from Scryfall. ™ & © Wizards of the Coast".
 
 ## Middle strip and menu
@@ -296,7 +309,7 @@ flavour text and "Back in".
   the turn began, lost the same amount in one hit (less only if it left them at 0; who went out by something else in that turn doesn't count), and the gain is their losses together or that amount
   once for each. **Devoured:** the same with 10 or more, or a hit to 0 while someone gained 10 or more, however little was left (lifelink; Norman, 2026-12-24, twelve lines). **Trampled:** one hit of 10 or more that nobody gained. **Burned:** three or more hits of 1 to 3 and none bigger. Otherwise the plain lines for life. A
   knock-out on one's own turn ends that turn, so a gain tapped after it doesn't count. Changes at
-  most 3 seconds apart are one hit, commander damage counts too. Only as exact as people enter damage; nothing of it is stored.
+  most 3 seconds apart are one hit, commander damage counts too. Below 0 every hit counts whole; only one that ends at 0 may have been more. Only as exact as people enter damage; nothing of it is stored.
 - A tile of someone who is out is plain, without commander art.
 
 ## Touch rules
@@ -323,7 +336,7 @@ Touch has broken before: overlapping fingers made life run away. These hold for 
 Norman: every tap area is 48 px, and the buttons keep how they look, where the room allows. A control drawn smaller gets the class
 `tap-area` (`src/app.css`): an invisible 48 px box round its middle takes its taps. Neighbours keep apart, so two tap areas never overlap.
 
-- **The life total keeps its taps:** the orbs, scry and mana reach only into the edges of a tile's halves; the middle of each half stays the
+- **The life total keeps its taps:** the orbs, scry, mana and the buttons beside them reach only into the edges of a tile's halves; the middle of each half stays the
   half's.
 - **Left smaller, on purpose:** the credit links in About (a 48 px box would cover the lines round them), and scry and mana (38 px) in the
   middle row of 5 and 6 players, between the bar and an orb.
@@ -341,7 +354,7 @@ part is in `amoled.css`, `lights.svelte.ts` and `wander.ts`.
 - **Black:** the whole app's background, the tiles, the player window, the menu and the end screen are `#000`, so those pixels are off;
   buttons are a very dark grey. What burned in on the friend's phone was white tiles and the lines between them.
 - **Hidden until a touch:** − and +, zeros, "me" and the small field's cells (three dots when it shows nothing), the names of waiting players,
-  a gravestone's line and "Back in". A touch on a tile brings that tile's things back for 5 seconds. Whoever's turn it is has their name in
+  a gravestone's line and "Back in", "Can't lose" and "Still in" (a first tap where one is hidden only brings it back). A touch on a tile brings that tile's things back for 5 seconds. Whoever's turn it is has their name in
   blue.
 - **The big button** is only its blue words, which work on the first tap. While the controls are awake (the turn passed, or a tap on the
   orbs) the blue button, its grey ring with the turn mark, the four orbs with their bars, and the light and the blue border on whoever's turn it is come back
@@ -374,11 +387,12 @@ Settings › Display › Commander art, off by default and per phone (Norman). G
 - **End turn** is 56 % of `min(60vw, 33vh, 280px)` (`--core` in `app.css`): 115 px on a 360×640 phone, 138 px on a 412×915 one. It sits in
   the middle across, on the line where the first rows meet. In a duel it shrinks (to 60 px at least) so the row of four orbs fits; narrower
   still the orbs stand two and two. The slim bar is 22.4 % of the same measure, at least 44 px wide.
-- **Scry and mana** stand in the corner of their tile away from the big button; on short tiles the − and + step down. Beside the slim bar
+- **Scry and mana, "Can't lose" and "Still in"** stand in the corner of their tile away from the big button; on short tiles the − and + step down. Beside the slim bar
   scry is its eye only, as "Scry 1" would reach the life total.
 - **The words fit the button at any size:** it is a size container, and below about 80 px the plane's name takes one line with "…".
 - `e2e/table-fit.spec.ts` checks every table from 2 to 6 players and Two-Headed Giant at 360×620, 360×640, 375×667, 390×800 and 412×915,
-  on every turn, with and without art: every name, number, field and button inside its tile and under nothing.
+  on every turn, with and without art: every name, number, field and button inside its tile and under nothing. `e2e/table-fit-corner.spec.ts` does the
+  same with "Can't lose" and "Still in" on every tile and life at −7, −12 and −107, also at 150 %, 200 % and sideways.
 
 ### Large text: Chrome's zoom
 
@@ -466,5 +480,5 @@ added later.
 | Final places, worked out from the winners and the knock-outs; shared when players were still in | end |
 | Corrected number of turns | end |
 
-Not recorded: monarch, initiative, ascend, day or night, energy, experience, treasure, rad. They are only an aid during the game, but they
+Not recorded: "Can't lose", "Still in", monarch, initiative, ascend, day or night, energy, experience, treasure, rad. They are only an aid during the game, but they
 survive a reload while it runs.
