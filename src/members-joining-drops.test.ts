@@ -357,10 +357,11 @@ it('H4: a hello again from the same device is sent the intro and the names again
   const rawAdmin = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: w.world.join })
   const device = await byHand(w, 'cleo', newcomer, admin)
   const { hello } = await handshake(w, device, admin, newcomer)
-  expect([device.count('intro'), device.count('names')]).toEqual([1, 1])
+  // The answers are signed and locked on the side, which `settle` doesn't wait for: under load they came a moment later.
+  await vi.waitFor(() => expect([device.count('intro'), device.count('names')]).toEqual([1, 1]))
   await hello()
   await w.settle()
-  expect([device.count('intro'), device.count('names')]).toEqual([2, 2])
+  await vi.waitFor(() => expect([device.count('intro'), device.count('names')]).toEqual([2, 2]))
   const intros = device.got.filter(line => line.action === 'intro')
   expect(intros[1].body.nonce).toBe(intros[0].body.nonce)
   await rawAdmin.close()
@@ -369,10 +370,10 @@ it('H4: a hello again from the same device is sent the intro and the names again
   const refusing = await joinAsAdmin({ keys: w.phones.ada.phone.keys, own: admin, scanned: dan, intro: INTRO, join: w.world.join, refuses: async () => true })
   const removed = await byHand(w, 'dan', dan, admin)
   const again = (await handshake(w, removed, admin, dan)).hello
-  expect([removed.count('intro'), removed.count('names'), removed.count('refused')]).toEqual([1, 0, 1])
+  await vi.waitFor(() => expect([removed.count('intro'), removed.count('names'), removed.count('refused')]).toEqual([1, 0, 1]))
   await again()
   await w.settle()
-  expect([removed.count('intro'), removed.count('names'), removed.count('refused')]).toEqual([2, 0, 2])
+  await vi.waitFor(() => expect([removed.count('intro'), removed.count('names'), removed.count('refused')]).toEqual([2, 0, 2]))
   await refusing.close()
 })
 
