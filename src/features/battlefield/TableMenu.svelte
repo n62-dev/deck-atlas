@@ -1,6 +1,7 @@
 <script lang="ts">
   import { X, FlipHorizontal2 } from '@lucide/svelte'
   import { untrack } from 'svelte'
+  import { outLife } from '../../core/out-life'
   import { turnsOf, type Running } from '../../core/running'
   import { teamOf } from '../../core/table'
   import { bonusOf } from '../../core/turn-order'
@@ -36,7 +37,7 @@
     const [entry, before] = [running.timeline[i], running.timeline[i - 1]]
     return entry.kind !== 'first' || (before?.kind === 'first' && before.seat === entry.seat)
   }
-  const words = (i: number) => describe(running.timeline[i], game.names, seat => bonusOf(running.table, seat), directed(i))
+  const words = (i: number) => describe(running.timeline[i], game.names, seat => bonusOf(running.table, seat), directed(i), outLife(running, i))
   const log = $derived(running.timeline.map((_, i) => ({ text: words(i), turn: turns[i] })).reverse())
   /** Who could have won: everyone who is still in. */
   const stillIn = $derived(running.table.seats.flatMap((seat, i) => (seat.out ? [] : [i])))

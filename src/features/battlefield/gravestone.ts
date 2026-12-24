@@ -123,6 +123,9 @@ export const LAST_HITS: Record<LastHits, string[]> = {
   trampled: ['Trampled', 'Overrun by the Gruul clans', 'Crushed by the gargantuans of Naya', 'Flattened by an Eldrazi titan', 'Run down by a Tarkir horde'],
 }
 
+/** What stands on a stone besides its symbol, name and turn: how they went out in words, and the line. */
+export interface Epitaph { how: string; line: string }
+
 /** The same line every time for the same grave, so it doesn't change while the game goes on. Another game or seat may get the other line. */
 export function lineFor(how: KnockOutHow, seed: number, hits: LastHits | null = null): string {
   const lines = how === 'life' && hits ? LAST_HITS[hits] : GRAVES[how].lines

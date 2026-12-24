@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { startTable, type SeatState } from '../../core/table'
 import type { Entry } from '../../core/timeline'
-import { describe as words, reasonOf } from './changes'
+import { describe as words, outWords, reasonOf } from './changes'
 
 const at = 0
 const names = ['Wren', 'Tobin']
 
 describe('changes in words', () => {
+  it('says the life of who counted on below 0, and "0 life" for everyone else out by life', () => {
+    expect(words({ at, kind: 'knock-out', seat: 0, how: 'life' }, names, undefined, undefined, -4)).toBe('Wren is out, −4 life')
+    expect(outWords('life', 0)).toBe('0 life')
+    expect(outWords('poison', -4)).toBe('poison')
+  })
+
   it.each<[Entry, string]>([
     [{ at, kind: 'life', seat: 0, delta: -5 }, 'Wren: −5 life'],
     [{ at, kind: 'life', seat: 1, delta: 3 }, 'Tobin: +3 life'],

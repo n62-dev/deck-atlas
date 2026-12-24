@@ -334,6 +334,18 @@ for (const { label, change, next } of [
   })
 }
 
+test('the arrow to the second player in turn 1 sleeps with the controls and comes back with them', async ({ page }) => {
+  await amoledGame(page, 4)
+  const [strip, arrow] = [page.getByRole('toolbar', { name: 'Game controls' }), page.locator('.table .turn-arrow')]
+  await expect(strip).not.toHaveClass(/awake/)
+  await expect(arrow).toHaveCSS('opacity', '0')
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(strip).toHaveClass(/awake/)
+  await expect(arrow).toHaveCSS('opacity', '1')
+  await page.clock.runFor(5_500)
+  await expect(arrow).toHaveCSS('opacity', '0')
+})
+
 test('gravestones, the player window and the end screen work in AMOLED mode', async ({ page }) => {
   await amoledGame(page, 3)
   await knockOut(page, 1, 'Gave up')

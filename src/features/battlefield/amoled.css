@@ -42,6 +42,9 @@
 [data-amoled] .table:not(:has(.strip.awake)) .seat::before { opacity:0; transition:opacity .6s; }
 [data-amoled] .table:not(:has(.strip.awake)) .seat.turn::after { opacity:0; transition:opacity .6s; }
 
+/* The arrow to the second player, in turn 1 (Norman, 2026-12-24). */
+[data-amoled] .table:not(:has(.strip.awake)) .turn-arrow { opacity:0; transition:opacity .6s; }
+
 /* Who is out needs no bright gravestone for the rest of the game. */
 [data-amoled] .table .stone { background:none; border:0; }
 [data-amoled] .table .seat:not(.awake, .fresh) .epitaph { visibility:hidden; }

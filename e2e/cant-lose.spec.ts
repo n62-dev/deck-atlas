@@ -73,7 +73,37 @@ test('"Can\'t lose" at 10: down to −7 nothing asks; off, it asks at once; Out'
   await toggle.click()
   await page.keyboard.press('Escape')
   await answer(page, 0, 'Out')
-  await expect(tile(page, 0).getByRole('group', { name: /out in turn 1, 0 life/ })).toBeVisible()
+  // The stone and the menu's list say the life there really was (Norman, 2026-12-24); a normal death says 0 life.
+  await expect(tile(page, 0).getByRole('group', { name: /out in turn 1, −7 life/ })).toBeVisible()
+  await expect(tile(page, 0).getByText('−7 life')).toBeVisible()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(dialog(page).getByText('Player 1 is out, −7 life').first()).toBeVisible()
+})
+
+test('back on K.O. and I win goes to Actions, then to the window, then to the table; from the shield, Actions closes', async ({ page }) => {
+  await startGame(page, 4)
+  await gameOn(page, 0, 'clockwise', false, [{ kind: 'cant-lose', seat: 1, on: true }])
+  const actions = dialog(page).getByRole('heading', { name: 'Actions' })
+  await field(page, 0).click()
+  await dialog(page).getByRole('button', { name: 'Actions' }).click()
+  for (const [button, question] of [['K.O.', /went out$/], ['I win', /wins the game/]] as const) {
+    await dialog(page).getByRole('button', { name: button }).click()
+    await expect(dialog(page).getByRole('heading', { name: question })).toBeVisible()
+    await page.goBack()
+    await expect(actions).toBeVisible()
+  }
+  await page.goBack()
+  await expect(dialog(page).getByRole('button', { name: 'Actions' })).toBeVisible()
+  await page.goBack()
+  await expect(dialog(page)).toBeHidden()
+
+  await shield(page, 1).click()
+  await dialog(page).getByRole('button', { name: 'K.O.' }).click()
+  await page.goBack()
+  await expect(actions).toBeVisible()
+  await page.goBack()
+  await expect(dialog(page)).toBeHidden()
+  await expect(shield(page, 1)).toBeVisible()
 })
 
 test('"Still in" at 0: life counts on below 0 and nothing asks until the button is tapped; above 0 it goes, back at 0 it asks again', async ({ page }) => {

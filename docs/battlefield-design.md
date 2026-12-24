@@ -173,7 +173,7 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
 ## Player window
 
 `PlayerWindow.svelte`, `player-window.css`. A card in the middle of the table with room round it (at least 20 px across, 48 px along), so the
-table shows dimmed round it. It faces the player who opened it; the X, Back or a tap beside it closes it.
+table shows dimmed round it. It faces the player who opened it; the X or a tap beside it closes it, Back goes one page back in it (K.O. and I win to Actions) and then closes it.
 
 - **The table in small** with "me" on the own place: a tap on an opponent adds commander damage, which lowers life by the same amount (one
   change). With partners damage and tax are counted for each.
@@ -301,6 +301,8 @@ flavour text and "Back in".
 
 - **Symbols:** broken heart (life), swords (commander damage), drop (poison), book (empty library), flag (gave up), gavel (a card says "you lose"; read and
   shown, not offered yet, see BACKLOG.md), sparkles (card effect), skull (other). The same symbol stands in the list of places at the end.
+- **Life below 0** (Norman, 2026-12-24): who counted on below 0 ("Can't lose", "Still in") and goes out there has "−4 life" on the stone, in the menu's list and on
+  the end screen (`src/core/out-life.ts`); a normal death says "0 life", however big the last hit. Not on the game's page in Chronicle: the saved game has neither.
 - **Lines** (Norman's pick, 2026-12-18): Magic's lore for each way out, and a friend's lines for poison. At most 60 characters, so they
   fit 6 players on a small phone. The line depends on the game's start, the seat and the turn, so it stays the same during the game; it isn't
   saved.
@@ -357,7 +359,7 @@ part is in `amoled.css`, `lights.svelte.ts` and `wander.ts`.
   a gravestone's line and "Back in", "Can't lose" and "Still in" (a first tap where one is hidden only brings it back). A touch on a tile brings that tile's things back for 5 seconds. Whoever's turn it is has their name in
   blue.
 - **The big button** is only its blue words, which work on the first tap. While the controls are awake (the turn passed, or a tap on the
-  orbs) the blue button, its grey ring with the turn mark, the four orbs with their bars, and the light and the blue border on whoever's turn it is come back
+  orbs) the blue button, its grey ring with the turn mark, the four orbs with their bars, and the light and the blue border on whoever's turn it is, and turn 1's arrow, come back
   together and fade together after 5 seconds (Norman), so nothing but the words stays lit longer. The first tap on a hidden orb only wakes
   them. The sun or moon is dimmer while asleep, the plane's name hidden.
 - **Warnings** light the border for 5 seconds when they change; after that the life total keeps the warning's colour.

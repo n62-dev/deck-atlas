@@ -7,6 +7,7 @@
   import { warningsOf } from '../../core/warnings'
   import Art, { shownArt } from './Art.svelte'
   import { lifeText, reasonOf } from './changes'
+  import type { Epitaph } from './gravestone'
   import Gravestone from './Gravestone.svelte'
   import { ICONS } from './icons'
   import Marks from './Marks.svelte'
@@ -44,8 +45,8 @@
     /** AMOLED mode: hidden things are back for a while after a touch on the tile, and its warning lights the border for a while. */
     awake: boolean
     fresh: boolean
-    /** The line on this player's gravestone, once they are out. */
-    epitaph: string
+    /** The words on this player's gravestone, once they are out. */
+    epitaph: Epitaph
     /** The commander art behind the tile, if it has any. */
     pictures: CardArt[]
     onLife: (delta: number) => void
@@ -109,7 +110,7 @@
   <div class="glow" class:on={!seat.out && warnings.length > 0} style:--warn={worst && WARN_COLORS[worst.kind]} style:--danger={worst?.danger ?? 0}></div>
   <div class="face">
     {#if seat.out}
-      <Gravestone {name} out={seat.out} line={epitaph} onBackIn={onBackIn} />
+      <Gravestone {name} out={seat.out} {epitaph} onBackIn={onBackIn} />
     {:else if asking}
       <div class="ask" class:early={wait.early}>
         <p>{why}. Out or still in</p>

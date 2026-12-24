@@ -50,6 +50,11 @@
   /** Showing one number up close, for correcting it, or the actions, or the question how someone is out, or whether they won; otherwise the whole window. */
   let panel = $state<Target | 'actions' | 'out' | 'win' | null>(untrack(() => (actions ? 'actions' : null)))
   const target = $derived(typeof panel === 'string' ? null : panel)
+  /** What back does on a page of the window: a step back. On the window itself, at the question about a limit, or on the actions if opened there, it closes. */
+  const back = $derived.by(() => {
+    if (asking || panel === null || (actions && panel === 'actions')) return undefined
+    return () => (panel = panel === 'out' || panel === 'win' ? 'actions' : null)
+  })
 
   const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
   const commanderLabel = (from: number, commander: number) => game.commanderLabel(from, commander)
@@ -83,7 +88,7 @@
   const holder = (marker: (typeof MARKERS)[number]) => (table.markers[marker] === null ? null : (game.names[table.markers[marker]!] ?? ''))
 </script>
 
-<Overlay {onClose}>
+<Overlay {onClose} onBack={back}>
   <div class="pw {side}" style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label={name}>
     <div class="head">
       <h2>{name}</h2>

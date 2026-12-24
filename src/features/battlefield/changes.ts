@@ -1,5 +1,5 @@
 import { askedLimit, worstDamage, type SeatState } from '../../core/table'
-import type { Entry } from '../../core/timeline'
+import type { Entry, KnockOutHow } from '../../core/timeline'
 import { BONUSES, type Bonus } from '../../core/turn-order'
 import { HOW } from '../../ui/game-words'
 
@@ -7,11 +7,15 @@ const SIGNED = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
 /** Life as it is shown, with a real minus below 0. */
 export const lifeText = (life: number): string => (life < 0 ? `−${-life}` : `${life}`)
 
+/** How someone went out; who counted on below 0 has the life they had, "−4 life" (`outLife`). */
+export const outWords = (how: KnockOutHow, life: number | null): string => (how === 'life' && life ? `${lifeText(life)} life` : HOW[how])
+
 /**
  * A change in words, for the list in the menu. `bonusOf` says what turn order balance gives a seat, for the words of its scry. `directed`:
  * whether a "first" entry set the direction; picking only who starts writes a placeholder direction that isn't named (emulator test, 2026-12-19).
+ * `life`: what a knock-out by life left them with (`outLife`).
  */
-export function describe(entry: Entry, names: string[], bonusOf: (seat: number) => Bonus | null = () => null, directed = true): string {
+export function describe(entry: Entry, names: string[], bonusOf: (seat: number) => Bonus | null = () => null, directed = true, life: number | null = null): string {
   const who = (seat: number) => names[seat] ?? `Player ${seat + 1}`
   switch (entry.kind) {
     case 'life':
@@ -27,7 +31,7 @@ export function describe(entry: Entry, names: string[], bonusOf: (seat: number) 
     case 'next-turn':
       return 'Turn ended'
     case 'knock-out':
-      return `${who(entry.seat)} is out, ${HOW[entry.how]}`
+      return `${who(entry.seat)} is out, ${outWords(entry.how, life)}`
     case 'scry': {
       const bonus = bonusOf(entry.seat)
       return `${who(entry.seat)}: ${bonus ? BONUSES[bonus].words : 'scry'} done`

@@ -6,7 +6,7 @@
   import { db, live } from '../../db/database'
   import { readDeckNames } from '../../db/seating'
   import { closeOnBack } from '../../ui/close-on-back'
-  import { HOW, listOf, MOVE_TYPES } from '../../ui/game-words'
+  import { listOf, MOVE_TYPES } from '../../ui/game-words'
   import { grow } from '../../ui/grow'
   import { lifeText } from './changes'
   import { duration, ordinal } from './end'
@@ -109,7 +109,7 @@
             {#if won}
               {draw ? 'draw' : `${lifeText(shownLife(table.seats[seat]))} life left`}
             {:else if out}
-              {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{HOW[out.how]}<br />turn {out.turn}
+              {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{game.epitaph(seat).how}<br />turn {out.turn}
             {:else}
               still in{shared ? ', shared place' : ''}
             {/if}
