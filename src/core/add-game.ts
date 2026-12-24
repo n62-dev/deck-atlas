@@ -16,6 +16,8 @@ export interface AddedSeat {
 export interface AddedGame {
   /** The evening, as a date field gives it: "2026-12-19". */
   day: string
+  /** When it began, as a time field gives it: "20:00". Before 6 it is the night after that evening (`eveningOf`). */
+  time: string
   seats: AddedSeat[]
   note: string
 }
@@ -23,20 +25,31 @@ export interface AddedGame {
 export const EMPTY_SEAT: AddedSeat = { player: '', deck: '', won: false }
 export const MOST_SEATS = MAX_PLAYERS
 
+const twoDigits = (part: number): string => String(part).padStart(2, '0')
 /** A day as a date field has it, by the phone's clock. */
-export const dayText = (date: Date): string =>
-  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-')
+export const dayText = (date: Date): string => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(twoDigits).join('-')
 
 /** The evening it is now: until 6 in the morning still yesterday's. */
 export const tonight = (now: number): string => dayText(eveningOf(now))
 
-/** What `create` saves, or null while something is missing: a day that isn't to come, 2 players or more, each once and with a deck of their own seat, and a winner (several are a draw). */
-export function addedGame({ day, seats, note }: AddedGame, now: number): { result: GameResult; playedAt: number; note: string } | null {
-  const [year, month, date] = day.split('-').map(Number)
-  const evening = new Date(year, month - 1, date, 20)
+/** When a game of this evening at this time began; NaN while one of them is empty. */
+function beganAt(day: string, time: string): number {
+  const [[year, month, date], [hours, minutes]] = [day.split('-').map(Number), time.split(':').map(Number)]
+  return day && time ? new Date(year, month - 1, date + (hours < 6 ? 1 : 0), hours, minutes).getTime() : NaN
+}
+
+/** The time to begin with: 20:00, or the time it is while 20:00 of that evening is still to come. */
+export function usualTime(day: string, now: number): string {
+  const clock = new Date(now)
+  return beganAt(day, '20:00') > now ? `${twoDigits(clock.getHours())}:${twoDigits(clock.getMinutes())}` : '20:00'
+}
+
+/** What `create` saves, or null while something is missing: a day and time that aren't to come, 2 players or more, each once and with a deck of their own seat, and a winner (several are a draw). */
+export function addedGame({ day, time, seats, note }: AddedGame, now: number): { result: GameResult; playedAt: number; note: string } | null {
+  const playedAt = beganAt(day, time)
   const played = seats.filter(seat => seat.player)
   const winners = played.flatMap((seat, side) => (seat.won ? [side] : []))
-  if (!day || Number.isNaN(evening.getTime()) || day > tonight(now)) return null
+  if (Number.isNaN(playedAt) || playedAt > now) return null
   if (played.length < 2 || !winners.length || played.some(seat => !seat.deck) || new Set(played.map(seat => seat.player)).size < played.length) return null
   if (deckTwice(played.map(seat => seat.deck))) return null
   return {
@@ -47,8 +60,7 @@ export function addedGame({ day, seats, note }: AddedGame, now: number): { resul
       firstSeat: null,
       direction: null,
     },
-    // 20:00 that evening, as nobody is asked for the time; not later than now.
-    playedAt: Math.min(evening.getTime(), now),
+    playedAt,
     note: note.trim(),
   }
 }

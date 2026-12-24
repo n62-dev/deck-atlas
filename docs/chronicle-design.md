@@ -413,7 +413,9 @@ battlefield-design.md).
 ## Adding a game afterwards (built 2026-12-24)
 
 Norman's pick A of `mockups/add-game.html`: **"+"** at the end of the title's line in Games, on the admin's device only, opens one page (`AddGame.svelte`,
-`src/core/add-game.ts`): the evening (today unless changed, never later), up to 6 players, each with their deck (the one they played last is filled in, others' decks
+`src/core/add-game.ts`): the evening (today unless changed) and the time (**20:00** unless changed), up to 6 players, each with their deck (the one they played last is filled in, others' decks
 can be picked too, but not one that is at another seat), **Won** (several are a draw), and an optional note. Lines left empty don't count. The type isn't asked: two players are a Duel, more a Free-for-all.
-It is saved at 20:00 of that evening, without turns, times or places, as a game from the old page. Its page opens afterwards: the winning move can be added there,
+The time was added the same day (Norman): it is when the game began, and before 6:00 it is the night after that evening, so it stands in that evening's list.
+A day or time still to come, or an empty one, can't be saved; so for tonight, before 20:00, the time filled in is the time it is.
+It is saved without turns, an end or places, as a game from the old page. Its page opens afterwards: the winning move can be added there,
 the decks put right, or the game deleted.
