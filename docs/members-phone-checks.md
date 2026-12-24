@@ -23,14 +23,14 @@ storage of its own).
 
 ## C. Removing and coming back
 7. **fp6:** shield › the iPhone's device › Remove. The fp6 makes a new secret. **iPhone** (online): shows "Wren removed this device",
-   data hidden, "Join again with new keys" and "Leave the group". The fp6's group page has it in the "Removed" fold with the date.
+   data hidden, "Join again with new keys" and "Leave the group". The fp6's admin panel, Devices, has it in the "Removed" fold with the date.
 8. **iPhone:** Join again with new keys; scan in with the fp6 as in 2. Same data as the fp6.
 9. **Away device:** with a third device (the Jelly Star, or the iPhone in airplane mode) on the list, remove another one while it is
    offline; bring it back online within a day: it moves to the new secret by itself (the door) and gets the data. Nothing is shown. Only the admin's device
    and the Pi hold the door now: one of them has to be online (a member's device doesn't help).
 
 9a. **iPhone (a second device for Tobin):** join again as Tobin and tick "Remove Tobin's old device" before scanning. The admin key is
-    asked twice (add, then remove). Afterwards Tobin is listed once, the old device under "Removed".
+    asked twice (add, then remove). Afterwards Tobin is listed once, the old device under "Removed" (admin panel, Devices).
 9b. **Camera app scan:** scan a join QR code with the phone's own camera app (not inside Deck Atlas). The link opens the app and
     shows the check code; it matches the other screen.
 

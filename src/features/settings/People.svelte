@@ -1,17 +1,15 @@
 <script lang="ts">
   import { Plus, Server } from '@lucide/svelte'
-  import Fold from '../../ui/Fold.svelte'
   import Help from '../../ui/Help.svelte'
   import NearbyNote from './NearbyNote.svelte'
   import type { Nearby } from './nearby'
   import type { People } from '../../db/people'
-  import { dayOf } from '../../ui/when'
 
   /**
-   * Who is in the group, for everyone (docs/members-design.md sections 1 and 8): people by name, once each, online or not; a server as a small icon with a dot beside the heading (a tap says what it is), never a person; the devices
-   * taken off the list in a fold, for the admin only (`admin`). `nearby.online` are the ids of the devices on the line now; this phone's person is always online. A "?" beside the heading says how sharing works; under the list a quiet line only when something is off (`NearbyNote.svelte`). With `onAdd` (the admin) a "+" at the end of the heading opens "Add a device".
+   * Who is in the group, for everyone (docs/members-design.md sections 1 and 8): people by name, once each, online or not; a server as a small icon with a dot beside the heading (a tap says what it is), never a person.
+   * `nearby.online` are the ids of the devices on the line now; this phone's person is always online. A "?" beside the heading says how sharing works; under the list a quiet line only when something is off (`NearbyNote.svelte`). With `onAdd` (the admin) a "+" at the end of the heading opens "Add a device".
    */
-  const { view, nearby, admin, onAdd }: { view: People; nearby: Nearby; admin: boolean; onAdd?: () => void } = $props()
+  const { view, nearby, onAdd }: { view: People; nearby: Nearby; onAdd?: () => void } = $props()
   const online = $derived(nearby.online ?? [])
 
   const on = (person: People['people'][number]) => person.me || person.phones.some(id => online.includes(id))
@@ -47,14 +45,6 @@
   {/each}
 </ul>
 <NearbyNote {nearby} />
-
-{#if admin && view.removed.length}
-  <Fold label="Removed" count={view.removed.length}>
-    {#each view.removed as device (device.id)}
-      <p class="gone">{device.name}, removed {dayOf(new Date(device.at))}</p>
-    {/each}
-  </Fold>
-{/if}
 
 <style>
   .dot {
@@ -116,11 +106,5 @@
     width: 8px;
     height: 8px;
     box-shadow: 0 0 0 2px var(--color-bg);
-  }
-
-  .gone {
-    padding: 6px 8px;
-    color: var(--soft);
-    font-size: 14px;
   }
 </style>

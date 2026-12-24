@@ -20,7 +20,7 @@
   import ShareFile from './ShareFile.svelte'
 
   /**
-   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; who is the admin; the people by name with the servers and the Removed fold (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); for a new admin a window once (`AdminWelcome.svelte`) says the shield is where it is; "Send or open a file"; a quiet "Scan in with the admin" for a member; Leave, in red; the connection log, a little apart below it (only for debugging, it goes later).
+   * The group's page, one tap from Settings' first page (docs/members-design.md section 8). Its name, with Rename as an icon after it for the admin, and the Admin icon beside it; who is the admin; the people by name with the servers (`People.svelte`); an icon for the admin panel (for a member the way to the recovery code); for a new admin a window once (`AdminWelcome.svelte`) says the shield is where it is; "Send or open a file"; a quiet "Scan in with the admin" for a member; Leave, in red; the connection log, a little apart below it (only for debugging, it goes later).
    * A device taken off the list sees only that, with Join again and Leave (`RemovedDevice.svelte`). The group's data and its running game go together, so leaving waits until the game
    * is over. Leaving deletes the group's database and starts the app anew with another group or none (et-28); once the group is gone in another window, `onLeft` goes back to Settings.
    */
@@ -112,7 +112,7 @@
         <p><b>{$people.adminName}</b> is the admin. Tell {$people.adminName} when something looks wrong.</p>
       {/if}
 
-      {#if $people}<People view={$people} {nearby} {admin} onAdd={admin ? () => (adding = true) : undefined} />{/if}
+      {#if $people}<People view={$people} {nearby} onAdd={admin ? () => (adding = true) : undefined} />{/if}
 
       <ShareFile groupName={name} />
       <!-- For a device that was away past the door to the old room: it catches up with the admin's device (the admin's own has nobody to scan in with). -->

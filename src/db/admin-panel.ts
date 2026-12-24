@@ -1,5 +1,5 @@
 import { kindOf } from '../core/fields'
-import { DEVICE_PASSKEY, type ListPhone } from '../crypto/list'
+import { DEVICE_PASSKEY, type ListPhone, type RemovedPhone } from '../crypto/list'
 import type { Database } from './database'
 import { freshStart, type FreshStartOptions } from './fresh-start'
 import { awayDevices } from './members-doors'
@@ -35,6 +35,11 @@ export async function devicesOf(db: MembersDatabase, own: string, now = Date.now
     label: phone.kind === 'server' || count(phone.player) >= 2 ? phone.label : '',
   })
   return [...list.phones].sort((a, b) => Number(b.id === own) - Number(a.id === own) || a.name.localeCompare(b.name)).map(row)
+}
+
+/** The devices taken off the list, newest first: the signed list names them and says when. */
+export async function readRemoved(db: MembersDatabase): Promise<RemovedPhone[]> {
+  return [...((await currentList(db))?.removed ?? [])].sort((a, b) => b.at - a.at)
 }
 
 export interface FreshPreview {

@@ -83,7 +83,7 @@ export interface ListBody {
   /** The recovery key's public keys, and its private keys locked with the recovery code (`makeRecoveryKeys`). Travels with every list. */
   recovery: { keys: WireKeys; box: string }
   phones: ListPhone[]
-  /** Phones that were removed, for good: their ids can't be listed again (H9), and the admin panel and the group's "Removed" fold name them. Only grows; in ascending order of `id`; at most `MAX_REMOVED`. */
+  /** Phones that were removed, for good: their ids can't be listed again (H9), and the admin panel's "Removed" fold names them. Only grows; in ascending order of `id`; at most `MAX_REMOVED`. */
   removed: RemovedPhone[]
   /** Edits the admin vouched for: they count without a listed signer or a signature. Sorted. */
   kept: string[]

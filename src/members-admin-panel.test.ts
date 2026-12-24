@@ -3,7 +3,7 @@ import { toBase64Url, type Bytes } from './crypto/bytes'
 import { listKey, makeUpPhone, sent } from './crypto/made-up-list'
 import { makeUpPasskey, type MadeUpPasskey } from './crypto/made-up-passkey'
 import { bodyOf, type AdminPasskey } from './crypto/list'
-import { devicesOf, previewFreshStart, readSnapshots } from './db/admin-panel'
+import { devicesOf, previewFreshStart, readRemoved, readSnapshots } from './db/admin-panel'
 import { currentList } from './db/members-database'
 import { takeEdits, takeList } from './db/members-store'
 import { takeSnapshot } from './db/snapshots'
@@ -62,6 +62,7 @@ it('F1: what a removed device signs after its removal is not stored, not passed 
   expect((await ada.db.edits.toArray()).filter(edit => edit.signer === w.phones.xena.made.id && edit.time >= 5_000_000)).toEqual([])
   // Her keys stay on the list, so that she can't come back and her line identity is known.
   expect((await currentList(ada.db))!.removed.map(({ id }) => id)).toEqual([w.phones.xena.made.id])
+  expect((await readRemoved(ada.db)).map(({ id, at }) => [id, at])).toEqual([[w.phones.xena.made.id, NOW]])
 })
 
 it('shows what a Fresh start from a snapshot would take back, by kind with names, and signs it', async () => {

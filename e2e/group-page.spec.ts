@@ -121,7 +121,7 @@ test('a new admin sees the window about the shield once; OK closes it for good, 
   await expect(tobin.getByRole('dialog', { name: 'You are the admin' })).toHaveCount(0)
 })
 
-test('the group’s page ends with Send or open a file, Leave the group, and then the connection log; a member sees no Removed fold and no Wi-Fi row', async ({ browser }) => {
+test('the group’s page ends with Send or open a file, Leave the group, and then the connection log; there is no Wi-Fi row', async ({ browser }) => {
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
   await openTab(page, 'Settings')

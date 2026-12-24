@@ -106,7 +106,7 @@ test('Devices lists every device, and removing one asks first and leaves the oth
   await expect(wren.getByRole('button', { name: 'Remove' })).toHaveCount(0)
 })
 
-test('a device the admin removed is told through the door of the old room, shows that it was removed, with its data hidden, and the group page of the admin lists it in the Removed fold by name and date', async ({ browser, browserName }) => {
+test('a device the admin removed is told through the door of the old room, shows that it was removed, with its data hidden, and the admin panel’s Devices lists it in the Removed fold by name and date', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   test.slow()
   const { wren, tobin, relay } = await twoPhones(browser)
@@ -130,9 +130,13 @@ test('a device the admin removed is told through the door of the old room, shows
   await openTab(tobin, 'Atlas')
   await expect(tobin.getByRole('heading', { name: 'This device was removed' }).filter({ visible: true })).toBeVisible()
 
-  // The admin's group page lists it in the Removed fold: its name, and the day.
+  // The admin's group page doesn't name it; the panel's Devices lists it in the Removed fold: its name, and the day.
   await wren.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(wren.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
+  await expect(wren.locator('summary', { hasText: 'Removed' })).toHaveCount(0)
+  await panel(wren).click()
+  await row(wren, 'Devices').click()
+  await expect(wren.getByText(/^Tobin, removed /)).toBeHidden()
   await wren.locator('summary', { hasText: 'Removed' }).click()
   await expect(wren.getByText(/^Tobin, removed \w{3} \d{1,2} \w{3}$/)).toBeVisible()
 })

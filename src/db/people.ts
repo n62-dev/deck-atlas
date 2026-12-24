@@ -1,8 +1,7 @@
 import { mergeFinder } from '../core/merged-into'
-import type { RemovedPhone } from '../crypto/list'
 import type { Database } from './database'
 
-/** Who is in the group, for its page (docs/members-design.md sections 1 and 8): people by name, once each, servers apart, and the devices that were removed. */
+/** Who is in the group, for its page (docs/members-design.md sections 1 and 8): people by name, once each, and servers apart. */
 
 export interface Person {
   /** The player's record id after merges. */
@@ -24,8 +23,6 @@ export interface People {
   people: Person[]
   /** A green dot, never a person. */
   servers: Server[]
-  /** The devices taken off the list, newest first: the signed list names them and says when. */
-  removed: RemovedPhone[]
   adminName: string
 }
 
@@ -50,5 +47,5 @@ export async function readPeople(db: Database): Promise<People | null> {
     byPlayer.set(id, person)
   }
   const people = [...byPlayer.values()].sort((a, b) => a.name.localeCompare(b.name))
-  return { people, servers, removed: [...list.removed].sort((a, b) => b.at - a.at), adminName: people.find(person => person.admin)?.name ?? '' }
+  return { people, servers, adminName: people.find(person => person.admin)?.name ?? '' }
 }

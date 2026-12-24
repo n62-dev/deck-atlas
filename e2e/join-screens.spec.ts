@@ -80,11 +80,13 @@ test('a player who left and scans in again: the admin removes the old entry in t
   // The panel lists the admin's device and Tobin's new one only: the old entry is off the list (and in the Removed fold).
   await wren.getByRole('button', { name: 'Admin', exact: true }).click()
   await expect(wren.getByRole('button', { name: /^Devices/ })).toContainText('2 devices', { timeout: 30_000 })
-  await wren.getByRole('button', { name: 'Back', exact: true }).last().click()
-  await expect(wren.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveText([/Tobin/, /Wren/])
+  await wren.getByRole('button', { name: /^Devices/ }).click()
   await wren.locator('summary', { hasText: 'Removed' }).click()
   await expect(wren.getByText(/^Tobin, removed /)).toBeVisible()
-  // Only the admin sees the Removed fold.
+  for (let page = 0; page < 2; page++) await wren.getByRole('button', { name: 'Back', exact: true }).last().click()
+  await expect(wren.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveText([/Tobin/, /Wren/])
+  // The group's page names no removed device, to anyone.
+  await expect(wren.locator('summary', { hasText: 'Removed' })).toHaveCount(0)
   await expect(tobin.getByRole('list', { name: 'People' })).toBeVisible()
   await expect(tobin.locator('summary', { hasText: 'Removed' })).toHaveCount(0)
 })
