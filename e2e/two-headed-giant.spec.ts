@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseGame, drawFirstAs, knockOut, openStart, passTurn, pick, pickByHand, savedGamesAfterDone, seatEveryone, settled } from './helpers.js'
+import { action, chooseGame, drawFirstAs, knockOut, openStart, passTurn, pick, pickByHand, savedGamesAfterDone, seatEveryone, settled } from './helpers.js'
 import { openSettingsTopic, openTab, pickGameType } from './phones.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -145,7 +145,7 @@ test('15 poison asks "Out?" on both tiles of the team, and a team can win by say
 
   // "We win" in the window of either player ends the game for the team.
   await field(page, 3).click()
-  await page.getByRole('button', { name: 'We win' }).click()
+  await action(page, 'We win')
   await expect(page.getByText('Player 1 + Player 4 win the game')).toBeVisible()
   await page.getByRole('button', { name: 'Yes, we won' }).click()
   await expect(end(page).getByRole('heading', { name: 'Player 1 and Player 4 win' })).toBeVisible()

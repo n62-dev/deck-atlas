@@ -115,8 +115,8 @@ for (const { count, label, change } of [
     if (change) await changeGame(page, change)
     for (const busy of [false, true]) {
       if (busy) {
-        // Damage from an opponent, poison, and counters, markers and tax beside the small fields.
-        const entries: object[] = [{ kind: 'marker', marker: 'monarch', seat: 1 }, { kind: 'ascend', seat: 0, on: true }]
+        // Damage from an opponent, poison, "Can't lose", and counters, markers and tax beside the small fields.
+        const entries: object[] = [{ kind: 'marker', marker: 'monarch', seat: 1 }, { kind: 'ascend', seat: 0, on: true }, { kind: 'cant-lose', seat: count - 1, on: true }]
         for (let seat = 0; seat < count; seat++) entries.push(
           { kind: 'commander-damage', seat, from: seat % 2 ? seat - 1 : (seat + 1) % count, commander: 0, delta: 12 },
           { kind: 'poison', seat, delta: 3 },

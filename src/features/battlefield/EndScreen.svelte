@@ -8,6 +8,7 @@
   import { closeOnBack } from '../../ui/close-on-back'
   import { HOW, listOf, MOVE_TYPES } from '../../ui/game-words'
   import { grow } from '../../ui/grow'
+  import { lifeText } from './changes'
   import { duration, ordinal } from './end'
   import './end-screen.css'
   import { GRAVES } from './gravestone'
@@ -106,7 +107,7 @@
           <span><strong>{unitName(seat)}</strong><small>{unitDecks(seat)}</small></span>
           <em>
             {#if won}
-              {draw ? 'draw' : `${shownLife(table.seats[seat])} life left`}
+              {draw ? 'draw' : `${lifeText(shownLife(table.seats[seat]))} life left`}
             {:else if out}
               {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{HOW[out.how]}<br />turn {out.turn}
             {:else}

@@ -80,6 +80,8 @@ for (const count of [2, 3, 4, 5, 6]) {
           buttons.filter(b => b.offsetWidth < 48 || b.offsetHeight < 48).map(b => `${b.getAttribute('aria-label') ?? b.textContent} ${b.offsetWidth}x${b.offsetHeight}`))
         expect(small, at).toEqual([])
         expect(await unreachable(page, '.pw'), at).toEqual([])
+        await page.locator('.pw').getByRole('button', { name: 'Actions' }).click()
+        expect(await unreachable(page, '.pw'), `${at}, the actions`).toEqual([])
         await page.locator('.pw').getByRole('button', { name: 'K.O.' }).click()
         expect(await unreachable(page, '.pw'), `${at}, how is the player out`).toEqual([])
         await page.locator('.pw').getByRole('button', { name: 'Close' }).click()

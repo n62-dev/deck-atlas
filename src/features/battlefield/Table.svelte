@@ -53,8 +53,8 @@
     game.openPlanes(planeCards.deck(prefs.planeSets).map(card => card.id))
     planesOpen = true
   }
-  /** The seat whose player window is open. */
-  let opened = $state<number | null>(null)
+  /** The seat whose player window is open, and whether it opened at its Actions. */
+  let opened = $state<{ seat: number; actions: boolean } | null>(null)
   const SkyIcon = $derived(table.sky ? ICONS[table.sky] : null)
   // The game timer, once a second.
   let now = $state(Date.now())
@@ -249,7 +249,7 @@
       epitaph={game.epitaph(i)}
       pictures={picturesOf(i)}
       onLife={delta => game.changeLife(i, delta)}
-      onOpen={() => (opened = i)}
+      onOpen={actions => (opened = { seat: i, actions })}
       onBonus={bonus => game.useBonus(i, bonus)}
       onChoose={() => choose(i)}
       onOut={() => game.knockOutAtLimit(i)}
@@ -287,8 +287,8 @@
   {#if arrowTo !== null}<TurnArrow first={table.first!} second={arrowTo} />{/if}
 </div>
 
-{#if opened !== null && opened < count}
-  <PlayerWindow {game} {running} index={opened} {places} warn={prefs.warnings} pictures={picturesOf(opened)} onClose={() => (opened = null)} />
+{#if opened && opened.seat < count}
+  <PlayerWindow {game} {running} index={opened.seat} actions={opened.actions} {places} warn={prefs.warnings} pictures={picturesOf(opened.seat)} onClose={() => (opened = null)} />
 {/if}
 
 {#if planesOpen && game.planes}

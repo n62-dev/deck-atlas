@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { knockOut, passTurn, pickByHand, savedGames, savedGamesAfterDone, startGame, startWith } from './helpers.js'
+import { action, knockOut, passTurn, pickByHand, savedGames, savedGamesAfterDone, startGame, startWith } from './helpers.js'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -105,7 +105,7 @@ test('Back to game keeps the typed move, its type and the description for the ne
 
   // Ended again another way, by someone saying so.
   await field(page, 0).click()
-  await page.getByRole('button', { name: 'I win' }).click()
+  await action(page, 'I win')
   await window(page, 'Player 1').getByRole('button', { name: 'Yes, I won' }).click()
   await expect(end(page).getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()
   await expect(move()).toHaveValue('Thassa\'s Oracle')
@@ -148,14 +148,14 @@ test('"I win" asks first, ends the game for everyone and shares second place', a
   await startGame(page, 4)
   await knockOut(page, 3, 'Gave up')
   await field(page, 1).click()
-  await page.getByRole('button', { name: 'I win' }).click()
+  await action(page, 'I win')
   await expect(window(page, 'Player 2').getByText('Player 2 wins the game')).toBeVisible()
   await window(page, 'Player 2').getByRole('button', { name: 'Not yet' }).click()
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(end(page)).toBeHidden()
 
   await field(page, 1).click()
-  await page.getByRole('button', { name: 'I win' }).click()
+  await action(page, 'I win')
   await window(page, 'Player 2').getByRole('button', { name: 'Yes, I won' }).click()
   await expect(end(page).getByRole('heading', { name: 'Player 2 wins' })).toBeVisible()
   await expect(end(page).getByRole('listitem')).toHaveText([/^1st Player 2/, /^2nd Player 1.*still in, shared place/, /^2nd Player 3.*still in, shared place/, /^4th Player 4.*gave up/])
@@ -258,7 +258,7 @@ test('the tap that ends the game does not land on the end screen', async ({ page
   await startGame(page, 3)
   await knockOut(page, 1, 'Other')
   await field(page, 2).click()
-  await page.getByRole('button', { name: 'K.O.' }).click()
+  await action(page, 'K.O.')
   // Tapping "Other" ends the game; right after that nothing on the end screen takes a tap yet, and a moment later it does.
   const takesTaps = await page.evaluate(async () => {
     const pill = [...document.querySelectorAll<HTMLElement>('[role=dialog] button')].find(button => button.textContent?.trim() === 'Other')!

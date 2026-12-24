@@ -60,10 +60,10 @@
    that (Chrome's zoom at 200 %, et-13) still shows the number at 18px, over the small field (z-index). */
 .table .face { --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - 108px) / .76)); }
 .table .life { position:absolute; z-index:2; left:0; right:0; top:44px; bottom:64px; display:flex; align-items:center; justify-content:center; line-height:.76; font-weight:750;
-  font-variant-numeric:tabular-nums; pointer-events:none; font-size:max(18px, var(--life)); }
-/* Three digits are half as wide again as two: they shrink to the width of two, so whatever keeps clear of a two-digit total, − and + above all,
-   keeps clear of them too (et-37). */
-.table .life.three { font-size:max(18px, var(--life) * 2 / 3); }
+  font-variant-numeric:tabular-nums; pointer-events:none; }
+/* More than two signs ("120", "−12", "−107"; a minus is a little wider than a digit, so it counts 1.2) shrink to the width of two, so whatever keeps clear of a two-digit total, − and + above all, keeps
+   clear of them too (et-37). */
+.table .life { font-size:max(18px, var(--life) * 2 / max(2, var(--signs, 2))); }
 .table .strip-top .life { top:calc(var(--size) / 2 + 22px); }
 .table .strip-top .face { --life:min(calc(var(--h) * .36), calc(var(--w) * .34), calc((var(--h) - var(--size) / 2 - 130px) / .76)); }
 .table .is-red { color:var(--redtext); }
@@ -131,17 +131,23 @@
   background:linear-gradient(var(--raised), var(--raised)) padding-box, conic-gradient(#f5edc8, #3b8fd4, #7a6a80, #d9482f, #3a9a5b, #f5edc8) border-box; }
 .table .bonus.now { background:var(--strong); color:var(--on-strong); }
 .table .bonus.mana svg { width:26px; height:26px; }
-.table .strip-left .bonus.scry { left:auto; right:5px; } .table .strip-right .bonus.mana { right:auto; left:5px; }
+.table .strip-left .bonus.scry { left:auto; right:5px; } .table .strip-right .bonus:is(.mana, .state) { right:auto; left:5px; }
+/* "Can't lose" (blue, the shield) and "Still in" (grey, in words where there is room) stand in the same corner, beside scry or mana if one is there. */
+.table .bonus.state { right:5px; padding:0; } .table .bonus.state svg { width:22px; height:22px; }
+.table .bonus.still { padding:0 10px; } .table .bonus.still svg { display:none; }
+.table .two-bonuses .bonus { padding:0; } .table .two-bonuses .bonus span { display:none; } .table .two-bonuses .bonus.still svg { display:block; }
+.table .strip-left.two-bonuses .bonus.state { right:54px; } .table .strip-right.two-bonuses .bonus.state { left:54px; }
+.table .seat:is(.bottom, .top):has(.mana) .bonus.state { right:auto; left:5px; }
 /* With 2 and 3 players the strip runs along the top edge of the tile at the bottom, and the orbs beside the big button reach 22px into it. */
 .table:not(.slim) .strip-top .bonus { margin-top:18px; }
 .table .has-bonus .name { max-width:calc(100% - 108px); }
 /* In a tile whose top corner lies under the big button (2 to 4 players), the orbs on the line beside it reach --reach px along the top edge,
    so the name stands in the middle of the room left beside them; on the other side 32px, or the room scry or mana takes there. */
 .table:not(.slim) :is(.strip-left, .strip-right) .name { --lo:32px; max-width:calc(100% - var(--lo) - var(--reach) - 4px); left:calc(50% + (var(--lo) - var(--reach) - 4px) / 2); }
-.table:not(.slim) :is(.strip-left, .strip-right).has-bonus .name { --lo:92px; }
+.table:not(.slim) :is(.strip-left, .strip-right).has-bonus .name { --lo:92px; } .table:not(.slim) :is(.strip-left, .strip-right).two-bonuses .name { --lo:102px; padding:0 4px; }
 .table:not(.slim) .strip-left .name { left:calc(50% - (var(--lo) - var(--reach) - 4px) / 2); }
 @container (max-height: 250px) {
-  .table :is(.left, .right) .bonus.scry { padding:0; } .table :is(.left, .right) .bonus.scry span { display:none; }
+  .table :is(.left, .right) .bonus { padding:0; } .table :is(.left, .right) .bonus span { display:none; } .table :is(.left, .right) .bonus.still svg { display:block; }
   .table :is(.strip-left, .strip-right) .bonus { height:38px; min-width:38px; }
   .table :is(.left, .right).has-bonus .half span { top:max(44%, 60px); }
 }

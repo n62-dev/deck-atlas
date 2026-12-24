@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { FRIDAY, groupWith } from './atlas-group.js'
+import { gameOn } from './fit.js'
 import { openStart, pick, pickByHand, rolls, seat } from './helpers.js'
 import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 
@@ -13,9 +14,9 @@ import { openGroupRow, openTab, openTopic, phone, test } from './phones.js'
 /** The allowed exceptions, as where they are and why. */
 const EXCEPTIONS = {
   '.seat .who button': 'a game’s player and deck are two to a row of 64 px, so each has half of it',
-  // The tiles of the middle row with 5 and 6 players.
-  '.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus':
-    'scry and mana (drawn 38 px) stand between the bar and an orb; tap areas grown away from them would take taps meant for the life total',
+  // The tiles of the middle row with 5 and 6 players, and those above and below it with two buttons in their corners.
+  '.table.slim :is(.left, .right):is(.two-bonuses, :not(.column-left, .column-right)) .bonus':
+    'scry, mana, "Can\'t lose" and "Still in" (drawn 38 px) stand between the bar and an orb; tap areas grown away from them would take taps meant for the life total',
 }
 
 const MIN = 48
@@ -106,7 +107,13 @@ test('the table: start screen, strip, pills, windows, menu, who won, end screen'
   await look('table, playing')
   await tile(0).getByRole('button', { name: /^Commander damage, poison and counters/ }).click()
   await look('player window')
-  await page.getByRole('button', { name: 'K.O.' }).click()
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await look('player window, actions')
+  await page.getByRole('dialog').getByRole('button', { name: "Can't lose" }).click()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await look('table, one can\'t lose')
+  await tile(0).getByRole('button', { name: "Can't lose" }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'K.O.' }).click()
   await look('player window, out how')
   await page.getByRole('dialog').getByRole('button', { name: 'Gave up', exact: true }).click()
   await look('table, one out')
@@ -161,6 +168,8 @@ test('the table with 6 players: the slim bar, pills, scry and mana', async ({ pa
   await look('table, who is second')
   await pick(page, 1)
   await look('table, playing')
+  await gameOn(page, 0, 'clockwise', true, Array.from({ length: 6 }, (_, seat) => ({ kind: 'cant-lose', seat, on: true })))
+  await look('table, nobody can lose')
   expect(small).toEqual([])
 })
 

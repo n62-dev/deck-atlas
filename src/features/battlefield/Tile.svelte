@@ -1,12 +1,12 @@
 <script lang="ts">
   import { Droplet } from '@lucide/svelte'
   import type { CardArt } from '../../ui/card-art'
-  import { isAsking, shownLife, type SeatState } from '../../core/table'
+  import { isAsking, isStillIn, shownLife, type SeatState } from '../../core/table'
   import { BONUSES, type Bonus } from '../../core/turn-order'
   import type { Marker } from '../../core/timeline'
   import { warningsOf } from '../../core/warnings'
   import Art, { shownArt } from './Art.svelte'
-  import { reasonOf } from './changes'
+  import { lifeText, reasonOf } from './changes'
   import Gravestone from './Gravestone.svelte'
   import { ICONS } from './icons'
   import Marks from './Marks.svelte'
@@ -49,8 +49,8 @@
     /** The commander art behind the tile, if it has any. */
     pictures: CardArt[]
     onLife: (delta: number) => void
-    /** Opens the player window. */
-    onOpen: () => void
+    /** Opens the player window, or its actions at once. */
+    onOpen: (actions: boolean) => void
     onBonus: (bonus: Bonus) => void
     onChoose: () => void
     onOut: () => void
@@ -65,7 +65,14 @@
   const place = $derived(places[index])
   const warnings = $derived(warn ? warningsOf(seat) : [])
   const worst = $derived(warnings[0])
-  const asking = $derived(isAsking(seat))
+  const stillIn = $derived(isStillIn(seat))
+  /** A tap on "Still in" asks again, on this tile only; nothing is stored until it is answered with "Out". */
+  let again = $state(false)
+  $effect(() => {
+    if (!stillIn) again = false
+  })
+  const asking = $derived(isAsking(seat) || (again && stillIn))
+  const total = $derived(lifeText(shownLife(seat)))
   const why = $derived(reasonOf(seat))
   const signed = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
 
@@ -84,7 +91,8 @@
   class="seat {place.side}"
   class:turn={active}
   class:is-out={seat.out !== null}
-  class:has-bonus={bonuses.length > 0}
+  class:has-bonus={bonuses.length > 0 || seat.cantLose || stillIn}
+  class:two-bonuses={bonuses.length > 0 && (seat.cantLose || stillIn)}
   class:strip-top={under === 'top'}
   class:strip-left={under === 'left'}
   class:strip-right={under === 'right'}
@@ -107,7 +115,7 @@
         <p>{why}. Out or still in</p>
         <div>
           <TapButton class="tap-area yes" onTap={wait.unlessEarly(onOut)}>Out</TapButton>
-          <TapButton class="tap-area" onTap={wait.unlessEarly(onStillIn)}>Still in</TapButton>
+          <TapButton class="tap-area" onTap={wait.unlessEarly(() => (isAsking(seat) ? onStillIn() : (again = false)))}>Still in</TapButton>
         </div>
       </div>
     {/if}
@@ -127,10 +135,10 @@
         <div
           class="life"
           class:is-red={warnings.some(w => w.kind === 'life') && worst.kind !== 'life'}
-          class:three={shownLife(seat) >= 100}
+          style:--signs={total.length + (shownLife(seat) < 0 ? 0.2 : 0)}
           style:--glyph={worst && GLYPH_COLORS[worst.kind]}
           data-life-total
-        ><span>{shownLife(seat)}</span></div>
+        ><span>{total}</span></div>
         {#each bonuses as bonus (bonus)}
           {@const { entry, words } = BONUSES[bonus]}
           {#if entry === 'scry'}
@@ -139,11 +147,16 @@
             <TapButton class="tap-area bonus mana" aria-label="{name}: use one mana of any colour" onTap={() => onBonus(bonus)}><ICONS.mana /></TapButton>
           {/if}
         {/each}
+        {#if seat.cantLose}
+          <TapButton class="tap-area bonus state now" aria-label="Can't lose" onTap={() => onOpen(true)}><ICONS.cantLose /></TapButton>
+        {:else if stillIn}
+          <TapButton class="tap-area bonus state still" aria-label="Still in" onTap={() => (again = true)}><ICONS.stillIn /><span>Still in</span></TapButton>
+        {/if}
         <div class="name" class:active data-player-name-box><b data-player-name>{name}</b></div>
       {/if}
       <div class="bar">
         <Marks side="have" {markers} {seat} {index} />
-        <TapButton class={['field', { nothing }]} aria-label="Commander damage, poison and counters for {name}" onTap={onOpen}>
+        <TapButton class={['field', { nothing }]} aria-label="Commander damage, poison and counters for {name}" onTap={() => onOpen(false)}>
           <span class="mini">
             {#each seats as other, j (j)}
               {#if j === index}

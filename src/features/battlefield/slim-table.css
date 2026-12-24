@@ -29,19 +29,28 @@
 .table.slim .strip-top .face { --life:min(calc(var(--h) * .44), calc(var(--w) * .34), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }
 /* Where only one end of the column touches a tile, scry and mana take the other corner. */
 .table.slim .column-left .bonus.scry { left:auto; right:5px; }
-.table.slim .column-right .bonus.mana { right:auto; left:5px; }
+.table.slim .column-right .bonus:is(.mana, .state) { right:auto; left:5px; }
 /* The tiles of the middle row have an orb at both ends of their top edge, reaching 19.5px along it: scry or mana stands beside one of them,
    a little smaller, the name moves over to the other side, and the life total is a little smaller until it is used. */
 .table.slim :is(.left, .right):not(.column-left, .column-right) .bonus { height:38px; min-width:38px; padding:0; }
-.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus.scry { left:21px; }
-.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus.mana { right:21px; }
+.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus.scry { left:var(--in, 21px); }
+.table.slim :is(.left, .right):not(.column-left, .column-right) .bonus:is(.mana, .state) { right:var(--in, 21px); }
 .table.slim :is(.left, .right):not(.column-left, .column-right).has-bonus .name { max-width:calc(100% - 87px); }
 .table.slim :is(.left, .right):not(.column-left, .column-right):has(.bonus.scry) .name { left:calc(50% + 19.5px); }
-.table.slim :is(.left, .right):not(.column-left, .column-right):has(.bonus.mana) .name { left:calc(50% - 19.5px); }
+.table.slim :is(.left, .right):not(.column-left, .column-right):has(.bonus:is(.mana, .state)) .name { left:calc(50% - 19.5px); }
 .table.slim :is(.left, .right):not(.column-left, .column-right).has-bonus .face {
   --life:min(calc(var(--h) * .44), calc((var(--w) - 130px) * .75), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }
+/* "Can't lose" or "Still in" beside scry or mana: one stands at each end, 21 px in where an orb is, the name between them and the life total
+   smaller, on every tile beside the bar. (Not at Chrome's zoom of 200 %, where they stand in the life total's row: narrow-tile.css.) */
+.table.slim .seat:is(.left, .right).two-bonuses:is(.column-left, :not(.column-right):has(.mana)) .bonus.state { right:auto; left:var(--in, 21px); }
+.table.slim .seat.column-right.two-bonuses .bonus.state { left:auto; right:var(--in, 21px); }
+@container (min-width: 120.1px) {
+  .table.slim .seat:is(.left, .right).two-bonuses .bonus { height:38px; min-width:38px; }
+  .table.slim .seat:is(.left, .right).two-bonuses .face { --life:min(calc(var(--h) * .44), calc((var(--w) - 130px) * .75), calc((var(--h) - var(--bar) / 2 - 93px) / .76)); }
+  .table.slim .seat:is(.left, .right).two-bonuses .face .name { left:50%; max-width:calc(100% - 126px); padding:0 2px; }
+}
 /* The left and right tiles are narrow, and "Scry 1" would reach into the life total, at every size: scry is its eye only there. */
-.table.slim :is(.left, .right) .bonus.scry { padding:0; } .table.slim :is(.left, .right) .bonus.scry span { display:none; }
+.table.slim :is(.left, .right) .bonus { padding:0; } .table.slim :is(.left, .right) .bonus span { display:none; } .table.slim :is(.left, .right) .bonus.still svg { display:block; }
 @container (max-height: 250px) {
   .table.slim :is(.left, .right).has-bonus .half span { top:52%; }
 }
@@ -49,14 +58,19 @@
    small field is: it gives way while the button is there; the half still takes the tap, and the sum of quick taps shows. At 200 % they
    stand beside the small field (narrow-tile.css). */
 @container (min-width: 120px) and (max-width: 160px) {
-  .table.slim :is(.left, .right):is(:has(.bonus.scry):not(.column-left), .column-right:has(.bonus.mana)) .minus span:not(.delta),
-  .table.slim :is(.left, .right):is(:has(.bonus.mana):not(.column-right), .column-left:has(.bonus.scry)) .plus span:not(.delta) { visibility:hidden; }
+  .table.slim :is(.left, .right):is(:has(.bonus.scry):not(.column-left), .column-right:has(.bonus:is(.mana, .state))) .minus span:not(.delta),
+  .table.slim :is(.left, .right):is(:has(.bonus:is(.mana, .state)):not(.column-right), .column-left:has(.bonus.scry)) .plus span:not(.delta),
+  .table.slim .two-bonuses .half span:not(.delta) { visibility:hidden; }
 }
 /* A narrow side tile (Chrome's zoom at 150 %, et-13) brings the − and + in the middle of its ends near the orbs on the row lines, which reach
    about 72px in from the bar: there they stand further in, as beside the round button, and the artist's line keeps between them. */
 @container (max-width: 168px) {
   .table.slim :is(.left, .right) .minus span { left:max(var(--sign), 42px); } .table.slim :is(.left, .right) .plus span { right:max(var(--sign), 42px); }
   .table.slim :is(.left, .right) .artist { max-width:calc(var(--w) - 112px); }
+}
+/* And in the middle row there the life total ("−107") makes room for "Can't lose" or "Still in" on its right. */
+@container (max-width: 168px) {
+  .table.slim :is(.left, .right):not(.column-left, .column-right, .two-bonuses):has(.bonus.state) .life { right:8px; }
 }
 /* The mark for whose turn it is ends round on the bar (et-38, R2-7): its ends lie on the bar's ring, often in the open (above the middle of
    the bar), not under an orb's bar as round the round button, and cut straight they looked hard. */

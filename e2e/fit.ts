@@ -169,11 +169,11 @@ export async function fitProblems(page: Page): Promise<string[]> {
     // − and + keep clear of the life total, the name and the small field (et-33), except sideways, where they stand right beside the life
     // total at the ends of the long tiles (et-14: usable, not designed).
     const signs = width < height ? [['sign', 'life'], ['sign', 'name'], ['sign', 'field']] as const : []
-    const pairs = [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field'], ...signs,
+    const pairs = [['name', 'life'], ['name', 'field'], ['life', 'field'], ['pill', 'life'], ['bonus', 'name'], ['bonus', 'life'], ['bonus', 'sign'], ['bonus', 'field'], ['bonus', 'bonus'], ...signs,
       ...(['name', 'name pill', 'life', 'field', 'sign', 'bonus'] as const).map(other => ['artist', other] as const)] as const
     for (const [a, b] of pairs) {
       for (const first of named(a === 'pill' ? 'name pill' : a)) for (const second of named(b)) {
-        if (overlap(first.box, second.box)) problems.push(`seat ${i}: ${a} and ${b} overlap`)
+        if (first !== second && overlap(first.box, second.box)) problems.push(`seat ${i}: ${a} and ${b} overlap`)
       }
     }
   })
@@ -224,20 +224,20 @@ const BALANCE: Record<number, (string | null)[]> = {
   6: ['malus', null, null, 'scry-1', 'scry-2', 'mana'],
 }
 
-/** The game on the table with `first` going first and the turns going `direction`, as after a reload. */
-export async function gameOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise', balance: boolean): Promise<void> {
+/** The game on the table with `first` going first and the turns going `direction`, as after a reload; then the entries in `more`. */
+export async function gameOn(page: Page, first: number, direction: 'clockwise' | 'counterclockwise', balance: boolean, more: object[] = []): Promise<void> {
   const count = await page.locator('.table .seat').count()
-  await page.evaluate(([first, direction, bonuses]) => {
+  await page.evaluate(([first, direction, bonuses, more]) => {
     const key = Object.keys(localStorage).find(name => name.endsWith('-running-game'))!
     const game = JSON.parse(localStorage.getItem(key)!)
     game.setup.bonuses = bonuses ?? undefined
-    game.timeline = [{ at: 1, kind: 'first', seat: first, direction: 'clockwise' }, { at: 2, kind: 'first', seat: first, direction }]
+    game.timeline = [{ at: 1, kind: 'first', seat: first, direction: 'clockwise' }, { at: 2, kind: 'first', seat: first, direction }, ...more.map((entry, i) => ({ at: 10_000 * (i + 1), ...entry }))]
     localStorage.setItem(key, JSON.stringify(game))
-  }, [first, direction, balance ? BALANCE[count] : null] as const)
+  }, [first, direction, balance ? BALANCE[count] : null, more] as const)
   await page.reload()
   await expect(page.locator(`[data-player-id="${first}"]`)).toHaveClass(/turn/)
-  // Every bonus but the malus is a button; scry 2 is wider than scry 1.
-  await expect(page.locator('.table .bonus')).toHaveCount(balance ? BALANCE[count].filter(bonus => bonus && bonus !== 'malus').length : 0)
+  // Every bonus but the malus is a button; scry 2 is wider than scry 1. (`.state`: "Can't lose" and "Still in" in the same corner.)
+  await expect(page.locator('.table .bonus:not(.state)')).toHaveCount(balance ? BALANCE[count].filter(bonus => bonus && bonus !== 'malus').length : 0)
 }
 
 /** The buttons in `scope` that can't be pressed: off the screen or under something else, even once scrolled to. */

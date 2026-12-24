@@ -217,6 +217,8 @@ for (const { count, giant } of [2, 3, 4, 5, 6].map(count => ({ count, giant: fal
         await expect(dialog.getByRole('button', { name: 'More' })).toBeVisible()
         expect(await windowProblems(page), `${label}, correcting poison`).toEqual([])
         await dialog.getByRole('button', { name: 'Done' }).click()
+        await dialog.getByRole('button', { name: 'Actions' }).click()
+        expect(await windowProblems(page), `${label}, the actions`).toEqual([])
         await dialog.getByRole('button', { name: 'K.O.' }).click()
         expect(await windowProblems(page), `${label}, how out`).toEqual([])
         await dialog.getByRole('button', { name: 'Still in' }).click()

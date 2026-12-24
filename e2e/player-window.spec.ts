@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { resize, unreachable, wideFont, ZOOM_150, ZOOM_200 } from './fit.js'
-import { openStart, seatEveryone, startGame } from './helpers.js'
+import { action, openStart, seatEveryone, startGame } from './helpers.js'
 import { openTab } from './phones.js'
 
 const life = (page: Page, seat: number) => page.locator(`[data-player-id="${seat}"] [data-life-total]`)
@@ -155,7 +155,7 @@ test('10 poison asks "Out?" in the window too, and K.O. asks how', async ({ page
   await close(page)
 
   await field(page, 2).click()
-  await number(page, 'K.O.').click()
+  await action(page, 'K.O.')
   await expect(dialogOf(page, 'Player 3').getByRole('button', { name: 'Poison', exact: true })).toBeVisible()
   await dialogOf(page, 'Player 3').getByRole('button', { name: 'Card effect' }).click()
   await expect(dialogOf(page, 'Player 3')).toBeHidden()
@@ -166,7 +166,7 @@ test('“How is … out?”: “Still in” comes after the ways out, in their r
   await page.setViewportSize({ width: 412, height: 915 })
   await startGame(page, 4)
   await field(page, 0).click()
-  await number(page, 'K.O.').click()
+  await action(page, 'K.O.')
   const row = dialogOf(page, 'Player 1').locator('.row').filter({ hasText: 'Gave up' })
   await expect(row.getByRole('button')).toHaveText(['Gave up', 'Empty library', 'Card effect', 'Other', 'Still in'])
   // Measured in the window's own frame, which is turned. The five fit in one row with the fonts here (545 of 582 px); CI's and WebKit's
@@ -175,7 +175,7 @@ test('“How is … out?”: “Still in” comes after the ways out, in their r
   expect(new Set(tops).size).toBeLessThanOrEqual(2)
   expect(tops.at(-1)).toBe(Math.max(...tops))
   await row.getByRole('button', { name: 'Still in' }).click()
-  await expect(number(page, 'K.O.')).toBeVisible()
+  await expect(number(page, 'Actions')).toBeVisible()
 })
 
 test('several fingers at once in the window count once each', async ({ page, browserName }) => {
@@ -311,6 +311,12 @@ const cells = (page: Page) => page.locator('.pw .counters > *').evaluateAll(all 
   const box = cell as HTMLElement
   return { text: box.textContent!.replace(/\s+/g, ' ').trim(), x: box.offsetLeft, y: box.offsetTop, width: box.offsetWidth, height: box.offsetHeight }
 }))
+/** The cells that aren't as big as the first one; Actions takes two (its width may round 1 px off). */
+async function unequalCells(page: Page): Promise<string[]> {
+  const laid = await cells(page)
+  const wide = (cell: (typeof laid)[number]) => (cell.text === 'Actions' ? (cell.width - 5) / 2 : cell.width)
+  return laid.filter(cell => Math.abs(wide(cell) - laid[0].width) > 1 || cell.height !== laid[0].height).map(cell => `${cell.text} ${cell.width}x${cell.height}`)
+}
 const cutLabels = (page: Page) => page.locator('.pw .body small').evaluateAll(labels => labels.filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent))
 
 /**
@@ -343,6 +349,8 @@ for (const count of [2, 4, 6]) {
         await field(page, seat).click()
         await expect(page.locator('.pw')).toBeVisible()
         expect(await cutLabels(page), `seat ${seat} at ${size.width}x${size.height}`).toEqual([])
+        await number(page, 'Actions').click()
+        expect(await cutLabels(page), `seat ${seat} at ${size.width}x${size.height}, the actions`).toEqual([])
         await close(page)
       }
     }
@@ -355,12 +363,9 @@ for (const count of [2, 4, 6]) {
     for (const seat of [1, 0]) {
       await field(page, seat).click()
       await expect(page.locator('.pw')).toBeVisible()
-      // Laid out as a window with one commander: K.O. and "I win" cells like every other, in the same row, all of a size.
-      const laid = await cells(page)
-      const [ko, win] = [laid.find(cell => cell.text === 'K.O.')!, laid.find(cell => /win$/.test(cell.text))!]
-      expect(laid).toHaveLength(12)
-      expect(win.y).toBe(ko.y)
-      for (const cell of laid) expect([cell.width, cell.height], cell.text).toEqual([ko.width, ko.height])
+      // Laid out as a window with one commander: all cells of a size, and Actions as wide as two with the gap of 5 px between them.
+      expect(await cells(page)).toHaveLength(11)
+      expect(await unequalCells(page)).toEqual([])
       if (seat === 1) await close(page)
     }
     const tax = page.locator('.pw .counters .pair')
@@ -382,9 +387,7 @@ for (const count of [2, 4, 6]) {
       expect(await unreachable(page, '.pw'), label).toEqual([])
       expect(await cutLabels(page), label).toEqual([])
       expect(await taxHalves(page), label).toEqual([])
-      const laid = await cells(page)
-      const ko = laid.find(cell => cell.text === 'K.O.')!
-      for (const cell of laid) expect([cell.width, cell.height], `${label}: ${cell.text}`).toEqual([ko.width, ko.height])
+      expect(await unequalCells(page), label).toEqual([])
     }
   })
 }

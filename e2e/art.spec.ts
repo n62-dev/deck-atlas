@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openSettingsTopic, openTab } from './phones.js'
-import { openStart, seatEveryone, startGame } from './helpers.js'
+import { action, openStart, seatEveryone, startGame } from './helpers.js'
 import { fakeScryfall, preferences } from './table-art.js'
 
 test.use({ serviceWorkers: 'block' })
@@ -68,7 +68,7 @@ test.describe('with art switched on', () => {
     await page.getByRole('button', { name: 'Commander damage, poison and counters for Player 1' }).click()
     const window = page.getByRole('dialog', { name: 'Player 1' })
     await expect(window).toContainText('Art by Artist of commander 1 and Artist of partner one')
-    await window.getByRole('button', { name: 'K.O.' }).click()
+    await action(page, 'K.O.')
     await window.getByRole('button', { name: 'Gave up' }).click()
     await expect(page.locator('[data-player-id="0"] .art')).toHaveCount(0)
     await expect(page.locator('[data-player-id="0"] .artist')).toHaveCount(0)

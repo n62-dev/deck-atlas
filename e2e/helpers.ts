@@ -226,10 +226,16 @@ export async function startingLife(page: Page, life: number): Promise<void> {
   await page.reload()
 }
 
+/** In an open player window: "Actions", and there "Can't lose", "K.O.", "I win" or "We win". */
+export async function action(page: Page, name: string): Promise<void> {
+  await page.getByRole('dialog').getByRole('button', { name: 'Actions' }).click()
+  await page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
+}
+
 /** Opens the window of the player in `seat` and puts them out the way `how` says ("Gave up", "Empty library", "Card effect", "Other"). */
 export async function knockOut(page: Page, seat: number, how: string): Promise<void> {
   await page.locator(`[data-player-id="${seat}"]`).getByRole('button', { name: /^Commander damage, poison and counters/ }).click()
-  await page.getByRole('button', { name: 'K.O.' }).click()
+  await action(page, 'K.O.')
   await page.getByRole('dialog').getByRole('button', { name: how, exact: true }).click()
 }
 

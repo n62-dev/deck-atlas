@@ -1,5 +1,6 @@
 <script lang="ts">
   import { X } from '@lucide/svelte'
+  import { untrack } from 'svelte'
   import type { CardArt } from '../../ui/card-art'
   import type { Running } from '../../core/running'
   import { isAsking, limitsReached, sameSide, shownLife, teamOf } from '../../core/table'
@@ -8,7 +9,7 @@
   import HoldButton from '../../ui/HoldButton.svelte'
   import Overlay from '../../ui/Overlay.svelte'
   import { HOW } from '../../ui/game-words'
-  import { reasonOf } from './changes'
+  import { lifeText, reasonOf } from './changes'
   import { ICONS } from './icons'
   import { COUNTER_TARGETS, entryFor, stepOf, valueOf, type Target } from './player-window'
   import './player-window.css'
@@ -22,6 +23,8 @@
     running: Running
     /** The seat of the player whose window it is. */
     index: number
+    /** Opened from the tile's "Can't lose": at the actions, where Done closes the window again. */
+    actions: boolean
     places: Place[]
     /** Whether numbers close to knocking someone out are coloured. */
     warn: boolean
@@ -30,7 +33,7 @@
     onClose: () => void
   }
 
-  const { game, running, index, places, warn, pictures, onClose }: Props = $props()
+  const { game, running, index, actions, places, warn, pictures, onClose }: Props = $props()
 
   const table = $derived(running.table)
   const seat = $derived(table.seats[index])
@@ -44,9 +47,9 @@
   const asking = $derived(isAsking(seat))
   const wait = waitAtFirst(() => asking)
 
-  /** Showing one number up close, for correcting it, or the question how someone is out, or whether they won; otherwise the whole window. */
-  let panel = $state<Target | 'out' | 'win' | null>(null)
-  const target = $derived(panel !== null && panel !== 'out' && panel !== 'win' ? panel : null)
+  /** Showing one number up close, for correcting it, or the actions, or the question how someone is out, or whether they won; otherwise the whole window. */
+  let panel = $state<Target | 'actions' | 'out' | 'win' | null>(untrack(() => (actions ? 'actions' : null)))
+  const target = $derived(typeof panel === 'string' ? null : panel)
 
   const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
   const commanderLabel = (from: number, commander: number) => game.commanderLabel(from, commander)
@@ -101,6 +104,16 @@
             <TapButton class="pill main" onTap={wait.unlessEarly(() => { game.knockOutAtLimit(index); onClose() })}>Out</TapButton>
           </div>
         </div>
+      {:else if panel === 'actions'}
+        <div class="panel">
+          <h3>Actions</h3>
+          <div class="counters">
+            <TapButton class={seat.cantLose ? 'on' : ''} aria-pressed={seat.cantLose} onTap={() => game.toggleCantLose(index)}><span class="value"><ICONS.cantLose /></span><small>Can't lose</small></TapButton>
+            <TapButton class="ko" onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
+            <TapButton class="win" onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>{teams ? 'We win' : 'I win'}</small></TapButton>
+          </div>
+          <TapButton class="pill main" onTap={() => (actions ? onClose() : (panel = null))}>Done</TapButton>
+        </div>
       {:else if panel === 'out'}
         <div class="panel">
           <h3>How {together} went out</h3>
@@ -127,7 +140,7 @@
             <b data-panel-value>{valueOf(target, seat)}</b>
             <HoldButton class="step" aria-label="More" onPress={amount => add(target, amount * stepOf(target))}>+</HoldButton>
           </div>
-          <small>{target.kind === 'damage' ? `${shownLife(seat)} life left` : ''}</small>
+          <small>{target.kind === 'damage' ? `${lifeText(shownLife(seat))} life left` : ''}</small>
           <TapButton class="pill main" onTap={() => (panel = null)}>Done</TapButton>
         </div>
       {:else}
@@ -135,9 +148,9 @@
         <div class="field">
           {#each table.seats as other, j (j)}
             {#if j === index}
-              <div class="me" style:grid-area={miniArea(places, index, j)}><b>{shownLife(seat)}</b><small>me</small></div>
+              <div class="me" style:grid-area={miniArea(places, index, j)}><b>{lifeText(shownLife(seat))}</b><small>me</small></div>
             {:else if sameSide(table, j, index)}
-              <div class="me" style:grid-area={miniArea(places, index, j)}><b>{shownLife(other)}</b><small>{game.names[j] ?? `Player ${j + 1}`}, same team</small></div>
+              <div class="me" style:grid-area={miniArea(places, index, j)}><b>{lifeText(shownLife(other))}</b><small>{game.names[j] ?? `Player ${j + 1}`}, same team</small></div>
             {:else}
               <div class="place" class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
                 {#each other.tax as _, commander (commander)}
@@ -199,8 +212,7 @@
               </span>
             </div>
           {/if}
-          <TapButton class="ko" onTap={() => (panel = 'out')}><span class="value"><ICONS.out /></span><small>K.O.</small></TapButton>
-          <TapButton class="win" onTap={() => (panel = 'win')}><span class="value"><ICONS.win /></span><small>{teams ? 'We win' : 'I win'}</small></TapButton>
+          <TapButton class="actions" onTap={() => (panel = 'actions')}><span class="value"><ICONS.actions /></span><small>Actions</small></TapButton>
         </div>
       {/if}
     </div>
