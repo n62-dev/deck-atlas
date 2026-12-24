@@ -42,11 +42,6 @@ When a group sets up the app someone is made the admin, and the app doesn't guid
 phone, removals, Fresh start and the recovery code, shown at the right moments. The window that says once "You are the admin" and where the shield is
 (`AdminWelcome.svelte`, 2026-12-21) is the first step.
 
-## Adding a game by hand (Norman, 2026-12-20)
-
-After the members update (M7): a way to enter a game that was played without the app. Only the admin's device may add or bin a game
-([docs/members-design.md](docs/members-design.md), section 1). Three looks to pick from: `mockups/add-game.html` (A recommended).
-
 ## The server package (Norman, 2026-12-20)
 
 After M7 (step M8 in [docs/members-design.md](docs/members-design.md)): so that others can replicate the Pi, put into the repo
@@ -81,11 +76,6 @@ Start when Norman says so.
 ## Chronicle swipe: the next view during the drag
 
 Not wanted for now (Norman, 2026-12-18): the next view is drawn only once it slides in. Showing it during the drag is about 1 to 1½ hours.
-
-## Favourite decks (Norman, 2026-12-18)
-
-Mark decks as favourites, so they are easy to find in Atlas. Norman's wish from the train test; how it looks and where it is kept is to
-be decided: three looks in `mockups/favourite-decks.html` (A recommended, kept on the own phone only).
 
 ## Chronicle: Games tab and head to head (Norman's picks, 2026-12-18)
 

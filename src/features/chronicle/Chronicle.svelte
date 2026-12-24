@@ -14,19 +14,21 @@
     choice.night = null
   }
 
-  /** One of Chronicle's pages above its first screen: a player's or a game's. */
-  export type ChroniclePage = { player: string } | { game: string }
+  /** One of Chronicle's pages above its first screen: a player's or a game's, or the form that adds a game. */
+  export type ChroniclePage = { player: string } | { game: string } | { adding: true }
 
   /** The list of games under the pages, for a game's page opened from home's "Last game", so that back finds its list (fb-7). */
   export const showGames = () => (choice.view = 'games')
 </script>
 
 <script lang="ts">
+  import { Plus } from '@lucide/svelte'
   import { untrack } from 'svelte'
   import type { Preferences } from '../../core/preferences'
   import { standings } from '../../core/standings'
   import { db, live } from '../../db/database'
   import { readGroup } from '../../db/group'
+  import { isAdmin } from '../../db/game-admin'
   import { mergeAccess } from '../../db/merging'
   import { readGames, readNights } from '../../db/standings'
   import { deckArt } from '../../ui/deck-art.svelte'
@@ -35,6 +37,7 @@
   import FilterChips from '../../ui/FilterChips.svelte'
   import Merging from '../../ui/Merging.svelte'
   import NoGroup from '../../ui/NoGroup.svelte'
+  import AddGame from './AddGame.svelte'
   import GameList from './GameList.svelte'
   import GamePage from './GamePage.svelte'
   import PlayerPage from './PlayerPage.svelte'
@@ -66,6 +69,7 @@
   // undefined until it has been read; the group null without one.
   const games = live(() => readGames(db))
   const group = live(() => readGroup(db))
+  const admin = live(() => isAdmin(db))
   const nightsFor = live(() => readNights(db))
   const filter = $derived($games ? rankingFilter($games, choice) : {})
   const shown = $derived($games && choice.view !== 'games' ? standings($games, choice.view, filter, choice.sort) : null)
@@ -95,7 +99,7 @@
     <div class="page">
       <!-- The title and the switch stay at the top while a long ranking or list scrolls (et-44, S8). -->
       <div class="top">
-        <div class="head">
+        <div class="head"><div class="words">
           <div class="title">
             <h1>Chronicle</h1>
             {#if $group && $games?.count && choice.view !== 'games'}
@@ -109,6 +113,11 @@
           </div>
           {#if $games?.count}
             <p class="count">{$games.count} {$games.count === 1 ? 'game' : 'games'} · {$games.nights} {$games.nights === 1 ? 'night' : 'nights'}</p>
+          {/if}
+          </div>
+          <!-- Only the admin's device adds a game that was played without the app (Norman, 2026-12-20). -->
+          {#if $group && !$group.removed && $admin && $games && (choice.view === 'games' || !$games.count)}
+            <button type="button" class="kit-icon add" aria-label="Add a game" onclick={() => (pages = [{ adding: true }])}><Plus aria-hidden="true" /></button>
           {/if}
         </div>
         {#if $group && $games?.count}
@@ -146,7 +155,9 @@
   {#if top}
     {@const onPlayer = (player: string) => (pages = [...pages, { player }])}
     {#key top}
-      {#if 'game' in top}
+      {#if 'adding' in top}
+        <AddGame {onBack} onAdded={game => (pages = [{ game }])} />
+      {:else if 'game' in top}
         <GamePage id={top.game} {onBack} {onDeck} {onPlayer} />
       {:else}
         <PlayerPage id={top.player} {onBack} {onDeck} {onPlayer} onMerge={id => (merging = id)} />
@@ -194,9 +205,15 @@
   /* The count on the title's line, smaller and grey, as Atlas's (Norman, 2026-12-18); under it where the two don't fit (Chrome's zoom). */
   .head {
     display: flex;
+    align-items: center;
+  }
+  .words {
+    display: flex;
+    flex: 1;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 12px;
+    min-width: 0;
   }
   h1 {
     margin: 0;
@@ -212,6 +229,11 @@
   .about {
     display: flex;
     margin: -12px 0;
+  }
+  /* Its 48 px tap area reaches into the room above and below, so the line is no higher with it than without. */
+  .add {
+    flex: none;
+    margin: -12px -14px -12px 0;
   }
   .count {
     margin: 0;

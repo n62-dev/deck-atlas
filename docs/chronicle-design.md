@@ -410,10 +410,10 @@ battlefield-design.md).
 - **Game's page:** the line "Players, decks and the winner can't be changed once a game is saved." is gone; "None" for a winning move not
   written down; "Not saved. Try again." as elsewhere.
 
-## Adding a game afterwards: Later
+## Adding a game afterwards (built 2026-12-24)
 
-Moved out of step 7 on 2026-12-16. Norman: every game is played in Battlefield; when a game really has to be added afterwards, that needs a careful
-way, like an admin, later. What was agreed for it on 2026-12-15, kept for then: players (2 to 8) with their decks, the winner or a draw, the date
-(today unless changed), an optional note; free-for-all or a duel; final once saved, so Save first shows the game in one sentence. An idea from a first
-mockup, not kept: players as chips, each one's deck filled in with the deck they played last, the winner tapped as at the end of a game (more than one
-is a draw). That took 9 taps for four players.
+Norman's pick A of `mockups/add-game.html`: **"+"** at the end of the title's line in Games, on the admin's device only, opens one page (`AddGame.svelte`,
+`src/core/add-game.ts`): the evening (today unless changed, never later), up to 6 players, each with their deck (the one they played last is filled in, others' decks
+can be picked too), **Won** (several are a draw), and an optional note. Lines left empty don't count. The type isn't asked: two players are a Duel, more a Free-for-all.
+It is saved at 20:00 of that evening, without turns, times or places, as a game from the old page. Its page opens afterwards: the winning move can be added there,
+the decks put right, or the game deleted.

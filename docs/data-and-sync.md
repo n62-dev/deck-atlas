@@ -165,7 +165,7 @@ Ben, Anna and Gorge each have a new deck. All of this is tested, in `src/db/even
 
 Settled on 2026-12-15. It is saved and shared on **Done**; until then it belongs to the running game on the phone at the table, so "Back to game" can't
 leave half a game on other phones. A live game and one from the old page are **the same kind of record**. The second just has less in it;
-nothing marks it, and no statistic needs to ask. Adding a game afterwards is for later (see [chronicle-design.md](chronicle-design.md)).
+nothing marks it, and no statistic needs to ask. A game added afterwards by the admin is like the second (see [chronicle-design.md](chronicle-design.md)).
 
 | Field | Live game | From the old page |
 |---|---|---|

@@ -4,6 +4,7 @@
   import { changeDecks, readDeckChoices } from '../../db/game-admin'
   import { closeOnBack } from '../../ui/close-on-back'
   import { focusFirst, intoView } from '../../ui/focus'
+  import DeckSelect from './DeckSelect.svelte'
 
   /**
    * The decks of a finished game, put right by the admin (Norman, 2026-12-24): a field for each player, in the order they sat, with their own decks first and then
@@ -38,13 +39,7 @@
   <form class="card" aria-label="Change decks" use:focusFirst use:intoView onsubmit={event => (event.preventDefault(), void save())}>
     {#each seats as seat, index (index)}
       <label for="game-deck-{index}">{seat.player}</label>
-      <select id="game-deck-{index}" class="kit-field" bind:value={seat.deck}>
-        {#each seat.owners as owner (owner.id)}
-          <optgroup label={owner.name}>
-            {#each owner.decks as deck (deck.id)}<option value={deck.id}>{deck.name}</option>{/each}
-          </optgroup>
-        {/each}
-      </select>
+      <DeckSelect id="game-deck-{index}" bind:value={seat.deck} owners={seat.owners} />
     {/each}
     {#if problem}<p class="problem" role="alert">Not saved. Try again.</p>{/if}
     <div class="actions">
