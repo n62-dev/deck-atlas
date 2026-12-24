@@ -44,6 +44,16 @@ describe('how the life ran out', () => {
     expect(last([life(5, 0, -12), life(60, 1, 5), out(61)])).toBe('trampled')
   })
 
+  it('is devoured by a big hit on someone with little left, told by what the other gained', () => {
+    const low = [life(1, 0, -35), turn(2)]
+    expect(last([...low, life(5, 0, -5), life(60, 2, 20), out(61)])).toBe('devoured')
+    expect(last([...low, life(5, 0, -5), out(6), life(60, 2, 20)])).toBe('devoured')
+    // A small gain, the other's gain a turn later, or life left.
+    expect(last([...low, life(5, 0, -5), life(60, 2, 9), out(61)])).toBeNull()
+    expect(last([...low, life(5, 0, -5), out(6), turn(7), life(60, 2, 20)])).toBeNull()
+    expect(last([...low, life(5, 0, -4), life(60, 2, 20), out(61)])).toBeNull()
+  })
+
   it('doesn’t look past the end of the turn, which a knock-out on one’s own turn ends too', () => {
     expect(last([life(5, 0, -4), out(6), turn(10), life(11, 1, 4)])).toBeNull()
     expect(last([life(3, 2, 4), turn(4), life(5, 0, -4), out(6)])).toBeNull()
@@ -103,7 +113,7 @@ describe('a drain of the whole table', () => {
     const each = [...low(1), life(5, 0, -5), life(10, 1, -5), life(15, 2, -5)]
     expect(last([...each, life(60, 3, 15), out(61)], 0, 4)).toBe('drained')
     expect(last([...each, life(60, 3, 11), out(61)], 0, 4)).toBe('drained')
-    expect(last([...each, life(60, 3, 13), out(61)], 0, 4)).toBeNull()
+    expect(last([...each, life(60, 3, 9), out(61)], 0, 4)).toBeNull()
   })
 
   it('doesn’t ask it of those who were out before, or went out in that turn by something else', () => {

@@ -65,7 +65,8 @@ function tableDrain(gained: number[], losers: { victim: boolean; hits: number[];
 
 /**
  * Looks back over the turn in which `seat` last went out by life. `drained`: someone else gained, at any time in that turn, also after the knock-out, about as much as the
- * last hit took (1 more or less), or as much as the whole table lost (`tableDrain`); `devoured`: the same with 10 or more; `trampled`: one big hit; `burned`: three or more
+ * last hit took (1 more or less), or as much as the whole table lost (`tableDrain`); `devoured`: the same with 10 or more, or a hit
+ * to 0 while someone gained 10 or more; `trampled`: one big hit; `burned`: three or more
  * small ones and nothing bigger. null: none of them, or not out by life. Teammates share their life (Two-Headed Giant).
  */
 export function lastHits(running: Running, seat: number): LastHits | null {
@@ -89,6 +90,8 @@ export function lastHits(running: Running, seat: number): LastHits | null {
     const amount = gained.some(gain => Math.abs(gain - last) <= 1) ? last : tableDrain(gained, [mine, ...others.filter(side => side !== gainer)].map(loser))
     if (amount !== null) return amount >= BIG ? 'devoured' : 'drained'
   }
+  // A big hit on someone with little left: the table took only that, but the gain says how big it was (lifelink; Norman, 2026-12-24).
+  if (stateOf(after, mine).life <= 0 && others.some(side => gainsIn(entries, sides, side).some(gain => gain >= BIG && gain > last))) return 'devoured'
   if (taken.some(hit => hit >= BIG)) return 'trampled'
   return taken.length >= MANY && taken.every(hit => hit <= SMALL) ? 'burned' : null
 }
