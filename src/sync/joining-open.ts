@@ -20,7 +20,9 @@ export const STAY = 20_000
 /** The new device waits this long at most, after its `go`, for the welcome: the admin's person picks the player and signs in that time, with a passkey or a security key over NFC. */
 export const WELCOME_WAIT = 3 * 60_000
 /** The admin's side waits this long at most, before it sends the welcome, for a new device that dropped out of the room for a moment to come back. */
-export const REJOIN_WAIT = 30_000
+export const REJOIN_WAIT = 45_000
+/** The new device enters the room again this often while the admin's device is missing: long enough for an attempt to connect to succeed or fail. */
+export const LOOK_AGAIN = 12_000
 /** The new device waits this long at most, after its `got`, for the admin's device to leave (which it does once it has it). */
 export const GOT_WAIT = 5000
 /** The admin's side sends the welcome at most this often in one Add, each time the new device dropped out and came back. */
@@ -42,6 +44,10 @@ export interface JoinOptions {
   welcomeWait?: number
   /** The admin's side: how long it waits for a new device that dropped out before the welcome to come back (`REJOIN_WAIT`). */
   rejoinWait?: number
+  /** The new device's side: how often it enters the room again while the admin's device is missing (`LOOK_AGAIN`). */
+  lookAgain?: number
+  /** The new device's side: called with true when the admin's device is missing, and with false when it is back. */
+  onMissing?: (missing: boolean) => void
   /** The new device's side: it says `got` once it has taken the welcome in, and the admin's side counts on nothing less. Left out, it is a device of a build before that (23 Dec 2026). */
   confirms?: boolean
   /** The protocol version this side speaks (`PROTOCOL`); a test gives another. */
@@ -60,6 +66,8 @@ export interface Opened {
   expired: Promise<void>
   /** The room is left, or being left (`close` was called, or its time was up): nothing can be sent through it any more. */
   isClosed: () => boolean
+  /** Leaves the room and enters it again, to be found anew. Not while the phone is offline. */
+  enterAgain: () => void
   close: () => Promise<void>
 }
 
@@ -108,16 +116,16 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
   // Trystero announces itself in a room quickly at first and then only once a minute, and a phone that was hidden may have missed the quick ones: while nobody was found
   // (`locked()` is null), coming back to the front leaves the room and enters it again, so that the quick announcements start again.
   let queue: Promise<unknown> | null = null
-  const rejoin = () => {
+  const rejoin = (needed: () => boolean) => {
     queue = (queue ?? Promise.resolve()).then(async () => {
-      if (closed || locked() !== null) return
+      if (closed || !needed()) return
       await current.leave()
       if (closed) return
       current = enter()
       note('joining', 'rejoined')
     }).catch(error => note('send failed', kindOf(error)))
   }
-  const shown = () => globalThis.document?.visibilityState === 'visible' && rejoin()
+  const shown = () => globalThis.document?.visibilityState === 'visible' && rejoin(() => locked() === null)
   globalThis.document?.addEventListener('visibilitychange', shown)
   const close = async () => {
     clearTimeout(timer)
@@ -128,7 +136,7 @@ export async function open({ keys, own, scanned, join = joinReal, expires = EXPI
     await current.leave()
     note('joining', 'room left')
   }
-  return { actions, onStart: (name, handler) => void starts[name].push(handler), publicKeys, userId: identity.userId, room, gate, expired, isClosed: () => closed, close }
+  return { actions, onStart: (name, handler) => void starts[name].push(handler), publicKeys, userId: identity.userId, room, gate, expired, isClosed: () => closed, enterAgain: () => rejoin(() => globalThis.navigator?.onLine !== false), close }
 }
 
 /** Tells whoever is in the room that this side stopped (nothing is sent if nobody is), then leaves. */

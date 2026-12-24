@@ -34,12 +34,12 @@ const losing = (w: World, action: string, lost: number): { join: JoinRoom; sent:
 }
 
 /** Both scanned, and the new device waits for the group. */
-async function waiting(w: World, options: { adminJoin?: JoinRoom; newJoin?: JoinRoom; link?: Link; rejoinWait?: number; stay?: number } = {}) {
+async function waiting(w: World, options: { adminJoin?: JoinRoom; newJoin?: JoinRoom; link?: Link; rejoinWait?: number; stay?: number; lookAgain?: number; onMissing?: (missing: boolean) => void } = {}) {
   const [admin, newcomer] = [await codeOf(w, 'ada'), await codeOf(w, 'cleo')]
   const { ada, cleo, ben } = w.phones
   const { rejoinWait, stay } = options
   const adminSide = await startAdminJoining(ada.db, ada.phone, options.link ?? null, { keys: ada.phone.keys, own: admin, scanned: newcomer, intro: INTRO, join: options.adminJoin ?? w.world.join, rejoinWait, stay }, () => NOW)
-  const side = await startJoining(cleo.phone, { own: newcomer, scanned: admin, join: options.newJoin ?? w.world.join }, () => cleo.db)
+  const side = await startJoining(cleo.phone, { own: newcomer, scanned: admin, join: options.newJoin ?? w.world.join, lookAgain: options.lookAgain, onMissing: options.onMissing }, () => cleo.db)
   await adminSide.candidate
   await side.intro
   await side.confirm()
@@ -82,6 +82,21 @@ it('a device that does not come back is said to be without the group; Add again 
   newRoom.back()
   expect((await add()).version).toBe(2)
   expect(await side.done).not.toBeNull()
+})
+
+it('a new device that lost the admin enters the room again by itself, and gets the group in the same Add; then it stops looking', async () => {
+  const missing: boolean[] = []
+  const w = await aWorld([])
+  const { side, newRoom, add } = await waiting(w, { lookAgain: 40, onMissing: now => void missing.push(now) })
+  // Dropped for good on this connection: nobody calls `back`.
+  newRoom.drop()
+  expect(missing).toEqual([true])
+  expect((await add()).version).toBe(2)
+  expect(await side.done).not.toBeNull()
+  expect(missing).toEqual([true, false])
+  const rooms = w.world.joined.length
+  await later(150)
+  expect(w.world.joined.length).toBe(rooms)
 })
 
 it('a device that stays silent on a connection that seems fine is said to be without the group', async () => {

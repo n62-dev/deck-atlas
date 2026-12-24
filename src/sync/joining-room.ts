@@ -79,7 +79,8 @@ export async function joinAsAdmin(options: JoinOptions & { intro: Intro; refuses
   void opened.expired.then(() => ((hasStopped = true), resolveExpired()))
   // A leave before the welcome was sent is only a drop (a phone that locked, an app that was switched away): it may come back, with the same Trystero id, and it is told again (`again`).
   opened.room.onPeerLeave(({ peerId }) => {
-    if (peerId !== who?.peerId) return
+    // Said once: a second word of the same leave would replace `arrived` under whoever waits for it.
+    if (peerId !== who?.peerId || !here) return
     here = false
     resolveDropped()
     ;[arrived, resolveArrived] = deferred<void>()

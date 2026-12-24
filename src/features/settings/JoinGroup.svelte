@@ -5,6 +5,7 @@
   import CheckCode from './CheckCode.svelte'
   import ConnectionLog from './ConnectionLog.svelte'
   import JoinAgain from './JoinAgain.svelte'
+  import LostAdmin from './LostAdmin.svelte'
   import { startAnew } from './next-start'
   import OtherVersion from './OtherVersion.svelte'
   import Pairing from './Pairing.svelte'
@@ -38,6 +39,8 @@
   let stopped = $state(false)
   let failed = $state(false)
   let confirming = $state(false)
+  /** The admin's device dropped out of the room, or this one did. */
+  let missing = $state(false)
   /** The joining's time is up before the group came (`Joining.expired`). */
   let expired = $state(false)
   /** The admin's device runs another protocol version: which of the two is the older one. */
@@ -62,7 +65,7 @@
   async function connect(text: string, viaText: boolean, asText = viaText): Promise<boolean> {
     if (connecting || joining) return true
     connecting = true
-    const made = await (own ? joinGroup(own, text, asText) : Promise.resolve(null)).finally(() => (connecting = false))
+    const made = await (own ? joinGroup(own, text, asText, { onMissing: now => (missing = now) }) : Promise.resolve(null)).finally(() => (connecting = false))
     if (!made) return false
     joining = made
     byText = viaText
@@ -87,7 +90,7 @@
   function start() {
     void joining?.close().catch(() => {})
     joining = intro = undefined
-    byText = compare = mismatch = stopped = failed = refused = confirming = expired = false
+    byText = compare = mismatch = stopped = failed = refused = confirming = expired = missing = false
     check = problem = outdated = undefined
   }
 
@@ -151,6 +154,8 @@
   </div>
   {#if failed}
     <div role="alert" class="settings-result problem">That didn’t work. Cancel and start again.</div>
+  {:else if missing}
+    <LostAdmin name={intro.adminName} />
   {:else}
     <div class="box"><p role="status">{intro.adminName} is adding this device…</p></div>
   {/if}

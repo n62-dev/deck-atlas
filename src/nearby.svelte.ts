@@ -43,12 +43,17 @@ void (async () => {
     settle()
   })
   // A device that comes onto the list while this phone looks: Settings says "Tobin was added" for a moment (a toast, which clears it).
+  // Not on the admin's device: only it adds, and its own screen says so once the new device has the group, which is later than the list.
   let known: Set<string> | undefined
-  live(async () => ((await currentList(db))?.phones ?? []).map(({ id, name, kind, label }) => ({ id, name, kind, label }))).subscribe(phones => {
-    if (!phones) return
+  live(async () => {
+    const list = await currentList(db)
+    return { isAdmin: list?.admin.phone === phone.id, phones: (list?.phones ?? []).map(({ id, name, kind, label }) => ({ id, name, kind, label })) }
+  }).subscribe(now => {
+    if (!now) return
+    const { isAdmin, phones } = now
     // Someone was taken off the list: what was said about who came is old.
     if (known && [...known].some(id => !phones.some(one => one.id === id))) nearby.added = []
-    if (known) for (const one of phones) if (!known.has(one.id)) nearby.added.push(one.kind === 'server' ? `${one.label}, a server,` : one.name)
+    if (known && !isAdmin) for (const one of phones) if (!known.has(one.id)) nearby.added.push(one.kind === 'server' ? `${one.label}, a server,` : one.name)
     known = new Set(phones.map(({ id }) => id))
   })
   db.saved.add(ids => void link.share(ids).catch(() => {}))

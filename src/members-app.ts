@@ -136,7 +136,7 @@ export interface Joining {
 }
 
 /** The new device's side: null if the text isn't the admin's code. */
-export async function joinGroup(own: Code, adminText: string, viaText = false, testing: Pick<JoinOptions, 'join' | 'welcomeWait' | 'protocol'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
+export async function joinGroup(own: Code, adminText: string, viaText = false, testing: Pick<JoinOptions, 'join' | 'welcomeWait' | 'protocol' | 'onMissing'> & { openDb?: (group: string) => MembersDatabase } = {}): Promise<Joining | null> {
   const scanned = readPairLink(adminText)
   if (!scanned) return null
   const { openDb, ...options } = testing

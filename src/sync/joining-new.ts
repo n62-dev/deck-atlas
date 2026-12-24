@@ -1,7 +1,7 @@
 import { userIdOf } from '../crypto/identity'
 import { checkCode, commitTo, keysOfCode, newJoinNonce, pairSuite, readNonce, type Welcome } from '../crypto/joining'
 import { wireKeys, type Rank } from '../crypto/list'
-import { deferred, GOT_WAIT, MAX_BAD_HELLOS, open, readIntro, stopping, versionOf, WELCOME_WAIT, type Intro, type JoinOptions } from './joining-open'
+import { deferred, GOT_WAIT, LOOK_AGAIN, MAX_BAD_HELLOS, open, readIntro, stopping, versionOf, WELCOME_WAIT, type Intro, type JoinOptions } from './joining-open'
 import { kindOf, note } from './log'
 import { message, parse } from './members-wire'
 import { PROTOCOL } from './protocol'
@@ -58,8 +58,11 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   /** The welcome was taken in (`got`): said again if the admin comes back or sends the welcome again. */
   let taken = false
   const [adminLeft, resolveAdminLeft] = deferred<void>()
+  /** Runs while the admin's device is missing (`LOOK_AGAIN`). */
+  let looking: ReturnType<typeof setInterval> | undefined
   const settle = (value: Welcome | null) => {
     clearTimeout(waiting)
+    clearInterval(looking)
     settled = true
     resolveWelcome(value)
   }
@@ -89,7 +92,21 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   const sendGot = async () => {
     if (who) await actions.got.send(message({}), { target: who.peerId }).then(() => note('joining', 'got sent'), error => note('send failed', kindOf(error)))
   }
-  opened.room.onPeerLeave(({ peerId }) => taken && peerId === who?.peerId && resolveAdminLeft())
+  opened.room.onPeerLeave(({ peerId }) => {
+    if (peerId !== who?.peerId) return
+    if (taken) resolveAdminLeft()
+    // One of the two dropped out. Trystero tries once when the line is back, which can be before the phone has its addresses again, and then only once a minute: entering the
+    // room again makes it announce itself quickly (seen on a real phone, 24 Dec 2026).
+    if (settled) return
+    clearInterval(looking)
+    looking = setInterval(opened.enterAgain, options.lookAgain ?? LOOK_AGAIN)
+    options.onMissing?.(true)
+  })
+  opened.room.onPeerJoin(({ userId }) => {
+    if (userId !== who?.userId) return
+    clearInterval(looking)
+    options.onMissing?.(false)
+  })
   opened.room.onPeerJoin(({ peerId }) => void actions.hello.send(hello, { target: peerId }).then(() => note('joining', 'hello sent'), error => note('send failed', kindOf(error))))
   actions.intro.onMessage(async (text, { peerId, userId }) => {
     const body = parse(text)
@@ -167,7 +184,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
   })
   return {
     check, compare, intro, refused, stopped, expired, outdated, welcome, giveUp,
-    stop: () => stopping(actions, opened),
+    stop: () => (clearInterval(looking), stopping(actions, opened)),
     go: async rank => {
       if (!who || !named) throw new RangeError('The admin has not answered yet')
       // From here the welcome is waited for, but not for ever: if it never comes, whoever is joining is told it didn't work (`welcome` is null).
@@ -184,6 +201,7 @@ export async function joinAsNew(options: JoinOptions): Promise<NewSide> {
       clearTimeout(timer)
     },
     close: async () => {
+      clearInterval(looking)
       await told
       await opened.close()
     },
