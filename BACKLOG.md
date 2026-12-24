@@ -128,6 +128,11 @@ Android's force stop of Chrome with a game open on the screen lost the latest ch
 nothing in 1 try. Likely the browser writes `localStorage` to the disk late (`src/db/running-game.ts`). Norman: later.
 Right after Done it can also bring the finished game back to the table; since 2026-12-24 such a game isn't saved a second time (`saveGame`).
 
+## Removed devices: what is still not told (2026-12-24)
+
+A removed phone is told through the door to the old room, for 30 days (`docs/members-design.md`, section 9, item 11). There is one door at a time, so a second removal ends the
+telling of the first; scanning in with the admin always tells it. No change planned unless it comes up.
+
 ## Atlas: owners that can be chosen but not saved (2026-12-24)
 
 In "+ Deck" the owner list (the admin's, and everyone else's) also offers people who use the app, though saving for them is refused. Norman, 2026-12-24: leave it.

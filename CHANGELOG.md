@@ -15,6 +15,11 @@ notices. Fixes that could have changed a saved game or lost data come first, mar
 - The admin's phone can change the decks of a finished game (the pen on its page) and add a game that was played without the app
   (Chronicle › Games › +). Removed devices are listed under Admin › Devices.
 - The group's page says "offline", and when a phone was found but couldn't connect.
+- After an update a small window says once what's new; read it again in Settings › About › What's new.
+- Who counted on below 0 and goes out there has the real life on the gravestone, "−4 life".
+- Back in the player window goes one page back; in turn 1 the arrow to the second player hides with the controls in burn-in protection.
+- A removed device says that it was removed, in small groups too, for 30 days after the removal. Admin › Devices marks a device that didn't
+  get the group, and "Add a device" tells a player's old devices apart.
 
 ## 2026-12-20
 
