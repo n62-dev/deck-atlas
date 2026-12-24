@@ -33,7 +33,8 @@ game's result.
 | A game's decks | the admin's device (Norman, 2026-12-24; `src/core/game-decks.ts`): an edit of `result` in which nothing but the decks differs. The timeline goes by seat, so nothing else moves. A phone with an older version stores the edit and counts it after its update, as the records are worked out again at each start | after **Done** |
 | Everything else in a game | nobody | it has to be right before **Done** |
 
-- Anyone can add a deck for someone else, for example while seating the table. From then on it is that person's deck.
+- Anyone can add a deck for a player who doesn't use the app, for example while seating the table. From then on it is that person's deck. Who uses the app adds
+  their own (`create` in `src/db/edit.ts`).
 - A person "uses the app" while a phone's answer to "Who are you?" with them stands (Norman, 2026-12-16). Each answer is an entry in the player's
   `phones`, a random id with true, or false once that phone said "That's not me"; so every phone knows, and a phone can take back only its own
   answer. Picking the name again later is a new entry. A player merged into another counts for both: if either uses the app, so do the two.

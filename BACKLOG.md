@@ -118,6 +118,15 @@ Four Free-for-all games with 3 players, all recorded live with a timeline (step 
 - **Scry is never tapped:** it goes after the first round anyway, so nobody bothers. Mana was forgotten now and then, as without the
   app. No change for now.
 
+## A force stop can lose the latest changes at the table (emulator test, 2026-12-24)
+
+Android's force stop of Chrome with a game open on the screen lost the latest changes, 2 of 2 times, up to 12 s old; clearing Chrome in the background lost
+nothing in 1 try. Likely the browser writes `localStorage` to the disk late (`src/db/running-game.ts`). Norman: later.
+
+## Atlas: owners the admin can choose but not save (2026-12-24)
+
+In "+ Deck" the admin's owner list also offers people who use the app, though saving for them is refused. Norman, 2026-12-24: leave it.
+
 ## Looks for later
 
 - **The QR scanner's viewfinder** (P15 of the polish audit, et-23, "later"): four soft-blue corner marks over the camera picture so it reads as a viewfinder, and Close as a quiet text button; today it is a grey box with an outlined Close.
