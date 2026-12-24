@@ -1,15 +1,18 @@
 <script lang="ts">
   import { ArrowRight } from '@lucide/svelte'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
+  import { Lights } from './lights.svelte'
   import { arrowSpot } from './table-layout'
 
   /**
    * The blue arrow from the first player to the second on the game table, as on the start screen, until the first turn ends (Norman,
-   * 2026-12-19): on the line between their tiles (`arrowSpot`). It catches no taps.
+   * 2026-12-19): on the line between their tiles (`arrowSpot`). It catches no taps. In AMOLED mode it is lit for a while when it
+   * comes, then it sleeps with the controls (amoled.css).
    */
   const { first, second }: { first: number; second: number } = $props()
 
   let element: HTMLDivElement
+  const lights = new Lights()
   let spot = $state({ x: 0, y: 0, turn: 0 })
 
   /** In px from the table's corner; it keeps clear of the two names, scry and mana on the two tiles, and the big button and its orbs. */
@@ -28,14 +31,15 @@
   onMount(() => {
     const watch = new ResizeObserver(place)
     watch.observe(element.parentElement!)
-    return () => watch.disconnect()
+    return () => (watch.disconnect(), lights.stop())
   })
   $effect(() => {
     void [first, second]
     place()
+    untrack(() => lights.light('arrow'))
   })
 </script>
 
-<div class="turn-arrow" aria-hidden="true" bind:this={element} style:left="{spot.x}px" style:top="{spot.y}px">
+<div class="turn-arrow" class:fresh={lights.has('arrow')} aria-hidden="true" bind:this={element} style:left="{spot.x}px" style:top="{spot.y}px">
   <ArrowRight style="transform: rotate({spot.turn}rad)" />
 </div>

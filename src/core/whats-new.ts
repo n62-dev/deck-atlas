@@ -27,7 +27,7 @@ export const NEWS: News[] = [
       { text: 'New gravestones: trampled, burned, drained, devoured' },
       { text: 'Change a game’s decks', where: 'Chronicle › a game › the pen', admin: true },
       { text: 'Add a game by hand', where: 'Chronicle › Games › +', admin: true },
-      { text: 'Removed devices have moved', where: 'Admin › Devices', admin: true },
+      { text: 'Removed devices have moved', where: 'Settings › your group › Admin › Devices', admin: true },
     ],
   },
 ]

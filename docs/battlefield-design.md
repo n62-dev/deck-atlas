@@ -359,7 +359,7 @@ part is in `amoled.css`, `lights.svelte.ts` and `wander.ts`.
   a gravestone's line and "Back in", "Can't lose" and "Still in" (a first tap where one is hidden only brings it back). A touch on a tile brings that tile's things back for 5 seconds. Whoever's turn it is has their name in
   blue.
 - **The big button** is only its blue words, which work on the first tap. While the controls are awake (the turn passed, or a tap on the
-  orbs) the blue button, its grey ring with the turn mark, the four orbs with their bars, and the light and the blue border on whoever's turn it is, and turn 1's arrow, come back
+  orbs) the blue button, its grey ring with the turn mark, the four orbs with their bars, and the light and the blue border on whoever's turn it is, and turn 1's arrow (which also shows when it first comes), come back
   together and fade together after 5 seconds (Norman), so nothing but the words stays lit longer. The first tap on a hidden orb only wakes
   them. The sun or moon is dimmer while asleep, the plane's name hidden.
 - **Warnings** light the border for 5 seconds when they change; after that the life total keeps the warning's colour.
