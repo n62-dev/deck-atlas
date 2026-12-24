@@ -156,3 +156,10 @@ Findings of the pass of 2026-12-16 that wait for a later change. The reports lie
 - From fb-4: a new, empty phone freezes 0.8 s (1000 games) to 1.7 s (2000) while data arrives, because home reads all games again after each message. Left alone on purpose (2026-12-24): the group is far from 1000 games.
 - From a-4: the measuring scripts `tools/measure-burn-in.mjs` and `tools/measure-sharing/run.mjs` aren't type-checked; they would need types
   for what they run inside the page (`build-17`).
+
+## The table: small things from the emulator test of 2026-12-24
+
+- **A gravestone below 0** (Norman, 2026-12-24: yes, later): someone who went out at −4 after "Can't lose" or "Still in" has "−4 life" on the stone and in the
+  menu's list, not "0 life"; a normal death keeps "0 life". By the rules life goes below 0 (107.1b, 704.5a "0 or less life"; the ruling on Phyrexian Unlife).
+- Not decided yet: the turn direction arrow of turn 1 stays lit in AMOLED mode while the controls sleep; Back on the K.O. page and on "I win" closes the
+  whole window instead of going back to Actions.
