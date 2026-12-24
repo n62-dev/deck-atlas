@@ -159,7 +159,8 @@ test('a browser that never says whether it has a camera (the Pi’s) still gets 
   const relay = new FakeRelay()
   const pi = await phone(browser, relay.serve.bind(relay))
   await pi.addInitScript(() => {
-    navigator.mediaDevices.enumerateDevices = () => new Promise(() => {})
+    // On the prototype: WebKit may make the object itself anew, without what was put on it.
+    MediaDevices.prototype.enumerateDevices = () => new Promise(() => {})
   })
   await pi.reload()
   await addGroup(pi, 'Join a group')
