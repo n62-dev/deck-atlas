@@ -70,7 +70,8 @@ async function measure(page: Page) {
           const { x, y, width, height } = box(el.getBoundingClientRect())
           return { what: 'sign', box: tile.matches('.left, .right') ? { x: x + width / 4, y, width: width / 2, height } : { x, y: y + height / 4, width, height: height / 2 } }
         }),
-        ...[...tile.querySelectorAll('.bonus')].map(el => ({ what: 'bonus', box: box(el.getBoundingClientRect()) })),
+        // Not one that sleeps in AMOLED mode ("Can't lose", "Still in").
+        ...[...tile.querySelectorAll('.bonus')].filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => ({ what: 'bonus', box: box(el.getBoundingClientRect()) })),
         // Who painted the commander art. Its own box, since a cut name's letters run on beyond it.
         ...[...tile.querySelectorAll('.artist')].map(el => ({ what: 'artist', box: box(el.getBoundingClientRect()) })),
       ],

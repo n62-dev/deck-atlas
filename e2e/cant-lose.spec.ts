@@ -178,7 +178,7 @@ for (const count of [2, 4, 6]) {
   test(`${count} players: the corner button takes no taps outside itself, and life beside it counts`, async ({ page }) => {
     await startGame(page, count)
     await gameOn(page, 0, 'clockwise', count > 2, Array.from({ length: count }, (_, seat) => ({ kind: 'cant-lose', seat, on: true })))
-    // Itself: as drawn, or the 48 px of every tap area where it is drawn smaller.
+    // Itself: as drawn, or the 48 px of every tap area where it is drawn smaller; WebKit rounds that up to the next whole pixel.
     const stolen = await page.evaluate(() => {
       const problems: string[] = []
       for (const button of document.querySelectorAll('.table .bonus.state')) {
@@ -186,7 +186,7 @@ for (const count of [2, 4, 6]) {
         for (let x = tile.left; x < tile.right; x += 2) for (let y = tile.top; y < tile.bottom; y += 2) {
           const [across, along] = [Math.abs(x - r.x - r.width / 2), Math.abs(y - r.y - r.height / 2)]
           const hit = button.contains(document.elementFromPoint(x, y))
-          if (hit && (across > 25 || along > 25)) problems.push(`takes a tap ${Math.round(across)}, ${Math.round(along)} px from its middle`)
+          if (hit && (across > 26 || along > 26)) problems.push(`takes a tap ${Math.round(across)}, ${Math.round(along)} px from its middle`)
         }
       }
       return problems
