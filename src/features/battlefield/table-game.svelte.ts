@@ -58,7 +58,7 @@ export class TableGame {
   /** The line on the gravestone of a player who is out, the same one for the whole game (its start picks it); empty while they are in. */
   epitaph(seat: number): string {
     const out = this.current?.table.seats[seat]?.out
-    return this.current && out ? lineFor(out.how, this.startedAt + seat + out.turn, lastHits(this.current.timeline, this.current.table.sides, seat)) : ''
+    return this.current && out ? lineFor(out.how, this.startedAt + seat + out.turn, lastHits(this.current, seat)) : ''
   }
 
   /** Whose commander it is: the player, or with a partner the commander, by first name. */

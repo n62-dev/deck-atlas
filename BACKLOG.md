@@ -107,7 +107,7 @@ Four Free-for-all games with 3 players, all recorded live with a timeline (step 
 
 - **K.O. by "you lose" on a card** (Norman wants it), step 2 of 2: every version since 2026-12-24 reads and shows the reason `card-says-lose`, but nobody can pick it yet,
   because a phone on an older version refuses the whole game. Once every phone of the group has that version: add it to `hows` in `PlayerWindow.svelte`, before
-  `card-effect`. Its three gravestone lines are drafts for Norman (`gravestone.ts`).
+  `card-effect`. Its three gravestone lines are Norman's picks (`gravestone.ts`).
 - **"What's new" in the app:** with people from outside the group (Reddit), the update says in one line what changed, or a short
   window appears once after an update marked important; the text comes from `CHANGELOG.md`. A new kit piece: rules in
   `docs/ui-kit.md` and Norman's OK first.

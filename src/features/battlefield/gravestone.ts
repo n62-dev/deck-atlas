@@ -71,7 +71,7 @@ export const GRAVES: Record<KnockOutHow, { icon: typeof Skull; lines: string[] }
       'Yielded with honour',
     ],
   },
-  // Drafts, not Norman's picks yet (2026-12-24).
+  // Norman's picks (2026-12-24).
   'card-says-lose': {
     icon: Gavel,
     lines: [
@@ -102,10 +102,24 @@ export const GRAVES: Record<KnockOutHow, { icon: typeof Skull; lines: string[] }
   },
 }
 
-/** Out by life, where the last hits say more (`last-hits.ts`): lines of their own, under the same symbol and "0 life" (Norman's picks, 2026-12-18). */
+/** Out by life, where the last hits say more (`last-hits.ts`): lines of their own, under the same symbol and "0 life" (Norman's picks, 2026-12-18; `devoured` 2026-12-24). */
 export const LAST_HITS: Record<LastHits, string[]> = {
   burned: ['Burned', 'Scorched by dragonfire', 'Turned to ashes on Shiv', 'Fed to the Firemind', 'Lost in an Izzet experiment'],
   drained: ['Drained', 'Bled dry by the Legion of Dusk', 'Fed to the Markov line', 'Debt collected by the Orzhov', 'Soul taken by Ob Nixilis'],
+  devoured: [
+    'Devoured',
+    'Feasted on by a Baneslayer Angel',
+    'A meal for the Bloodlord of Vaasgoth',
+    'Fed to a wurm',
+    'Consumed',
+    'Consumed by a Wurmcoil Engine',
+    'Life taken by Griselbrand',
+    "Strength for an angel's sword",
+    'Reaped',
+    'Harvested by a Baneslayer Angel',
+    'Life claimed by Griselbrand',
+    'Cut down by a radiant blade',
+  ],
   trampled: ['Trampled', 'Overrun by the Gruul clans', 'Crushed by the gargantuans of Naya', 'Flattened by an Eldrazi titan', 'Run down by a Tarkir horde'],
 }
 

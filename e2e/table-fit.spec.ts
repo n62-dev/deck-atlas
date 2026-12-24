@@ -131,7 +131,7 @@ for (const count of [2, 5, 6]) {
 
     // Everyone but two are out: every gravestone fits its tile and lies under no button.
     for (let seat = 1; seat < count - 1; seat++) await knockOut(page, seat, 'Card effect')
-    const found = await page.evaluate(() => {
+    const found = () => page.evaluate(() => {
       const problems: string[] = []
       const buttons = [...document.querySelectorAll('.table .strip button')].map(el => {
         const rect = el.getBoundingClientRect(), corner = getComputedStyle(el).borderTopLeftRadius
@@ -154,7 +154,10 @@ for (const count of [2, 5, 6]) {
       }
       return problems
     })
-    expect(found).toEqual([])
+    expect(await found()).toEqual([])
+    // With the longest line (gravestone.ts), too.
+    await page.evaluate(() => document.querySelectorAll('.table .epitaph p').forEach(line => (line.textContent = 'A meal for the Bloodlord of Vaasgoth')))
+    expect(await found()).toEqual([])
   })
 }
 

@@ -291,8 +291,11 @@ flavour text and "Back in".
 - **Lines** (Norman's pick, 2026-12-18): Magic's lore for each way out, and a friend's lines for poison. At most 60 characters, so they
   fit 6 players on a small phone. The line depends on the game's start, the seat and the turn, so it stays the same during the game; it isn't
   saved.
-- **How the life ran out** (`src/core/last-hits.ts`, 2026-12-24): out by life, the line looks back over that turn. **Drained:** someone else gained about as much (1 more or less)
-  within 5 seconds of the last hit. **Trampled:** one hit of 10 or more. **Burned:** three or more hits of 1 to 3 and none bigger. Otherwise the plain lines for life. Changes at
+- **How the life ran out** (`src/core/last-hits.ts`, 2026-12-24): out by life, the line looks back over that turn. **Drained:** someone else gained, at any time in that
+  turn, also after the knock-out, about as much as the last hit took (1 more or less), or exactly what the whole table lost to a drain: every opponent of the one who gains, still in when
+  the turn began, lost the same amount in one hit (less only if it left them at 0; who went out by something else in that turn doesn't count), and the gain is their losses together or that amount
+  once for each. **Devoured:** the same with 10 or more (lifelink; Norman, 2026-12-24, twelve lines). **Trampled:** one hit of 10 or more that nobody gained. **Burned:** three or more hits of 1 to 3 and none bigger. Otherwise the plain lines for life. A
+  knock-out on one's own turn ends that turn, so a gain tapped after it doesn't count. Changes at
   most 3 seconds apart are one hit, commander damage counts too. Only as exact as people enter damage; nothing of it is stored.
 - A tile of someone who is out is plain, without commander art.
 

@@ -14,6 +14,7 @@ describe('gravestones', () => {
   it('have lines of their own for the last hits, only when life ran out', () => {
     for (const lines of Object.values(LAST_HITS)) for (const line of lines) expect(line.length, line).toBeLessThanOrEqual(60)
     expect(lineFor('life', 0, 'burned')).toBe('Burned')
+    expect(new Set(LAST_HITS.devoured.map((_, seed) => lineFor('life', seed, 'devoured'))).size).toBe(12)
     expect(lineFor('poison', 0, 'burned')).toBe(GRAVES.poison.lines[0])
   })
 

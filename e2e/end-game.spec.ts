@@ -293,6 +293,38 @@ test('a player who is out gets a gravestone with the symbol of what did it, and 
   await expect(life(page, 2)).toHaveText('40')
 })
 
+test('a big hit that someone gains later in the turn, after the knock-out, changes the line on the gravestone; Undo and the next turn’s gains don’t', async ({ page }) => {
+  await pickByHand(page)
+  await startGame(page, 4)
+  await startWith(page, 0)
+  // Player 3 was down to 10 and loses all of it in Player 2's turn.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(name => name.endsWith('-running-game'))!
+    const game = JSON.parse(localStorage.getItem(key)!)
+    const at = Date.now()
+    game.timeline.push({ at, kind: 'life', seat: 2, delta: -30 }, { at, kind: 'next-turn' }, { at, kind: 'life', seat: 2, delta: -10 }, { at, kind: 'knock-out', seat: 2, how: 'life' })
+    localStorage.setItem(key, JSON.stringify(game))
+  })
+  await page.reload()
+  const line = tile(page, 2).locator('.epitaph p')
+  const devoured = /^(Devoured|Feasted on|A meal|Fed to a wurm|Consumed|Life taken by|Strength for|Reaped|Harvested|Life claimed|Cut down)/
+  const gain = async () => {
+    for (let tap = 0; tap < 10; tap++) await page.getByRole('button', { name: "Increase Player 1's life" }).click()
+  }
+  const trampled = /^(Trampled|Overrun|Crushed|Flattened|Run down)/
+  await expect(line).toHaveText(trampled)
+  await gain()
+  await expect(life(page, 0)).toHaveText('50')
+  await expect(line).toHaveText(devoured)
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await menu(page).getByRole('button', { name: 'Undo' }).click()
+  await expect(line).toHaveText(trampled)
+  await menu(page).getByRole('button', { name: 'Close' }).click()
+  await passTurn(page)
+  await gain()
+  await expect(line).toHaveText(trampled)
+})
+
 test('the description grows with its text up to 40 % of the screen, then scrolls inside, also after a reload; Done stays on screen', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 840 })
   const description = () => end(page).getByRole('textbox', { name: /Description/ })
