@@ -164,3 +164,24 @@ test('a browser that never says whether it has a camera (the Pi’s) still gets 
   await expect(pi.getByRole('heading', { name: 'Join by text' })).toBeVisible({ timeout: 10_000 })
   await expect(pi.getByRole('textbox', { name: 'Your code' })).toHaveValue(/#pair=/)
 })
+
+test('a browser that makes pages dark by itself leaves the app’s colours alone, the QR code’s too', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can be told to')
+  const relay = new FakeRelay()
+  const page = await phone(browser, relay.serve.bind(relay))
+  await page.addInitScript(() => {
+    navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'videoinput' }] as MediaDeviceInfo[]
+  })
+  await page.reload()
+  await addGroup(page, 'Join a group')
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByRole('img', { name: 'Your code as a QR code' })).toBeVisible()
+  // The code and the blue button under it; not the way back, whose rings turn.
+  const look = () => page.screenshot({ animations: 'disabled', clip: { x: 0, y: 0, width: 360, height: 400 } })
+  const before = await look()
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setAutoDarkModeOverride', { enabled: true })
+  // Two frames, so that the colours are drawn anew.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+  expect((await look()).equals(before)).toBe(true)
+})

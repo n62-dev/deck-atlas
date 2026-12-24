@@ -28,7 +28,8 @@ body,
 }
 
 html {
-  color-scheme: dark;
+  /* "only": the app is dark already, and a browser's own dark mode for pages (Samsung Internet's) must not recolour it, the QR code least of all. */
+  color-scheme: only dark;
 }
 
 /* The look of the mockups (mockups/looks.css): plain greys and one blue for whatever is active. The table and the start screen keep their own copy. */
