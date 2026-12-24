@@ -28,6 +28,8 @@
 
   const { own, first = false, scan, other, textOnly = false, onCode }: Props = $props()
 
+  /** How long the phone may take to say whether it has a camera, in milliseconds. */
+  const CAMERA_WAIT = 3000
   /** Whether there is a camera to scan with; undefined until the phone has said. */
   let canScan = $state<boolean | undefined>()
   /** `intro`: the new device's first dashed box. `show`: this device's code. `ready`: the dashed box to scan. `scan`: the camera. `text`: both codes as text. */
@@ -45,10 +47,15 @@
     if (textOnly) return
     const devices = navigator.mediaDevices?.enumerateDevices?.()
     if (!devices) return void (canScan = false)
-    devices.then(
-      found => (canScan = found.some(device => device.kind === 'videoinput')),
-      () => (canScan = false)
-    )
+    // A browser that never answers (headless Chromium on the Pi, 2026-12-23) counts as one without a camera; a late answer still counts.
+    const timer = setTimeout(() => (canScan ??= false), CAMERA_WAIT)
+    devices
+      .then(
+        found => (canScan = found.some(device => device.kind === 'videoinput')),
+        () => (canScan = false)
+      )
+      .finally(() => clearTimeout(timer))
+    return () => clearTimeout(timer)
   })
 
   async function typedCode(event: SubmitEvent) {

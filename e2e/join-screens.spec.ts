@@ -152,3 +152,15 @@ test('the new device’s room runs out after ten minutes: it says so and offers 
   await newcomer.getByRole('button', { name: 'Start again' }).click()
   await expect(newcomer.getByRole('button', { name: 'Show the check code' })).toBeVisible()
 })
+
+test('a browser that never says whether it has a camera (the Pi’s) still gets to join by text', async ({ browser }) => {
+  const relay = new FakeRelay()
+  const pi = await phone(browser, relay.serve.bind(relay))
+  await pi.addInitScript(() => {
+    navigator.mediaDevices.enumerateDevices = () => new Promise(() => {})
+  })
+  await pi.reload()
+  await addGroup(pi, 'Join a group')
+  await expect(pi.getByRole('heading', { name: 'Join by text' })).toBeVisible({ timeout: 10_000 })
+  await expect(pi.getByRole('textbox', { name: 'Your code' })).toHaveValue(/#pair=/)
+})
