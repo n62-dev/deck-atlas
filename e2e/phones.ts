@@ -120,9 +120,9 @@ export async function addGroup(page: Page, item: 'Join a group' | 'Start a new g
   await page.getByRole('menuitem', { name: item }).click()
 }
 
-/** The name of the person marked "you" in the group's list of people. */
+/** The name of this phone's person in the group's list of people. */
 export async function expectMe(page: Page, name: string) {
-  await expect(page.locator('.person', { has: page.locator('.tag', { hasText: /^you$/ }) })).toContainText(name)
+  await expect(page.locator('.person[data-me]')).toContainText(name)
 }
 
 /** On the group's page: these people are shown online, so this phone is connected to theirs (they find each other over the fake relay, up to 20 s). */
@@ -219,6 +219,6 @@ export async function joinGroup(admin: Page, newcomer: Page, player: string, lab
   if (labels.plus) await expect(admin.getByRole('heading', { name: 'Send or open a file' })).toBeVisible()
   else await leavePanel(admin)
   // Its player's record comes over the line after the group page opens.
-  await expect(newcomer.locator('.person', { has: newcomer.locator('.tag', { hasText: /^you$/ }) })).toContainText(player, { timeout: 30_000 })
+  await expect(newcomer.locator('.person[data-me]')).toContainText(player, { timeout: 30_000 })
   return check
 }

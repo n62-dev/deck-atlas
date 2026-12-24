@@ -28,9 +28,9 @@
   </Help>
   {#each view.servers as server (server.id)}
     {@const isOn = online.includes(server.id)}
-    <Help label="{server.label}, a server, {isOn ? 'online' : 'not online'}">
+    <Help label="{server.label}, a server, {isOn ? 'online' : 'offline'}">
       {#snippet icon()}<span class="server"><Server aria-hidden="true" /><span class="dot" class:on={isOn}></span></span>{/snippet}
-      <p><b>{server.label}</b>, {isOn ? 'online' : 'not online'}.</p>
+      <p><b>{server.label}</b>, {isOn ? 'online' : 'offline'}.</p>
       <p>A server: keeps the data in sync.</p>
     </Help>
   {/each}
@@ -38,12 +38,11 @@
 </div>
 <ul aria-label="People">
   {#each view.people as person (person.id)}
-    <li class="person">
+    <li class="person" data-me={person.me || undefined}>
       <span class="dot" class:on={on(person)}></span>
       <b>{person.name}</b>
       {#if person.admin}<span class="tag admin">admin</span>{/if}
-      {#if person.me}<span class="tag">you</span>{/if}
-      <span class="state">{on(person) ? 'online' : 'not online'}</span>
+      <span class="state">{on(person) ? 'online' : 'offline'}</span>
     </li>
   {/each}
 </ul>

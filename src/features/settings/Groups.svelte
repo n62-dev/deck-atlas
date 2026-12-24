@@ -25,7 +25,7 @@
   /** The open group's row: as read, or as last listed until then. */
   const open = $derived($group ? { name: $group.name, alias: $group.me?.name ?? null } : all.find(other => other.open))
   const phones = $derived(nearby.phones ? `Connected to ${nearby.phones} ${nearby.phones === 1 ? 'phone' : 'phones'}` : '')
-  const aliasOf = (alias: string | null) => (alias === null ? 'Not on the list' : `You are ${alias}`)
+  const aliasOf = (alias: string | null) => (alias === null ? 'Not on the list' : alias)
 </script>
 
 <ul aria-label="Your groups">

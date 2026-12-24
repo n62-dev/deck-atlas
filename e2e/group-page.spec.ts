@@ -38,7 +38,7 @@ test('Settings lists the group first, one tap opens its page, and Settings’ fi
   const page = await phone(browser)
   await groupWith(page, FRIDAY)
   await openTab(page, 'Settings')
-  await expect(page.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveText(/^Friday table\s*You are Mira\s*$/)
+  await expect(page.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveText(/^Friday table\s*Mira\s*$/)
   await expect(page.getByRole('list', { name: 'Topics' }).getByRole('button')).toHaveText(['Battlefield', 'Display', 'About'])
   expect(await scrolls(page)).toEqual({ document: false, settings: false })
 

@@ -280,7 +280,7 @@ phoneTest('Settings: each topic opens its page, back goes one level at a time, a
   // The group's page lies right above Settings' first page, which lists the group, then the topics (et-26).
   await press(page, browserName)
   await expect(heading('Settings')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveText(/^Friday table\s*You are Wren\s*$/)
+  await expect(page.getByRole('list', { name: 'Your groups' }).getByRole('button')).toHaveText(/^Friday table\s*Wren\s*$/)
   await expect(topics.getByRole('button')).toHaveText(['Battlefield', 'Display', 'About'])
 
   // One tap to the group's page; its own way back goes the same way.

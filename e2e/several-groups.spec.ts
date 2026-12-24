@@ -39,8 +39,8 @@ test('a second group opens beside the first; the rows switch between them, each 
 
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(rows(page)).toHaveCount(2)
-  await expect(rows(page).filter({ hasText: 'Tuesday pod' })).toContainText('You are Sorrel')
-  await expect(rows(page).filter({ hasText: 'Friday table' })).toContainText('You are Wren')
+  await expect(rows(page).filter({ hasText: 'Tuesday pod' })).toContainText('Sorrel')
+  await expect(rows(page).filter({ hasText: 'Friday table' })).toContainText('Wren')
   await expect(rows(page).filter({ hasText: 'Friday table' })).toContainText('Switch')
 
   // A tap on the other starts the app anew with it open.
@@ -84,6 +84,6 @@ test('a phone joins a second group by the two codes while its first is open, wit
   await openGroupRow(ben)
   await expect(heading(ben, 'Friday table')).toBeVisible()
   await expectMe(ben, 'Ben')
-  await expect(ben.locator('.person', { has: ben.locator('.tag', { hasText: /^you$/ }) }).locator('.tag.admin')).toBeVisible()
+  await expect(ben.locator('.person[data-me]').locator('.tag.admin')).toBeVisible()
   await expect(ben.getByText('You are the admin.')).toHaveCount(0)
 })
