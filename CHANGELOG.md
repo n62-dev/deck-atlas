@@ -4,6 +4,18 @@ What changed for people using Deck Atlas at [atlas.n62.dev](https://atlas.n62.de
 an entry is a day, not a version; the build in Settings › About names the exact one. Short and plain: what someone at the table
 notices. Fixes that could have changed a saved game or lost data come first, marked **Important**.
 
+## 2026-12-24
+
+- **Important:** a finished game is saved once, also when the browser was force-stopped right after Done.
+- The player window has Actions: Can't lose (Platinum Angel; life goes below 0 and nothing asks), K.O. and I win. After "Still in" at a
+  limit, life also counts on below 0, and the tile shows it.
+- A blue border on the active player; Settings › Battlefield › Border on active player.
+- Gravestones say trampled, burned, drained or devoured when the last turn's hits do.
+- Atlas: favourite decks stand on top, marked with the star on a deck's page, on this phone only. Newest first works again.
+- The admin's phone can change the decks of a finished game (the pen on its page) and add a game that was played without the app
+  (Chronicle › Games › +). Removed devices are listed under Admin › Devices.
+- The group's page says "offline", and when a phone was found but couldn't connect.
+
 ## 2026-12-20
 
 - The description at the end of a game, a game's note and a deck's description grow with their text.
