@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus } from '@lucide/svelte'
+  import { Plus, Server } from '@lucide/svelte'
   import Fold from '../../ui/Fold.svelte'
   import Help from '../../ui/Help.svelte'
   import NearbyNote from './NearbyNote.svelte'
@@ -8,7 +8,7 @@
   import { dayOf } from '../../ui/when'
 
   /**
-   * Who is in the group, for everyone (docs/members-design.md sections 1 and 8): people by name, once each, online or not; a server as a green dot, never a person; the devices
+   * Who is in the group, for everyone (docs/members-design.md sections 1 and 8): people by name, once each, online or not; a server as a small icon with a dot beside the heading (a tap says what it is), never a person; the devices
    * taken off the list in a fold, for the admin only (`admin`). `nearby.online` are the ids of the devices on the line now; this phone's person is always online. A "?" beside the heading says how sharing works; under the list a quiet line only when something is off (`NearbyNote.svelte`). With `onAdd` (the admin) a "+" at the end of the heading opens "Add a device".
    */
   const { view, nearby, admin, onAdd }: { view: People; nearby: Nearby; admin: boolean; onAdd?: () => void } = $props()
@@ -16,13 +16,6 @@
 
   const on = (person: People['people'][number]) => person.me || person.phones.some(id => online.includes(id))
 </script>
-
-{#each view.servers as server (server.id)}
-  <div class="serverline">
-    <span class="dot" class:on={online.includes(server.id)}></span>
-    <span><b>{server.label}</b> {online.includes(server.id) ? 'is online, a server that keeps the data in sync' : 'is a server, not online'}</span>
-  </div>
-{/each}
 
 <div class="head-row">
   <h2 class="kit-head">People</h2>
@@ -33,6 +26,14 @@
     <p>Not syncing: close the app and the browser fully, then open again.</p>
     <p>Only the open group shares.</p>
   </Help>
+  {#each view.servers as server (server.id)}
+    {@const isOn = online.includes(server.id)}
+    <Help label="{server.label}, a server, {isOn ? 'online' : 'not online'}">
+      {#snippet icon()}<span class="server"><Server aria-hidden="true" /><span class="dot" class:on={isOn}></span></span>{/snippet}
+      <p><b>{server.label}</b>, {isOn ? 'online' : 'not online'}.</p>
+      <p>A server: keeps the data in sync.</p>
+    </Help>
+  {/each}
   {#if onAdd}<button type="button" class="kit-icon head-end" aria-label="Add a device" onclick={onAdd}><Plus aria-hidden="true" /></button>{/if}
 </div>
 <ul aria-label="People">
@@ -103,15 +104,19 @@
     color: var(--soft);
   }
 
-  .serverline {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 0.75rem;
-    padding: 0.625rem 0.75rem;
-    border-radius: 14px;
-    background: var(--tile);
-    font-size: 0.9rem;
+  /* The server's icon with its dot on the corner, cut out of the page's ground. */
+  .server {
+    position: relative;
+    display: grid;
+  }
+
+  .server .dot {
+    position: absolute;
+    right: -4px;
+    bottom: -3px;
+    width: 8px;
+    height: 8px;
+    box-shadow: 0 0 0 2px var(--color-bg);
   }
 
   .gone {

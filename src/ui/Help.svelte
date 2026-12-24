@@ -8,8 +8,9 @@
    * The one way to explain something that isn't self-explanatory (tx-1): a small "?" next to it, and a tap opens a short panel. Back, Escape
    * or a tap beside it closes the panel. `label` is the spoken name of both, such as "About turn order balance". It opens as the finger
    * lifts, like the table's buttons, since the browser's click can go missing while another finger is down.
+   * `icon` takes the place of the "?" where the thing itself is an icon (a server on the group's page).
    */
-  const { label, children }: { label: string; children: Snippet } = $props()
+  const { label, icon, children }: { label: string; icon?: Snippet; children: Snippet } = $props()
 
   let open = $state(false)
   const presses = new PressTracker()
@@ -37,7 +38,7 @@
   onpointercancel={event => presses.cancel(event.pointerId)}
   onclick={event => event.detail === 0 && (open = true)}
 >
-  <CircleQuestionMark />
+  {#if icon}{@render icon()}{:else}<CircleQuestionMark />{/if}
 </button>
 {#if open}
   <Overlay onClose={() => (open = false)}>

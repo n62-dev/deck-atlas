@@ -209,7 +209,7 @@
     <div class="settings-form">
       <label for="server-label">Label</label>
       <div><input id="server-label" class="kit-field" bind:value={label} maxlength="20" autocomplete="off" placeholder="Pi" /></div>
-      <p>A server keeps the data in sync. It shows as a green dot on the group’s page, never as a person.</p>
+      <p>A server keeps the data in sync. It shows as a small icon beside People, never as a person.</p>
     </div>
     <div class="settings-step"><Step n={steps ? 3 : undefined} label={saving.working ? 'Adding…' : lock ? 'Add with the lock' : 'Add'} disabled={!ready || saving.working} onclick={() => void add()} /></div>
     {@render cancelButton()}

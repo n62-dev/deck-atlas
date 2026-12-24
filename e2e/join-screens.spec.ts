@@ -19,7 +19,7 @@ test('a second device of the same player: the admin labels both, and the group s
   await expect(wren.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveText([/Tobin/, /Wren/])
 })
 
-test('a server is added by text with the check code, has a label, and shows as a green dot, not a person', async ({ browser, browserName }) => {
+test('a server is added by text with the check code, has a label, and shows as an icon with a dot, not a person', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright’s WebKit for Linux can’t connect to other phones')
   test.slow()
   const relay = new FakeRelay()
@@ -29,7 +29,9 @@ test('a server is added by text with the check code, has a label, and shows as a
   await joinGroup(wren, pi, 'unused', { server: 'hall' })
   await openGroup(wren)
   await expect(wren.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveCount(1)
-  await expect(wren.locator('.serverline')).toContainText('hall')
+  // It is online as soon as the two are in the group's room; a tap says what it is.
+  await wren.getByRole('button', { name: 'hall, a server, online' }).click({ timeout: 30_000 })
+  await expect(wren.getByRole('dialog', { name: 'hall, a server, online' })).toContainText('keeps the data in sync')
 })
 
 test('check codes that differ stop both sides, and nothing is added', async ({ browser, browserName }) => {

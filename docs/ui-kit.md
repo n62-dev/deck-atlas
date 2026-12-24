@@ -38,7 +38,7 @@ a circle for icon buttons, circle chips and orbs.
 | Red | `kit-button red` | filled #b4231f, white | Delete this deck, Delete for good, Leave the group; Delete, Discard, Leave, Merge for good in a question |
 | Add | `kit-button primary add` | a worded pill in blue at a tab's top right (C2) | "+ Deck" (Atlas), "+ Group" (Settings); empty cards keep their worded main button ("Add the first deck") |
 | Link | `kit-link` | no fill, `--strong`, 15 px 600, 48 px to tap | inline adds "+ Second commander", "+ New alias", "Someone else’s?", "Pick Isolde", Chronicle's "Add" and "Change", Clear |
-| Icon button | `kit-icon` | 48 px circle, no fill, 20 px icon in `--soft`, `--raised` while pressed (C7) | "?" (`Help.svelte`), pens, Clear (undo), the commander's and the search's × |
+| Icon button | `kit-icon` | 48 px circle, no fill, 20 px icon in `--soft`, `--raised` while pressed (C7) | "?" (`Help.svelte`; a server's icon with its dot on the group's page opens the same panel), pens, Clear (undo), the commander's and the search's × |
 | List opener | `kit-square` | 48 px square, corners 14, `--tile`, blue while its list is open | the owner switch on New deck (et-40); the filter button (et-45) |
 | Chip | `kit-chip` | drawn 40 px, corners 14, 15 px 600, `--soft` on `--tile` (`--raised` on a card); chosen `--strong`; a 48 px tap area through a clear border; off: 38 % | filters, the winning move's type, Settings' choices, who won at the end of a game |
 | Circle chip | `kit-chip circle` | a 40 × 40 circle for a value of one or two characters | brackets 1 to 5, Settings' Players 3 to 6, the filter window's brackets and table sizes |
