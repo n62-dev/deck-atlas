@@ -29,8 +29,6 @@ because files work everywhere.
 - Other Chromium browsers (Chrome) as the provider: is it Brave's setting or Chromium?
 - Seen at the trial (2026-12-18): hotspot switched off and on while the apps were open, then phones found each other but never connected,
   also after reloads. The help under "Wi-Fi" (then "Local network") now says: camera on the hotspot phone, else force quit (live 2026-12-19).
-- **"Found a phone, but couldn't connect"** in the Wi-Fi row instead of "None found", when a phone was found and
-  `peer-connect-failed` followed, with the two steps of the help beside it (Norman to decide after the game night of 2026-12-19).
 - Does an allowed camera alone help, or must it have run in that session? Test on the hotspot phone.
 - Not wanted (Norman, 2026-12-19): a relay (TURN) server, also not on the Pi.
 
@@ -80,14 +78,6 @@ for now: Interplanar Tunnel, Spatial Merging, Pools of Becoming and Stairs to In
 has 82 cards without them). Taking them in needs the Planechase window to show several cards to choose from, or two planes at once.
 Start when Norman says so.
 
-## Gravestones: how the life ran out (Norman, 2026-12-18, after the trial)
-
-When a player goes out by life, look back over that turn's life changes (`timeline.ts`: seat, delta, time) and pick a matching set of
-lines: **trampled** (one big hit, about 10 or more within a few seconds; quick taps and a held press count as one hit), **burned** (three
-or more small hits of 1 to 3), **drained** (another player gained about as much at the same moment), otherwise the plain life lines.
-One small pure function with unit tests in core; the lines are drafted in `mockups/gravestone-texts.md`. Only as exact as people enter
-damage, which is fine for flavour.
-
 ## Chronicle swipe: the next view during the drag
 
 Not wanted for now (Norman, 2026-12-18): the next view is drawn only once it slides in. Showing it during the drag is about 1 to 1½ hours.
@@ -106,11 +96,10 @@ From `mockups/games-tab.html` (29d5d4d), picked on the train test: **Games A** a
 - **Head A** replaces "Against" on a player's page: "When Wren and this player sit at the same table, who wins?"; per opponent "N games
   together", a three-colour bar and "Wren won 8 · Tobin won 3 · someone else 17". Teammates in Two-Headed Giant don't count.
 
-## Kit guard (Norman, 2026-12-18)
+## Kit guard: the leftovers
 
-A unit test in `npm test` that reads every `.svelte` and `.css` under `src/` and fails on a colour, corner or font size outside
-`docs/ui-kit.md`; the table and home's device are listed exceptions. Reuse a kit piece first; only if nothing really fits, a new piece
-may be proposed with its rules, and is built after Norman's approval (also in `work-packages/every-agent.md`). Its first run will flag older one-off values to sort.
+`src/kit-guard.test.ts` (2026-12-24) fails on a colour, corner or font size outside [docs/ui-kit.md](docs/ui-kit.md). Its list `KNOWN` names the one-off values from before, in 21 files:
+sort them when their screen is worked on, each with Norman's OK where the look changes.
 
 ## Start screen at 200 % with 6 players (OT2-2, emulator test 2026-12-19)
 
@@ -126,9 +115,9 @@ Not covered by the emulator tests yet: a tablet; the battlefield itself at 150 %
 
 Four Free-for-all games with 3 players, all recorded live with a timeline (step 5's "done").
 
-- **K.O. by "you lose" on a card** (Norman wants it): Norman went out to Summon: Primal Odin and looked for a reason that says so,
-  then took Card effect. A new reason for `KNOCK_OUT_HOWS` (`src/core/timeline.ts`) is a change to stored data: a phone on an older
-  version must still take a game that has it (folder rule 4), and the gravestones and game page need its words.
+- **K.O. by "you lose" on a card** (Norman wants it), step 2 of 2: every version since 2026-12-24 reads and shows the reason `card-says-lose`, but nobody can pick it yet,
+  because a phone on an older version refuses the whole game. Once every phone of the group has that version: add it to `hows` in `PlayerWindow.svelte`, before
+  `card-effect`. Its three gravestone lines are drafts for Norman (`gravestone.ts`).
 - **"What's new" in the app:** with people from outside the group (Reddit), the update says in one line what changed, or a short
   window appears once after an update marked important; the text comes from `CHANGELOG.md`. A new kit piece: rules in
   `docs/ui-kit.md` and Norman's OK first.
@@ -159,8 +148,6 @@ Findings of the pass of 2026-12-16 that wait for a later change. The reports lie
 - `tests-9`: the iPhone half of CI runs no multi-touch, service-worker or Wi-Fi test.
 - `tests-14`: the phone's real receive path (key check, "outdated" flag) has no test; the test phones go round it.
 - `tests-15`: "600 games are 1.5 MB compressed" has no test or script behind it.
-- `screens-7`: art is dropped when Scryfall answers with its own spelling of a typed name (to verify).
-- `screens-9`: art lookups are neither shared nor held back: every change of a list starts a new one, also after a 429.
-- From fb-4: a new, empty phone freezes 0.8 s (1000 games) to 1.7 s (2000) while data arrives, because home reads all games again after each message.
+- From fb-4: a new, empty phone freezes 0.8 s (1000 games) to 1.7 s (2000) while data arrives, because home reads all games again after each message. Left alone on purpose (2026-12-24): the group is far from 1000 games.
 - From a-4: the measuring scripts `tools/measure-burn-in.mjs` and `tools/measure-sharing/run.mjs` aren't type-checked; they would need types
   for what they run inside the page (`build-17`).

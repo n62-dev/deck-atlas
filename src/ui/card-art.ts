@@ -31,6 +31,10 @@ interface Card extends Face {
 }
 
 const keyOf = (name: string) => name.trim().toLowerCase()
+/** To find a card in the answer: Scryfall answers with its own spelling ("Lim-Dûl") of a name typed without the accents or the punctuation. */
+const plain = (name: string) => name.normalize('NFD').replace(/[^\p{L}\p{N}/]/gu, '').toLowerCase()
+
+class TooMany extends Error {}
 
 function artOf(card: Card): CardArt | null {
   const front = card.card_faces?.[0]
@@ -60,6 +64,7 @@ async function ask(names: string[], fetcher: typeof fetch): Promise<Map<string, 
     body: JSON.stringify({ identifiers: names.map(name => ({ name: name.split(' // ')[0] })) }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   })
+  if (response.status === 429) throw new TooMany()
   if (!response.ok) throw new Error(`Scryfall answered ${response.status}`)
   const payload: unknown = await response.json()
   const cards = typeof payload === 'object' && payload !== null && 'data' in payload && Array.isArray(payload.data) ? (payload.data as Card[]) : []
@@ -69,7 +74,7 @@ async function ask(names: string[], fetcher: typeof fetch): Promise<Map<string, 
     const art = artOf(card)
     if (!art) continue
     for (const name of [card.name, ...(card.card_faces ?? []).map(face => face.name)]) {
-      if (typeof name === 'string') found.set(keyOf(name), art)
+      if (typeof name === 'string') found.set(plain(name), art)
     }
   }
   return found
@@ -80,6 +85,38 @@ interface Options {
   fetcher?: typeof fetch
 }
 
+/** The names being asked for now, each with the answer that will have it: the same name on another screen, or in a list that changed meanwhile, waits for that one. */
+const asking = new Map<string, Promise<Record<string, CardArt>>>()
+/** After "too many requests" nothing is asked until then. */
+let quietUntil = 0
+const QUIET_MS = 60_000
+
+/** Asks for these keys, 75 at a time, and keeps what comes. Never a throw: without an answer they are missing, and are asked for again next time. */
+async function askAndKeep(keys: string[], storage: NonNullable<Options['storage']>, fetcher: typeof fetch): Promise<Record<string, CardArt>> {
+  const got: Record<string, CardArt> = {}
+  try {
+    for (let start = 0; start < keys.length; start += PER_REQUEST) {
+      const asked = keys.slice(start, start + PER_REQUEST)
+      const found = await ask(asked, fetcher)
+      for (const key of asked) {
+        const art = found.get(plain(key))
+        if (art) got[key] = art
+        else unknown.add(key)
+      }
+    }
+  } catch (error) {
+    // Offline, too slow or a bad answer: no picture this time.
+    if (error instanceof TooMany) quietUntil = Date.now() + QUIET_MS
+  }
+  try {
+    // Another lookup may have kept pictures while this one waited for Scryfall: add to what is stored now.
+    storage.setItem(ART_KEY, JSON.stringify({ ...load(storage), ...got }))
+  } catch {
+    // The storage is full: the pictures are looked up again next time.
+  }
+  return got
+}
+
 /**
  * The art of these commanders, by the names as given. What this phone found before comes from its storage; the rest is asked for in as few
  * requests as Scryfall allows (one for a whole table) and kept. Names Scryfall doesn't know, or that can't be asked for now, are missing.
@@ -87,28 +124,12 @@ interface Options {
 export async function lookUpArt(names: string[], { storage = localStorage, fetcher = fetch }: Options = {}): Promise<Record<string, CardArt>> {
   const kept = load(storage)
   const missing = [...new Set(names.map(keyOf))].filter(key => key && !kept[key] && !unknown.has(key))
-
-  if (missing.length > 0 && globalThis.navigator?.onLine !== false) {
-    try {
-      for (let start = 0; start < missing.length; start += PER_REQUEST) {
-        const asked = missing.slice(start, start + PER_REQUEST)
-        const found = await ask(asked, fetcher)
-        for (const key of asked) {
-          const art = found.get(key)
-          if (art) kept[key] = art
-          else unknown.add(key)
-        }
-      }
-    } catch {
-      // Offline, too slow or a bad answer: no picture this time, and it is asked for again next time.
-    }
-    try {
-      // Another lookup may have kept pictures while this one waited for Scryfall: add to what is stored now.
-      storage.setItem(ART_KEY, JSON.stringify({ ...load(storage), ...kept }))
-    } catch {
-      // The storage is full: the pictures are looked up again next time.
-    }
+  const fresh = missing.filter(key => !asking.has(key))
+  if (fresh.length > 0 && globalThis.navigator?.onLine !== false && Date.now() >= quietUntil) {
+    const answer = askAndKeep(fresh, storage, fetcher).finally(() => fresh.forEach(key => asking.delete(key)))
+    for (const key of fresh) asking.set(key, answer)
   }
+  Object.assign(kept, ...(await Promise.all(new Set(missing.flatMap(key => asking.get(key) ?? [])))))
 
   // Only the picture and the artist: what step 6f kept also has the colours, which nothing uses any more.
   return Object.fromEntries(names.flatMap(name => (kept[keyOf(name)] ? [[name, { url: kept[keyOf(name)].url, artist: kept[keyOf(name)].artist }]] : [])))

@@ -97,12 +97,42 @@ describe('lookUpArt', () => {
     const failing = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
     expect(await lookUpArt(['Kept', 'Later'], { storage, fetcher: failing })).toEqual({ Kept: { url: art('kept'), artist: 'A' } })
 
-    const busy = vi.fn().mockResolvedValue(new Response('{}', { status: 429 }))
+    const busy = vi.fn().mockResolvedValue(new Response('{}', { status: 503 }))
     expect(await lookUpArt(['Later'], { storage, fetcher: busy })).toEqual({})
 
     const { fetcher, asked } = scryfall([{ name: 'Later', artist: 'B', image_uris: { art_crop: art('later') } }])
     expect(await lookUpArt(['Later'], { storage, fetcher })).toEqual({ Later: { url: art('later'), artist: 'B' } })
     expect(asked).toEqual([['later']])
+  })
+
+  it('is quiet for a minute after "too many requests", then asks again', async () => {
+    // Long ago, so that the quiet minute is over for the tests after this one.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2020-01-01') })
+    try {
+      const storage = memory()
+      await lookUpArt(['Crowded'], { storage, fetcher: vi.fn().mockResolvedValue(new Response('{}', { status: 429 })) })
+      const { fetcher, asked } = scryfall([{ name: 'Crowded', artist: 'B', image_uris: { art_crop: art('crowded') } }])
+      expect(await lookUpArt(['Crowded'], { storage, fetcher })).toEqual({})
+      expect(asked).toEqual([])
+      vi.setSystemTime(Date.now() + 60_000)
+      expect(await lookUpArt(['Crowded'], { storage, fetcher })).toEqual({ Crowded: { url: art('crowded'), artist: 'B' } })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('asks once for a name that two lists want at the same time, and both get it', async () => {
+    const storage = memory()
+    const card = (name: string) => ({ name, artist: 'A', image_uris: { art_crop: art(name) } })
+    const { fetcher, asked } = scryfall(['Shared', 'Other'].map(card))
+    const [first, second] = await Promise.all([lookUpArt(['Shared'], { storage, fetcher }), lookUpArt(['Shared', 'Other'], { storage, fetcher })])
+    expect(asked).toEqual([['shared'], ['other']])
+    expect([Object.keys(first), Object.keys(second)]).toEqual([['Shared'], ['Shared', 'Other']])
+  })
+
+  it('knows the card in the answer when Scryfall spells the name its own way', async () => {
+    const { fetcher } = scryfall([{ name: "Lim-D\u00fbl's Made-up Cousin", artist: 'A', image_uris: { art_crop: art('lim') } }])
+    expect(Object.keys(await lookUpArt(['Lim-Dul\u2019s Made-up Cousin'], { storage: memory(), fetcher }))).toEqual(['Lim-Dul\u2019s Made-up Cousin'])
   })
 
   it('keeps what another lookup found while it waited', async () => {
