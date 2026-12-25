@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Clock, Trophy, Users } from '@lucide/svelte'
+  import { MODES } from '../../core/game-types'
   import type { DeckRecord } from '../../core/records'
   import type { GameLine } from '../../core/nights'
   import type { CardArt } from '../../ui/card-art'
@@ -11,7 +12,7 @@
   /**
    * A game in an open night (Games A of mockups/games-tab.js, Norman, 2026-12-18): the winner's commander art, "Wren won" and "with" the
    * deck, everyone at the table as a chip with their deck's art (the winner blue with a trophy, who drew with "="), Two-Headed Giant as
-   * "Wren Tobin vs Isolde Caspian", then the table size and the turns and minutes where the game kept them. A tap opens the game's page.
+   * "Wren Tobin vs Isolde Caspian", then the table size (and Star, which has no teams to tell it by) and the turns and minutes where the game kept them. A tap opens the game's page.
    */
   let { line, number, artOf, onclick }: {
     line: GameLine
@@ -57,7 +58,7 @@
   </span>
   <span class="meta">
     <Users size={15} aria-hidden="true" />
-    {line.teams ? `${line.teams} · ${line.type}` : countOf(line.seats, 'player')}
+    {line.teams ? `${line.teams} · ${line.type}` : `${countOf(line.seats, 'player')}${line.type === MODES.star.label ? ` · ${line.type}` : ''}`}
     {#if line.turns}· {countOf(line.turns, 'turn')}{/if}
     {#if line.minutes}· <Clock size={15} aria-hidden="true" />{lengthOf(line.minutes)}{/if}
   </span>

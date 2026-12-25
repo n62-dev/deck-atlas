@@ -9,6 +9,7 @@
 /* Whose turn it is shows in the name; the light of the big button only while the controls are awake (below). */
 [data-amoled] .table .name.active { color:var(--portal); }
 [data-amoled] .table .seat:not(.awake) .name:not(.active) { opacity:0; transition:opacity .3s; }
+[data-amoled] .table .seat:not(.awake) .name:not(.active) .to-actions { pointer-events:none; } /* A tap where one is hidden only brings it back, as "Can't lose" below. */
 
 /* No − and +: only the sum of quick taps, beside the number (it catches no taps, table.css). */
 [data-amoled] .table .half span:not(.delta) { visibility:hidden; }

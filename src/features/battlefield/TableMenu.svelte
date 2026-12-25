@@ -7,7 +7,7 @@
   import { bonusOf } from '../../core/turn-order'
   import '../../ui/confirm.css'
   import Overlay from '../../ui/Overlay.svelte'
-  import { describe, describePing } from './changes'
+  import { describe, describeSeveral } from './changes'
   import type { RunningGame } from './running-game.svelte'
   import { FACING, type Place, type Side } from './table-layout'
   import TapButton from './TapButton.svelte'
@@ -36,13 +36,15 @@
     const [entry, before] = [running.timeline[i], running.timeline[i - 1]]
     return entry.kind !== 'first' || (before?.kind === 'first' && before.seat === entry.seat)
   }
-  const words = (i: number) => describe(running.timeline[i], game.names, seat => bonusOf(running.table, seat), directed(i), outLife(running, i))
+  /** Life is the team's where it is shared. */
+  const whose = (i: number) => (running.timeline[i].kind === 'life' ? running.table.seats.map((_, seat) => game.teamName(seat)) : game.names)
+  const words = (i: number) => describe(running.timeline[i], whose(i), seat => bonusOf(running.table, seat), directed(i), outLife(running, i))
   /** The changes, newest first. A ping is one, as for Undo; who starts and the direction stay two lines. */
   const log = $derived.by(() => {
     const lines: { text: string; turn: number }[] = []
     for (let end = running.timeline.length; end > 0; ) {
-      const from = running.timeline[end - 1].kind === 'life' ? changeStart(running.timeline, end) : end - 1
-      lines.push({ text: from < end - 1 ? describePing(running.timeline.slice(from, end), seat => game.teamName(seat)) : words(from), turn: turns[from] })
+      const from = running.timeline[end - 1].kind === 'first' ? end - 1 : changeStart(running.timeline, end)
+      lines.push({ text: from < end - 1 ? describeSeveral(running.timeline.slice(from, end), seat => game.names[seat] ?? `Player ${seat + 1}`, seat => game.teamName(seat)) : words(from), turn: turns[from] })
       end = from
     }
     return lines

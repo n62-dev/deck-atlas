@@ -71,9 +71,11 @@
 /* The two that end something stand out from the counters: K.O. in the kit's red, I win in its blue (Norman, 2026-12-19). */
 .pw .counters button.ko { background:#b4231f; color:#fff; } .pw .counters button.win { background:var(--strong); color:var(--on-strong); }
 .pw .counters :is(.ko, .win) small { color:inherit; }
-/* "Actions" takes two squares and opens a page with Can't lose, K.O. and I win (Norman, 2026-12-24). */
+/* "Actions" takes two squares and opens a page of its own (Norman, 2026-12-24): four to a row as here, K.O. and I win as wide as two (2026-12-25). */
 .pw .counters .actions { grid-column:span 2; }
-.pw .panel .counters { display:grid; grid-template-columns:repeat(3, 1fr); grid-auto-rows:64px; gap:5px; width:min(100%, 300px); }
+.pw .panel .counters { display:grid; grid-template-columns:repeat(4, 1fr); grid-auto-rows:64px; gap:5px; width:min(100%, 360px); }
+.pw .counters .wide { grid-column:span 2; } .pw .counters button:disabled, .pw .pill:disabled { opacity:.4; }
+.pw .pill.on { box-shadow:inset 0 0 0 2px var(--strong); color:var(--strong); } .pw .panel .drawn { max-width:100%; font-size:44px; overflow-wrap:anywhere; }
 .pw .counters small { font-size:min(var(--label-max, 11.5px), 100cqi / 5.8); }
 /* Partners' tax (P2, et-36): two halves, one per commander, under one cell's look, so the grid keeps its rows as with one commander. */
 .pw .counters .pair { position:relative; display:flex; min-width:0; border-radius:12px; overflow:hidden; container-type:inline-size; }
@@ -104,7 +106,7 @@
 .pw .pill.main { background:var(--strong); color:var(--on-strong); }
 /* "Still in" after the ways out, in their row and quieter (P12, et-39). A little closer, so that the five fit in one row on a long side;
    where they don't (more ways, standing, Chrome's zoom), the row wraps and "Still in" stays last. */
-.pw .outs { gap:8px; } .pw .outs .pill { padding:0 16px; }
+.pw .outs { gap:8px; } .pw .outs .pill { padding:0 16px; min-width:50px; }
 .pw .pill.quiet { padding:0 14px; background:none; box-shadow:inset 0 0 0 1.5px var(--raised); color:var(--soft); }
 
 /* The ping window (Norman, 2026-12-25): number and buttons on one page. Low, as at Chrome's zoom, it gets smaller, and what still doesn't fit scrolls from its top. */
@@ -112,5 +114,7 @@
 @container (max-height: 300px) {
   .pw .ping { gap:8px; } .pw .ping .step { width:56px; height:56px; } .pw .ping .row > b { min-width:84px; font-size:44px; }
 }
+/* Actions on a long side of a small phone: its three rows and Done just fit. */
+@container (max-height: 345px) { .pw .ping:has(.all) { gap:8px; } .pw .panel .all { grid-auto-rows:50px; } }
 
 [data-reduce-motion] .pw { transition:none !important; }

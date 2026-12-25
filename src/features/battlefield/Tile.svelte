@@ -158,7 +158,10 @@
         {:else if stillIn}
           <TapButton class="tap-area bonus state still" aria-label="Still in" onTap={() => (again = true)}><ICONS.stillIn /><span>Still in</span></TapButton>
         {/if}
-        <div class="name" class:active data-player-name-box>{#if alone}<SchemeFace />{:else if emperor}<EmperorFace />{/if}<b data-player-name>{name}</b></div>
+        <div class="name" class:active data-player-name-box>
+          {#if alone}<SchemeFace />{:else if emperor}<EmperorFace />{/if}<b data-player-name>{name}</b>
+          <TapButton class="to-actions" aria-label="Actions for {name}" onTap={() => onOpen(true)} />
+        </div>
       {/if}
       <div class="bar">
         <Marks side="have" {markers} {seat} {index} />

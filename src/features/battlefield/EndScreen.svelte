@@ -37,6 +37,8 @@
 
   /** Whose life and way out stand for a place: in Emperor the emperor's. */
   const lead = (seat: number) => standsFor(table, seat)
+  /** Emperor: whose life and way out it is, as the others of the team have their own. */
+  const whose = (seat: number) => (table.apart ? `${nameOf(lead(seat))}: ` : '')
   const draw = $derived(isDraw(table, ending.winners))
   const places = $derived(placesOf(running, ending.winners).filter(({ seat }) => firstOfUnit(seat)))
   const facts = $derived(factsOf(running, ending.endedAt))
@@ -109,9 +111,9 @@
           <span><strong>{unitName(seat)}</strong><small>{unitDecks(seat)}</small></span>
           <em>
             {#if won}
-              {draw ? 'draw' : `${lifeText(shownLife(table.seats[lead(seat)]))} life left`}
+              {draw ? 'draw' : `${whose(seat)}${lifeText(shownLife(table.seats[lead(seat)]))} life left`}
             {:else if out}
-              {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{game.epitaph(lead(seat)).how}<br />turn {out.turn}
+              {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{whose(seat)}{game.epitaph(lead(seat)).how}<br />turn {out.turn}
             {:else}
               still in{shared ? ', shared place' : ''}
             {/if}

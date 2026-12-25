@@ -77,6 +77,8 @@
 .table .name { position:absolute; top:0; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 64px); height:44px; padding:0 14px; display:flex; align-items:center; gap:8px;
   flex-wrap:wrap; align-content:center; justify-content:center; row-gap:2px; font-size:15px; font-weight:650; white-space:nowrap; pointer-events:none; color:var(--soft); background:none; border:0; touch-action:none; }
 .table .strip-top .name { margin-top:calc(var(--size) / 2); }
+/* A tap on the name opens Actions (Norman, 2026-12-25): a button of 48 px over the letters, which moves nothing. */
+.table .to-actions { position:absolute; top:0; left:50%; translate:-50% 0; width:100%; min-width:48px; height:48px; padding:0; border:0; border-radius:24px; background:none; pointer-events:auto; }
 .table .name svg { flex:none; width:17px; height:17px; }
 .table .name b { font-weight:inherit; overflow:hidden; text-overflow:ellipsis; }
 .table .name.active { color:var(--text); }

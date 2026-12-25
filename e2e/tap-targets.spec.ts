@@ -107,8 +107,13 @@ test('the table: start screen, strip, pills, windows, menu, who won, end screen'
   await look('table, playing')
   await tile(0).getByRole('button', { name: /^Commander damage, poison and counters/ }).click()
   await look('player window')
-  await page.getByRole('button', { name: 'Actions' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Actions' }).click()
   await look('player window, actions')
+  for (const name of ['Set life', 'Swap life', 'All lose', 'Random opponent']) {
+    await page.getByRole('dialog').getByRole('button', { name }).click()
+    await look(`player window, ${name}`)
+    await page.goBack()
+  }
   await page.getByRole('dialog').getByRole('button', { name: "Can't lose" }).click()
   await page.getByRole('button', { name: 'Close' }).click()
   await look('table, one can\'t lose')

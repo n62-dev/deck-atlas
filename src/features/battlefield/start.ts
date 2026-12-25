@@ -155,9 +155,12 @@ function cryptoWord(): number {
 /** Draws which way the turns go, both equally likely. */
 export const drawDirection = (random: () => number = cryptoWord): Direction => (fairIndex(2, random) === 0 ? 'clockwise' : 'counterclockwise')
 
+/** One of these seats, each equally likely. */
+export const drawSeat = (seats: number[], random: () => number = cryptoWord): number => seats[fairIndex(seats.length, random)]
+
 /** Draws who of these seats goes first and which way the turns go, each equally likely. */
 export function drawFirst(seats: number[], random: () => number = cryptoWord): { seat: number; direction: Direction } {
-  return { seat: seats[fairIndex(seats.length, random)], direction: drawDirection(random) }
+  return { seat: drawSeat(seats, random), direction: drawDirection(random) }
 }
 
 /**

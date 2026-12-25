@@ -1,3 +1,4 @@
+import { together } from '../../core/actions'
 import { firstNameOf } from '../../core/deck-names'
 import { endedIn, moveTypeOf, turnsWithin, wonBy, type Ending } from '../../core/ending'
 import { GAME_TYPES, type GameType } from '../../core/game-types'
@@ -153,9 +154,24 @@ export class TableGame extends TableCards {
     const next = ping(this.current, seat, amount, gain, this.moment())
     if (next.timeline === this.current.timeline || next.timeline.length === 0) return
     this.current = next
-    const entries = next.timeline.slice(changeStart(next.timeline))
-    this.showQuick(Object.fromEntries(entries.flatMap(entry => (entry.kind === 'life' ? unitOf(next.table, entry.seat).map(mate => [mate, entry.delta]) : []))))
+    this.showLatest()
     this.announcement = `Each opponent lost ${amount} life.${gain > 0 ? ` ${this.teamName(seat)} gained ${gain}.` : ''}`
+  }
+
+  /** One of the player window's Actions (core/actions.ts): several changes as one. `words` are read out. */
+  act(changes: Change[], words: string): void {
+    if (!this.current || this.ending) return
+    const next = together(this.current, changes, this.moment())
+    if (next === this.current) return
+    this.current = next
+    this.showLatest()
+    this.announcement = words
+  }
+
+  /** What the latest change did to life, on the tiles. */
+  private showLatest(): void {
+    const { timeline, table } = this.current!
+    this.showQuick(Object.fromEntries(timeline.slice(changeStart(timeline)).flatMap(entry => (entry.kind === 'life' ? unitOf(table, entry.seat).map(mate => [mate, entry.delta]) : []))))
   }
 
   /** What the table asks before the first turn: who goes first, then who is second (core/running.ts). */

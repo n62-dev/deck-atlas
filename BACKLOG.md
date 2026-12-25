@@ -109,14 +109,12 @@ Four Free-for-all games with 3 players, all recorded live with a timeline (step 
 - **Scry is never tapped:** it goes after the first round anyway, so nobody bothers. Mana was forgotten now and then, as without the
   app. No change for now.
 
-## Actions: other rare changes (Norman, 2026-12-24)
+## Actions: ideas left (2026-12-25)
 
-- **Later, for the Actions page:** set, double or halve life, and exchange life with a player. All of them can be stored as normal life changes.
+Built: set, halve, double and swap life, all lose, proliferate, a random opponent, and a tap on the name (docs/battlefield-design.md, "Player window").
 
-## A tap on a player's name on the battlefield (idea, Norman, 2026-12-25)
-
-Today the name takes no taps: they count as life on the half under it, so that strip would stop counting life. Ideas: the commander's card to read (recommended: useful
-in almost every game, and a slip changes nothing), Actions, the player window, or setting life to a number. A mockup first. Not before Norman says so.
+- **Speed** (1 to 4) and **the Ring** (four steps) as counters of a player: 41 and 54 cards. New kinds of change, so an older version can't open a running game that uses them.
+- **Coin and dice** belong to the dice orb.
 
 ## Removed devices: what is still not told (2026-12-24)
 

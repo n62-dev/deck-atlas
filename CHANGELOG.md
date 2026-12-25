@@ -4,6 +4,13 @@ What changed for people using Deck Atlas at [atlas.n62.dev](https://atlas.n62.de
 an entry is a day, not a version; the build in Settings › About names the exact one. Short and plain: what someone at the table
 notices. Fixes that could have changed a saved game or lost data come first, marked **Important**.
 
+## 2026-12-28
+
+- A tap on a player's name opens their Actions. That strip of the tile no longer counts life.
+- Actions can do more: set, halve, double or swap life, every player loses life, proliferate, and draw a random opponent. Each is one Undo.
+- Archenemy with 4 players: the blue line round End turn is right again when it is the team's turn.
+- Emperor's end screen says whose life it shows, and a night's list names Star.
+
 ## 2026-12-27
 
 - New type of game: Star, for 5 players. You win when the two across from you are out; they are ringed in your small field. If one knock-out

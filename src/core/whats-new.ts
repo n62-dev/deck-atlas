@@ -19,6 +19,14 @@ export interface News {
 /** The newest first. */
 export const NEWS: News[] = [
   {
+    date: '2026-12-28',
+    lines: [
+      { text: 'Actions with one tap', where: 'At the table: tap a player’s name' },
+      { text: 'Set, halve, double or swap life', where: 'In Actions' },
+      { text: 'All lose life, proliferate, random opponent', where: 'In Actions' },
+    ],
+  },
+  {
     date: '2026-12-27',
     lines: [
       { text: 'Star: beat the two players across from you', where: 'New game, for 5 players' },

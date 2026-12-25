@@ -49,6 +49,7 @@ test('Star: the enemies are ringed, and two neighbours win together, also in the
   const night = page.locator('.night-head').first()
   if ((await night.getAttribute('aria-expanded')) !== 'true') await night.click()
   await expect(page.locator('[data-game]').first()).toContainText('Player 1 and Player 2 won')
+  await expect(page.locator('[data-game]').first()).toContainText('5 players · Star')
 })
 
 test('Emperor: an emperor goes first, everyone has their own life and turn, and the team falls with its emperor', async ({ page }) => {
@@ -76,6 +77,9 @@ test('Emperor: an emperor goes first, everyone has their own life and turn, and 
   await knockOut(page, 2, 'Gave up')
   await expect(end(page).getByRole('heading', { name: 'Player 1, Player 5 and Player 6 win' })).toBeVisible()
   await expect(end(page).getByRole('listitem')).toHaveCount(2)
+  // Whose life and way out it is: the emperor's.
+  await expect(end(page).getByRole('listitem').nth(0)).toContainText('Player 6: 40 life left')
+  await expect(end(page).getByRole('listitem').nth(1)).toContainText('Player 3: ')
   await end(page).getByRole('button', { name: 'Done', exact: true }).click()
   const [game] = await savedGamesAfterDone(page)
   expect(game.result).toMatchObject({ type: 'emperor', winners: [0], firstSeat: 5, direction: 'clockwise' })

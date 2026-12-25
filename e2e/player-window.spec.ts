@@ -175,7 +175,7 @@ test('“How is … out?”: “Still in” comes after the ways out, in their r
   expect(new Set(tops).size).toBeLessThanOrEqual(2)
   expect(tops.at(-1)).toBe(Math.max(...tops))
   await row.getByRole('button', { name: 'Still in' }).click()
-  await expect(number(page, 'Actions')).toBeVisible()
+  await expect(page.locator('.pw').getByRole('button', { name: 'Actions' })).toBeVisible()
 })
 
 test('several fingers at once in the window count once each', async ({ page, browserName }) => {
@@ -349,7 +349,7 @@ for (const count of [2, 4, 6]) {
         await field(page, seat).click()
         await expect(page.locator('.pw')).toBeVisible()
         expect(await cutLabels(page), `seat ${seat} at ${size.width}x${size.height}`).toEqual([])
-        await number(page, 'Actions').click()
+        await page.locator('.pw').getByRole('button', { name: 'Actions' }).click()
         expect(await cutLabels(page), `seat ${seat} at ${size.width}x${size.height}, the actions`).toEqual([])
         await close(page)
       }

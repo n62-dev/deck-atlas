@@ -139,7 +139,7 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
   damage takes beyond 0 is always remembered, so a correction or Undo gives back the right amount, and the question names it ("−4 life").
 - **The small field** shows the table in small: commander damage taken from each opponent, "me" on the player's own place, poison below.
   All places are the same size, so every field looks alike; partners are two numbers in one place. Used counters stand beside it: monarch,
-  initiative, ascend and tax left, energy, experience, treasure and rad right (`Marks.svelte`). The whole field opens the player window.
+  initiative, ascend and tax left, energy, experience, treasure and rad right (`Marks.svelte`). The whole field opens the player window; the name opens its Actions.
 - **Warnings** are a glow from the tile's border inwards that grows towards the limit and never reaches the middle: dark red below 15 life,
   green above 6 poison, yellow at 12 or more commander damage from one commander (`src/core/warnings.ts`). The border takes the colour of
   whatever is closest to knocking the player out; the numbers are coloured too. Settings › Warning colours switches them off.
@@ -182,9 +182,16 @@ table shows dimmed round it. It faces the player who opened it; the X or a tap b
 - **Counters:** monarch and initiative belong to one player at a time (a tap takes them over); ascend is per player; day or night is for the
   whole table (a tap switches, holding turns it off) and shows behind End turn. Also energy, experience, treasure, poison and rad. They are
   timeline entries, so Undo and a reload keep them, but they aren't saved with the finished game.
-- **Actions** (Norman, 2026-12-24) is as wide as two squares and opens a page of the window with three: **Can't lose**, **K.O.** in red and **I win** in blue (in
-  Two-Headed Giant "We win"). Done goes back to the window, or to the table if the tile's shield opened it. More rare actions would go here
-  (BACKLOG.md).
+- **Actions** (Norman, 2026-12-24; more of them 2026-12-25) is as wide as two squares and opens a page of the window (`PlayerActions.svelte`, rules in `src/core/actions.ts`).
+  **A tap on the player's name on the tile opens it at once** (Norman, 2026-12-25), so that strip no longer counts life. Done goes back to the window, or to the table if the
+  name or the shield opened it. What changes numbers closes the window, so that the table shows it, and is one Undo and one line in the menu:
+  - **Set life** (CR 119.5): a number with − and +, or 1, 10 and the starting life at once. **Halve life:** even life at once, odd life asks which way to round, as cards differ.
+    **Double life** at once. **Swap life** (CR 701.12c) with anyone still in, never a teammate (CR 810.9e).
+  - **All lose:** every player loses the amount, this one too; a team in Two-Headed Giant for each of its players (CR 810.9). In Emperor only who is in reach.
+  - **Proliferate** (CR 701.34a): whoever has counters can be chosen, and gets one more of each kind: poison, energy, experience, rad; treasure is a token. Opponents with poison
+    or rad and one's own side without them come chosen (ringed). Teammates who share poison add one each (CR 810.10d). Dimmed while nobody has counters.
+  - **Random:** draws an opponent still in, shown big; "Again" draws anew. Nothing is stored.
+  - **Can't lose**, **K.O.** in red and **I win** in blue (with a team "We win").
 - **K.O.** asks how: the limit that was reached, gave up, empty library, card effect, other. "Still in" is the last, quiet button of that
   row. **I win** asks for a confirmation.
 - With commander art, the artist's credit stands under the name: "Art by … from Scryfall. ™ & © Wizards of the Coast".
@@ -398,7 +405,7 @@ part is in `amoled.css`, `lights.svelte.ts` and `wander.ts`.
 - **Black:** the whole app's background, the tiles, the player window, the menu and the end screen are `#000`, so those pixels are off;
   buttons are a very dark grey. What burned in on the friend's phone was white tiles and the lines between them.
 - **Hidden until a touch:** − and +, zeros, "me" and the small field's cells (three dots when it shows nothing), the names of waiting players,
-  a gravestone's line and "Back in", "Can't lose" and "Still in" (a first tap where one is hidden only brings it back). A touch on a tile brings that tile's things back for 5 seconds. Whoever's turn it is has their name in
+  a gravestone's line and "Back in", "Can't lose" and "Still in" (a first tap where one of these or a name is hidden only brings it back). A touch on a tile brings that tile's things back for 5 seconds. Whoever's turn it is has their name in
   blue.
 - **The big button** is only its blue words, which work on the first tap. While the controls are awake (the turn passed, or a tap on the
   orbs) the blue button, its grey ring with the turn mark, the four orbs with their bars, and the light and the blue border on whoever's turn it is, and turn 1's arrow (which also shows when it first comes), come back

@@ -1,4 +1,4 @@
-import { Building2, CirclePlus, Crown, DoorOpen, Droplet, Ellipsis, Eye, Gem, HeartMinus, HeartPulse, Moon, Pentagon, Radiation, Shield, Skull, Star, Sun, Trophy, Zap } from '@lucide/svelte'
+import { ArrowLeftRight, Building2, CirclePlus, Crown, Dices, DoorOpen, Droplet, Ellipsis, Eye, Flame, Gem, HeartMinus, HeartPulse, Moon, PencilLine, Pentagon, Radiation, Shield, Skull, Sprout, Star, Sun, Trophy, X, Zap } from '@lucide/svelte'
 
 /** The symbols of the player window, also used on the tiles. */
 export const ICONS = {
@@ -21,4 +21,9 @@ export const ICONS = {
   scry: Eye,
   mana: Pentagon,
   ping: HeartMinus,
+  set: PencilLine,
+  swap: ArrowLeftRight,
+  all: Flame,
+  proliferate: Sprout,
+  random: Dices,
 }

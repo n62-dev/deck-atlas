@@ -76,3 +76,8 @@
 /* The mark for whose turn it is ends round on the bar (et-38, R2-7): its ends lie on the bar's ring, often in the open (above the middle of
    the bar), not under an orb's bar as round the round button, and cut straight they looked hard. */
 .table.slim .strip .turnmark { stroke-linecap:round; stroke-linejoin:round; }
+
+/* The bar lies over the first 8 px of the names beside it: their button begins where it ends. */
+@media not ((orientation: landscape) and (max-height: 560px)) {
+  .table.slim :is(.left, .right):not(.column-left, .column-right) .to-actions { top:8.5px; height:47px; width:calc(100% - 6px); }
+}
