@@ -5,6 +5,7 @@ import type { Database } from './database'
 import { edit } from './edit'
 import { REFUSALS } from './members-sync'
 import { clearLastTable, clearRunningGame } from './running-game'
+import { forgetCopy } from './table-copy'
 import { forgetWithoutGroup } from './without-group'
 
 /** Which group this phone is in, and whose phone it is. See "Group" in docs/data-and-sync.md and section 3 of docs/members-design.md. */
@@ -68,6 +69,7 @@ export async function renameGroup(db: Database, name: string): Promise<void> {
  */
 export async function leaveGroup(db: Database, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): Promise<void> {
   const group = (await db.list.get('current'))?.list.group
+  await forgetCopy(db.name)
   await db.transaction('rw', db.tables, async () => {
     for (const table of db.tables) await table.clear()
   })

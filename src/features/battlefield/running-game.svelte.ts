@@ -4,8 +4,9 @@ import type { Direction } from '../../core/timeline'
 import { db } from '../../db/database'
 import { saveGame } from '../../db/finish-game'
 import { keepData } from '../../db/keep-data'
-import { clearRunningGame, loadLastTable, loadRunningGame, saveLastTable, saveRunningGame, watchRunningGame, type LastTable, type SavedGame } from '../../db/running-game'
+import { loadLastTable, loadRunningGame, saveLastTable, watchRunningGame, type LastTable, type SavedGame } from '../../db/running-game'
 import { readCommanders, readNames, type SeatIds } from '../../db/seating'
+import { endRunningGame, keepRunningGame, takeNewerCopy } from '../../db/table-copy'
 import { TableGame } from './table-game.svelte'
 
 /** What the start screen hands over when the game starts: the mode and the choices for its rules (`setupFor`), and who sits where. */
@@ -29,8 +30,12 @@ export interface Start extends Choices {
  * What happens at the table is in `TableGame` (table-game.svelte.ts).
  */
 export class RunningGame extends TableGame {
-  /** Whether the game can be shown: the names have been looked up. */
-  ready = $state(false)
+  /** Whether the names have been looked up. */
+  private named = $state(false)
+  /** Whether the kept game is the newest one: its second copy has been looked at (db/table-copy.ts), or a new game started. Until then nothing is saved over either. */
+  private checked = $state(false)
+  /** Whether the game can be shown. */
+  readonly ready = $derived(this.named && this.checked)
   /** The table of the latest game that started. */
   lastTable = $state.raw<LastTable | null>(null)
 
@@ -39,8 +44,11 @@ export class RunningGame extends TableGame {
     this.lastTable = loadLastTable()
     const saved = loadRunningGame()
     if (saved) this.load(saved)
-    else this.ready = true
+    else this.named = true
     watchRunningGame(() => this.takeOver())
+    void takeNewerCopy().then(newer => {
+      if (newer && !this.checked) this.takeOver()
+    }, () => {}).finally(() => (this.checked = true))
   }
 
   private load(saved: SavedGame): void {
@@ -53,7 +61,7 @@ export class RunningGame extends TableGame {
     this.startedAt = saved.startedAt
     this.ending = saved.ending
     if (sameSeats) return
-    this.ready = false
+    this.named = false
     // Without the names the game still runs, with "Player 1" and so on.
     void Promise.all([readNames(db, saved.seats), readCommanders(db, saved.seats)]).then(
       ([names, commanders]) => {
@@ -61,7 +69,7 @@ export class RunningGame extends TableGame {
         this.commanderNames = commanders
       },
       () => {}
-    ).finally(() => (this.ready = true))
+    ).finally(() => (this.named = true))
   }
 
   /**
@@ -76,12 +84,13 @@ export class RunningGame extends TableGame {
   }
 
   save(): void {
-    if (this.current) saveRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, planes: this.planes, startedAt: this.startedAt, ending: this.ending })
+    if (this.current && this.checked) void keepRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, planes: this.planes, startedAt: this.startedAt, ending: this.ending })
   }
 
   start({ seats, names, commanderNames, type, planechase, planeIds, first, ...choices }: Start): void {
     this.lastTable = { seats, type, startingLife: choices.startingLife, planechase }
     saveLastTable(this.lastTable)
+    this.checked = true
     this.type = type
     this.seats = seats
     this.names = names
@@ -111,7 +120,7 @@ export class RunningGame extends TableGame {
 
   /** Back to the start screen; nothing is saved. */
   discard(): void {
-    clearRunningGame()
+    void endRunningGame()
     this.drop()
   }
 

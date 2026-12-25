@@ -245,6 +245,10 @@ nothing marks it, and no statistic needs to ask. A game added afterwards by the 
   file keeps the table of the latest game that started, for "Last table" on the start screen. With Planechase it also keeps the planar deck
   (`planes`: the order of card ids, the current plane's counters and the rolls of this turn; et-29), optional, so a game kept before it
   loads with none; it never goes into the finished game.
+- **The running game's second copy** (`src/db/table-copy.ts`, 2026-12-25): Chrome writes `localStorage` to the disk late, so a force stop took the latest changes
+  with it, or the whole game (killed browser on the laptop, 0 and 12 s after the last change: 3 of 3 games gone; with the copy 3 of 3 complete). Each change also goes to
+  IndexedDB, into a database of its own, `deck-atlas-table`, with the time of the change (`at`, also in the `localStorage` text). At the app's start the newer one counts, and
+  nothing is saved before that is decided. A game that is over leaves a row without a game, so it can't come back; leaving the group deletes the row.
 - **Planechase's cards** are Scryfall's, kept on the phone that asked for them (`localStorage` `deck-atlas-planes`, their pictures in the
   Cache Storage `deck-atlas-planes`; `src/ui/plane-cards.ts`, `plane-pictures.ts`). Neither shared nor in the file nor in the repository.
 - **Preferences** are the choices in Settings (starting life and commander damage per mode, number of players, warnings, timer and so on). They are kept on this phone only, in `localStorage` (`src/db/preferences.ts`), and are neither shared nor in the file.

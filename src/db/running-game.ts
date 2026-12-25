@@ -98,9 +98,23 @@ export function loadRunningGame(storage: StorageReader = localStorage): SavedGam
   }
 }
 
-export function saveRunningGame({ type, running: { setup, timeline }, seats, planechase, planes, startedAt, ending }: SavedGame, storage: StorageWriter = localStorage): boolean {
+/** The game as it is kept; `at` is when it changed, for its second copy (table-copy.ts). */
+export const writtenGame = ({ type, running: { setup, timeline }, seats, planechase, planes, startedAt, ending }: SavedGame, at: number): string =>
+  JSON.stringify({ version: VERSION, type, setup, seats, planechase, planes, timeline, startedAt, ending, at })
+
+/** When the kept game changed; 0 without a game, or for one kept before games had it. */
+export function savedAt(storage: StorageReader = localStorage): number {
   try {
-    storage.setItem(keyOf(RUNNING_GAME_KEY), JSON.stringify({ version: VERSION, type, setup, seats, planechase, planes, timeline, startedAt, ending }))
+    const at = (JSON.parse(storage.getItem(keyOf(RUNNING_GAME_KEY)) ?? 'null') as { at?: unknown } | null)?.at
+    return typeof at === 'number' && Number.isFinite(at) ? at : 0
+  } catch {
+    return 0
+  }
+}
+
+export function saveRunningGame(game: SavedGame, storage: StorageWriter = localStorage, at = Date.now()): boolean {
+  try {
+    storage.setItem(keyOf(RUNNING_GAME_KEY), writtenGame(game, at))
     return true
   } catch {
     return false

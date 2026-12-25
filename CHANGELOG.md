@@ -6,6 +6,7 @@ notices. Fixes that could have changed a saved game or lost data come first, mar
 
 ## 2026-12-25
 
+- **Important:** a running game keeps its latest changes also when the browser is stopped by force, and a finished one doesn't come back.
 - Admin › Guide: what the admin does when a phone is lost, someone leaves, there is a new phone, the recovery code is lost or something is
   broken. The recovery page on the other phones shows the steps for a lost admin phone.
 
