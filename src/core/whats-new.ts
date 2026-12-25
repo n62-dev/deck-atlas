@@ -19,6 +19,13 @@ export interface News {
 /** The newest first. */
 export const NEWS: News[] = [
   {
+    date: '2026-12-25',
+    lines: [
+      { text: 'Ping: every opponent loses 1 life', where: 'At the table: tap the heart orb' },
+      { text: 'Ping for more, or drain', where: 'At the table: hold the heart orb' },
+    ],
+  },
+  {
     date: '2026-12-24',
     lines: [
       { text: 'Blue border on the active player', where: 'Settings › Battlefield' },

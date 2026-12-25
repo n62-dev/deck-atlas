@@ -55,6 +55,13 @@ export function describe(entry: Entry, names: string[], bonusOf: (seat: number) 
   }
 }
 
+/** One change in words that is several entries: a ping, as "Tobin, Isolde: −1 life. Wren: +1 life". `who`: a seat's name, or its team's. */
+export function describePing(entries: Entry[], who: (seat: number) => string): string {
+  const hit = new Map<number, string[]>()
+  for (const entry of entries) if (entry.kind === 'life') hit.set(entry.delta, [...(hit.get(entry.delta) ?? []), who(entry.seat)])
+  return [...hit].map(([delta, names]) => `${names.join(', ')}: ${SIGNED(delta)} life`).join('. ')
+}
+
 /** What the question "Out?" is about: "0 life", "10 poison" or "21 commander damage". Life below 0 as it is: "−7 life". */
 export function reasonOf(seat: SeatState): string {
   const how = askedLimit(seat)

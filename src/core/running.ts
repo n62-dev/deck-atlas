@@ -34,13 +34,29 @@ function sameNumber(a: Entry, b: Entry): boolean {
   return canonical(first) === canonical(second)
 }
 
+/**
+ * Where the change that ends before `end` begins. A ping is one life entry for each opponent and maybe one for the gain, all written at the same moment: one change
+ * for Undo and in the menu's list. So are who starts and the direction rolled with it. Every other change is one entry.
+ */
+export function changeStart(timeline: Entry[], end = timeline.length): number {
+  const last = timeline[end - 1]
+  let from = end - 1
+  if (last?.kind === 'life') while (from > 0 && timeline[from - 1].kind === 'life' && timeline[from - 1].at === last.at) from--
+  if (last?.kind === 'first') {
+    const before = timeline[from - 1]
+    if (before?.kind === 'first' && before.at === last.at && before.seat === last.seat) from--
+  }
+  return Math.max(from, 0)
+}
+
 /** Adds a change, cut to fit. If it would change nothing, there is no entry and the game stays as it is. */
 export function change(running: Running, entry: Entry): Running {
   const next = fit(running.table, entry)
   if (!next) return running
   const table = apply(running.table, next)
   const last = running.timeline.at(-1)
-  if (last && 'delta' in last && 'delta' in next && sameNumber(last, next) && next.at - last.at < QUICK_TAPS && Math.abs(last.delta + next.delta) <= 9999) {
+  const alone = changeStart(running.timeline) === running.timeline.length - 1 // A tap never joins one of a ping's entries.
+  if (last && alone && 'delta' in last && 'delta' in next && sameNumber(last, next) && next.at - last.at < QUICK_TAPS && Math.abs(last.delta + next.delta) <= 9999) {
     return { ...running, timeline: [...running.timeline.slice(0, -1), { ...next, delta: last.delta + next.delta }], table }
   }
   return { ...running, timeline: [...running.timeline, next], table }
@@ -76,10 +92,7 @@ export function startedOver(running: Running, at: number): Running {
 
 /** Takes back the latest entry, as often as asked. Who starts and the direction rolled with it, written at the same moment, go back together. */
 export function undo(running: Running): Running {
-  const [last, before] = [running.timeline.at(-1), running.timeline.at(-2)]
-  if (!last) return running
-  const pair = last.kind === 'first' && before?.kind === 'first' && before.at === last.at && before.seat === last.seat
-  return resume(running.setup, running.timeline.slice(0, pair ? -2 : -1))
+  return running.timeline.length === 0 ? running : resume(running.setup, running.timeline.slice(0, changeStart(running.timeline)))
 }
 
 /** The turn each entry happened in, for grouping a list of changes. */

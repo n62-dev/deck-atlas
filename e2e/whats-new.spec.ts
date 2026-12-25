@@ -17,7 +17,9 @@ const home = (page: Page) => page.getByRole('heading', { name: 'Deck Atlas' })
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const ok = (page: Page) => news(page).getByRole('button', { name: 'OK', exact: true })
 const seen = (page: Page) => page.evaluate(key => localStorage.getItem(key), KEY)
-const lines = (admin: boolean) => NEWS[0].lines.filter(line => admin || !line.admin).map(line => line.text + (line.where ?? ''))
+/** The window shows the newest entry, the page in About all of them. */
+const lines = (admin: boolean, entries = NEWS.slice(0, 1)) => entries.flatMap(entry => entry.lines).filter(line => admin || !line.admin).map(line => line.text + (line.where ?? ''))
+const forAdmin = NEWS[0].lines.some(line => line.admin)
 
 /** As a phone that has just taken the update: every test phone counts as one that has seen the news (playwright.config.ts). */
 async function update(page: Page) {
@@ -100,7 +102,7 @@ test('never in a game, at the start table or in the window for a new game; on ho
   await expect(news(page)).toBeVisible()
   // The admin's phone.
   await expect(news(page).getByRole('listitem')).toHaveText(lines(true))
-  await expect(news(page).getByRole('heading', { name: 'For the admin' })).toBeVisible()
+  await expect(news(page).getByRole('heading', { name: 'For the admin' })).toHaveCount(forAdmin ? 1 : 0)
 })
 
 test('with the tab bar it waits until Atlas or Chronicle is opened', async ({ page }) => {
@@ -145,7 +147,7 @@ test('a member of a group gets no lines for the admin, in the window and on the 
     await openTab(page, 'Settings')
     await openTopic(page, 'About')
     await page.getByRole('button', { name: 'What’s new' }).click()
-    await expect(page.locator('.settings').getByRole('listitem')).toHaveText(lines(admin))
+    await expect(page.locator('.settings').getByRole('listitem')).toHaveText(lines(admin, NEWS))
   }
 })
 
@@ -154,24 +156,25 @@ test('the page in About: back goes to About, then to Settings', async ({ page })
   await page.getByRole('button', { name: 'What’s new' }).click()
   await expect(page.getByRole('heading', { name: 'What’s new' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '24 December' })).toBeVisible()
-  await expect(page.locator('.settings').getByRole('listitem')).toHaveText(lines(false))
+  await expect(page.locator('.settings').getByRole('listitem')).toHaveText(lines(false, NEWS))
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'About' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('list', { name: 'Topics' })).toBeVisible()
 })
 
-test('fits at 360 x 640; at 200 % and sideways the list scrolls and OK stays in view', async ({ browser }) => {
+test('fits at 360 x 640; at 200 % and sideways a long list scrolls and OK stays in view', async ({ browser }) => {
   const page = await phone(browser)
   await wideFont(page)
   await groupWith(page, FRIDAY)
   await update(page)
-  await expect(news(page).getByRole('heading', { name: 'For the admin' })).toBeVisible()
+  await expect(news(page)).toBeVisible()
   const list = news(page).locator('.lines')
   for (const [size, scrolls] of [[SMALL, false], [ZOOM_200, true], [{ width: 640, height: 304 }, true]] as const) {
     await resize(page, size)
     const label = `${size.width} x ${size.height}`
-    expect(await list.evaluate(box => box.scrollHeight > box.clientHeight), label).toBe(scrolls)
+    // An entry of a few lines fits everywhere.
+    if (!scrolls || NEWS[0].lines.length > 4) expect(await list.evaluate(box => box.scrollHeight > box.clientHeight), label).toBe(scrolls)
     await expect(ok(page), label).toBeInViewport({ ratio: 1 })
     expect(await layoutProblems(page, '.news .lines'), label).toEqual([])
     await news(page).getByRole('listitem').last().scrollIntoViewIfNeeded()

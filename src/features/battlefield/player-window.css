@@ -106,4 +106,10 @@
 .pw .outs { gap:8px; } .pw .outs .pill { padding:0 16px; }
 .pw .pill.quiet { padding:0 14px; background:none; box-shadow:inset 0 0 0 1.5px var(--raised); color:var(--soft); }
 
+/* The ping window (Norman, 2026-12-25): number and buttons on one page. Low, as at Chrome's zoom, it gets smaller, and what still doesn't fit scrolls from its top. */
+.pw .ping { min-height:min-content; justify-content:safe center; } .pw .ping .outs { width:100%; }
+@container (max-height: 300px) {
+  .pw .ping { gap:8px; } .pw .ping .step { width:56px; height:56px; } .pw .ping .row > b { min-width:84px; font-size:44px; }
+}
+
 [data-reduce-motion] .pw { transition:none !important; }

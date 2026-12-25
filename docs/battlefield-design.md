@@ -209,16 +209,21 @@ with 5 and 6 players). Between its buttons the tiles still react.
 
 ### The four orbs
 
-Menu, Planechase, dice and mana are 44 px orbs (`Orb.svelte`, places from `table-orbs.ts`), each joined to End turn by a short 6 px dark
+Menu, Planechase, dice and ping are 44 px orbs (`Orb.svelte`, places from `table-orbs.ts`), each joined to End turn by a short 6 px dark
 grey bar, standing on the lines between the tiles so they cover no name, life total or button:
 
-- 4 players and Two-Headed Giant: top, left, right and bottom of the button. 3 players: up (mana above menu), left and right. 2 players: two
+- 4 players and Two-Headed Giant: top, left, right and bottom of the button. 3 players: up (ping above menu), left and right. 2 players: two
   each side along the middle; on a narrow screen two and two beside the button. 5 and 6 players: at both ends of the slim bar.
 - **Their rings stand still** at a random angle each (Norman), so no two look alike; a tap spins the ring 90° to 270° on in 1 s while the orb
   does its job.
 - **Menu** opens the menu. **Planechase** opens its window (below); without Planechase it is dimmed and says "Planechase is off" (the table
-  can't switch it: Norman, it is set on the start screen). **Dice** and **mana** are dimmed and say "Dice: later", "Mana: later"; what they
+  can't switch it: Norman, it is set on the start screen). **Dice** is dimmed and says "Dice: later"; what it
   will do is still to be decided.
+- **Ping** (the heart; Norman, 2026-12-25; it took the mana orb's place): a tap takes 1 life from every opponent of whoever's turn it is, at once and with nothing to
+  confirm. Quick taps add up and are one change. With burn-in protection the first tap only brings the orb back. Before anyone starts it does nothing.
+  **Held**, a window (`PingWindow.svelte`, the player window's look) asks how much each opponent loses; **Ping** does just that, **Drain** also gives the player the amount,
+  once or for every opponent still in. Everything of one ping is one Undo and one line in the menu. A team in Two-Headed Giant loses it for each player (CR 810.9). A ping
+  on someone else's turn is tapped by hand. Stored as ordinary life changes written at the same moment (`src/core/ping.ts`, `changeStart` in `running.ts`).
 
 ### Turn mark
 

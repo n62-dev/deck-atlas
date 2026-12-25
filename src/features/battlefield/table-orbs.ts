@@ -5,7 +5,7 @@ import { arc } from '../../ui/arc'
  * mockups/family-table.js (approved 2026-12-16). Everything is in px from the middle of the big button, x to the right and y down.
  */
 
-// The orbs are menu, Planechase, dice and mana, in this order everywhere below.
+// The orbs are menu, Planechase, dice and ping, in this order everywhere below.
 
 /** An orb's size, the room between it and the button, and between two orbs in a row. */
 const ORB = 44
@@ -14,7 +14,7 @@ const STEP = 50
 
 /**
  * Where the orbs stand: on the lines between the tiles. Round button of `size` (2 to 4 players): top, left, right, bottom with 4 players
- * and Two-Headed Giant; up (mana above menu), left and right with 3; two each side along the middle with 2. The slim bar of 5 and 6
+ * and Two-Headed Giant; up (ping above menu), left and right with 3; two each side along the middle with 2. The slim bar of 5 and 6
  * players, `size` wide and `long` long: at both ends, on the lines between the rows, which lie 8.5 px inside its ends (it reaches 11 px
  * over the middle row, and the gap between rows is 5 px). A duel's row that is wider than the table, `width` (Chrome's zoom at 200 %,
  * et-13), stands two and two beside the button, one above the line and one below, clear of the names in the middle of the tiles.
@@ -40,7 +40,7 @@ export function joins(slots: [number, number][], long: number): [number, number,
   return slots.map(([x, y]) => [0, long ? Math.max(-long / 2, Math.min(long / 2, y)) : 0, x, y])
 }
 
-/** Which orbs' rings turn anticlockwise, so that neighbours turn opposite ways. With 3 players mana stands above menu, beside nothing else. */
+/** Which orbs' rings turn anticlockwise, so that neighbours turn opposite ways. With 3 players ping stands above menu, beside nothing else. */
 export const orbTurns = (count: number): boolean[] => (count === 3 ? [false, true, true, true] : [false, true, true, false])
 
 /**

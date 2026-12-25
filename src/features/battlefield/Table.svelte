@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Dice5, Menu, Pentagon } from '@lucide/svelte'
+  import { Dice5, Menu } from '@lucide/svelte'
   import { flushSync, onDestroy, onMount, untrack } from 'svelte'
   import { amoledMode, showsArt, type Preferences } from '../../core/preferences'
   import { arrowedSecond, pickingOf, secondChoices, type Running } from '../../core/running'
@@ -10,9 +10,10 @@
   import { bonusesLeft } from '../../core/turn-order'
   import { warningsOf } from '../../core/warnings'
   import Art from './Art.svelte'
-  import { clockText } from './clock'
+  import Clock from './Clock.svelte'
   import { ICONS } from './icons'
   import { Lights } from './lights.svelte'
+  import PingWindow from './PingWindow.svelte'
   import PlanechaseWindow from './PlanechaseWindow.svelte'
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
@@ -46,6 +47,8 @@
 
   let menu = $state(false)
   let planesOpen = $state(false)
+  /** The ping orb was held: the window for the amount and drain is open. */
+  let pinging = $state(false)
   /** O3: the current plane's name under End turn, facing the active player. */
   const plane = $derived(game.planes ? planeCards.byId[game.planes.order[0]]?.name : undefined)
   function openPlanes() {
@@ -56,14 +59,6 @@
   /** The seat whose player window is open, and whether it opened at its Actions. */
   let opened = $state<{ seat: number; actions: boolean } | null>(null)
   const SkyIcon = $derived(table.sky ? ICONS[table.sky] : null)
-  // The game timer, once a second.
-  let now = $state(Date.now())
-  $effect(() => {
-    if (!prefs.timer) return
-    now = Date.now()
-    const tick = setInterval(() => (now = Date.now()), 1000)
-    return () => clearInterval(tick)
-  })
 
   // Commander art (Settings, Display), never in AMOLED mode: looked up on this phone, and again when the connection comes back. Who is out
   // has a plain tile under the gravestone.
@@ -240,7 +235,7 @@
       sides={table.sides}
       pick={picking && (picking === 'first' || seconds.has(i) ? 'offer' : 'wait')}
       bonuses={bonusesLeft(table, i)}
-      quick={game.quick?.seat === i ? game.quick.total : null}
+      quick={game.quick[i] ?? null}
       under={underStrip(places, i)}
       columnEnd={columnEnd(places, i)}
       warn={prefs.warnings}
@@ -265,7 +260,7 @@
     </svg>
     <TapButton once={!picking} class={['middle', { sideways }]} aria-label={pickWords ?? `End turn ${table.turn}`} onTap={endTurn} style="--face: {facing}deg">
       {#if SkyIcon}<SkyIcon class="sky" aria-hidden="true" />{/if}
-      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !picking}<span class="clock">{clockText(now - game.startedAt)}</span>{/if}</span><b>{pickWords ?? 'End turn'}</b>{#if plane && !picking}<span class="plane">{plane}</span>{/if}</span>
+      <span class="label"><span class="meta"><span class="turn">Turn {table.turn}{#if SkyIcon}<SkyIcon />{/if}</span>{#if prefs.timer && !picking}<Clock startedAt={game.startedAt} />{/if}</span><b>{pickWords ?? 'End turn'}</b>{#if plane && !picking}<span class="plane">{plane}</span>{/if}</span>
     </TapButton>
     <svg class="turnmark" aria-hidden="true" style:stroke-width="{MARK}px" style:rotate={slim ? null : `${turned * 360}deg`}><path d={mark} /></svg>
     <TapButton class="tap-area torb" aria-label="Menu" style={at(0)} onTap={() => (orbs[0]?.spin(), unfolded() && (menu = true))}>
@@ -278,8 +273,9 @@
     <TapButton class="tap-area torb later" aria-label="Dice" style={at(2)} onTap={() => (orbs[2]?.spin(), unfolded() && say('Dice: later'))}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[2]} still bind:this={orbs[2]}><Dice5 /></Orb>
     </TapButton>
-    <TapButton class="tap-area torb later" aria-label="Mana" style={at(3)} onTap={() => (orbs[3]?.spin(), unfolded() && say('Mana: later'))}>
-      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[3]} still bind:this={orbs[3]}><Pentagon /></Orb>
+    <!-- A tap: whoever's turn it is pings every opponent for 1. -->
+    <TapButton class={['tap-area torb', { later: picking }]} aria-label="Ping" style={at(3)} onTap={() => (orbs[3]?.spin(), unfolded() && !picking && game.ping(table.active!))} onHold={() => unfolded() && !picking && (pinging = true)}>
+      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[3]} still bind:this={orbs[3]}><ICONS.ping /></Orb>
     </TapButton>
     {#if hint}<span class="hint" role="status">{hint}</span>{/if}
   </div>
@@ -293,6 +289,10 @@
 
 {#if planesOpen && game.planes}
   <PlanechaseWindow {game} deck={game.planes} {running} {places} {amoled} onClose={() => (planesOpen = false)} />
+{/if}
+
+{#if pinging && table.active !== null}
+  <PingWindow {game} {table} index={table.active} {places} onClose={() => (pinging = false)} />
 {/if}
 
 {#if menu}

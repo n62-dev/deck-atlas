@@ -9,7 +9,7 @@ const rings = (page: Page, name: string) => orb(page, name).locator('.turn')
 /** The angle a ring stands at now, in degrees. */
 const angleOf = (page: Page, name: string) => rings(page, name).evaluate(ring => parseFloat(getComputedStyle(ring).rotate) || 0)
 const running = (page: Page, name: string) => rings(page, name).evaluate(ring => ring.getAnimations().map(spin => spin.effect!.getComputedTiming().duration))
-const ORBS = ['Menu', 'Planechase', 'Dice', 'Mana']
+const ORBS = ['Menu', 'Planechase', 'Dice', 'Ping']
 
 async function table(page: Page) {
   await pickByHand(page)
@@ -66,11 +66,11 @@ test('Reduce motion: no spin, the ring is at its new angle at once', async ({ pa
   await table(page)
   const angles = await Promise.all(ORBS.map(name => angleOf(page, name)))
   expect(new Set(angles.map(angle => angle.toFixed(3))).size).toBe(4)
-  await orb(page, 'Mana').click()
-  await expect(page.locator('.table').getByRole('status').filter({ hasText: 'Mana: later' })).toBeVisible()
-  expect(await running(page, 'Mana')).toEqual([])
-  // Mana turns clockwise (orbTurns).
-  expect((await angleOf(page, 'Mana')) - angles[3]).toBeGreaterThanOrEqual(90)
+  await orb(page, 'Ping').click()
+  await expect(page.locator('[data-player-id="1"] [data-life-total]')).toHaveText('39')
+  expect(await running(page, 'Ping')).toEqual([])
+  // Ping turns clockwise (orbTurns).
+  expect((await angleOf(page, 'Ping')) - angles[3]).toBeGreaterThanOrEqual(90)
 })
 
 test('the big button is plain blue with a dark grey ring, also before anyone starts: no inner light or shade (Norman took et-43\'s back)', async ({ page }) => {

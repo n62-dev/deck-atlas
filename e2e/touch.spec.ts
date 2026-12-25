@@ -302,7 +302,7 @@ for (const count of [5, 6]) {
   })
 }
 
-test('the orbs round the big button take their tap while other fingers are down: Planechase is off in this game, dice and mana come later', async ({ page, browserName }) => {
+test('the orbs round the big button take their tap while other fingers are down: Planechase is off in this game, dice come later, ping counts', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Real multi-touch needs the Chromium debugging protocol')
   await pickByHand(page)
   await page.clock.install({ time: START })
@@ -313,7 +313,7 @@ test('the orbs round the big button take their tap while other fingers are down:
   const life = (id: number) => page.locator(`[data-player-id="${id}"] [data-life-total]`)
   const said = (words: string) => page.locator('.table').getByRole('status').filter({ hasText: words })
   const planechase = page.getByRole('button', { name: 'Planechase' })
-  const [minus, plane, dice, mana] = [await finger("Decrease Player 3's life", 1), await finger('Planechase', 2), await finger('Dice', 3), await finger('Mana', 4)]
+  const [minus, plane, dice, ping] = [await finger("Decrease Player 3's life", 1), await finger('Planechase', 2), await finger('Dice', 3), await finger('Ping', 4)]
   // Planechase is set on the start screen; the table can't switch it.
   await expect(planechase).not.toHaveAttribute('aria-pressed')
 
@@ -323,13 +323,14 @@ test('the orbs round the big button take their tap while other fingers are down:
   await touch('touchEnd', [plane])
   await expect(said('Planechase is off')).toBeVisible()
   await touch('touchStart', [minus, dice])
-  await touch('touchStart', [minus, dice, mana])
+  await touch('touchStart', [minus, dice, ping])
   await touch('touchEnd', [dice])
   await expect(said('Dice: later')).toBeVisible()
-  await touch('touchEnd', [mana])
-  await expect(said('Mana: later')).toBeVisible()
+  await touch('touchEnd', [ping])
+  for (const id of [1, 2, 3]) await expect(life(id)).toHaveText('39')
   await touch('touchEnd', [minus])
-  await expect(life(2)).toHaveText('39')
+  await expect(life(2)).toHaveText('38')
+  for (const id of [1, 3]) await expect(life(id)).toHaveText('39')
   // No turn was ended.
   await expect(page.locator('[data-player-id="0"]')).toHaveClass(/turn/)
 })

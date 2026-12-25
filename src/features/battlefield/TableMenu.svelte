@@ -2,12 +2,12 @@
   import { X, FlipHorizontal2 } from '@lucide/svelte'
   import { untrack } from 'svelte'
   import { outLife } from '../../core/out-life'
-  import { turnsOf, type Running } from '../../core/running'
+  import { changeStart, turnsOf, type Running } from '../../core/running'
   import { teamOf } from '../../core/table'
   import { bonusOf } from '../../core/turn-order'
   import '../../ui/confirm.css'
   import Overlay from '../../ui/Overlay.svelte'
-  import { describe } from './changes'
+  import { describe, describePing } from './changes'
   import type { RunningGame } from './running-game.svelte'
   import { FACING, type Place, type Side } from './table-layout'
   import TapButton from './TapButton.svelte'
@@ -30,7 +30,6 @@
   const flip = () => (side = sides[(sides.indexOf(side) + 1) % sides.length])
 
   let page = $state<'menu' | 'start-over' | 'discard' | 'end'>('menu')
-  const last = $derived(running.timeline.at(-1))
   const turns = $derived(turnsOf(running))
   /** The second of two "first" steps for one seat sets the direction (`chosenFirst`); the first step alone only says who starts. */
   const directed = (i: number) => {
@@ -38,7 +37,16 @@
     return entry.kind !== 'first' || (before?.kind === 'first' && before.seat === entry.seat)
   }
   const words = (i: number) => describe(running.timeline[i], game.names, seat => bonusOf(running.table, seat), directed(i), outLife(running, i))
-  const log = $derived(running.timeline.map((_, i) => ({ text: words(i), turn: turns[i] })).reverse())
+  /** The changes, newest first. A ping is one, as for Undo; who starts and the direction stay two lines. */
+  const log = $derived.by(() => {
+    const lines: { text: string; turn: number }[] = []
+    for (let end = running.timeline.length; end > 0; ) {
+      const from = running.timeline[end - 1].kind === 'life' ? changeStart(running.timeline, end) : end - 1
+      lines.push({ text: from < end - 1 ? describePing(running.timeline.slice(from, end), seat => game.teamName(seat)) : words(from), turn: turns[from] })
+      end = from
+    }
+    return lines
+  })
   /** Who could have won: everyone who is still in. */
   const stillIn = $derived(running.table.seats.flatMap((seat, i) => (seat.out ? [] : [i])))
   const who = $derived(running.table.active === null ? '' : game.teamName(running.table.active))
@@ -60,7 +68,7 @@
       <div class="list">
         <div class="items">
           <TapButton class="tap-area item" disabled={!game.canUndo} onTap={() => game.undo()}>
-            Undo<small>{last && game.canUndo ? words(running.timeline.length - 1) : 'Nothing yet'}</small>
+            Undo<small>{game.canUndo ? log[0].text : 'Nothing yet'}</small>
           </TapButton>
           <TapButton class="tap-area item" onTap={() => (page = 'end')}>End game</TapButton>
           <TapButton class="tap-area item" onTap={() => (page = 'start-over')}>Start over</TapButton>

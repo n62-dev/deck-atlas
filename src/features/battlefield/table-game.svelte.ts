@@ -4,14 +4,14 @@ import { GAME_TYPES, type GameType } from '../../core/game-types'
 import { lastHits } from '../../core/last-hits'
 import { outLife } from '../../core/out-life'
 import { back, planeswalk, roll, startDeck, turnKey, withCounters, type PlanarDeck } from '../../core/planar-deck'
+import { ping } from '../../core/ping'
 import { BONUSES, type Bonus } from '../../core/turn-order'
-import { canUndo, change, chosenFirst, pickingOf, QUICK_TAPS, secondChoices, undo, type Running } from '../../core/running'
+import { canUndo, change, changeStart, chosenFirst, pickingOf, QUICK_TAPS, secondChoices, undo, type Running } from '../../core/running'
 import { askedLimit, hasTeams, sameSide, shownLife, teamOf } from '../../core/table'
 import type { Change, Entry, KnockOutHow } from '../../core/timeline'
 import type { SeatIds } from '../../db/seating'
 import { planeCards } from '../../ui/planes.svelte'
-import { lifeText } from './changes'
-import { outWords } from './changes'
+import { lifeText, outWords } from './changes'
 import { lineFor, type Epitaph } from './gravestone'
 import { drawDirection } from './start'
 
@@ -43,8 +43,8 @@ export class TableGame {
   saveFailed = $state(false)
   /** The latest change in words, for screen readers. */
   announcement = $state('')
-  /** The sum of quick taps still shown on a tile. */
-  quick = $state.raw<{ seat: number; total: number } | null>(null)
+  /** The sums of quick taps or pings still shown on the tiles, by seat. */
+  quick = $state.raw<Record<number, number>>({})
   private quickTimer: ReturnType<typeof setTimeout> | undefined
 
   /** The seat, or with teams (Two-Headed Giant) its whole team: "Anna + Dov". */
@@ -136,13 +136,22 @@ export class TableGame {
     if (!this.enter({ kind: 'life', seat, delta }) || !this.current || before === null) return
     const last = this.current.timeline.at(-1)
     if (last?.kind !== 'life') return
-    this.quick = { seat, total: last.delta }
-    clearTimeout(this.quickTimer)
-    this.quickTimer = setTimeout(() => (this.quick = null), QUICK_TAPS)
+    this.showQuick({ [seat]: last.delta })
     // The whole run of quick taps or a hold, as the tile shows it (the tester heard "lost 1 life" after holding down to 0): what really
     // changed, which near 0 can be less than what was asked; with Two-Headed Giant the team's life.
     const after = shownLife(this.current.table.seats[seat])
     this.announcement = `${this.teamName(seat)} ${last.delta > 0 ? 'gained' : 'lost'} ${Math.abs(last.delta)} life. ${lifeText(after)} life remaining.`
+  }
+
+  /** The ping orb: every opponent of `seat` loses `amount`; a drain gives `seat` the `gain` back. */
+  ping(seat: number, amount = 1, gain = 0): void {
+    if (!this.current || this.ending || this.picking) return
+    const next = ping(this.current, seat, amount, gain, this.moment())
+    if (next.timeline === this.current.timeline || next.timeline.length === 0) return
+    this.current = next
+    const entries = next.timeline.slice(changeStart(next.timeline))
+    this.showQuick(Object.fromEntries(entries.flatMap(entry => (entry.kind === 'life' ? teamOf(next.table, entry.seat).map(mate => [mate, entry.delta]) : []))))
+    this.announcement = `Each opponent lost ${amount} life.${gain > 0 ? ` ${this.teamName(seat)} gained ${gain}.` : ''}`
   }
 
   /** What the table asks before the first turn: who goes first, then who is second (core/running.ts). */
@@ -217,10 +226,16 @@ export class TableGame {
     this.announcement = 'Undid the latest change.'
   }
 
+  /** Now, and never the moment of the latest change: only what one ping wrote has the same one (`changeStart`), not the taps of two fingers. */
+  private moment(): number {
+    const now = Date.now()
+    return this.current?.timeline.at(-1)?.at === now ? now + 1 : now
+  }
+
   /** Adds a change to the timeline. Returns whether it did anything: nothing goes below 0, and a counter can't be set to what it is. */
   enter(entry: Change): boolean {
     if (!this.current || this.ending) return false
-    const next = change(this.current, { ...entry, at: Date.now() } as Entry)
+    const next = change(this.current, { ...entry, at: this.moment() } as Entry)
     if (next === this.current) return false
     this.current = next
     const won = wonBy(next)
@@ -266,8 +281,14 @@ export class TableGame {
     if (this.planes) this.planes = withCounters(this.planes, counters)
   }
 
+  private showQuick(sums: Record<number, number>): void {
+    clearTimeout(this.quickTimer)
+    this.quick = sums
+    this.quickTimer = setTimeout(() => (this.quick = {}), QUICK_TAPS)
+  }
+
   protected clearQuick(): void {
     clearTimeout(this.quickTimer)
-    this.quick = null
+    this.quick = {}
   }
 }
