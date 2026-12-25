@@ -6,6 +6,7 @@
   import { readDeckPage } from '../../db/deck-list'
   import CommanderArt from '../../ui/CommanderArt.svelte'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import OtherGames from '../../ui/OtherGames.svelte'
   import TopBar from '../../ui/TopBar.svelte'
   import DeckLastGames from './DeckLastGames.svelte'
   import DeletedDeckActions from './DeletedDeckActions.svelte'
@@ -49,7 +50,7 @@
     {#if $page === null}
       <p class="soft">This deck isn’t on this phone.</p>
     {:else if $page}
-      {@const { deck, description, ownerName, record, lastGames, games, mayChange, mayRestore, mayDeleteForGood } = $page}
+      {@const { deck, description, ownerName, record, others, lastGames, games, mayChange, mayRestore, mayDeleteForGood } = $page}
       {@const commanders = commanderNamesOf(deck).join(' + ')}
       {@const pictures = artOf(deck)}
       {@const artists = [...new Set(pictures.map(picture => picture.artist))].join(' and ')}
@@ -88,7 +89,7 @@
       {/if}
       {#snippet recordOf()}
         {#if !record}
-          <p class="soft">{games ? `${ownerName} hasn’t played it yet.` : 'No games yet.'}</p>
+          <p class="soft">{others.length ? 'No Free-for-all games yet.' : games ? `${ownerName} hasn’t played it yet.` : 'No games yet.'}</p>
         {:else if record.place !== null}
           <p class="big">{percent(record.rate)}%</p>
           <p class="soft small">{record.wins} of {record.games} games</p>
@@ -97,6 +98,7 @@
           <p class="soft small">games</p>
         {/if}
       {/snippet}
+      <OtherGames lines={others} />
 
       {#if games}
         <DeckLastGames {lastGames} {games} onGame={game => onChronicle(deck.id, game)} onAll={() => onChronicle(deck.id)} />

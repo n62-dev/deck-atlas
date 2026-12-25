@@ -96,13 +96,16 @@ describe('nights', () => {
       game('2027-01-08T20:00', four, [1]),
     ]
     const ids = (filter: GameFilter) => nightsOf(played, players, decks, filter).map(night => night.games.map(line => line.id.slice(6)))
-    expect(ids({ player: 'dora', sides: [2, 3] })).toEqual([['2026-12-12T20:00']])
+    expect(ids({ player: 'dora', tables: [2, 3] })).toEqual([['2026-12-12T20:00']])
     // A merged deck and player count as the one they joined.
     expect(ids({ deck: 'tide', year: 2026 })).toEqual([['2026-12-12T20:00'], ['2026-12-11T20:00', '2026-12-11T21:00']])
-    expect(ids({ sides: [3, 4] })).toEqual([['2027-01-08T20:00'], ['2026-12-11T20:00', '2026-12-11T21:00']])
-    expect(ids({ player: 'ada', sides: [2] })).toEqual([])
+    expect(ids({ tables: [3, 4] })).toEqual([['2027-01-08T20:00'], ['2026-12-11T20:00', '2026-12-11T21:00']])
+    expect(ids({ player: 'ada', tables: [2] })).toEqual([])
+    // Two teams of two are four players.
+    expect(nightsOf([game('2026-12-11T20:00', four, [0], [0, 0, 1, 1])], players, decks, { tables: [4] })).toHaveLength(1)
+    expect(nightsOf([game('2026-12-11T20:00', four, [0], [0, 0, 1, 1])], players, decks, { tables: [2] })).toEqual([])
     // The night's wins count only the games shown.
-    expect(nightsOf(played, players, decks, { sides: [4] }).at(-1)!.wins).toEqual([{ name: 'Dora', wins: 1 }])
+    expect(nightsOf(played, players, decks, { tables: [4] }).at(-1)!.wins).toEqual([{ name: 'Dora', wins: 1 }])
   })
 
   it('give each game everyone at the table with their deck, the type, and turns and minutes only where the game kept them', () => {

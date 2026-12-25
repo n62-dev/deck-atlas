@@ -1,7 +1,7 @@
 import { deckName } from './deck-names'
 import { eveningOf } from './evening'
 import { mergeFinder } from './merged-into'
-import { deckRanking, pick, ranking, resultsOf, type Filter, type Result, type Row } from './ranking'
+import { deckRanking, pick, rankedOf, ranking, resultsOf, type Filter, type Result, type Row } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
 /** Chronicle's first screen: the ranking of players or of decks, and its chips. See "Ranking" in docs/chronicle-design.md. */
@@ -13,9 +13,11 @@ export interface Games {
   /** The games that aren't deleted, draws too, and the evenings they were played on. */
   count: number
   nights: number
-  /** For the chips: the table sizes that occurred, smallest first, and the years of their evenings, newest first. */
+  /** For the chips: the table sizes that count in the ranking, and those of all games, draws too, smallest first; and the years of their evenings, newest first. */
   sizes: number[]
+  tables: number[]
   years: number[]
+  /** Of all games; the ranking counts `rankedOf` them. */
   results: Result[]
   /** Whose phone it is, also after they were merged into another player. */
   me: string | null
@@ -32,6 +34,8 @@ export interface Standing extends Row {
   mine: boolean
   /** The deck of a row in the deck ranking, for its art; null for a player. */
   deck: DeckRecord | null
+  /** On a player's page: without games that count, but played in others, so "No games" would be wrong. */
+  other?: boolean
 }
 
 export function gamesOf(me: string | null, players: PlayerRecord[], decks: DeckRecord[], games: GameRecord[]): Games {
@@ -41,7 +45,8 @@ export function gamesOf(me: string | null, players: PlayerRecord[], decks: DeckR
   return {
     count: kept.length,
     nights: unique(kept.map(game => eveningOf(game.playedAt).getTime())).length,
-    sizes: unique(results.map(result => result.sides)).sort((a, b) => a - b),
+    sizes: unique(rankedOf(results).map(result => result.sides)).sort((a, b) => a - b),
+    tables: unique(kept.map(game => game.result.seats.length)).sort((a, b) => a - b),
     years: unique(results.map(result => eveningOf(result.playedAt).getFullYear())).sort((a, b) => b - a),
     results,
     me: me === null ? null : mergeFinder(players)(me),
@@ -60,7 +65,7 @@ export type RankingSort = 'rate' | 'games'
  * others always do.
  */
 export function standings(games: Games, view: RankingView, filter: Filter, sort: RankingSort = 'rate'): { ranked: Standing[]; few: Standing[] } {
-  const chosen = pick(games.results, filter)
+  const chosen = pick(rankedOf(games.results), filter)
   const table = filter.sides?.length === 1 ? filter.sides[0] : filter.sides?.length ? null : 4
   const nameOf = (id: string) => games.names.get(id) ?? ''
   const rows: Standing[] =

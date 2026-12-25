@@ -44,6 +44,16 @@ describe('a deck’s page', () => {
     expect(percent(record.rate)).toBe(40)
   })
 
+  it('has its owner’s other games in lines of their own, not in the record (Norman, 2026-12-25)', () => {
+    const duel = (seats: string[], winner: number) => {
+      const made = game(seats, winner)
+      return { ...made, result: { ...made.result, type: 'duel' as const } }
+    }
+    const played = [duel(['ada:regent', 'brik:tide'], 0), duel(['cleo:regent', 'brik:tide'], 0)]
+    expect(page('regent', 'ada', played)).toMatchObject({ record: null, others: [{ name: 'Duel', games: 1, wins: 1 }], games: 2 })
+    expect(page('regent', 'ada', [...played, game(['ada:regent', 'brik:tide', 'cleo:pair'], 1)])!.record).toMatchObject({ games: 1, wins: 0 })
+  })
+
   it('has no record when its owner never played it, and nobody else either', () => {
     expect(page('regent', 'ada')).toMatchObject({ record: null, lastGames: [], games: 0 })
   })

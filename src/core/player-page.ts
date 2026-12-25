@@ -1,12 +1,13 @@
 import { deckName } from './deck-names'
 import { mergeFinder } from './merged-into'
-import { deckRanking, ranking, resultsOf, type Result, type Row } from './ranking'
+import { deckRanking, otherGames, rankedOf, ranking, resultsOf, type OtherGames, type Result, type Row } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 import type { Standing } from './standings'
 
 /**
  * What a player's page shows: the total with the place, a row per table size, their own decks, the decks they borrowed, and Against. See
- * "Views" in docs/chronicle-design.md. A page always counts all games; the ranking's chips don't apply.
+ * "Views" in docs/chronicle-design.md. It counts what the ranking counts, only Free-for-all; the other modes have
+ * their own lines (`others`). The ranking's chips don't apply.
  */
 
 /** Someone the player played against. */
@@ -22,13 +23,14 @@ export interface Opponent {
 export interface PlayerPage {
   /** The player, or the one they were merged into. */
   player: PlayerRecord
-  /** All their games: their row in the ranking of players, with the place there. null without games. */
+  /** Their games that count: their row in the ranking of players, with the place there. null without games. */
   total: Row | null
   /**
    * A row per table size they played, smallest first, with the plain win rate there. As in the ranking, `place` is null below 5 games
    * and the rate isn't shown; otherwise it is only not null.
    */
   sizes: Standing[]
+  others: OtherGames[]
   /** Their decks with the games they played with them, also those without games, most games first. A deleted deck only with games. */
   own: Standing[]
   /** Others' decks they played, with the owner's name; most games first. */
@@ -71,12 +73,19 @@ export function playerPage(id: string, players: PlayerRecord[], decks: DeckRecor
   const deckOf = mergeFinder(decks)
   const names = new Map(players.map(other => [other.id, other.name]))
   const nameOf = (id: string) => names.get(id) ?? ''
-  const results = resultsOf(games, players, decks)
-  const mine = results.filter(result => result.player === player.id)
+  const all = resultsOf(games, players, decks).filter(result => result.player === player.id)
+  const results = rankedOf(resultsOf(games, players, decks))
+  const mine = rankedOf(all)
 
   const row = (counted: Row, name: string, deck: DeckRecord | null = null, owner = ''): Standing => ({ ...counted, name, owner, mine: false, deck })
   const byGames = (a: Standing, b: Standing) => b.games - a.games || b.wins - a.wins || a.name.localeCompare(b.name)
+  // Every deck played, also one with only other games: its row then counts none.
+  const none = (id: string): Row => ({ id, games: 0, wins: 0, rate: 0, place: null })
+  const played = new Set(all.map(result => result.deck))
   const ownRows = new Map(deckRanking(mine).map(counted => [counted.id, counted]))
+  const borrowedRows = new Map(ranking(mine.filter(result => result.owner !== player.id), result => result.deck).map(counted => [counted.id, counted]))
+  const deckRow = (counted: Row | undefined, deck: DeckRecord, owner = ''): Standing =>
+    ({ ...row(counted ?? none(deck.id), deckName(deck), deck, owner), ...(!counted && played.has(deck.id) ? { other: true } : {}) })
 
   return {
     player,
@@ -84,15 +93,14 @@ export function playerPage(id: string, players: PlayerRecord[], decks: DeckRecor
     sizes: [...new Set(mine.map(result => result.sides))]
       .sort((a, b) => a - b)
       .map(sides => row(ranking(mine.filter(result => result.sides === sides), () => String(sides), sides)[0], `Table of ${sides}`)),
+    others: otherGames(all),
     own: decks
-      .filter(deck => deckOf(deck.id) === deck.id && personOf(deck.player) === player.id && (deck.deletedAt === null || ownRows.has(deck.id)))
-      .map(deck => row(ownRows.get(deck.id) ?? { id: deck.id, games: 0, wins: 0, rate: 0, place: null }, deckName(deck), deck))
+      .filter(deck => deckOf(deck.id) === deck.id && personOf(deck.player) === player.id && (deck.deletedAt === null || played.has(deck.id)))
+      .map(deck => deckRow(ownRows.get(deck.id), deck))
       .sort(byGames),
-    borrowed: ranking(mine.filter(result => result.owner !== player.id), result => result.deck)
-      .flatMap(counted => {
-        const deck = decks.find(deck => deck.id === counted.id)
-        return deck ? [row(counted, deckName(deck), deck, nameOf(personOf(deck.player)))] : []
-      })
+    borrowed: decks
+      .filter(deck => all.some(result => result.deck === deck.id && result.owner !== player.id))
+      .map(deck => deckRow(borrowedRows.get(deck.id), deck, nameOf(personOf(deck.player))))
       .sort(byGames),
     against: against(results, player.id)
       .map(opponent => ({ ...opponent, name: nameOf(opponent.id) }))

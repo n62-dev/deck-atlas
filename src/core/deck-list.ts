@@ -1,7 +1,7 @@
 import { deckName } from './deck-names'
 import { listed, mergeFinder } from './merged-into'
 import { plain } from './names'
-import { deckRanking, resultsOf } from './ranking'
+import { deckRanking, rankedOf, resultsOf } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 import { mainStyles, type Archetype } from './styles'
 
@@ -17,6 +17,8 @@ export interface ListedDeck {
   /** The games its owner played with it, and how many of them they won: the deck's row in the deck ranking. */
   games: number
   wins: number
+  /** Its owner played it only in games the ranking doesn't count, so "No games" would be wrong. */
+  other: boolean
   /** When it was added; 0 for one from before the move, whose day isn't known. For "Newest". */
   added: number
 }
@@ -53,12 +55,14 @@ function rowsOf(shown: DeckRecord[], players: PlayerRecord[], decks: DeckRecord[
   const ownerOf = mergeFinder(players)
   const mine = me === null ? null : ownerOf(me)
   const names = new Map(players.map(player => [player.id, player.name]))
-  const records = new Map(deckRanking(resultsOf(games, players, decks)).map(row => [row.id, row]))
+  const results = resultsOf(games, players, decks)
+  const records = new Map(deckRanking(rankedOf(results)).map(row => [row.id, row]))
+  const played = new Set(results.filter(result => result.owner === result.player).map(result => result.deck))
   return shown
     .map(deck => {
       const owner = ownerOf(deck.player)
       return { deck, owner, ownerName: names.get(owner) ?? '', mine: owner === mine, games: records.get(deck.id)?.games ?? 0,
-        wins: records.get(deck.id)?.wins ?? 0, added: added.get(deck.id) ?? 0 }
+        wins: records.get(deck.id)?.wins ?? 0, other: !records.has(deck.id) && played.has(deck.id), added: added.get(deck.id) ?? 0 }
     })
     .sort((a, b) => deckName(a.deck).localeCompare(deckName(b.deck)))
 }

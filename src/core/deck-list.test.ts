@@ -60,8 +60,17 @@ describe('the list of decks', () => {
 
   it('has the deleted decks apart, for "Deleted decks": not those deleted for good or merged into another', () => {
     const deleted = deletedDecks(players, decks, [game(['ada:gone', 'brik:tide'], 0)])
-    expect(deleted).toEqual([{ deck: decks[4], owner: 'ada', ownerName: 'Ada', mine: false, games: 1, wins: 1, added: 0 }])
+    expect(deleted).toEqual([{ deck: decks[4], owner: 'ada', ownerName: 'Ada', mine: false, games: 1, wins: 1, other: false, added: 0 }])
     expect(names(findDecks(deleted, { ...NO_FILTER, text: 'tide' }))).toEqual([])
+  })
+
+  it('counts only Free-for-all, and says of a deck that was played only in other games (Norman, 2026-12-25)', () => {
+    const duel = game(['ada:regent', 'brik:tide'], 0)
+    duel.result.type = 'duel'
+    const row = (id: string, played: GameRecord[]) => listDecks(players, decks, played).find(({ deck }) => deck.id === id)
+    expect(row('regent', [duel])).toMatchObject({ games: 0, wins: 0, other: true })
+    expect(row('regent', [duel, game(['ada:regent', 'brik:tide'], 1)])).toMatchObject({ games: 1, wins: 0, other: false })
+    expect(row('regent', [])).toMatchObject({ games: 0, other: false })
   })
 
   it('is empty in an empty group', () => {

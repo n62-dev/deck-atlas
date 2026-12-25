@@ -50,12 +50,12 @@ export interface Night {
 
 /**
  * The filter of Games (fb-9): a game shows if it matches every kind chosen, any of the chosen table sizes. A player or deck is the one
- * merges lead to; a table size counts sides, as in the ranking (2 in Two-Headed Giant); a year is that of the evening.
+ * merges lead to; a table size counts players, so 4 in Two-Headed Giant (Norman, 2026-12-25); a year is that of the evening.
  */
 export interface GameFilter {
   player?: string
   deck?: string
-  sides?: number[]
+  tables?: number[]
   year?: number
 }
 
@@ -71,11 +71,11 @@ export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: De
   const deckRecords = new Map(decks.map(deck => [deck.id, deck]))
 
   const byNight = new Map<number, GameRecord[]>()
-  const { player, deck, sides, year } = filter
+  const { player, deck, tables, year } = filter
   const matches = ({ playedAt, result: { seats } }: GameRecord) =>
     (player === undefined || seats.some(seat => personOf(seat.player) === player)) &&
     (deck === undefined || seats.some(seat => deckOf(seat.deck) === deck)) &&
-    (!sides?.length || sides.includes(new Set(seats.map(seat => seat.side)).size)) &&
+    (!tables?.length || tables.includes(seats.length)) &&
     (year === undefined || eveningOf(playedAt).getFullYear() === year)
   const kept = games.filter(game => game.deletedAt === null && matches(game)).sort((a, b) => a.playedAt - b.playedAt || a.id.localeCompare(b.id))
   for (const game of kept) {

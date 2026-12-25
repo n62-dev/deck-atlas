@@ -1,4 +1,5 @@
 import { eveningOf } from './evening'
+import { isRanked, MODES, type GameType } from './game-types'
 import { mergeFinder } from './merged-into'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
@@ -8,6 +9,9 @@ import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 export interface Result {
   game: string
   playedAt: number
+  type: GameType
+  /** How many others sat on this seat's side. */
+  mates: number
   /** How many sides played: 4 in a four-player game, 2 in Two-Headed Giant. */
   sides: number
   side: number
@@ -51,7 +55,7 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
 
   return games
     .filter(game => game.deletedAt === null && game.result.winners.length === 1)
-    .flatMap(({ id, playedAt, result: { seats, winners } }) => {
+    .flatMap(({ id, playedAt, result: { type, seats, winners } }) => {
       const sides = new Set(seats.map(seat => seat.side)).size
       const people = seats.map(seat => personOf(seat.player))
       return seats.filter((_, i) => people.indexOf(people[i]) === i).map(seat => {
@@ -59,6 +63,8 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
         return {
           game: id,
           playedAt,
+          type,
+          mates: seats.filter(other => other.side === seat.side).length - 1,
           sides,
           side: seat.side,
           player: personOf(seat.player),
@@ -68,6 +74,27 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
         }
       })
     })
+}
+
+/** The results the ranking and every record count: only Free-for-all (Norman, 2026-12-25). The rest stands in `otherGames`. */
+export const rankedOf = (results: Result[]): Result[] => results.filter(result => isRanked(result.type))
+
+/** "Other games" on a player's or a deck's page: games and wins per mode that isn't ranked. */
+export interface OtherGames {
+  name: string
+  games: number
+  wins: number
+}
+
+/** A line for each mode played that isn't ranked, in the order of the modes; one alone against the rest and the rest get a line each. */
+export function otherGames(results: Result[]): OtherGames[] {
+  const lines = (Object.keys(MODES) as GameType[]).filter(type => !isRanked(type)).flatMap(type => {
+    const own = results.filter(result => result.type === type)
+    if (MODES[type].teams !== 'one-against-rest') return [{ name: MODES[type].label, own }]
+    const name = MODES[type].label.toLowerCase()
+    return [{ name: `As ${name}`, own: own.filter(result => !result.mates) }, { name: `Against the ${name}`, own: own.filter(result => result.mates) }]
+  })
+  return lines.filter(({ own }) => own.length).map(({ name, own }) => ({ name, games: own.length, wins: own.filter(result => result.won).length }))
 }
 
 /** The only place that filters. A game counts for the year of its evening, so one after midnight on New Year's Day for the old year. */

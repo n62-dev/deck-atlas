@@ -119,3 +119,26 @@ describe('a player’s page', () => {
 it('says places as they are said', () => {
   expect([1, 2, 3, 4, 10, 11, 12, 13, 21, 22, 101, 111].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '10th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th'])
 })
+
+describe('games the ranking doesn’t count (Norman, 2026-12-25)', () => {
+  const duel = (seats: string[], winner: number) => {
+    const made = game(seats, [winner])
+    return { ...made, result: { ...made.result, type: 'duel' as const } }
+  }
+  const page = (played: GameRecord[]) => playerPage('ada', players, decks, played)!
+
+  it('stand in lines of their own, apart from the total, the table sizes and Against', () => {
+    const shown = page([duel(['ada:regent', 'brik:tide'], 0), duel(['ada:regent', 'brik:tide'], 1), game(['ada:regent', 'cleo:moth', 'dora:vale'], [1])])
+    expect(shown.total).toMatchObject({ games: 1, wins: 0 })
+    expect(shown.sizes.map(row => row.name)).toEqual(['Table of 3'])
+    expect(shown.others).toEqual([{ name: 'Duel', games: 2, wins: 1 }])
+    expect(shown.against.map(({ id }) => id)).toEqual(['cleo', 'dora'])
+  })
+
+  it('leave no total, but every deck played still has its row, marked, also a deleted and a borrowed one', () => {
+    const shown = page([duel(['ada:gone', 'brik:tide'], 0), duel(['ada:tide', 'brik:tide'], 0)])
+    expect(shown.total).toBeNull()
+    expect(shown.own.map(({ id, games, other }) => [id, games, other])).toEqual([['gone', 0, true], ['regent', 0, undefined], ['wisp', 0, undefined]])
+    expect(shown.borrowed.map(({ id, games, other, owner }) => [id, games, other, owner])).toEqual([['tide', 0, true, 'Brik']])
+  })
+})

@@ -1,7 +1,7 @@
 import { mergeFinder } from './merged-into'
 import { nightsOf, type GameLine } from './nights'
 import { mayDeleteForGood, mayEdit } from './permission'
-import { deckRanking, resultsOf, type Row } from './ranking'
+import { deckRanking, otherGames, rankedOf, resultsOf, type OtherGames, type Row } from './ranking'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
 /** What a deck's page shows. See "Deck page" in docs/atlas-design.md. */
@@ -14,6 +14,8 @@ export interface DeckPage {
   ownerName: string
   /** The games its owner played with it: the deck's row in the deck ranking. null without such games. */
   record: Row | null
+  /** Its owner's games with it that the ranking doesn't count, a line per mode. */
+  others: OtherGames[]
   /** Its most recent games, whoever played it, draws too, newest first: at most `LAST_GAMES` (fb-9). */
   lastGames: (GameLine & { evening: Date })[]
   /** All of its games, as Games counts them with the deck chosen. */
@@ -40,7 +42,8 @@ export function deckPage(id: string, me: string | null, players: PlayerRecord[],
     deck,
     description: descriptionOf(deck, decks),
     ownerName: names.get(mergeFinder(players)(deck.player)) ?? '',
-    record: deckRanking(results)[0] ?? null,
+    record: deckRanking(rankedOf(results))[0] ?? null,
+    others: otherGames(results.filter(result => result.owner === result.player)),
     lastGames: played.slice(0, LAST_GAMES),
     games: played.length,
     mayChange: deck.deletedAt === null && mayEdit(deck, me, players),

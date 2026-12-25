@@ -4,12 +4,13 @@
   import { db, live } from '../../db/database'
   import { readPlayerPage } from '../../db/standings'
   import { deckArt } from '../../ui/deck-art.svelte'
+  import OtherGames from '../../ui/OtherGames.svelte'
   import Page from './Page.svelte'
   import RankRow from './RankRow.svelte'
 
   /**
    * A player's page, over the ranking: the total with the place, a row per table size, their own and borrowed decks, and Against. See
-   * "Views" in docs/chronicle-design.md and mockups/chronicle-pages.js. Always all games: the chips don't apply. A deck opens its page in
+   * "Views" in docs/chronicle-design.md and mockups/chronicle-pages.js. Only Free-for-all, with the other modes in lines of their own (Norman, 2026-12-25); the chips don't apply. A deck opens its page in
    * Atlas, an opponent their own page on top of this one. At the end "Merge" (et-30; the line under it went, Norman, 2026-12-19).
    */
   const { id, onBack, onDeck, onPlayer, onMerge }: {
@@ -29,10 +30,10 @@
   {#if $page === null}
     <p class="soft">This player isn’t on this phone.</p>
   {:else if $page}
-    {@const { player, total, sizes, own, borrowed, against } = $page}
+    {@const { player, total, sizes, others, own, borrowed, against } = $page}
     <div class="card total">
       {#if !total}
-        <p class="soft">No games yet.</p>
+        <p class="soft">{others.length ? 'No Free-for-all games yet.' : 'No games yet.'}</p>
       {:else if total.place !== null}
         <div>
           <p class="big">{percent(total.rate)}%</p>
@@ -53,6 +54,8 @@
         {#each sizes as row (row.id)}<RankRow {row} ranked={false} />{/each}
       </ul>
     {/if}
+
+    <OtherGames lines={others} />
 
     <h3>Own decks</h3>
     {#if own.length}

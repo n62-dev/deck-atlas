@@ -123,6 +123,9 @@ test('the filter: a game shows if it matches every kind chosen, any of the chose
   await expect.poll(shown).toEqual(['2027', 'Fri 8 Jan 1 game · 3 players Wins tonight Tobin 1', '2026', 'Thu 31 Dec 1 game · 3 players Wins tonight Isolde 1', 'Fri 11 Dec 1 game · 3 players Wins tonight Wren 1'])
   await pickFilter(page, 'Table size', 'Table of 2')
   await expect(chosenFilters(page).getByRole('button')).toHaveText(['Krenko', 'Table of 2', 'Table of 3', ''])
+  await expect(chosenFilters(page)).toContainText('4 of 7')
+  // Two-Headed Giant is a table of 4.
+  await pickFilter(page, 'Table size', 'Table of 4')
   await expect(chosenFilters(page)).toContainText('5 of 7')
   await pickFilter(page, 'Year', '2027')
   await expect.poll(shown).toEqual(['Fri 8 Jan 1 game · 3 players Wins tonight Tobin 1'])

@@ -38,6 +38,8 @@
 
 {#if ranked.length}
   {@render rows(ranked)}
+{:else if !few.length}
+  <p class="none">No Free-for-all games {chosen ? 'with this choice' : 'yet'}.</p>
 {:else}
   <p class="none">Nobody has 5 games {chosen ? 'with this choice' : 'yet'}.</p>
 {/if}

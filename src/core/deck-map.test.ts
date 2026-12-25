@@ -10,6 +10,7 @@ const listed = (id: string, label: string, style: ArchetypeMix | null = null): L
   ownerName: 'Ada',
   mine: false,
   games: 0,
+  other: false,
   wins: 0,
   added: 0,
 })

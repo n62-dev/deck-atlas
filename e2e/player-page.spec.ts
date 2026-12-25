@@ -50,7 +50,7 @@ async function inChronicle(page: Page) {
   await openTab(page, 'Chronicle')
 }
 
-test('a player’s page: total and place, table sizes, own and borrowed decks, and Against, always with all games', async ({ browser }) => {
+test('a player’s page: total and place, table sizes, own and borrowed decks, Against, and the other games apart', async ({ browser }) => {
   const page = await phone(browser)
   await inChronicle(page)
   // The filters don't apply to the page.
@@ -58,20 +58,21 @@ test('a player’s page: total and place, table sizes, own and borrowed decks, a
   await page.locator('[data-player="players/wren"]').click()
 
   await expect(playerPage(page).getByRole('heading', { name: 'Wren' })).toBeVisible()
-  await expect(playerPage(page).locator('.total')).toHaveText(/^\s*\d+%\s*at a table of 4 · 5 of 8 games\s*1st\s*place\s*$/)
-  await expect.poll(() => texts(rowsAfter(page, 'Table size'))).toEqual(['Table of 2 | 0 of 1', 'Table of 3 | 67% | 4 of 6', 'Table of 4 | 1 of 1'])
-  await expect.poll(() => texts(rowsAfter(page, 'Own decks'))).toEqual(['Krenko | 37% | 3 of 6', 'Atraxa | 1 of 1', 'Lathril | No games'])
+  await expect(playerPage(page).locator('.total')).toHaveText(/^\s*\d+%\s*at a table of 4 · 5 of 7 games\s*1st\s*place\s*$/)
+  await expect.poll(() => texts(rowsAfter(page, 'Table size'))).toEqual(['Table of 3 | 67% | 4 of 6', 'Table of 4 | 1 of 1'])
+  await expect(playerPage(page).locator('h3:text-is("Other games") + ul li')).toHaveText(['Two-Headed Giant0 of 1'])
+  await expect.poll(() => texts(rowsAfter(page, 'Own decks'))).toEqual(['Krenko | 50% | 3 of 5', 'Atraxa | 1 of 1', 'Lathril | No games'])
   await expect.poll(() => texts(rowsAfter(page, 'Borrowed decks'))).toEqual(['Kess | Tobin’s | 1 of 1'])
-  // Tobin was Wren's teammate in Two-Headed Giant, which isn't counted; Fenn only drew with Wren.
+  // Only Free-for-all; Fenn only drew with Wren.
   await expect(playerPage(page).locator('.vs.head')).toHaveText(/games\s*Wren\s*they/)
   await expect.poll(() => vs(page).evaluateAll(list => list.map(row => [...row.children].map(part => part.textContent).join(' '))))
-    .toEqual(['Isolde 8 5 2', 'Tobin 7 5 1', 'Caspian 2 1 1'])
+    .toEqual(['Isolde 7 5 1', 'Tobin 7 5 1', 'Caspian 1 1 0'])
   await expectNoPageOverflow(page)
 
   // Fewer than 5 games: only the record, and no place.
   await vs(page).filter({ hasText: 'Caspian' }).click()
   await expect(playerPage(page).getByRole('heading', { name: 'Caspian' })).toBeVisible()
-  await expect(playerPage(page).locator('.total')).toHaveText(/^\s*1 of 2\s*won · a place needs 5 games\s*$/)
+  await expect(playerPage(page).locator('.total')).toHaveText(/^\s*0 of 1\s*won · a place needs 5 games\s*$/)
   await expect(rowsAfter(page, 'Borrowed decks')).toHaveCount(0)
 
   // Back goes to the page below, then to the ranking with its filters.

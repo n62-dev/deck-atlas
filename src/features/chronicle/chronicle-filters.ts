@@ -23,23 +23,23 @@ export interface Choice {
 export const firstChoice = (): Choice => ({ view: 'players', night: null, other: false, ranking: {}, sort: 'rate', games: {} })
 
 const yearOf = (games: Games, year: number | undefined) => (games.years.length > 1 && games.years.includes(year!) ? year : undefined)
-const sizesOf = (games: Games, sides: number[] | undefined) => (sides ?? []).filter(size => games.sizes.includes(size))
+const sizesOf = (offered: number[], sizes: number[] | undefined) => (sizes ?? []).filter(size => offered.includes(size))
 
 export const rankingFilter = (games: Games, { ranking }: Choice): Filter =>
-  ({ sides: sizesOf(games, ranking.sides), year: yearOf(games, ranking.year) })
+  ({ sides: sizesOf(games.sizes, ranking.sides), year: yearOf(games, ranking.year) })
 
-export const gameFilter = (games: Games, { games: { player, deck, sides, year } }: Choice): GameFilter => ({
+export const gameFilter = (games: Games, { games: { player, deck, tables, year } }: Choice): GameFilter => ({
   player: games.results.some(result => result.player === player) ? player : undefined,
   deck: games.results.some(result => result.deck === deck) ? deck : undefined,
-  sides: sizesOf(games, sides),
+  tables: sizesOf(games.tables, tables),
   year: yearOf(games, year),
 })
 
-const sizeKind = (games: Games, chosen: number[], choose: (sides: number[]) => void): FilterKind => ({
+const sizeKind = (sizes: number[], chosen: number[], choose: (sizes: number[]) => void): FilterKind => ({
   label: 'Table size',
   circle: true,
   many: true,
-  values: games.sizes.map(sides => ({ key: String(sides), name: String(sides), chip: `Table of ${sides}` })),
+  values: sizes.map(size => ({ key: String(size), name: String(size), chip: `Table of ${size}` })),
   chosen: chosen.map(String),
   choose: keys => choose(keys.map(Number)),
 })
@@ -56,7 +56,7 @@ export function rankingKinds(games: Games, choice: Choice): FilterKind[] {
   const { sides, year } = rankingFilter(games, choice)
   const set = (change: Filter) => (choice.ranking = { ...choice.ranking, ...change })
   return offered([
-    sizeKind(games, sides!, sides => set({ sides })),
+    sizeKind(games.sizes, sides!, sides => set({ sides })),
     yearKind(games, year, year => set({ year })),
     {
       label: 'Sort',
@@ -70,7 +70,7 @@ export function rankingKinds(games: Games, choice: Choice): FilterKind[] {
 
 /** Games' kinds: the players and decks that played, by name, then table size and year. */
 export function gameKinds(games: Games, choice: Choice): FilterKind[] {
-  const { player, deck, sides, year } = gameFilter(games, choice)
+  const { player, deck, tables, year } = gameFilter(games, choice)
   const set = (change: GameFilter) => (choice.games = { ...choice.games, ...change })
   const named = (ids: string[], nameOf: (id: string) => string) =>
     [...new Set(ids)].map(key => ({ key, name: nameOf(key) })).sort((a, b) => a.name.localeCompare(b.name))
@@ -88,7 +88,7 @@ export function gameKinds(games: Games, choice: Choice): FilterKind[] {
       chosen: keysOf(deck),
       choose: ([key]) => set({ deck: key }),
     },
-    sizeKind(games, sides!, sides => set({ sides })),
+    sizeKind(games.tables, tables!, tables => set({ tables })),
     yearKind(games, year, year => set({ year })),
   ])
 }

@@ -8,7 +8,8 @@
    * One row of the ranking: place, name, percentage and the record, "7 of 16". In "Other" (no place yet) only the record, and a small soft dot
    * in the place column, so that the pictures line up with the ranked rows' (Norman, after et-42; et-44; the dot fb-7). A deck has
    * its art and its owner, in blue if it is yours; your own player row has a blue frame. `onOpen` makes it a button that opens the page of
-   * the deck or the player. On a player's page the rows have no place column (`ranked` false), and a deck without games says so.
+   * the deck or the player. On a player's page the rows have no place column (`ranked` false), and a deck without games says so; one with
+   * only other games than Free-for-all has a dash.
    */
   const {
     row,
@@ -28,7 +29,7 @@
     {#if row.owner}<small>{row.owner}</small>{/if}
   </span>
   <span class="pct">{row.place !== null ? `${percent(row.rate)}%` : ''}</span>
-  <span class="rec">{row.games ? `${row.wins} of ${row.games}` : 'No games'}</span>
+  <span class="rec">{row.games ? `${row.wins} of ${row.games}` : row.other ? '–' : 'No games'}</span>
 {/snippet}
 
 <li>

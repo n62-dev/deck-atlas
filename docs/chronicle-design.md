@@ -24,6 +24,11 @@ this repo. Where it differs, this document holds.
 Agreed
 - Players and decks are ranked by their **win rate at a table of 4**, always with the real record beside it: `40%, 7 of 16`.
   Three-player games are easier to win, so 50% there counts like 40% at a table of 4.
+- **Only Free-for-all counts, 3 to 6 players together** (Norman, 2026-12-25; it changes the rule of 2026-12-15). `ranked` in the list of modes
+  (`src/core/game-types.ts`) says so, `rankedOf` in `src/core/ranking.ts` picks them. Duel, Two-Headed Giant and later modes stand as plain records
+  under **Other games** on the player's and the deck's page (`otherGames`, `src/ui/OtherGames.svelte`; mockups/archenemy.html); Archenemy has two lines,
+  "As archenemy" and "Against the archenemy". They stay in Games, the nights and "Wins tonight". Everything else that shows a record counts
+  Free-for-all: table sizes, decks, Against, Atlas. A deck played only in other games has a dash for its record, not "No games".
 - With one table size chosen, it is the plain win rate at that size. With several chosen (fb-9), the plain win rate over the games at those
   sizes, wins ÷ games: the table-of-4 maths would need a reference size, and Norman picked the plain rate (2026-12-18). The "?" says so.
 - A place and a percentage need **5 games**. Players and decks with fewer stand below the others with only their record, `1 of 3`.
@@ -76,13 +81,14 @@ Agreed
 
 Chronicle's first screen has **one switch: Players | Decks | Games** (2026-12-16). Players is open first.
 
-**Filters and sorting,** in the filter window beside the switch (et-45, as Atlas's; fb-9). Pages always show all games. Players and Decks
+**Filters and sorting,** in the filter window beside the switch (et-45, as Atlas's; fb-9). Pages don't follow the chips. Players and Decks
 have Table size, Year and Sort; Games has its own Player, Deck, Table size and Year (see "Filters and sorting (fb-9, built)").
-- **Table size:** circles "3", "4" and so on under the heading "Table size", for the sizes that occurred; chosen, the page shows "Table of 3".
+- **Table size:** circles "3", "4" and so on under the heading "Table size", for the sizes that occurred (in the ranking those of
+  Free-for-all; in Games the number of players, so 4 in Two-Headed Giant); chosen, the page shows "Table of 3".
   Nothing chosen is every size; a second tap on the chosen chip unchooses it (et-44: "All tables" and "All years" went).
 - **Year:** appears once there are games from two years, newest first.
 
-**The player page** shows the total with the place, then a row per table size, their own decks, the decks they borrowed, and **Against**:
+**The player page** shows the total with the place, then a row per table size, other games, their own decks, the decks they borrowed, and **Against**:
 for every opponent the games both played and how many each of them won. A teammate in Two-Headed Giant isn't an opponent.
 
 ```
@@ -107,7 +113,7 @@ head-to-head matrix. One evening is answered by the list of games.
 
 | Case | Rule | State |
 |---|---|---|
-| Duel, Two-Headed Giant | two sides. Everyone on the winning side gets a whole win | agreed with the number |
+| Duel, Two-Headed Giant, Archenemy | not in the ranking; a line under "Other games", where everyone on the winning side gets a whole win | Norman, 2026-12-25 |
 | Draw | stays in the list of games, the ranking leaves it out for everyone at the table | agreed |
 | Nobody knows who won | can't be saved: a game has a winner or a draw (Norman, 2026-12-16). An old game like that stops the moving script, which names it; Norman fixes it on the old page | built in step 7a |
 | Same percentage as shown | fewer games first; the same games too share a place: 1, 1, 3 | built in step 7a |
@@ -182,10 +188,10 @@ The player page, on 2026-12-17. Tried in Chromium with a made-up group, also pla
 - **Where:** `playerPage` and `against` in `src/core/player-page.ts`, with tests (Two-Headed Giant, draws, a merged player); the screen is
   `src/features/chronicle/PlayerPage.svelte`, which reads `readPlayerPage` from `src/db/standings.ts`. Its rows are `RankRow.svelte` without
   the place column.
-- **As in the mockup:** the total with the place in the ranking of all games ("52%, at a table of 4 · 5 of 8 games, 1st place"; below 5 games
+- **As in the mockup:** the total with the place in the ranking of all Free-for-all games ("52%, at a table of 4 · 5 of 8 games, 1st place"; below 5 games
   "1 of 3, won · a place needs 5 games"; without games "No games yet."), a row per table size with the plain win rate there, own decks
   most games first, also those without games ("No games"), borrowed decks with "Tobin's" under the name, and Against with the columns games,
-  the player's name and "they". Pages always count all games; the chips stay as they were for the ranking.
+  the player's name and "they". Pages count all Free-for-all games; the chips stay as they were for the ranking.
 - **Decided while building** (easy to change): Against leaves draws out, as the ranking does and as the mockup counted. An opponent seen in
   one game twice, as two records merged later, counts once; a player is never their own opponent. A deleted own deck is listed only if it
   has games. Ties in the lists go by name.

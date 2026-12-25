@@ -19,6 +19,8 @@ export interface Mode {
   icon: string
   /** It can be started, and its games are read. A mode that isn't built is only listed; its games from a newer phone wait for an update. */
   built: boolean
+  /** Its games count in Chronicle's ranking and a deck's record; those of the others get lines of their own (Norman, 2026-12-25). */
+  ranked: boolean
   /** How many players it takes, 2 to MAX_PLAYERS. */
   counts: readonly number[]
   /**
@@ -67,32 +69,32 @@ const ICON = {
 const LIST = {
   'free-for-all': {
     label: 'Free-for-all', about: 'Everyone against everyone.',
-    icon: ICON.freeForAll, built: true, counts: [3, 4, 5, 6], countPicksMode: true, life: 40, ...NONE, poison: 10,
+    icon: ICON.freeForAll, built: true, ranked: true, counts: [3, 4, 5, 6], countPicksMode: true, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'chosen', balance: FREE_FOR_ALL_BALANCE,
   },
   duel: {
     label: 'Duel', about: 'One against one.',
-    icon: ICON.duel, built: true, counts: [2], countPicksMode: true, life: 40, ...NONE, poison: 10,
+    icon: ICON.duel, built: true, ranked: false, counts: [2], countPicksMode: true, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'player', firstPlayer: 'chosen', balance: {},
   },
   'two-headed-giant': {
     label: 'Two-Headed Giant', about: 'Two teams of two; each team shares its life and its turns.',
-    icon: ICON.teams, built: true, counts: [4], countPicksMode: false, life: 60, teams: 'columns', shares: ['life', 'poison', 'turns'],
+    icon: ICON.teams, built: true, ranked: false, counts: [4], countPicksMode: false, life: 60, teams: 'columns', shares: ['life', 'poison', 'turns'],
     poison: 15, commanderDamage: ['team', 'player'], firstDrawSkip: 'team', firstPlayer: 'chosen', balance: {},
   },
   archenemy: {
     label: 'Archenemy', about: 'One player against all the others.',
-    icon: ICON.archenemy, built: false, counts: [4, 5, 6], countPicksMode: false, life: 60, teams: 'one-against-rest', shares: ['life', 'turns'],
+    icon: ICON.archenemy, built: false, ranked: false, counts: [4, 5, 6], countPicksMode: false, life: 60, teams: 'one-against-rest', shares: ['life', 'turns'],
     poison: 10, commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'archenemy', balance: {},
   },
   emperor: {
     label: 'Emperor', about: 'Two teams of three, each led by the emperor in its middle.',
-    icon: ICON.emperor, built: false, counts: [6], countPicksMode: false, life: 40, teams: 'columns', shares: [], poison: 10,
+    icon: ICON.emperor, built: false, ranked: false, counts: [6], countPicksMode: false, life: 40, teams: 'columns', shares: [], poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'emperor', balance: {},
   },
   star: {
     label: 'Star', about: 'Five players; you win when both of your enemies are out.',
-    icon: ICON.star, built: false, counts: [5], countPicksMode: false, life: 40, ...NONE, poison: 10,
+    icon: ICON.star, built: false, ranked: false, counts: [5], countPicksMode: false, life: 40, ...NONE, poison: 10,
     commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'white', balance: {},
   },
 } satisfies Record<string, Mode>
@@ -108,6 +110,8 @@ const ALL = Object.keys(MODES) as ModeId[]
 export const GAME_TYPES: GameType[] = ALL.filter(type => MODES[type].built)
 export const isGameType = (value: unknown): value is GameType => typeof value === 'string' && GAME_TYPES.includes(value as GameType)
 const mode = (type: GameType): Mode => MODES[type]
+/** Whether a game of this mode counts in the ranking. */
+export const isRanked = (type: GameType): boolean => mode(type).ranked
 
 /** Every number of players the start screen offers, whatever the mode. */
 export const PLAYER_COUNTS = [...new Set(GAME_TYPES.flatMap(type => mode(type).counts))].sort((a, b) => a - b)

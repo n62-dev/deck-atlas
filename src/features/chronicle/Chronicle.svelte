@@ -108,6 +108,7 @@
               <!-- What the ranking's number is, beside the title so that no line over the rows is spent on it (Norman, 2026-12-19). -->
               <span class="about"><Help label="About the win rate">
                 <p>How often a {choice.view === 'decks' ? 'deck' : 'player'} wins, scaled to a table of 4.</p>
+                <p>Only Free-for-all counts.</p>
                 <p>With table sizes chosen: the plain win rate at those sizes.</p>
                 <p>A dot: under 5 games, no place yet.</p>
               </Help></span>

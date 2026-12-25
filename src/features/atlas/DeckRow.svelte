@@ -19,7 +19,7 @@
     onOpen,
     onPoint,
   }: { listed: ListedDeck; pictures: CardArt[]; chosen?: boolean; pointed?: boolean; onOpen: () => void; onPoint?: (on: boolean) => void } = $props()
-  const { deck, ownerName, mine, games, wins } = $derived(listed)
+  const { deck, ownerName, mine, games, wins, other } = $derived(listed)
 </script>
 
 <li class="deck" data-deck={deck.id}>
@@ -36,7 +36,7 @@
       <b>{deckName(deck)}</b>
       <small>{ownerName} · {styleName(deck.mix)}{deck.bracket ? ` · B${deck.bracket}` : ''}</small>
     </span>
-    <span class="record">{games ? `${wins} of ${games}` : 'No games'}</span>
+    <span class="record">{games ? `${wins} of ${games}` : other ? '–' : 'No games'}</span>
     {#if deck.mix}<span class="bar"><StyleBar mix={deck.mix} /></span>{/if}
   </button>
 </li>

@@ -43,7 +43,7 @@ about 0.5 s on a computer; a phone is slower.
    differs; measured with `tools/measure-sharing/run.mjs`. See "What a connect sends" in [data-and-sync.md](data-and-sync.md).
 9. **Year and night disagreed.** Done with 7b: `eveningOf` in `src/core/evening.ts`; a game counts for the year of its night.
 10. **The ranking knows only sides.** `resultsOf` counts a game by its number of sides; Archenemy (1 against 3) would count as a duel.
-    **Only when** such a mode comes: a field in the registry that says how its games count. `resultsOf` stays the one place that decides.
+    Done on 2026-12-25: `ranked` in the registry; only Free-for-all counts, and `rankedOf` in `src/core/ranking.ts` is the one place that decides.
 
 ## Smaller findings still open
 

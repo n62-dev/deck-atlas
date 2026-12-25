@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { deckRanking, percent, pick, ranking, resultsOf, winRate, type Result } from './ranking'
+import { deckRanking, otherGames, percent, pick, rankedOf, ranking, resultsOf, winRate, type Result } from './ranking'
+import type { GameType } from './game-types'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 
 const player = (id: string, rest: Partial<PlayerRecord> = {}) => ({ id, deletedAt: null, mergedInto: null, ...rest }) as PlayerRecord
@@ -27,7 +28,7 @@ const records = (results: Result[], keyOf = byPlayer) =>
 /** Someone's results: so many games with that many sides, and how many of them were won. */
 function results(...groups: [sides: number, games: number, wins: number][]): Result[] {
   return groups.flatMap(([sides, games, wins]) => Array.from({ length: games }, (_, index): Result =>
-    ({ game: '', playedAt: 0, sides, side: 0, player: 'ada', deck: 'regent', owner: null, won: index < wins })
+    ({ game: '', playedAt: 0, type: 'free-for-all', mates: 0, sides, side: 0, player: 'ada', deck: 'regent', owner: null, won: index < wins })
   ))
 }
 
@@ -155,6 +156,25 @@ describe('special cases', () => {
     const all = resultsOf([game(['ada', 'brik', 'cleo', 'dora'], [1], {}, [0, 0, 1, 1])], [], [])
     expect(all.map(result => result.sides)).toEqual([2, 2, 2, 2])
     expect(records(all)).toEqual({ ada: [1, 0], brik: [1, 0], cleo: [1, 1], dora: [1, 1] })
+  })
+
+  it('ranks only Free-for-all; the others get a line per mode, Archenemy two (Norman, 2026-12-25)', () => {
+    const typed = (type: GameType, seats: string[], winners: number[], sides?: number[]) => {
+      const made = game(seats, winners, {}, sides)
+      return { ...made, result: { ...made.result, type } }
+    }
+    const four = ['ada', 'brik', 'cleo', 'dora']
+    const all = resultsOf([
+      game(four, [0]), typed('duel', ['ada', 'brik'], [0]), typed('duel', ['ada', 'brik'], [1]), typed('two-headed-giant', four, [1], [0, 0, 1, 1]),
+      typed('archenemy', four, [0], [0, 1, 1, 1]), typed('archenemy', four, [1], [1, 0, 1, 1]), typed('archenemy', four, [0], [1, 0, 1, 1]),
+      typed('duel', ['ada', 'brik'], [0, 1]),
+    ], [], [])
+    expect(records(rankedOf(all))).toEqual({ ada: [1, 1], brik: [1, 0], cleo: [1, 0], dora: [1, 0] })
+    expect(otherGames(all.filter(result => result.player === 'ada'))).toEqual([
+      { name: 'Duel', games: 2, wins: 1 }, { name: 'Two-Headed Giant', games: 1, wins: 0 },
+      { name: 'As archenemy', games: 1, wins: 1 }, { name: 'Against the archenemy', games: 2, wins: 1 },
+    ])
+    expect(otherGames(rankedOf(all))).toEqual([])
   })
 
   it('leaves out draws and deleted games', () => {

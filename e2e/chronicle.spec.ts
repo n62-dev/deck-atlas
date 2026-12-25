@@ -55,6 +55,7 @@ test('players: places, the count beside the title, the "?" by the ranking, and t
   await page.getByRole('button', { name: 'About the win rate' }).click()
   const help = page.getByRole('dialog', { name: 'About the win rate' })
   await expect(help).toContainText('How often a player wins, scaled to a table of 4.')
+  await expect(help).toContainText('Only Free-for-all counts.')
   await expect(help).toContainText('With table sizes chosen: the plain win rate at those sizes.')
   await expect(help).toContainText('A dot: under 5 games, no place yet.')
   await page.mouse.click(2, 2)

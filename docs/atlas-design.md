@@ -80,7 +80,7 @@ The deck list, on 2026-12-16. Tried in Chromium with a made-up group, also two r
 - **"No style yet"** stays folded until it is tapped, also in a group where no deck has a style yet (Norman, 2026-12-16). It opens by itself
   only when a search or a chip finds only such decks, and folds again when that is cleared. So a first deck added without a style sits in the
   folded group.
-- A deck its owner never played shows "No games" instead of a record. Leaving Atlas forgets the search and the chips.
+- A deck its owner never played shows "No games" instead of a record, one played only in other modes than Free-for-all a dash. Leaving Atlas forgets the search and the chips.
 - Not yet, for the later parts: List | Map and the map (6e), "+ Deck" (6c), the art (6f; a grey square until then). On a
   computer the list is one column until the map comes beside it. An empty group says "Decks added at the game table in Battlefield show up here."
   until 6c brings "Add the first deck".
@@ -97,7 +97,7 @@ The deck page, on 2026-12-16. Tried in Chromium with a made-up group, also rows 
   Chronicle can open a deck page through it later. Leaving Atlas closes the page.
 - **"Change the deck"** is shown disabled to whoever may change the deck (`mayEdit`) until the form comes in 6c, so who may can already be
   checked on a phone. "Add the style" for a deck without one is left out until then. The small map's place is left out until 6d draws it.
-- **Record:** the owner's games with the deck, from 5 games on as a percentage at a table of 4 with "2 of 5 games" below, before that "2 of 4".
+- **Record:** the owner's Free-for-all games with the deck (the other modes have lines under "Other games"; Norman, 2026-12-25), from 5 games on as a percentage at a table of 4 with "2 of 5 games" below, before that "2 of 4".
   Without such games: "No games yet.", or "Wren hasn't played it yet." when others have.
 - **A merged deck** opens as the deck it was merged into, with the games of both. **A deleted deck** keeps its page and its games, with
   "Deleted. Its games still count." and without "Change the deck". Neither is in the list; links from Chronicle can lead there.
