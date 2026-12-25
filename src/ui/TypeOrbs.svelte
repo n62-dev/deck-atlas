@@ -76,6 +76,8 @@
       type="button"
       class="ring-orb typeorb"
       class:up={Math.abs(angles[i]) < 90}
+      class:beside={Math.abs(angles[i]) > 60 && Math.abs(angles[i]) < 100}
+      class:left={angles[i] < 0}
       class:chosen={type !== null && type.id === chosen}
       aria-pressed={type === null ? undefined : type.id === chosen}
       aria-label={type?.label ?? `More types, ${ring.page + 1} of ${ring.pages}`}
@@ -99,6 +101,7 @@
   }
   /* They come out of the device where the portals went in. The chosen one grows and lights up. */
   .typeorb {
+    --grow: 1.32;
     --icon: 22px;
     --hub: 24%;
     --hub-bg: var(--raised);
@@ -114,7 +117,7 @@
     --hub-bg: var(--strong);
     --hub-color: var(--on-strong);
     z-index: 1;
-    scale: 1.32;
+    scale: var(--grow);
   }
   .chosen .tag b {
     color: var(--portal);
@@ -126,11 +129,31 @@
     display: block;
   }
   .chosen .tag {
-    scale: calc(1 / 1.32);
+    scale: calc(1 / var(--grow));
     transform-origin: 50% 0;
   }
   .chosen.up .tag {
     transform-origin: 50% 100%;
+  }
+  /* Sideways the ring is small: the chosen orb grows less, and the names of the two at its sides stand below them on one line, outwards, clear
+     of the orbs above; they leave out the second line. */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .typeorb {
+      --grow: 1.15;
+    }
+    .typeorb.beside > .tag {
+      inset: calc(100% + 3px) auto auto 0;
+      translate: none;
+      max-width: none;
+      transform-origin: 0 0;
+    }
+    .typeorb.beside.left > .tag {
+      inset: calc(100% + 3px) 0 auto auto;
+      transform-origin: 100% 0;
+    }
+    .typeorb.beside > .tag small {
+      display: none;
+    }
   }
   @keyframes come-out {
     from {

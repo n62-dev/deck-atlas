@@ -50,8 +50,8 @@
   /** Who could have won: everyone who is still in. */
   const stillIn = $derived(running.table.seats.flatMap((seat, i) => (seat.out ? [] : [i])))
   const who = $derived(running.table.active === null ? '' : game.teamName(running.table.active))
-  /** Who could have won as one: a seat, or a team once. */
-  const sidesIn = $derived(stillIn.filter(seat => teamOf(running.table, seat)[0] === seat))
+  /** Who could have won as one: a seat, or a team once, by its lowest seat. */
+  const sidesIn = $derived([...new Set(stillIn.map(seat => teamOf(running.table, seat)[0]))])
 </script>
 
 <!-- Back on a question goes to the list, as Keep playing does; on the list it closes the menu. -->
@@ -93,13 +93,13 @@
         <h2>Winner</h2>
         <div class="row">
           {#each sidesIn as seat (seat)}
-            <TapButton class="tap-area" onTap={() => { game.endGame(teamOf(running.table, seat).filter(mate => stillIn.includes(mate))); onClose() }}>{game.teamName(seat)}</TapButton>
+            <TapButton class="tap-area" onTap={() => { game.endGame(teamOf(running.table, seat)); onClose() }}>{game.sideName(seat)}</TapButton>
           {/each}
         </div>
         <div class="row">
           <TapButton class="tap-area" onTap={() => (page = 'menu')}>Keep playing</TapButton>
           {#if sidesIn.length > 1}
-            <TapButton class="tap-area" onTap={() => { game.endGame(stillIn); onClose() }}>Draw</TapButton>
+            <TapButton class="tap-area" onTap={() => { game.endGame(sidesIn.flatMap(seat => teamOf(running.table, seat)).sort((a, b) => a - b)); onClose() }}>Draw</TapButton>
           {/if}
         </div>
       </div>

@@ -1,5 +1,5 @@
 import type { Running } from './running'
-import { apply, startTable, type Table } from './table'
+import { apply, sameSide, startTable, type Table } from './table'
 import type { Entry } from './timeline'
 
 /** How a player's life ran out, only for the line on their gravestone: nothing of it is stored, and it is only as exact as people enter damage. `devoured`: a big hit that someone gained. */
@@ -70,7 +70,9 @@ function tableDrain(gained: number[], losers: { victim: boolean; hits: number[];
  * small ones and nothing bigger. null: none of them, or not out by life. Teammates share their life (Two-Headed Giant).
  */
 export function lastHits(running: Running, seat: number): LastHits | null {
-  const { timeline, table: { sides } } = running
+  const { timeline, table } = running
+  /** Who shares their life: in Emperor nobody does. */
+  const sides = table.apart ? table.sides.map((_, other) => other) : table.sides
   const mine = sides[seat]
   const end = timeline.findLastIndex(entry => entry.kind === 'knock-out' && sides[entry.seat] === mine)
   const out = timeline[end]
@@ -81,7 +83,7 @@ export function lastHits(running: Running, seat: number): LastHits | null {
   if (last === undefined) return null
 
   const stateOf = (table: Table, side: number) => table.seats[sides.indexOf(side)]
-  const others = [...new Set(sides)].filter(side => side !== mine && !stateOf(before, side).out)
+  const others = [...new Set(sides)].filter(side => side !== mine && !(table.apart && sameSide(table, side, seat)) && !stateOf(before, side).out)
   const loser = (side: number) => ({
     victim: side === mine, hits: side === mine ? taken : hitsIn(entries, sides, side), atZero: stateOf(after, side).life === 0, out: stateOf(after, side).out !== null,
   })

@@ -38,14 +38,14 @@ type StorageRemover = Pick<Storage, 'removeItem'>
 /** A setup as version 4 keeps it, for a mode that takes this many players. */
 function isSetup(value: unknown, type: GameType): value is TableSetup {
   if (typeof value !== 'object' || value === null) return false
-  const { startingLife, commanders, sides, bonuses, poisonLimit, commanderDamage, alone, ownPoison } = value as Partial<TableSetup>
+  const { startingLife, commanders, sides, bonuses, poisonLimit, commanderDamage, alone, ownPoison, apart, win } = value as Partial<TableSetup>
   if (!Array.isArray(commanders) || !MODES[type].counts.includes(commanders.length) || !commanders.every(count => count === 1 || count === 2)) return false
   return Number.isInteger(startingLife) && startingLife! >= 1 && startingLife! <= 9999
     && (sides === undefined || (Array.isArray(sides) && sides.length === commanders.length && sides.every(side => Number.isInteger(side) && side >= 0 && side < MAX_SEATS)))
     && (bonuses === undefined || (isBalance(bonuses, MAX_SEATS) && bonuses.length === commanders.length))
     && (poisonLimit === undefined || (Number.isInteger(poisonLimit) && poisonLimit >= 1 && poisonLimit <= 99))
     && (commanderDamage === undefined || COMMANDER_DAMAGE.includes(commanderDamage))
-    && [alone, ownPoison].every(rule => rule === undefined || typeof rule === 'boolean')
+    && [alone, ownPoison, apart].every(rule => rule === undefined || typeof rule === 'boolean') && win === MODES[type].win
 }
 
 /**

@@ -10,11 +10,10 @@
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
-    cleared, drawFirst, fairIndex, firstAtStart, freshFrom, fromLast, isEmpty, isReady, reverse, swap, type Seat, type Setup, type Sheet,
+    cleared, drawFirst, fairIndex, firstAtStart, firstsFor, freshFrom, fromLast, isEmpty, isReady, reverse, sidesFor, swap, type Seat, type Setup, type Sheet,
   } from './start'
   import './start.css'
   import type { StartSetup } from './start-setup.svelte'
-  import { teamSides } from './table-layout'
   import StartTable from './StartTable.svelte'
 
   interface Props {
@@ -88,7 +87,7 @@
   onDestroy(() => clearTimeout(drawing))
   function draw() {
     clearTimeout(drawing)
-    const drawn = drawFirst(count)
+    const drawn = drawFirst(firstsFor(setup))
     const [winner, direction] = [drawn.seat, prefs.rollTurnDirection ? drawn.direction : null]
     const quick = document.documentElement.hasAttribute('data-reduce-motion')
     // The light starts on a random seat too, so the run does not always look the same.
@@ -123,7 +122,7 @@
       startingLife: setup.startingLife,
       balance: prefs.turnOrderBalance,
       commanderDamage: damageOf(prefs, setup.type),
-      sides: teams ? teamSides(count) : undefined,
+      sides: sidesFor(setup.type, count),
       planechase: setup.planechase && !alone,
       planeIds: setup.planechase && !alone ? planeCards.deck(prefs.planeSets).map(card => card.id) : [],
       first: firstAtStart(setup, prefs, teams || alone),
@@ -148,6 +147,7 @@
     {balance}
     {teams}
     {alone}
+    emperors={MODES[setup.type].win === 'emperor' ? firstsFor(setup) : null}
     {nameOf}
     {deckLine}
     {lit}

@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { factsOf, isDraw, MOVE_LENGTH, NOTE_LENGTH, placesOf, type Ending } from '../../core/ending'
+  import { factsOf, MOVE_LENGTH, NOTE_LENGTH, placesOf, standsFor, type Ending } from '../../core/ending'
   import type { Running } from '../../core/running'
   import { shownLife, teamOf } from '../../core/table'
+  import { isDraw } from '../../core/winning'
   import { db, live } from '../../db/database'
   import { readDeckNames } from '../../db/seating'
   import { closeOnBack } from '../../ui/close-on-back'
@@ -34,6 +35,8 @@
   /** Only the first seat of a team stands for it. */
   const firstOfUnit = (seat: number) => unit(seat)[0] === seat
 
+  /** Whose life and way out stand for a place: in Emperor the emperor's. */
+  const lead = (seat: number) => standsFor(table, seat)
   const draw = $derived(isDraw(table, ending.winners))
   const places = $derived(placesOf(running, ending.winners).filter(({ seat }) => firstOfUnit(seat)))
   const facts = $derived(factsOf(running, ending.endedAt))
@@ -65,7 +68,7 @@
       <p>{draw ? winners : ending.winners.map(deckOf).filter(Boolean).join(' · ')}</p>
       {#if changing}
         <div class="change">
-          <p>More than one is a draw.</p>
+          <p>{table.win === 'across' ? 'Two neighbours win, any others draw.' : 'More than one is a draw.'}</p>
           <div class="chips">
             {#each table.seats as _, seat (seat)}
               {#if firstOfUnit(seat)}
@@ -100,15 +103,15 @@
     <h2>Places</h2>
     <ol class="places">
       {#each places as { seat, place, shared, won } (seat)}
-        {@const out = table.seats[seat].out}
+        {@const out = table.seats[lead(seat)].out}
         <li class:top={won}>
           <b>{won && draw ? '=' : ordinal(place)}</b>
           <span><strong>{unitName(seat)}</strong><small>{unitDecks(seat)}</small></span>
           <em>
             {#if won}
-              {draw ? 'draw' : `${lifeText(shownLife(table.seats[seat]))} life left`}
+              {draw ? 'draw' : `${lifeText(shownLife(table.seats[lead(seat)]))} life left`}
             {:else if out}
-              {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{game.epitaph(seat).how}<br />turn {out.turn}
+              {@const Symbol = GRAVES[out.how].icon}<Symbol aria-hidden="true" />{game.epitaph(lead(seat)).how}<br />turn {out.turn}
             {:else}
               still in{shared ? ', shared place' : ''}
             {/if}

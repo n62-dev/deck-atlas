@@ -1,6 +1,7 @@
 import { deckName } from './deck-names'
 import { mergeFinder } from './merged-into'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
+import { isDrawn } from './winning'
 
 /** The line about the latest game on the home screen, as mockups/3-atlas.html words it: "Last game, Friday" over "Wren won with Krenko". */
 
@@ -31,7 +32,7 @@ export function lastGame(games: GameRecord[], players: PlayerRecord[], decks: De
   const { seats, winners } = game.result
   const won = seats.filter(seat => winners.includes(seat.side))
   const names = and(won.map(seat => playerName(seat.player)))
-  if (winners.length > 1) return { id: game.id, playedAt: game.playedAt, text: `Draw between ${names}` }
+  if (isDrawn(game.result)) return { id: game.id, playedAt: game.playedAt, text: `Draw between ${names}` }
   return { id: game.id, playedAt: game.playedAt, text: `${names} won with ${and(won.map(seat => nameOfDeck(seat.deck)))}` }
 }
 

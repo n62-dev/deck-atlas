@@ -42,11 +42,13 @@ test('each orb on the ring sits on a socket; while choosing, the shared sockets 
   await openStart(page, 4)
   await wayBack(page).click()
   await expectOrbsOnSockets(page, 'at rest')
-  // Standing, the three portals are at 0° and ±120°, the four type orbs at ±40° and ±120°: the lower two sockets stay, the upper ones fade in.
+  // Standing, the three portals are at 0° and ±120°, the six type orbs at ±24°, ±72° and ±120°: the lower two sockets stay, the others fade in.
   await page.locator('.home .beam').evaluateAll(beams => beams.forEach(beam => beam.setAttribute('data-was', '')))
   await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
   await expectOrbsOnSockets(page, 'choosing')
   expect(await page.locator('.home .beam').evaluateAll(beams => beams.map(beam => [beam.hasAttribute('data-was'), getComputedStyle(beam).opacity])).then(beams => beams.sort())).toEqual([
+    [false, '1'],
+    [false, '1'],
     [false, '1'],
     [false, '1'],
     [true, '1'],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES } from '../../core/preferences'
 import type { LastTable } from '../../db/running-game'
-import { chooseLife, cleared, drawFirst, fairIndex, firstAtStart, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
+import { chooseLife, cleared, drawFirst, fairIndex, firstAtStart, firstsFor, clearSeat, fresh, freshFrom, fromLast, isEmpty, isReady, playedAt, resize, retype, reverse, seatDeck, seatPlayer, setFirst, swap, type Setup } from './start'
 
 const who = (setup: Setup) => setup.seats.map(seat => seat.player)
 
@@ -177,7 +177,7 @@ describe('the draw for who goes first', () => {
       const seats = Array(count).fill(0)
       let clockwise = 0
       for (let i = 0; i < rolls; i++) {
-        const { seat, direction } = drawFirst(count)
+        const { seat, direction } = drawFirst(Array.from({ length: count }, (_, seat) => seat))
         seats[seat]++
         if (direction === 'clockwise') clockwise++
       }
@@ -186,6 +186,17 @@ describe('the draw for who goes first', () => {
       expect(Math.abs(clockwise / rolls - 0.5)).toBeLessThan(0.015)
     }
   }, 30_000)
+
+  it('in Emperor is between the two emperors, and somebody moved off their seat goes first no more', () => {
+    const table = retype(seated(6), 'emperor')
+    expect(firstsFor(table)).toEqual([2, 5])
+    for (const word of [0, 1, 2, 3]) expect([2, 5]).toContain(firstAtStart(table, { rollTurnOrder: true, rollTurnDirection: true }, true, () => word)!.seat)
+    const drawn = { ...table, first: 2, direction: null }
+    expect(swap(drawn, 2, 3).first).toBeNull()
+    expect(swap(drawn, 2, 5).first).toBe(5)
+    expect(swap(drawn, 0, 1).first).toBe(2)
+    expect(retype({ ...seated(6), first: 0, direction: 'clockwise' }, 'emperor')).toMatchObject({ first: null, direction: null })
+  })
 
   describe('as the game starts (Settings: Roll turn order, Roll turn direction)', () => {
     // A fixed source: seat 1 of 4 (1 % 4), then clockwise (0 % 2).

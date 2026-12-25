@@ -19,6 +19,13 @@ export interface News {
 /** The newest first. */
 export const NEWS: News[] = [
   {
+    date: '2026-12-27',
+    lines: [
+      { text: 'Star: beat the two players across from you', where: 'New game, for 5 players' },
+      { text: 'Emperor: three against three, protect your emperor', where: 'New game, for 6 players' },
+    ],
+  },
+  {
     date: '2026-12-26',
     lines: [
       { text: 'Archenemy: one against all the others', where: 'New game, for 4 to 6 players' },

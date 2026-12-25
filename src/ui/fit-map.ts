@@ -14,7 +14,7 @@ const SMALLEST = 150
  * How far the orbs round the device reach above, below and to the side of its middle, with their names. Each orb stands at `a` degrees
  * clockwise from the top, `grow` times its size (the chosen type of game is bigger).
  */
-function reach(map: HTMLElement, orbs: { orb: HTMLElement; a: number; grow: number }[]) {
+function reach(map: HTMLElement, orbs: { orb: HTMLElement; a: number; grow: number }[], beside = false) {
   const d = map.offsetWidth
   const o = parseFloat(getComputedStyle(map).getPropertyValue('--o'))
   const r = d / 2 + o / 2 + 22
@@ -24,6 +24,12 @@ function reach(map: HTMLElement, orbs: { orb: HTMLElement; a: number; grow: numb
     const [x, y, half] = [r * Math.sin(turn), -r * Math.cos(turn), (o * grow) / 2]
     const tag = orb.querySelector<HTMLElement>('.tag')!
     const name = tag.offsetHeight + 6 * grow
+    // Sideways the names of the two orbs at the sides stand below them (TypeOrbs.svelte): from the inner edge outwards, always clear above and
+    // below. The right one has the gap before the window for itself.
+    if (beside && orb.classList.contains('beside')) {
+      side = Math.max(side, Math.abs(x) + half, a < 0 ? Math.abs(x) - half + tag.offsetWidth : 0)
+      continue
+    }
     const up = orb.classList.contains('up')
     above = Math.max(above, -y + half + (up ? name : 0))
     below = Math.max(below, y + half + (up ? 0 : name))
@@ -59,9 +65,9 @@ export function fitMap(map: HTMLElement, home: HTMLElement, choosing: boolean, w
   const typeOrbs = [...map.querySelectorAll<HTMLElement>('.typeorb')].map(orb => ({
     orb,
     a: parseFloat(orb.style.getPropertyValue('--a')),
-    grow: orb.classList.contains('chosen') ? 1.32 : 1,
+    grow: orb.classList.contains('chosen') ? parseFloat(getComputedStyle(orb).getPropertyValue('--grow')) : 1,
   }))
-  const { above, below, side } = reach(map, typeOrbs)
+  const { above, below, side } = reach(map, typeOrbs, sideways)
   // The room across, from home's left edge: the whole width, or sideways up to the way back (which stands in the middle of the screen).
   const right = sideways ? innerWidth / 2 - WAY_CLEAR - home.getBoundingClientRect().left : home.clientWidth
   const [top, bottom] = [12, home.clientHeight - (sideways ? 0 : windowRoom) - 10]

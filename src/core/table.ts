@@ -1,5 +1,6 @@
 import { BONUSES, bonusesLeft, type Balance } from './turn-order'
 import { countsBelow, isAsking, limitsReached, POISON_LIMIT, shownLife } from './seat-limits'
+import { isDecided, type WinRule } from './winning'
 import { COUNTERS, type Counter, type Direction, type Entry, type KnockOutHow, type Marker, type Sky } from './timeline'
 
 export { askedLimit, COMMANDER_DAMAGE_LIMIT, isAsking, isStillIn, limitsReached, POISON_LIMIT, shownLife, worstDamage } from './seat-limits'
@@ -8,7 +9,7 @@ export { askedLimit, COMMANDER_DAMAGE_LIMIT, isAsking, isStillIn, limitsReached,
  * The game on the table, worked out from its timeline: life, damage, turns and knock-outs. Nothing is kept besides the setup and the
  * entries, so undo takes the last entry away and works the table out again, after a reload as well.
  * Every seat is a side of its own, or teammates share a side (Two-Headed Giant, Archenemy): they share life and mostly poison, take their
- * turn together and go out together. This file reads only the setup, never the mode or its rules (game-types.ts): a game keeps what it was played with.
+ * turn together and go out together. In Emperor a side only wins together (`apart`). This file reads only the setup, never the mode or its rules (game-types.ts): a game keeps what it was played with.
  */
 
 /** No number grows past this. */
@@ -31,6 +32,10 @@ export interface TableSetup {
   alone?: boolean
   /** Teammates each have their own poison (Archenemy). */
   ownPoison?: boolean
+  /** Teammates only win together (Emperor). */
+  apart?: boolean
+  /** How the game is won, if not by the last side left. */
+  win?: WinRule
   /** Turn order balance: what each place in the turn order gets, the first player at 0. None if missing. */
   bonuses?: Balance
   /** Poison that knocks out a seat, or a team that shares it. 10 if missing. */
@@ -80,13 +85,15 @@ export interface Table {
   sides: number[]
   alone: boolean
   ownPoison: boolean
+  apart: boolean
+  win?: WinRule
   /** Turn order balance by place in the turn order; empty if it is off. */
   balance: Balance
   commanderDamage: CommanderDamage
 }
 
 export function startTable({
-  startingLife, commanders, sides = commanders.map((_, seat) => seat), bonuses = [], poisonLimit = POISON_LIMIT, commanderDamage = 'player', alone = false, ownPoison = false,
+  startingLife, commanders, sides = commanders.map((_, seat) => seat), bonuses = [], poisonLimit = POISON_LIMIT, commanderDamage = 'player', alone = false, ownPoison = false, apart = false, win,
 }: TableSetup): Table {
   return {
     seats: commanders.map(count => ({
@@ -112,6 +119,8 @@ export function startTable({
     sides,
     alone,
     ownPoison,
+    apart,
+    win,
     balance: bonuses,
     commanderDamage,
   }
@@ -123,11 +132,17 @@ export const teamOf = (table: Pick<Table, 'sides'>, seat: number): number[] =>
 
 export const sameSide = (table: Pick<Table, 'sides'>, a: number, b: number): boolean => table.sides[a] === table.sides[b]
 
-/** Two-Headed Giant and Archenemy: some seats share a side. */
+/** The seats that share life, turns and being out with this one, itself included: its team, but in Emperor just itself. */
+export const unitOf = (table: Pick<Table, 'sides' | 'apart'>, seat: number): number[] => (table.apart ? [seat] : teamOf(table, seat))
+
+/** Two-Headed Giant, Archenemy and Emperor: some seats share a side. */
 export const hasTeams = (table: Pick<Table, 'sides'>): boolean => new Set(table.sides).size < table.sides.length
 
-/** Whose turn it is: the active player and their teammates. */
-export const isActive = (table: Table, seat: number): boolean => table.active !== null && sameSide(table, table.active, seat)
+/** Teams that take their turn together: not in Emperor. */
+export const sharesTurns = (table: Pick<Table, 'sides' | 'apart'>): boolean => hasTeams(table) && !table.apart
+
+/** Whose turn it is: the active player and whoever shares the turn. */
+export const isActive = (table: Table, seat: number): boolean => table.active !== null && unitOf(table, table.active).includes(seat)
 
 /** A change cut down to what really happens: nothing goes below `least` or past the most. */
 function fitted(current: number, delta: number, least = 0): number {
@@ -189,7 +204,7 @@ function changeSeats(table: Table, indexes: number[], change: (seat: SeatState, 
 
 const changeSeat = (table: Table, index: number, change: (seat: SeatState, index: number) => SeatState): Table => changeSeats(table, [index], change)
 /** For what a team shares: life, poison, and being out. Only the seat itself unless the game has teams. */
-const changeTeam = (table: Table, index: number, change: (seat: SeatState, index: number) => SeatState): Table => changeSeats(table, teamOf(table, index), change)
+const changeTeam = (table: Table, index: number, change: (seat: SeatState, index: number) => SeatState): Table => changeSeats(table, unitOf(table, index), change)
 
 /** The next seat in the direction that is still in. Passing the first seat, also while it is out, starts a new turn. */
 function nextSeat(table: Table): Table {
@@ -219,7 +234,7 @@ function nextTeam(table: Table): Table {
   return table
 }
 
-const nextTurn = (table: Table): Table => (hasTeams(table) ? nextTeam(table) : nextSeat(table))
+const nextTurn = (table: Table): Table => (sharesTurns(table) ? nextTeam(table) : nextSeat(table))
 
 /** Takes over an entry that `fit` let through. */
 export function apply(table: Table, entry: Entry): Table {
@@ -250,10 +265,9 @@ export function apply(table: Table, entry: Entry): Table {
     case 'next-turn':
       return nextTurn(table)
     case 'knock-out': {
-      // Out on their own turn passes it on while more than one side is left (else the game ended in this turn); out before a start: turn 1.
+      // Out on their own turn passes it on unless that decided the game (then it ended in this turn); out before a start: turn 1.
       const after = changeTeam(table, entry.seat, seat => ({ ...seat, out: { turn: Math.max(table.turn, 1), how: entry.how } }))
-      const left = new Set(after.sides.filter((_, seat) => !after.seats[seat].out))
-      return table.active !== null && sameSide(table, table.active, entry.seat) && left.size > 1 ? nextTurn(after) : after
+      return after.active !== null && after.seats[after.active].out && !isDecided(after) ? nextTurn(after) : after
     }
     case 'scry':
     case 'bonus-mana':

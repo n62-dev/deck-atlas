@@ -1,12 +1,13 @@
 <script lang="ts">
   import { Droplet } from '@lucide/svelte'
   import type { CardArt } from '../../ui/card-art'
-  import { isAsking, isStillIn, shownLife, type SeatState } from '../../core/table'
+  import { isAsking, isStillIn, shownLife, type Table } from '../../core/table'
   import { BONUSES, type Bonus } from '../../core/turn-order'
-  import type { Marker } from '../../core/timeline'
   import { warningsOf } from '../../core/warnings'
+  import { emperorsOf, enemiesOf } from '../../core/winning'
   import Art, { shownArt } from './Art.svelte'
   import { lifeText, reasonOf } from './changes'
+  import EmperorFace from './EmperorFace.svelte'
   import type { Epitaph } from './gravestone'
   import Gravestone from './Gravestone.svelte'
   import { ICONS } from './icons'
@@ -22,11 +23,7 @@
     index: number
     places: Place[]
     names: string[]
-    seats: SeatState[]
-    /** Per seat, its side: a teammate (Two-Headed Giant) isn't an opponent. */
-    sides: number[]
-    /** Who is the monarch and who has the initiative. */
-    markers: Record<Marker, number | null>
+    table: Table
     /** This player's turn. */
     active: boolean
     /**
@@ -60,11 +57,16 @@
     onBackIn: () => void
   }
 
-  const { index, places, names, seats, sides, markers, active, pick, bonuses, quick, under, columnEnd, warn, awake, fresh, epitaph, pictures, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
+  const { index, places, names, table, active, pick, bonuses, quick, under, columnEnd, warn, awake, fresh, epitaph, pictures, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
+  /** `sides`: a teammate isn't an opponent. `markers`: who is the monarch and who has the initiative. */
+  const { seats, sides, markers } = $derived(table)
   const seat = $derived(seats[index])
   /** Alone against all the others: the archenemy, with the symbol before the name. */
   const alone = $derived(new Set(sides).size === 2 && sides.length > 2 && sides.filter(side => side === sides[index]).length === 1)
+  const emperor = $derived(table.win === 'emperor' && emperorsOf(sides).includes(index))
+  /** Star: the two to beat, ringed in the small field. */
+  const enemies = $derived(table.win === 'across' ? enemiesOf(index, seats.length) : [])
   const name = $derived(names[index] ?? `Player ${index + 1}`)
   const place = $derived(places[index])
   const warnings = $derived(warn ? warningsOf(seat) : [])
@@ -156,7 +158,7 @@
         {:else if stillIn}
           <TapButton class="tap-area bonus state still" aria-label="Still in" onTap={() => (again = true)}><ICONS.stillIn /><span>Still in</span></TapButton>
         {/if}
-        <div class="name" class:active data-player-name-box>{#if alone}<SchemeFace />{/if}<b data-player-name>{name}</b></div>
+        <div class="name" class:active data-player-name-box>{#if alone}<SchemeFace />{:else if emperor}<EmperorFace />{/if}<b data-player-name>{name}</b></div>
       {/if}
       <div class="bar">
         <Marks side="have" {markers} {seat} {index} />
@@ -168,7 +170,7 @@
               {:else if sides[j] === sides[index]}
                 <span class="cell me mate" style:grid-area={miniArea(places, index, j)}>team</span>
               {:else}
-                <span class="cell" class:two={other.tax.length === 2} class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
+                <span class="cell" class:enemy={enemies.includes(j)} class:two={other.tax.length === 2} class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
                   {#each seat.damage[j] as hit, c (c)}
                     <u class:is-yellow={warn && hit >= 12} class:zero={hit === 0}>{hit}</u>
                   {/each}

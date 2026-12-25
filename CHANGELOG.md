@@ -4,6 +4,14 @@ What changed for people using Deck Atlas at [atlas.n62.dev](https://atlas.n62.de
 an entry is a day, not a version; the build in Settings › About names the exact one. Short and plain: what someone at the table
 notices. Fixes that could have changed a saved game or lost data come first, marked **Important**.
 
+## 2026-12-27
+
+- New type of game: Star, for 5 players. You win when the two across from you are out; they are ringed in your small field. If one knock-out
+  does it for two neighbours, both win.
+- New type of game: Emperor, for 6 players, three against three. Everyone has their own 40 life and their own turn. The one in the middle is
+  the emperor: a team loses when its emperor is out. The heart orb reaches two seats for an emperor and one for the others.
+- Both have lines of their own under "Other games" and don't count in the ranking.
+
 ## 2026-12-26
 
 - New type of game: Archenemy, for 4 to 6 players. One against all the others, 60 life each side; the team shares life and turns. The archenemy

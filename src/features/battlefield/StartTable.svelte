@@ -13,6 +13,8 @@
     teams: boolean
     /** Archenemy: whoever goes first is the archenemy; there is no direction either. */
     alone: boolean
+    /** Emperor: the two emperors' seats, one of whom goes first; the teams take no turns together. */
+    emperors: number[] | null
     nameOf: (player: string | null) => string
     /** The deck of a seat in words. */
     deckLine: (seat: Seat) => string
@@ -26,12 +28,12 @@
     onReverse: () => void
   }
 
-  const { setup, balance, teams, alone, nameOf, deckLine, lit, draws, onSeat, onSwap, onDraw, onReverse }: Props = $props()
+  const { setup, balance, teams, alone, emperors, nameOf, deckLine, lit, draws, onSeat, onSwap, onDraw, onReverse }: Props = $props()
 
   const count = $derived(setup.seats.length)
   const places = $derived(placesFor(count))
   /** Who is second, once the direction is known (rolled); else the table asks. */
-  const second = $derived(setup.first === null || setup.direction === null || alone ? null : (setup.first + (setup.direction === 'clockwise' ? 1 : -1) + count) % count)
+  const second = $derived(setup.first === null || setup.direction === null || alone || emperors ? null : (setup.first + (setup.direction === 'clockwise' ? 1 : -1) + count) % count)
 
   /** Whether these two seats are on the same side of the table. */
   const mates = (a: number, b: number) => places[a].side === places[b].side
@@ -122,18 +124,18 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="board" class:dense={count >= 5} class:duel={count === 2} bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
   {#each setup.seats as seat, i (i)}
-    {@const at = setup.first === null ? null : teams ? (mates(i, setup.first) ? 0 : null) : setup.direction === null || alone ? (i === setup.first ? 0 : null) : turnPosition(i, setup.first, setup.direction, count)}
+    {@const at = setup.first === null ? null : teams && !emperors ? (mates(i, setup.first) ? 0 : null) : setup.direction === null || alone || emperors ? (i === setup.first ? 0 : null) : turnPosition(i, setup.first, setup.direction, count)}
     <button
       type="button"
       class="seat {places[i].side}"
-      class:lit={lit === i || (teams && lit !== null && mates(i, lit))}
+      class:lit={lit === i || (teams && !emperors && lit !== null && mates(i, lit))}
       data-seat={i}
       aria-label={seat.player ? `${nameOf(seat.player)}, ${seat.deck ? deckLine(seat) : 'no deck yet'}. Change` : `Seat ${i + 1}, empty. Choose a player`}
       style:grid-area={gridArea(places[i])}
       onclick={() => !justDragged && onSeat(i)}
     >
       <span class="face">
-        {#if teams}<span class="small">Team {places[i].side === 'left' ? 'A' : 'B'}</span>{/if}
+        {#if teams}<span class="small">{emperors?.includes(i) ? 'Emperor' : 'Team'} {places[i].side === 'left' ? 'A' : 'B'}</span>{/if}
         {#if seat.player}
           <span class="name">{nameOf(seat.player)}</span>
           <span class="deck">{seat.deck ? deckLine(seat) : 'Choose a deck'}</span>

@@ -187,8 +187,8 @@ Modes in the rules table (designed in now; only the first three can be started u
 | Duel | 2 | 40 | none | per player | first player skips (103.8a) | none |
 | Two-Headed Giant | 4 | **setting**, default 60 per team | 2 of 2, shared life and turns, poison 15 | **setting**, default **team total** (Wizards' 2HG page); per player as option | first team skips (103.8b) | none |
 | Archenemy (built 2026-12-25) | 4–6 | 60 vs a shared 60 (CR 904.13), only that (Norman) | archenemy vs a team with shared turns; poison not shared | per player | no skip; archenemy goes first | none |
-| Emperor (later) | 6 | 40 each | two teams of 3; the team loses when its emperor dies | per player | no skip | none |
-| Star (later) | 5 | 40 each | none; each seat is a colour of the pentagram, white goes first, your enemies are the two across | per player | no skip | none |
+| Emperor (built 2026-12-25) | 6 | 40 each | two teams of 3; the team loses when its emperor dies | per player | no skip | none |
+| Star (built 2026-12-25) | 5 | 40 each | none; your enemies are the two across; no colours, who goes first is drawn or picked (Norman) | per player | no skip | none |
 
 - Emperor: the app records only who the emperors are; range of influence is left to the players.
 - Star: the colours are names for the seats only; decks need not be those colours (Star isn't in the CR, and the original article

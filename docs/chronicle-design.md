@@ -113,7 +113,7 @@ head-to-head matrix. One evening is answered by the list of games.
 
 | Case | Rule | State |
 |---|---|---|
-| Duel, Two-Headed Giant, Archenemy | not in the ranking; a line under "Other games", where everyone on the winning side gets a whole win | Norman, 2026-12-25 |
+| Duel, Two-Headed Giant, Archenemy, Emperor, Star | not in the ranking; a line under "Other games", where everyone on the winning side gets a whole win, in Star also both of two winners | Norman, 2026-12-25 |
 | Draw | stays in the list of games, the ranking leaves it out for everyone at the table | agreed |
 | Nobody knows who won | can't be saved: a game has a winner or a draw (Norman, 2026-12-16). An old game like that stops the moving script, which names it; Norman fixes it on the old page | built in step 7a |
 | Same percentage as shown | fewer games first; the same games too share a place: 1, 1, 3 | built in step 7a |

@@ -13,25 +13,25 @@ describe('readPreferences', () => {
   })
 
   it('replaces only the fields that do not make sense', () => {
-    expect(readPreferences({ startingLife: 0, players: 9, gameType: 'emperor', warnings: 'no', timer: true, home: 'bar', oled: 'yes', commanderArt: 'on', mentionDuplicates: 'no', mentioned: [3, 'players/a players/b'], planeSets: ['opca', 'ohop'] })).toEqual({ ...DEFAULT_PREFERENCES, timer: true, mentioned: ['players/a players/b'] })
+    expect(readPreferences({ startingLife: 0, players: 9, gameType: 'brawl', warnings: 'no', timer: true, home: 'bar', oled: 'yes', commanderArt: 'on', mentionDuplicates: 'no', mentioned: [3, 'players/a players/b'], planeSets: ['opca', 'ohop'] })).toEqual({ ...DEFAULT_PREFERENCES, timer: true, mentioned: ['players/a players/b'] })
     expect(readPreferences({ planeSets: [] }).planeSets).toEqual([])
     expect(readPreferences({ rollTurnOrder: 'no', rollTurnDirection: 0 })).toMatchObject({ rollTurnOrder: true, rollTurnDirection: true })
     expect(readPreferences({ players: 7 }).players).toBe(4)
     expect(readPreferences({ players: 5 }).players).toBe(5)
-    expect(readPreferences({ lives: { duel: 2.5, 'free-for-all': 1000, emperor: 30, 'two-headed-giant': 30 } }).lives).toEqual({ 'two-headed-giant': 30 })
+    expect(readPreferences({ lives: { duel: 2.5, 'free-for-all': 1000, brawl: 30, 'two-headed-giant': 30 } }).lives).toEqual({ 'two-headed-giant': 30 })
     // Free-for-all has no choice, and "off" isn't one for Two-Headed Giant.
     expect(readPreferences({ commanderDamage: { 'free-for-all': 'team', 'two-headed-giant': 'off' } }).commanderDamage).toEqual({})
   })
 
   it('keeps one starting life kept for all modes before 2026-12-16 for the modes whose own life is 40', () => {
-    expect(readPreferences({ startingLife: 30 }).lives).toEqual({ 'free-for-all': 30, duel: 30 })
+    expect(readPreferences({ startingLife: 30 }).lives).toEqual({ 'free-for-all': 30, duel: 30, emperor: 30, star: 30 })
     expect(readPreferences({ startingLife: 30, lives: {} }).lives).toEqual({})
   })
 
   it('gives each mode its own life and commander damage unless Settings changed them', () => {
-    expect(GAME_TYPES.map(type => lifeOf(DEFAULT_PREFERENCES, type))).toEqual([40, 40, 60, 60])
+    expect(GAME_TYPES.map(type => lifeOf(DEFAULT_PREFERENCES, type))).toEqual([40, 40, 60, 60, 40, 40])
     expect(lifeOf({ ...DEFAULT_PREFERENCES, lives: { 'two-headed-giant': 30 } }, 'two-headed-giant')).toBe(30)
-    expect(GAME_TYPES.map(type => damageOf(DEFAULT_PREFERENCES, type))).toEqual(['player', 'player', 'team', 'player'])
+    expect(GAME_TYPES.map(type => damageOf(DEFAULT_PREFERENCES, type))).toEqual(['player', 'player', 'team', 'player', 'player', 'player'])
     expect(damageOf({ ...DEFAULT_PREFERENCES, commanderDamage: { 'two-headed-giant': 'player' } }, 'two-headed-giant')).toBe('player')
   })
 

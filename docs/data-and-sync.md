@@ -282,7 +282,7 @@ have (since 2026-12-16, below), because sending everything to every phone at eve
 - **Rules kept with a game, and older phones** (2026-12-16). A phone from before then ignores `bonuses` and `commanderDamage` and reads the rest; the
   `scry` and `bonus-mana` entries kept their shape, so it reads those games whole, and nothing it shows replays a finished game yet. If a newer phone gets
   such a game only through an older one, it arrives without those two fields and reads as an old game (the old rule, damage per player) until a phone that
-  has them shares again; they win then, being newer than nothing. A game of a mode this version doesn't have (Archenemy on a phone from before 2026-12-26, Emperor or Star once they are built),
+  has them shares again; they win then, being newer than nothing. A game of a mode this version doesn't have (Archenemy on a phone from before 2026-12-26, Emperor or Star on one from before 2026-12-27),
   or with a bonus it doesn't know, is left out with "update", as before.
 - **A deck's description** (et-40, 2026-12-18) came the same way, with `FORMAT` still 1 (Norman: safe before the trial, only his phone
   has data). `description` is an ordinary field of a deck: text up to 300 characters, trimmed when saved, empty when there is none (also

@@ -2,6 +2,7 @@ import { deckChoices, withDecks, type DeckChoice } from '../core/game-decks'
 import { mergeFinder } from '../core/merged-into'
 import { edit } from './edit'
 import type { Database } from './database'
+import { isDrawn } from '../core/winning'
 
 /**
  * The admin's rights over games (docs/members-design.md section 1): to the bin, back out of it, and for good. Only the admin's device may; `edit` refuses the others and
@@ -54,7 +55,7 @@ export async function readBinnedGames(db: Database): Promise<BinnedGame[]> {
     .map(game => {
       const { seats, winners } = game.result
       const won = seats.filter(seat => winners.includes(seat.side)).map(seat => name(seat.player))
-      return { id: game.id, playedAt: game.playedAt, result: winners.length > 1 ? 'a draw' : `${won[0] ?? 'nobody'} won` }
+      return { id: game.id, playedAt: game.playedAt, result: isDrawn(game.result) ? 'a draw' : `${won.length > 1 && new Set(winners).size > 1 ? won.join(' and ') : (won[0] ?? 'nobody')} won` }
     })
 }
 

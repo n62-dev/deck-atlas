@@ -49,9 +49,10 @@ export async function startWith(page: Page, first: number): Promise<void> {
 
 /**
  * On the start screen: "first?" with the draw's random numbers fixed, so that `seat` goes first and the turn goes `direction`. There is
- * no other way to set who starts there (Norman, 2026-12-19: "Goes first" left the seat's sheet).
+ * no other way to set who starts there (Norman, 2026-12-19: "Goes first" left the seat's sheet). In Emperor the draw is between two seats:
+ * `drawn` is 0 or 1.
  */
-export async function drawFirstAs(page: Page, seat: number, direction: 'clockwise' | 'counterclockwise' = 'clockwise'): Promise<void> {
+export async function drawFirstAs(page: Page, seat: number, direction: 'clockwise' | 'counterclockwise' = 'clockwise', drawn = seat): Promise<void> {
   await page.evaluate(([seat, way]) => {
     // drawFirst takes the seat, then the direction; the light's first seat comes after.
     const queue = [seat, way === 'clockwise' ? 0 : 1, 0]
@@ -63,7 +64,7 @@ export async function drawFirstAs(page: Page, seat: number, direction: 'clockwis
       }
       return real(array as never) as T
     }) as typeof crypto.getRandomValues
-  }, [seat, direction] as const)
+  }, [drawn, direction] as const)
   await page.getByRole('button', { name: /^Draw (who goes first|the archenemy)$/ }).click()
   await expect(page.locator(`.start [data-seat="${seat}"] .pill`)).toHaveText(/^(1st|Archenemy)/)
 }

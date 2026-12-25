@@ -29,9 +29,9 @@ describe('the list of modes', () => {
     }
   })
 
-  it('can start Free-for-all, Duel, Two-Headed Giant and Archenemy, and keeps the names games store', () => {
-    expect(GAME_TYPES).toEqual(['free-for-all', 'duel', 'two-headed-giant', 'archenemy'])
-    expect(ALL.filter(id => !MODES[id].built)).toEqual(['emperor', 'star'])
+  it('can start every mode, and keeps the names games store', () => {
+    expect(GAME_TYPES).toEqual(['free-for-all', 'duel', 'two-headed-giant', 'archenemy', 'emperor', 'star'])
+    expect(ALL.filter(id => !MODES[id].built)).toEqual([])
   })
 
   it('offers every number of players the built modes take, and no more than 6', () => {
@@ -56,7 +56,7 @@ describe('the list of modes', () => {
   })
 
   it('says under the chosen type\'s orb how many play, or in how many teams', () => {
-    expect([lineFor('free-for-all', 5), lineFor('duel', 2), lineFor('two-headed-giant', 4), lineFor('archenemy', 5)]).toEqual(['5 players', '2 players', '2 teams of 2', '1 against 4'])
+    expect([lineFor('free-for-all', 5), lineFor('duel', 2), lineFor('two-headed-giant', 4), lineFor('archenemy', 5), lineFor('emperor', 6), lineFor('star', 5)]).toEqual(['5 players', '2 players', '2 teams of 2', '1 against 4', '2 teams of 3', '5 players'])
   })
 
   it('has Archenemy for 4 to 6: 60 life, whoever goes first alone, and poison per player', () => {
@@ -65,6 +65,16 @@ describe('the list of modes', () => {
     expect(setupFor('archenemy', choices)).toMatchObject({ alone: true, ownPoison: true, poisonLimit: 10, commanderDamage: 'player' })
     expect(setupFor('two-headed-giant', choices)).not.toHaveProperty('ownPoison')
     expect(setupFor('free-for-all', choices)).not.toHaveProperty('alone')
+  })
+
+  it('has Star for 5, won by who is across, and Emperor for 6, whose teams share nothing', () => {
+    expect(PLAYER_COUNTS.filter(count => canHave('star', count))).toEqual([5])
+    expect(PLAYER_COUNTS.filter(count => canHave('emperor', count))).toEqual([6])
+    const choices = (count: number) => ({ startingLife: 40, commanders: Array<number>(count).fill(1), balance: true, commanderDamage: 'team' as const })
+    expect(setupFor('star', choices(5))).toMatchObject({ win: 'across', commanderDamage: 'player', poisonLimit: 10 })
+    expect(setupFor('star', choices(5))).not.toHaveProperty('apart')
+    expect(setupFor('emperor', choices(6))).toMatchObject({ win: 'emperor', apart: true, commanderDamage: 'player', poisonLimit: 10 })
+    for (const type of ['free-for-all', 'two-headed-giant', 'archenemy'] as const) expect(setupFor(type, choices(4))).not.toHaveProperty('win')
   })
 
   it('tells the mode of a game kept before games kept it, from its seats', () => {

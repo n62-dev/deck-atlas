@@ -6,6 +6,7 @@ import { mergeFinder } from './merged-into'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
 import { resume } from './running'
 import type { KnockOutHow } from './timeline'
+import { isDrawn } from './winning'
 
 /** What a game's page shows. See "A game's page" in docs/chronicle-design.md and mockups/chronicle-pages.js (tap a game). */
 
@@ -52,7 +53,7 @@ export function gamePage(id: string, players: PlayerRecord[], decks: DeckRecord[
   return {
     game,
     evening: eveningOf(game.playedAt),
-    draw: winners.length > 1,
+    draw: isDrawn(game.result),
     live: running !== null,
     seats: order.map(index => {
       const [player, deck] = [personOf(seats[index].player), deckOf(seats[index].deck)]

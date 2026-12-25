@@ -1,5 +1,6 @@
 import { changeStart, QUICK_TAPS, resume, type Running } from './running'
-import { fit, sameSide, teamOf, type Table } from './table'
+import { fit, sameSide, unitOf, type Table } from './table'
+import { reaches } from './winning'
 import type { Entry } from './timeline'
 
 /**
@@ -9,11 +10,14 @@ import type { Entry } from './timeline'
 type LifeEntry = Extract<Entry, { kind: 'life' }>
 const isLoss = (entry: Entry): entry is LifeEntry => entry.kind === 'life' && entry.delta < 0
 
-/** The opponents of `seat` who are still in, by side: its lowest seat, and how many players it has (two in Two-Headed Giant, who share their life). */
+/**
+ * The opponents of `seat` who are still in and in reach (Emperor), by who shares a life: the lowest seat, and how many players it has (two in
+ * Two-Headed Giant). In Star that is everyone else, allies too: they aren't a team.
+ */
 function opponentsOf(table: Table, seat: number): { seat: number; players: number }[] {
   return table.seats.flatMap((other, i) => {
-    const team = teamOf(table, i)
-    return other.out || team[0] !== i || sameSide(table, i, seat) ? [] : [{ seat: i, players: team.length }]
+    const unit = unitOf(table, i)
+    return other.out || unit[0] !== i || sameSide(table, i, seat) || !reaches(table, seat, i) ? [] : [{ seat: i, players: unit.length }]
   })
 }
 

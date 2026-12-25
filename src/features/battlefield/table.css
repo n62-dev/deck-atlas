@@ -117,6 +117,7 @@
 .table .cell { border-radius:5px; background:var(--tile); display:flex; align-items:center; justify-content:center; gap:3px; font-size:13px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
 .table .cell.me { background:none; border:1px solid var(--soft); color:var(--soft); font-size:11px; }
 .table:not(.partners) .cell.mate { font-size:9px; letter-spacing:-.03em; }
+.table .cell.enemy { box-shadow:inset 0 0 0 1.5px var(--strong); }
 .table .cell.out { opacity:.35; text-decoration:line-through; }
 .table .cell u { text-decoration:none; } .table .cell u + u { border-left:1px solid var(--soft); padding-left:3px; }
 .table .cell.two { font-size:11.5px; }

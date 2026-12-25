@@ -4,6 +4,7 @@
   import type { CardArt } from '../../ui/card-art'
   import type { Running } from '../../core/running'
   import { isAsking, limitsReached, sameSide, shownLife, teamOf } from '../../core/table'
+  import { enemiesOf } from '../../core/winning'
   import { MARKERS, type Change, type KnockOutHow } from '../../core/timeline'
   import Help from '../../ui/Help.svelte'
   import HoldButton from '../../ui/HoldButton.svelte'
@@ -38,7 +39,7 @@
   const table = $derived(running.table)
   const seat = $derived(table.seats[index])
   const name = $derived(game.names[index] ?? `Player ${index + 1}`)
-  /** Who goes out or wins together with this player: their team, or just them. */
+  /** Who goes out together with this player: their team, or just them. In Emperor a team only wins together (`sideName`). */
   const together = $derived(game.teamName(index))
   const team = $derived(teamOf(table, index))
   const teams = $derived(team.length > 1)
@@ -132,7 +133,7 @@
         </div>
       {:else if panel === 'win'}
         <div class="panel">
-          <h3>{together} {game.winWord(index)} the game?</h3>
+          <h3>{game.sideName(index)} {game.winWord(index)} the game?</h3>
           <div class="row">
             <TapButton class="pill" onTap={() => (panel = null)}>Not yet</TapButton>
             <TapButton class="pill main" onTap={() => { game.endGame(team); onClose() }}>{teams ? 'Yes, we won' : 'Yes, I won'}</TapButton>
@@ -158,7 +159,7 @@
             {:else if sameSide(table, j, index)}
               <div class="me" style:grid-area={miniArea(places, index, j)}><b>{lifeText(shownLife(other))}</b><small>{game.names[j] ?? `Player ${j + 1}`}, same team</small></div>
             {:else}
-              <div class="place" class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
+              <div class="place" class:enemy={table.win === 'across' && enemiesOf(index, table.seats.length).includes(j)} class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
                 {#each other.tax as _, commander (commander)}
                   {@const what = { kind: 'damage', from: j, commander } as Target}
                   {@const value = valueOf(what, seat)}

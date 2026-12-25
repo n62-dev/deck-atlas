@@ -2,6 +2,7 @@ import { eveningOf } from './evening'
 import { isRanked, MODES, type GameType } from './game-types'
 import { mergeFinder } from './merged-into'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
+import { isDrawn } from './winning'
 
 /** Counts games. Every view is "choose results, then count"; see "Ranking" in docs/chronicle-design.md. */
 
@@ -54,7 +55,7 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
   const owners = new Map(decks.map(deck => [deck.id, personOf(deck.player)]))
 
   return games
-    .filter(game => game.deletedAt === null && game.result.winners.length === 1)
+    .filter(game => game.deletedAt === null && !isDrawn(game.result))
     .flatMap(({ id, playedAt, result: { type, seats, winners } }) => {
       const sides = new Set(seats.map(seat => seat.side)).size
       const people = seats.map(seat => personOf(seat.player))
@@ -70,7 +71,7 @@ export function resultsOf(games: GameRecord[], players: PlayerRecord[], decks: D
           player: personOf(seat.player),
           deck,
           owner: owners.get(deck) ?? null,
-          won: seat.side === winners[0],
+          won: winners.includes(seat.side),
         }
       })
     })

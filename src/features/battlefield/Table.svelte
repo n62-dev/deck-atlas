@@ -6,7 +6,8 @@
   import { lookUpArt, type CardArt } from '../../ui/card-art'
   import { planeCards } from '../../ui/planes.svelte'
   import Orb from '../../ui/Orb.svelte'
-  import { hasTeams, isActive } from '../../core/table'
+  import { isActive, sharesTurns } from '../../core/table'
+  import { firstChoices } from '../../core/winning'
   import { bonusesLeft } from '../../core/turn-order'
   import { warningsOf } from '../../core/warnings'
   import Art from './Art.svelte'
@@ -39,8 +40,8 @@
   const slim = $derived(slimDevice(count))
   /** The table asks who goes first, then who is second (if the direction isn't rolled); End turn waits for both. */
   const picking = $derived(pickingOf(running))
-  /** Whoever may be tapped now: everyone to go first, then the two beside the first to be second. */
-  const seconds = $derived(secondChoices(running))
+  /** Whoever may be tapped now: everyone to go first (in Emperor the two emperors), then the two beside the first to be second. */
+  const offered = $derived(picking === 'first' ? firstChoices(table) : [...secondChoices(running).keys()])
   const arrowTo = $derived(arrowedSecond(running))
   const pickWords = $derived(picking === 'first' ? (table.alone ? 'Pick archenemy' : 'Pick first player') : picking === 'second' ? 'Pick second player' : null)
   const partners = $derived(table.seats.some(seat => seat.tax.length === 2))
@@ -221,17 +222,15 @@
   ononline={() => online++}
 />
 
-<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners class:teams={hasTeams(table)} class:turn-border={prefs.turnBorder} bind:this={element} style:grid-template-rows={rowsFor(count)} style:--reach="{reach}px" onpointerdowncapture={touched}>
+<div class="table" class:duel={count === 2} class:deep={count === 5} class:slim class:partners class:teams={sharesTurns(table)} class:turn-border={prefs.turnBorder} bind:this={element} style:grid-template-rows={rowsFor(count)} style:--reach="{reach}px" onpointerdowncapture={touched}>
   {#each table.seats as _, i (i)}
     <Tile
       index={i}
       {places}
       names={game.names}
-      seats={table.seats}
-      markers={table.markers}
+      {table}
       active={!picking && isActive(table, i)}
-      sides={table.sides}
-      pick={picking && (picking === 'first' || seconds.has(i) ? 'offer' : 'wait')}
+      pick={picking && (offered.includes(i) ? 'offer' : 'wait')}
       bonuses={bonusesLeft(table, i)}
       quick={game.quick[i] ?? null}
       under={underStrip(places, i)}

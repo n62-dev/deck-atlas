@@ -38,7 +38,7 @@ With Settings › Display › Home navigation set to "Bar with 4 tabs" there is 
   shrinks as far as needed to stay clear of the window, and the types of game come out where the portals stood. Without a group, or before
   the start screen has loaded, the core goes straight to Battlefield.
 - **The types of game are orbs round the device** (`TypeOrbs.svelte`, places from `src/ui/orbs.ts`), from `GAME_TYPES` in
-  `src/core/game-types.ts`: only the modes that can be started, today Free-for-all, Duel, Two-Headed Giant and Archenemy. *n* orbs stand evenly from
+  `src/core/game-types.ts`: only the modes that can be started, all six: Free-for-all, Duel, Two-Headed Giant, Archenemy, Emperor and Star. *n* orbs stand evenly from
   −120° to 120° through the top, so the bottom stays free for the window; the first type takes the top (with an even number, the place right of it). The chosen one grows to 1.32 times,
   turns blue and shows its second line ("4 players"). At most 6 round the device; with more types the sixth place is **More**, which turns
   to the next ones (Norman: 7 didn't fit on a small phone).
@@ -269,6 +269,27 @@ Norman's picks of 2026-12-25 from `mockups/archenemy.html`; the rules are Archen
 - **The deck** (`src/core/scheme-deck.ts`) has every scheme Scryfall knows, one of each, shuffled as the game starts. It is kept with the running game and not in the
   finished one. The texts are fetched while Archenemy is chosen on the start screen and kept for a week (`src/ui/scheme-cards.ts`). A phone without them says so; paper schemes work.
 - Like every mode but Free-for-all it doesn't count in the ranking.
+
+## Star
+
+5 players, 40 life; Norman's rules of 2026-12-25 (who wins: `src/core/winning.ts`; sources in [game-modes-research.md](game-modes-research.md)).
+
+- **You win when both players across from you are out** and you are still in, whoever did it. Any decks, no colours. Who is out can't win any more; the game goes on.
+- **Two neighbours can win with the same knock-out** (one game in six if they came in random order): both win, on the end screen, in the Chronicle and under "Other games". Stored as two
+  winners; `isDrawn` tells them from a draw, which is any other pair or more. Several winners are never simply a draw: ask it.
+- **The two enemies are ringed** in the small field and in the player window; the ring dims with the cell once one is out.
+- The end waits while anyone still in is asked "Out?". Ping takes life from everyone else, allies too, as they aren't a team; sources disagree, so this is the general rule.
+
+## Emperor
+
+6 players, three against three along the long sides; 40 life each (Norman, 2026-12-25), the rest CR 809.
+
+- **The middle seat of each side is the emperor**, with a symbol before the name (one between two; a crown is the monarch here). Swapping seats on the start screen changes who it is.
+- **A team shares only the win** (`apart` in `src/core/table.ts`): life, poison, turns and being out are each player's own. `unitOf` is who shares those, `teamOf` who wins together.
+- **An emperor goes first**, drawn or picked between the two; the turns go clockwise, so nobody is asked who is second.
+- **A general who is out** is skipped. **An emperor out** ends the game: the whole other team wins, its generals who are out as well. Both at once is a draw.
+- **Ping reaches two seats for an emperor and one for a general** (CR 809.3a), over those still in. The rules close the seats up from the next turn on, the app at once.
+  Nothing else checks who can reach or attack whom.
 
 ## Planechase
 

@@ -1,14 +1,16 @@
 import { firstNameOf } from '../../core/deck-names'
-import { endedIn, isDraw, moveTypeOf, turnsWithin, wonBy, type Ending } from '../../core/ending'
+import { endedIn, moveTypeOf, turnsWithin, wonBy, type Ending } from '../../core/ending'
 import { GAME_TYPES, type GameType } from '../../core/game-types'
 import { lastHits } from '../../core/last-hits'
 import { outLife } from '../../core/out-life'
 import { ping } from '../../core/ping'
 import { BONUSES, type Bonus } from '../../core/turn-order'
 import { canUndo, change, changeStart, chosenFirst, pickingOf, QUICK_TAPS, secondChoices, undo } from '../../core/running'
-import { askedLimit, hasTeams, sameSide, shownLife, teamOf } from '../../core/table'
+import { askedLimit, hasTeams, shownLife, teamOf, unitOf } from '../../core/table'
 import type { Change, Entry, KnockOutHow } from '../../core/timeline'
+import { emperorsOf, firstChoices, isDraw } from '../../core/winning'
 import type { SeatIds } from '../../db/seating'
+import { listOf } from '../../ui/game-words'
 import { lifeText, outWords } from './changes'
 import { lineFor, type Epitaph } from './gravestone'
 import { drawDirection } from './start'
@@ -40,10 +42,17 @@ export class TableGame extends TableCards {
   quick = $state.raw<Record<number, number>>({})
   private quickTimer: ReturnType<typeof setTimeout> | undefined
 
-  /** The seat, or with teams its whole team: "Anna + Dov" in Two-Headed Giant, "The team" for the three or more against the archenemy. */
+  /** The seat, or with a team that shares its life the whole team: "Anna + Dov" in Two-Headed Giant, "The team" for the three or more against the archenemy. */
   teamName(seat: number): string {
-    const seats = this.current ? teamOf(this.current.table, seat) : [seat]
+    const seats = this.current ? unitOf(this.current.table, seat) : [seat]
     return seats.length > 2 ? 'The team' : seats.map(mate => this.names[mate] ?? `Player ${mate + 1}`).join(' + ')
+  }
+
+  /** Who wins together with this seat: as `teamName`, and in Emperor "Wren’s team", after the emperor. */
+  sideName(seat: number): string {
+    const table = this.current?.table
+    const emperor = table?.win === 'emperor' ? emperorsOf(table.sides).find(other => table.sides[other] === table.sides[seat]) : undefined
+    return emperor === undefined ? this.teamName(seat) : `${this.names[emperor] ?? `Player ${emperor + 1}`}’s team`
   }
 
   /** "wins", or "win" for the two of a team in Two-Headed Giant. */
@@ -56,7 +65,7 @@ export class TableGame extends TableCards {
     const out = this.current?.table.seats[seat]?.out
     if (!this.current || !out) return { how: '', line: '' }
     const { timeline, table } = this.current
-    const last = timeline.findLastIndex(entry => entry.kind === 'knock-out' && sameSide(table, entry.seat, seat))
+    const last = timeline.findLastIndex(entry => entry.kind === 'knock-out' && unitOf(table, entry.seat).includes(seat))
     return { how: outWords(out.how, outLife(this.current, last)), line: lineFor(out.how, this.startedAt + seat + out.turn, lastHits(this.current, seat)) }
   }
 
@@ -75,7 +84,7 @@ export class TableGame extends TableCards {
     return this.current !== null && canUndo(this.current, this.startedAt)
   }
 
-  /** Someone won, or the table says the game is a draw. Seats, lowest first; several seats are a draw. */
+  /** Someone won, or the table says the game is a draw (`isDraw`). Seats, lowest first. */
   endGame(winners: number[]): void {
     this.over(winners, false)
   }
@@ -92,7 +101,9 @@ export class TableGame extends TableCards {
       moveType: this.typed?.moveType ?? (byTable && !isDraw(this.current.table, winners) ? moveTypeOf(this.current) : null),
       note: this.typed?.note ?? '',
     }
-    this.announcement = isDraw(this.current.table, winners) ? 'The game is a draw.' : `${this.teamName(winners[0])} ${this.winWord(winners[0])}.`
+    // Two winners in Star are two sides.
+    const won = [...new Set(winners.map(seat => this.sideName(seat)))]
+    this.announcement = isDraw(this.current.table, winners) ? 'The game is a draw.' : `${listOf(won)} ${won.length > 1 ? 'win' : this.winWord(winners[0])}.`
   }
 
   /** On the end screen: someone who won becomes someone who didn't, and the other way round. There is always a winner left. */
@@ -143,7 +154,7 @@ export class TableGame extends TableCards {
     if (next.timeline === this.current.timeline || next.timeline.length === 0) return
     this.current = next
     const entries = next.timeline.slice(changeStart(next.timeline))
-    this.showQuick(Object.fromEntries(entries.flatMap(entry => (entry.kind === 'life' ? teamOf(next.table, entry.seat).map(mate => [mate, entry.delta]) : []))))
+    this.showQuick(Object.fromEntries(entries.flatMap(entry => (entry.kind === 'life' ? unitOf(next.table, entry.seat).map(mate => [mate, entry.delta]) : []))))
     this.announcement = `Each opponent lost ${amount} life.${gain > 0 ? ` ${this.teamName(seat)} gained ${gain}.` : ''}`
   }
 
@@ -156,7 +167,7 @@ export class TableGame extends TableCards {
   endTurn(): void {
     if (this.picking) return
     if (this.enter({ kind: 'next-turn' }) && this.current?.table.active !== null) {
-      this.announcement = `${teamOf(this.current!.table, this.current!.table.active!).length > 2 ? 'The team' : this.names[this.current!.table.active!]}'s turn.`
+      this.announcement = `${unitOf(this.current!.table, this.current!.table.active!).length > 2 ? 'The team' : this.names[this.current!.table.active!]}'s turn.`
     }
   }
 
@@ -165,7 +176,7 @@ export class TableGame extends TableCards {
    * takes both back; otherwise the table asks who is second, except with 2 players, teams or an archenemy, which have no direction to choose.
    */
   pickFirst(seat: number, rollDirection: boolean): void {
-    if (!this.current || this.ending || this.picking !== 'first') return
+    if (!this.current || this.ending || this.picking !== 'first' || !firstChoices(this.current.table).includes(seat)) return
     const { table: { seats, alone }, table } = this.current
     const direction = rollDirection && seats.length > 2 && !hasTeams(table) && !alone ? drawDirection() : null
     this.current = chosenFirst(this.current, seat, direction, Date.now())

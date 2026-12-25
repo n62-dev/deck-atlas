@@ -8,7 +8,7 @@ import { openSettings, phone, startGroup, test } from './phones.js'
    Chrome's bar leaves about 304 px of a 412 px wide phone's height; 915 by 412 is the Fairphone without it. */
 
 const SIDEWAYS = [{ width: 863, height: 304 }, { width: 640, height: 300 }, { width: 844, height: 390 }, { width: 915, height: 412 }]
-const TYPES = ['Free-for-all', 'Duel', 'Two-Headed Giant']
+const TYPES = ['Free-for-all', 'Duel', 'Two-Headed Giant', 'Archenemy', 'Emperor', 'Star']
 
 test.beforeEach(async ({ page }) => wideFont(page))
 
@@ -48,7 +48,7 @@ test('sideways, the window for a new game stands beside the device, and each typ
     await resize(page, size)
     await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
     await expect(window).toBeVisible()
-    for (const chosen of ['Duel', 'Two-Headed Giant', 'Free-for-all']) {
+    for (const chosen of [...TYPES.slice(1), TYPES[0]]) {
       await type(chosen).click()
       await expect(type(chosen), label).toHaveAttribute('aria-pressed', 'true')
       // Each orb, with its name, on the screen, clear of the window and of the way back; at least 48 px.

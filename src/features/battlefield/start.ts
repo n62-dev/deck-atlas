@@ -1,8 +1,9 @@
-import { canHave, countFor, typeFor, type GameType } from '../../core/game-types'
+import { canHave, countFor, MODES, teamsInColumns, typeFor, type GameType } from '../../core/game-types'
 import { DEFAULT_PREFERENCES, lifeOf, type Preferences } from '../../core/preferences'
 import type { Direction } from '../../core/timeline'
+import { firstChoices } from '../../core/winning'
 import type { LastTable } from '../../db/running-game'
-import { placesFor } from './table-layout'
+import { placesFor, teamSides } from './table-layout'
 
 /**
  * The table on the start screen before the game starts: who sits where with which deck, and who goes first. Plain functions that
@@ -29,6 +30,17 @@ export interface Setup {
   direction: Direction | null
   seats: Seat[]
 }
+
+/** Each seat's side, if the mode has teams along the long sides of the table. */
+export const sidesFor = (type: GameType, count: number): number[] | undefined => (teamsInColumns(type) ? teamSides(count) : undefined)
+
+/** The seats that may go first: in Emperor the two in the middle of their side. */
+export const firstsFor = ({ type, seats }: Pick<Setup, 'type' | 'seats'>): number[] =>
+  firstChoices({ sides: sidesFor(type, seats.length) ?? seats.map((_, seat) => seat), win: MODES[type].win })
+
+/** Nobody goes first any more if it was somebody who may not: moved off an emperor's seat, or another mode. */
+const withFirst = (setup: Setup): Setup =>
+  setup.first === null || firstsFor(setup).includes(setup.first) ? setup : { ...setup, first: null, direction: null }
 
 const emptySeat = (): Seat => ({ player: null, deck: null, again: false })
 
@@ -82,7 +94,7 @@ export function retype(setup: Setup, type: GameType, prefs = DEFAULT_PREFERENCES
 
 /** The same table with this mode; its life changes with it (`lifeOf`) unless somebody chose their own. */
 function withLife(setup: Setup, type: GameType, prefs: Preferences): Setup {
-  return { ...setup, type, startingLife: setup.ownLife ? setup.startingLife : lifeOf(prefs, type) }
+  return withFirst({ ...setup, type, startingLife: setup.ownLife ? setup.startingLife : lifeOf(prefs, type) })
 }
 
 function resized(setup: Setup, count: number): Setup {
@@ -106,7 +118,7 @@ export function swap(setup: Setup, a: number, b: number): Setup {
   const seats = [...setup.seats]
   ;[seats[a], seats[b]] = [seats[b], seats[a]]
   const first = setup.first === a ? b : setup.first === b ? a : setup.first
-  return { ...setup, seats, first }
+  return withFirst({ ...setup, seats, first })
 }
 
 /** Puts this player on the seat. Someone who sits elsewhere trades places with it. */
@@ -143,15 +155,15 @@ function cryptoWord(): number {
 /** Draws which way the turns go, both equally likely. */
 export const drawDirection = (random: () => number = cryptoWord): Direction => (fairIndex(2, random) === 0 ? 'clockwise' : 'counterclockwise')
 
-/** Draws who goes first and which way the turns go, each equally likely. */
-export function drawFirst(count: number, random: () => number = cryptoWord): { seat: number; direction: Direction } {
-  return { seat: fairIndex(count, random), direction: drawDirection(random) }
+/** Draws who of these seats goes first and which way the turns go, each equally likely. */
+export function drawFirst(seats: number[], random: () => number = cryptoWord): { seat: number; direction: Direction } {
+  return { seat: seats[fairIndex(seats.length, random)], direction: drawDirection(random) }
 }
 
 /**
  * Who goes first and which way as the game starts (Settings › Battlefield, Roll turn order and Roll turn direction): what the start screen
  * has, and what it hasn't is rolled now if Settings says so, without the light. Null, or a null direction, is picked on the table. Two
- * players and teams (Two-Headed Giant) have no direction to choose: clockwise.
+ * players and teams have no direction to choose: clockwise.
  */
 export function firstAtStart(
   setup: Setup,
@@ -160,7 +172,8 @@ export function firstAtStart(
   random: () => number = cryptoWord,
 ): { seat: number; direction: Direction | null } | null {
   const count = setup.seats.length
-  const seat = setup.first ?? (rollTurnOrder ? fairIndex(count, random) : null)
+  const firsts = firstsFor(setup)
+  const seat = setup.first ?? (rollTurnOrder ? firsts[fairIndex(firsts.length, random)] : null)
   if (seat === null) return null
   if (teams || count === 2) return { seat, direction: 'clockwise' }
   return { seat, direction: setup.direction ?? (rollTurnDirection ? drawDirection(random) : null) }

@@ -3,6 +3,7 @@ import { eveningOf } from './evening'
 import { MODES } from './game-types'
 import { mergeFinder } from './merged-into'
 import type { DeckRecord, GameRecord, PlayerRecord } from './records'
+import { isDrawn } from './winning'
 
 /** The list of games, one line per night. See "List of games" in docs/chronicle-design.md and mockups/chronicle.js (Games). */
 
@@ -94,16 +95,19 @@ export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: De
     .map(([night, games]) => {
       const wins = new Map<string, number>()
       let draws = 0
-      for (const { result: { seats, winners } } of games) {
-        if (winners.length > 1) draws++
+      for (const { result } of games) {
+        const { seats, winners } = result
+        if (isDrawn(result)) draws++
         // Once per game, also for someone who sat there twice as two records merged later.
-        else for (const player of new Set(seats.filter(seat => seat.side === winners[0]).map(seat => personOf(seat.player)))) wins.set(player, (wins.get(player) ?? 0) + 1)
+        else for (const player of new Set(seats.filter(seat => winners.includes(seat.side)).map(seat => personOf(seat.player)))) wins.set(player, (wins.get(player) ?? 0) + 1)
       }
       return {
         evening: new Date(night),
-        games: games.map(({ id, result: { type, seats, winners }, playedAt, endedAt, turns }) => {
-          const won = winners.length === 1 ? seats.filter(seat => seat.side === winners[0]) : []
-          const drew = winners.length > 1 ? seats.filter(seat => winners.includes(seat.side)) : []
+        games: games.map(({ id, result, playedAt, endedAt, turns }) => {
+          const { type, seats, winners } = result
+          const best = seats.filter(seat => winners.includes(seat.side))
+          const drawn = isDrawn(result)
+          const [won, drew] = [drawn ? [] : best, drawn ? best : []]
           return {
             id,
             winners: won.map(seat => ({ player: nameOf(seat.player), deck: deckNames.get(deckOf(seat.deck)) ?? '' })),
