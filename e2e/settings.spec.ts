@@ -209,7 +209,7 @@ test('Type of game is a row that opens the list of modes, each with its line; a 
   await expect(row).toHaveText(/Free-for-all/)
   await row.click()
   const modes = page.getByRole('list', { name: 'Types of game' }).getByRole('button')
-  await expect(modes).toHaveText([/^Free-for-all\s*Everyone against everyone\./, /^Duel\s*One against one\./, /^Two-Headed Giant\s*Two teams of two/])
+  await expect(modes).toHaveText([/^Free-for-all\s*Everyone against everyone\./, /^Duel\s*One against one\./, /^Two-Headed Giant\s*Two teams of two/, /^Archenemy\s*One player against all the others\./])
   await expect(modes.first()).toHaveAttribute('aria-pressed', 'true')
   await modes.filter({ hasText: 'Two-Headed Giant' }).click()
   await expect(page.getByRole('heading', { name: 'Battlefield', exact: true })).toBeVisible()

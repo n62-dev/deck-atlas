@@ -2,11 +2,11 @@ import type { TableSeat } from '../../core/nights'
 
 /** Words for a game's row in Games. See "List of games" in docs/chronicle-design.md and mockups/games-tab.js (Games A). */
 
-/** The seats by side, in the order the sides first sat: one seat each, two each in Two-Headed Giant. */
+/** The seats by side, in the order the sides first sat: one seat each, two each in Two-Headed Giant; the archenemy before the team. */
 export function sidesOf(table: TableSeat[]): TableSeat[][] {
   const sides = new Map<number, TableSeat[]>()
   for (const seat of table) sides.set(seat.side, [...(sides.get(seat.side) ?? []), seat])
-  return [...sides.values()]
+  return [...sides.values()].sort((a, b) => a.length - b.length)
 }
 
 /** "40 min", "1 h 14". */

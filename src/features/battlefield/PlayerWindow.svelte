@@ -42,6 +42,7 @@
   const together = $derived(game.teamName(index))
   const team = $derived(teamOf(table, index))
   const teams = $derived(team.length > 1)
+  const inWords = $derived(together === 'The team' ? 'the team' : together)
   const side = $derived(places[index].side)
   const partners = $derived(seat.tax.length === 2)
   const asking = $derived(isAsking(seat))
@@ -121,7 +122,7 @@
         </div>
       {:else if panel === 'out'}
         <div class="panel">
-          <h3>How {together} went out</h3>
+          <h3>How {inWords} went out</h3>
           <div class="row outs">
             {#each hows as how (how)}
               <TapButton class="pill" onTap={() => knockOut(how)}>{capital(HOW[how])}</TapButton>
@@ -131,7 +132,7 @@
         </div>
       {:else if panel === 'win'}
         <div class="panel">
-          <h3>{together} {teams ? 'win' : 'wins'} the game?</h3>
+          <h3>{together} {game.winWord(index)} the game?</h3>
           <div class="row">
             <TapButton class="pill" onTap={() => (panel = null)}>Not yet</TapButton>
             <TapButton class="pill main" onTap={() => { game.endGame(team); onClose() }}>{teams ? 'Yes, we won' : 'Yes, I won'}</TapButton>

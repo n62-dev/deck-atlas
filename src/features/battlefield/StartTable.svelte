@@ -11,6 +11,8 @@
     balance: Balance | null
     /** Two-Headed Giant: seats on the same long side are a team, which goes first together and has no direction. */
     teams: boolean
+    /** Archenemy: whoever goes first is the archenemy; there is no direction either. */
+    alone: boolean
     nameOf: (player: string | null) => string
     /** The deck of a seat in words. */
     deckLine: (seat: Seat) => string
@@ -24,12 +26,12 @@
     onReverse: () => void
   }
 
-  const { setup, balance, teams, nameOf, deckLine, lit, draws, onSeat, onSwap, onDraw, onReverse }: Props = $props()
+  const { setup, balance, teams, alone, nameOf, deckLine, lit, draws, onSeat, onSwap, onDraw, onReverse }: Props = $props()
 
   const count = $derived(setup.seats.length)
   const places = $derived(placesFor(count))
   /** Who is second, once the direction is known (rolled); else the table asks. */
-  const second = $derived(setup.first === null || setup.direction === null ? null : (setup.first + (setup.direction === 'clockwise' ? 1 : -1) + count) % count)
+  const second = $derived(setup.first === null || setup.direction === null || alone ? null : (setup.first + (setup.direction === 'clockwise' ? 1 : -1) + count) % count)
 
   /** Whether these two seats are on the same side of the table. */
   const mates = (a: number, b: number) => places[a].side === places[b].side
@@ -120,7 +122,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="board" class:dense={count >= 5} class:duel={count === 2} bind:this={table} style:grid-template-rows={rowsFor(count)} onpointerdown={down}>
   {#each setup.seats as seat, i (i)}
-    {@const at = setup.first === null ? null : teams ? (mates(i, setup.first) ? 0 : null) : setup.direction === null ? (i === setup.first ? 0 : null) : turnPosition(i, setup.first, setup.direction, count)}
+    {@const at = setup.first === null ? null : teams ? (mates(i, setup.first) ? 0 : null) : setup.direction === null || alone ? (i === setup.first ? 0 : null) : turnPosition(i, setup.first, setup.direction, count)}
     <button
       type="button"
       class="seat {places[i].side}"
@@ -139,12 +141,12 @@
         {:else}
           <span class="add">+ Player</span>
         {/if}
-        {#if at !== null}<span class="pill" class:later={at > 0}>{ordinal(at + 1)}{#if at > 0 && balance?.[at]}{` · ${BONUSES[balance[at]!].words}`}{/if}</span>{/if}
+        {#if at !== null}<span class="pill" class:later={at > 0}>{alone ? 'Archenemy' : ordinal(at + 1)}{#if at > 0 && balance?.[at]}{` · ${BONUSES[balance[at]!].words}`}{/if}</span>{/if}
       </span>
     </button>
   {/each}
 
-  {#if draws}<button type="button" class="draw" style:top="{drawTop}px" aria-label="Draw who goes first" onclick={onDraw}><Dices size={20} />first?</button>{/if}
+  {#if draws}<button type="button" class="draw" style:top="{drawTop}px" class:wide={alone} aria-label={alone ? 'Draw the archenemy' : 'Draw who goes first'} onclick={onDraw}><Dices size={20} />{alone ? 'archenemy?' : 'first?'}</button>{/if}
   {#if second !== null && count >= 3 && !teams}
     <button
       type="button"

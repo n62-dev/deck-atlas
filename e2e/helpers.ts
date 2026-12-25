@@ -64,8 +64,8 @@ export async function drawFirstAs(page: Page, seat: number, direction: 'clockwis
       return real(array as never) as T
     }) as typeof crypto.getRandomValues
   }, [seat, direction] as const)
-  await page.getByRole('button', { name: 'Draw who goes first' }).click()
-  await expect(page.locator(`.start [data-seat="${seat}"] .pill`)).toHaveText(/^1st/)
+  await page.getByRole('button', { name: /^Draw (who goes first|the archenemy)$/ }).click()
+  await expect(page.locator(`.start [data-seat="${seat}"] .pill`)).toHaveText(/^(1st|Archenemy)/)
 }
 
 /** The starting file of a group with `count` players, "Player 1" (or `first`) being this phone's, each with a deck "Deck 1" and so on. */

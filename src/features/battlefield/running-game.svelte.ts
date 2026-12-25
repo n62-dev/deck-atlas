@@ -1,5 +1,6 @@
-import { setupFor, type Choices, type GameType } from '../../core/game-types'
+import { oneAgainstRest, setupFor, type Choices, type GameType } from '../../core/game-types'
 import { begin, chosenFirst, startedOver } from '../../core/running'
+import { schemesIn, startSchemes } from '../../core/scheme-deck'
 import type { Direction } from '../../core/timeline'
 import { db } from '../../db/database'
 import { saveGame } from '../../db/finish-game'
@@ -7,6 +8,7 @@ import { keepData } from '../../db/keep-data'
 import { loadLastTable, loadRunningGame, saveLastTable, watchRunningGame, type LastTable, type SavedGame } from '../../db/running-game'
 import { readCommanders, readNames, type SeatIds } from '../../db/seating'
 import { endRunningGame, keepRunningGame, takeNewerCopy } from '../../db/table-copy'
+import { schemeCards } from '../../ui/schemes.svelte'
 import { TableGame } from './table-game.svelte'
 
 /** What the start screen hands over when the game starts: the mode and the choices for its rules (`setupFor`), and who sits where. */
@@ -58,6 +60,7 @@ export class RunningGame extends TableGame {
     this.seats = saved.seats
     this.planechase = saved.planechase
     this.planes = saved.planes
+    this.schemes = saved.schemes
     this.startedAt = saved.startedAt
     this.ending = saved.ending
     if (sameSeats) return
@@ -84,7 +87,7 @@ export class RunningGame extends TableGame {
   }
 
   save(): void {
-    if (this.current && this.checked) void keepRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, planes: this.planes, startedAt: this.startedAt, ending: this.ending })
+    if (this.current && this.checked) void keepRunningGame({ type: this.type, running: this.current, seats: this.seats, planechase: this.planechase, planes: this.planes, schemes: this.schemes, startedAt: this.startedAt, ending: this.ending })
   }
 
   start({ seats, names, commanderNames, type, planechase, planeIds, first, ...choices }: Start): void {
@@ -97,6 +100,7 @@ export class RunningGame extends TableGame {
     this.commanderNames = commanderNames
     this.planechase = planechase
     this.startPlanes(planeIds)
+    this.schemes = oneAgainstRest(type) ? startSchemes(schemeCards.ids) : null
     this.startedAt = Date.now()
     this.ending = null
     this.typed = null
@@ -113,6 +117,7 @@ export class RunningGame extends TableGame {
     this.current = startedOver(this.current, this.startedAt)
     // The same cards, shuffled anew.
     if (this.planes) this.startPlanes(this.planes.order)
+    if (this.schemes) this.schemes = startSchemes(schemesIn(this.schemes))
     this.typed = null
     this.announcement = 'Game started over.'
     this.clearQuick()
@@ -127,6 +132,7 @@ export class RunningGame extends TableGame {
   private drop(): void {
     this.current = null
     this.planes = null
+    this.schemes = null
     this.ending = null
     this.typed = null
     this.announcement = ''

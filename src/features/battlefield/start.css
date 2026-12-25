@@ -42,6 +42,8 @@
 .start .arrow { width:46px; height:46px; border-radius:50%; background:var(--strong); color:var(--on-strong); }
 .start .draw { left:50%; width:60px; height:60px; border-radius:50%; background:var(--bg); border:2px solid var(--line); justify-items:center; font-size:11px; font-weight:700; }
 
+.start .draw.wide { width:84px; height:84px; }
+
 /* Chrome's zoom (et-32). At 150 % the seats on the long sides are narrow, and "first?" or the arrow to the second player reach into their
    faces: names and decks stand further out. At 200 % the seats are too low for a name turned sideways: their faces stand upright, the name
    smaller and first, the deck beside or under it where there is room, and "first?" is smaller; names keep clear of it on the inner side. */
@@ -53,7 +55,7 @@
   .start .seat:is(.top, .bottom) .face { padding-top:18px; }
   .start .seat .name { font-size:15px; }
 }
-@media (max-width:250px) { .start .draw { width:44px; height:44px; } }
+@media (max-width:250px) { .start .draw { width:44px; height:44px; } .start .draw.wide { width:72px; height:44px; border-radius:22px; } }
 
 .start .actions { display:flex; gap:8px; }
 /* With the way back (App.svelte sets data-way-back) it stands between the two buttons at the bottom. */

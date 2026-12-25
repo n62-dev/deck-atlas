@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { wonBy } from './ending'
+import { setupOf } from './game-types'
 import { arrowedSecond, begin, canUndo, change, chosenFirst, isChoosingSecond, pickingOf, resume, secondChoices, startedOver, turnsOf, undo, type Running } from './running'
 import { COMMANDER_DAMAGE_LIMIT, isActive, isAsking, limitsReached, shownLife, startTable, worstDamage, type CommanderDamage } from './table'
 import type { Entry } from './timeline'
@@ -737,5 +739,70 @@ describe('Two-Headed Giant', () => {
   it('knocks out at the poison its setup says, 10 if it says nothing', () => {
     expect(startTable({ startingLife: 60, commanders: [1, 1, 1, 1], poisonLimit: 15 }).seats[0].poisonLimit).toBe(15)
     expect(startTable({ startingLife: 40, commanders: [1, 1, 1, 1], sides: [0, 1, 1, 0] }).seats[0].poisonLimit).toBe(10)
+  })
+})
+
+describe('Archenemy', () => {
+  /** Four at the table; Cleo (seat 2) goes first and so is the archenemy. */
+  function game() {
+    const running = begin({ startingLife: 60, commanders: [1, 1, 1, 1], alone: true, ownPoison: true })
+    const holder = { running: chosenFirst(running, 2, 'clockwise', 0), do: (..._: Change[]) => holder.running }
+    holder.do = (...changes) => {
+      for (const next of changes) holder.running = change(holder.running, { ...next, at: holder.running.timeline.length * 5000 } as Entry)
+      return holder.running
+    }
+    return holder
+  }
+  const of = <T>(g: ReturnType<typeof game>, what: (seat: Running['table']['seats'][number]) => T) => g.running.table.seats.map(what)
+
+  it('has the sides once somebody goes first, and Undo asks again', () => {
+    const before = begin({ startingLife: 60, commanders: [1, 1, 1, 1], alone: true })
+    expect(before.table.sides).toEqual([0, 1, 2, 3])
+    expect(pickingOf(before)).toBe('first')
+    const picked = chosenFirst(before, 2, null, 5)
+    expect(picked.table.sides).toEqual([1, 1, 0, 1])
+    expect(pickingOf(picked)).toBeNull()
+    expect(undo(picked).table.sides).toEqual([0, 1, 2, 3])
+    expect(startedOver(picked, 9).table).toMatchObject({ sides: [1, 1, 0, 1], active: 2, turn: 1 })
+  })
+
+  it('takes turns: the archenemy, then the whole team', () => {
+    const g = game()
+    const turn = () => [g.running.table.turn, ...g.running.table.seats.flatMap((_, seat) => (isActive(g.running.table, seat) ? [seat] : []))]
+    expect(turn()).toEqual([1, 2])
+    g.do({ kind: 'next-turn' })
+    expect(turn()).toEqual([1, 0, 1, 3])
+    g.do({ kind: 'next-turn' })
+    expect(turn()).toEqual([2, 2])
+  })
+
+  it('shares life in the team, but poison and commander damage are each player\'s own', () => {
+    const g = game()
+    g.do({ kind: 'life', seat: 0, delta: -5 }, { kind: 'poison', seat: 1, delta: 3 }, { kind: 'commander-damage', seat: 3, from: 2, commander: 0, delta: 4 })
+    expect(of(g, seat => seat.life)).toEqual([51, 51, 60, 51])
+    expect(of(g, seat => seat.poison)).toEqual([0, 3, 0, 0])
+    expect(of(g, seat => seat.damage[2][0])).toEqual([0, 0, 0, 4])
+    expect(change(g.running, { kind: 'commander-damage', seat: 0, from: 1, commander: 0, delta: 1, at: 99_999 })).toBe(g.running)
+  })
+
+  it('asks only the player with 10 poison, and out is the whole team, so the archenemy wins', () => {
+    const g = game()
+    g.do({ kind: 'poison', seat: 1, delta: 10 })
+    expect(of(g, isAsking)).toEqual([false, true, false, false])
+    // "Still in" of one with 21 commander damage leaves the poison question of another.
+    g.do({ kind: 'commander-damage', seat: 0, from: 2, commander: 0, delta: 21 }, { kind: 'still-in', seat: 0 })
+    expect(of(g, isAsking)).toEqual([false, true, false, false])
+    g.do({ kind: 'knock-out', seat: 1, how: 'poison' })
+    expect(of(g, seat => seat.out !== null)).toEqual([true, true, false, true])
+    expect(wonBy(g.running)).toEqual([2])
+  })
+
+  it('a finished game replays the same from what it saved', () => {
+    const g = game()
+    g.do({ kind: 'poison', seat: 1, delta: 3 }, { kind: 'life', seat: 0, delta: -5 }, { kind: 'next-turn' })
+    const saved = { type: 'archenemy' as const, winners: [0], firstSeat: 2, direction: 'clockwise' as const, seats: g.running.table.sides.map(side => ({ player: 'players/a', deck: 'decks/a', side })) }
+    const again = resume(setupOf({ result: saved, startingLife: 60, timeline: g.running.timeline, turnOrderBalance: false, bonuses: null, commanderDamage: 'player' }), g.running.timeline)
+    expect(again.table.seats).toEqual(g.running.table.seats)
+    expect(again.table.sides).toEqual(g.running.table.sides)
   })
 })

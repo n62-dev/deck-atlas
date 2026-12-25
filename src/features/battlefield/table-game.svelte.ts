@@ -3,39 +3,32 @@ import { endedIn, isDraw, moveTypeOf, turnsWithin, wonBy, type Ending } from '..
 import { GAME_TYPES, type GameType } from '../../core/game-types'
 import { lastHits } from '../../core/last-hits'
 import { outLife } from '../../core/out-life'
-import { back, planeswalk, roll, startDeck, turnKey, withCounters, type PlanarDeck } from '../../core/planar-deck'
 import { ping } from '../../core/ping'
 import { BONUSES, type Bonus } from '../../core/turn-order'
-import { canUndo, change, changeStart, chosenFirst, pickingOf, QUICK_TAPS, secondChoices, undo, type Running } from '../../core/running'
+import { canUndo, change, changeStart, chosenFirst, pickingOf, QUICK_TAPS, secondChoices, undo } from '../../core/running'
 import { askedLimit, hasTeams, sameSide, shownLife, teamOf } from '../../core/table'
 import type { Change, Entry, KnockOutHow } from '../../core/timeline'
 import type { SeatIds } from '../../db/seating'
-import { planeCards } from '../../ui/planes.svelte'
 import { lifeText, outWords } from './changes'
 import { lineFor, type Epitaph } from './gravestone'
 import { drawDirection } from './start'
+import { TableCards } from './table-cards.svelte'
 
 /**
  * The game on the table: what the screens show and everything a player can do to it, up to its ending. The rules are in core/table.ts and
  * core/running.ts. Starting the game, keeping it on this phone and saving it with Done are in `RunningGame` (running-game.svelte.ts).
  */
-export class TableGame {
-  current = $state.raw<Running | null>(null)
+export class TableGame extends TableCards {
   /** The mode of the game. */
   type: GameType = GAME_TYPES[0]
   /** Who sits where with which deck. */
   seats = $state.raw<SeatIds[]>([])
-  planechase = $state(false)
-  /** With Planechase, the table's planar deck and its die (core/planar-deck.ts); kept with the running game, not with the finished one. */
-  planes = $state.raw<PlanarDeck | null>(null)
   /** The names of the players, one per seat. They come from the database, so after a reload they are there a moment later. */
   names = $state.raw<string[]>([])
   /** The commanders of each seat's deck by full name, to tell partners apart and to look up their art. */
   commanderNames = $state.raw<string[][]>([])
   /** When the game started. */
   startedAt = 0
-  /** Set once the game is over, until Done saves it. "Back to game" clears it again. */
-  ending = $state.raw<Ending | null>(null)
   /** What was typed on the end screen before "Back to game", for when the game ends again. A new game and Start over clear it. */
   protected typed: Pick<Ending, 'move' | 'moveType' | 'note'> | null = null
   /** Done is saving the game, or couldn't. */
@@ -47,15 +40,15 @@ export class TableGame {
   quick = $state.raw<Record<number, number>>({})
   private quickTimer: ReturnType<typeof setTimeout> | undefined
 
-  /** The seat, or with teams (Two-Headed Giant) its whole team: "Anna + Dov". */
+  /** The seat, or with teams its whole team: "Anna + Dov" in Two-Headed Giant, "The team" for the three or more against the archenemy. */
   teamName(seat: number): string {
     const seats = this.current ? teamOf(this.current.table, seat) : [seat]
-    return seats.map(mate => this.names[mate] ?? `Player ${mate + 1}`).join(' + ')
+    return seats.length > 2 ? 'The team' : seats.map(mate => this.names[mate] ?? `Player ${mate + 1}`).join(' + ')
   }
 
-  /** Two-Headed Giant: seats share a side. */
-  get teams(): boolean {
-    return this.current !== null && hasTeams(this.current.table)
+  /** "wins", or "win" for the two of a team in Two-Headed Giant. */
+  winWord(seat: number): string {
+    return this.current && teamOf(this.current.table, seat).length === 2 ? 'win' : 'wins'
   }
 
   /** The gravestone of a player who is out: how they went, and its line, the same one for the whole game (its start picks it). Empty while they are in. */
@@ -99,7 +92,7 @@ export class TableGame {
       moveType: this.typed?.moveType ?? (byTable && !isDraw(this.current.table, winners) ? moveTypeOf(this.current) : null),
       note: this.typed?.note ?? '',
     }
-    this.announcement = isDraw(this.current.table, winners) ? 'The game is a draw.' : `${this.teamName(winners[0])} ${this.teams ? 'win' : 'wins'}.`
+    this.announcement = isDraw(this.current.table, winners) ? 'The game is a draw.' : `${this.teamName(winners[0])} ${this.winWord(winners[0])}.`
   }
 
   /** On the end screen: someone who won becomes someone who didn't, and the other way round. There is always a winner left. */
@@ -163,18 +156,18 @@ export class TableGame {
   endTurn(): void {
     if (this.picking) return
     if (this.enter({ kind: 'next-turn' }) && this.current?.table.active !== null) {
-      this.announcement = `${this.names[this.current!.table.active!]}'s turn.`
+      this.announcement = `${teamOf(this.current!.table, this.current!.table.active!).length > 2 ? 'The team' : this.names[this.current!.table.active!]}'s turn.`
     }
   }
 
   /**
    * "Pick first player": this seat goes first. With `rollDirection` the direction is rolled at once, written in the same moment so that Undo
-   * takes both back; otherwise the table asks who is second, except with 2 players or teams, which have no direction to choose.
+   * takes both back; otherwise the table asks who is second, except with 2 players, teams or an archenemy, which have no direction to choose.
    */
   pickFirst(seat: number, rollDirection: boolean): void {
     if (!this.current || this.ending || this.picking !== 'first') return
-    const { seats } = this.current.table
-    const direction = rollDirection && seats.length > 2 && !this.teams ? drawDirection() : null
+    const { table: { seats, alone }, table } = this.current
+    const direction = rollDirection && seats.length > 2 && !hasTeams(table) && !alone ? drawDirection() : null
     this.current = chosenFirst(this.current, seat, direction, Date.now())
     const second = (seat + (direction === 'counterclockwise' ? -1 : 1) + seats.length) % seats.length
     this.announcement = direction ? `${this.names[seat]} starts, then ${this.names[second]}.` : `${this.names[seat]} starts.`
@@ -241,44 +234,6 @@ export class TableGame {
     const won = wonBy(next)
     if (won) this.over(won, true)
     return true
-  }
-
-  /** The turn a roll of the planar die counts in: End turn starts again from free. */
-  get planeTurn(): string {
-    return this.current ? turnKey(this.current.table.turn, this.current.table.active) : ''
-  }
-
-  /** A new planar deck of these cards; with none (nothing kept on this phone) the die still works. */
-  startPlanes(ids: string[]): void {
-    this.planes = this.planechase ? startDeck(ids, planeCards.byId) : null
-  }
-
-  /**
-   * As the window opens: a deck for a game kept before there were decks (et-29), or the cards now kept for one that started without any
-   * (nothing kept on this phone then); this turn's rolls stay.
-   */
-  openPlanes(ids: string[]): void {
-    if (this.planes && (this.planes.order.length > 0 || ids.length === 0)) return
-    const { rolls = 0, turn = '', face = null } = this.planes ?? {}
-    this.startPlanes(ids)
-    if (this.planes) this.planes = { ...this.planes, rolls, turn, face }
-  }
-
-  rollPlanes(): void {
-    if (this.planes && !this.ending) this.planes = roll(this.planes, this.planeTurn)
-  }
-
-  planeswalk(): void {
-    if (this.planes && !this.ending) this.planes = planeswalk(this.planes, planeCards.byId)
-  }
-
-  /** "Back to …": the latest planeswalk taken back. */
-  backPlane(): void {
-    if (this.planes) this.planes = back(this.planes)
-  }
-
-  setPlaneCounters(counters: number): void {
-    if (this.planes) this.planes = withCounters(this.planes, counters)
   }
 
   private showQuick(sums: Record<number, number>): void {

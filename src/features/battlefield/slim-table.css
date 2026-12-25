@@ -12,6 +12,7 @@
    letters stuck out by 4 px at 100 %). */
 .table.slim .strip.nobody .middle b { font-size:min(var(--bar) * .29, 23cqw); }
 .table.slim .middle.sideways .label { width:max-content; gap:1px; }
+.table.slim .strip.nobody .middle.sideways b { max-width:none; font-size:calc(var(--bar) * .37); white-space:nowrap; }
 .table.slim .middle.sideways .meta { flex-direction:row; gap:6px; }
 .table.slim .middle:not(.sideways) .turn svg { display:none; }
 /* Its words stay inside the bar (et-38, R2-1): along it the plane's name has the bar's length less its round ends, across it its width; it

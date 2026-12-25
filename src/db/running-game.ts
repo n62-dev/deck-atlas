@@ -1,9 +1,10 @@
 import { isEnding, type Ending } from '../core/ending'
 import { kindOf } from '../core/fields'
-import { guessType, isGameType, MODES, PLAYER_COUNTS, type GameType } from '../core/game-types'
+import { guessType, isGameType, MODES, oneAgainstRest, PLAYER_COUNTS, type GameType } from '../core/game-types'
 import { MAX_SEATS } from '../core/records'
 import { isPlanarDeck, type PlanarDeck } from '../core/planar-deck'
 import { resume, type Running } from '../core/running'
+import { isSchemeDeck, startSchemes, type SchemeDeck } from '../core/scheme-deck'
 import { COMMANDER_DAMAGE, type TableSetup } from '../core/table'
 import { isEntry } from '../core/timeline'
 import { isBalance, OLD_BALANCE } from '../core/turn-order'
@@ -37,13 +38,14 @@ type StorageRemover = Pick<Storage, 'removeItem'>
 /** A setup as version 4 keeps it, for a mode that takes this many players. */
 function isSetup(value: unknown, type: GameType): value is TableSetup {
   if (typeof value !== 'object' || value === null) return false
-  const { startingLife, commanders, sides, bonuses, poisonLimit, commanderDamage } = value as Partial<TableSetup>
+  const { startingLife, commanders, sides, bonuses, poisonLimit, commanderDamage, alone, ownPoison } = value as Partial<TableSetup>
   if (!Array.isArray(commanders) || !MODES[type].counts.includes(commanders.length) || !commanders.every(count => count === 1 || count === 2)) return false
   return Number.isInteger(startingLife) && startingLife! >= 1 && startingLife! <= 9999
     && (sides === undefined || (Array.isArray(sides) && sides.length === commanders.length && sides.every(side => Number.isInteger(side) && side >= 0 && side < MAX_SEATS)))
     && (bonuses === undefined || (isBalance(bonuses, MAX_SEATS) && bonuses.length === commanders.length))
     && (poisonLimit === undefined || (Number.isInteger(poisonLimit) && poisonLimit >= 1 && poisonLimit <= 99))
     && (commanderDamage === undefined || COMMANDER_DAMAGE.includes(commanderDamage))
+    && [alone, ownPoison].every(rule => rule === undefined || typeof rule === 'boolean')
 }
 
 /**
@@ -77,6 +79,8 @@ export interface SavedGame {
    * Never saved with the finished game.
    */
   planes: PlanarDeck | null
+  /** In Archenemy the scheme deck (core/scheme-deck.ts); null in any other game. Never saved with the finished game. */
+  schemes: SchemeDeck | null
   /** When the game started. */
   startedAt: number
   /** Set once the game is over; "Back to game" clears it again. */
@@ -87,20 +91,21 @@ export function loadRunningGame(storage: StorageReader = localStorage): SavedGam
   try {
     const saved: unknown = JSON.parse(storage.getItem(keyOf(RUNNING_GAME_KEY)) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return null
-    const { version, type, setup, seats, planechase, planes, timeline, startedAt, ending } = upgrade(saved as Record<string, unknown>)
+    const { version, type, setup, seats, planechase, planes, schemes, timeline, startedAt, ending } = upgrade(saved as Record<string, unknown>)
     if (version !== VERSION || !isGameType(type) || !isSetup(setup, type) || !isSeats(seats, setup.commanders.length)) return null
     if (typeof planechase !== 'boolean' || !Array.isArray(timeline) || !timeline.every(isEntry)) return null
     if (!Number.isInteger(startedAt) || !(ending === null || isEnding(ending, seats.length))) return null
     const deck = planechase && isPlanarDeck(planes) ? planes : null
-    return { type, running: resume(setup, timeline), seats, planechase, planes: deck, startedAt: startedAt as number, ending }
+    const plans = oneAgainstRest(type) ? (isSchemeDeck(schemes) ? schemes : startSchemes([])) : null
+    return { type, running: resume(setup, timeline), seats, planechase, planes: deck, schemes: plans, startedAt: startedAt as number, ending }
   } catch {
     return null
   }
 }
 
 /** The game as it is kept; `at` is when it changed, for its second copy (table-copy.ts). */
-export const writtenGame = ({ type, running: { setup, timeline }, seats, planechase, planes, startedAt, ending }: SavedGame, at: number): string =>
-  JSON.stringify({ version: VERSION, type, setup, seats, planechase, planes, timeline, startedAt, ending, at })
+export const writtenGame = ({ type, running: { setup, timeline }, seats, planechase, planes, schemes, startedAt, ending }: SavedGame, at: number): string =>
+  JSON.stringify({ version: VERSION, type, setup, seats, planechase, planes, schemes, timeline, startedAt, ending, at })
 
 /** When the kept game changed; 0 without a game, or for one kept before games had it. */
 export function savedAt(storage: StorageReader = localStorage): number {

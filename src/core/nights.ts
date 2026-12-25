@@ -16,8 +16,8 @@ export interface GameLine {
   /** Everyone else at the table. */
   others: string[]
   seats: number
-  /** Teammates shared a side, as in Two-Headed Giant. */
-  teams: boolean
+  /** Teammates shared a side: "2 vs 2", "1 vs 3"; null in a game without teams. */
+  teams: string | null
   /** Everyone at the table as they sat, with the deck they played (the one it was merged into); `side` is shared by teammates. */
   table: TableSeat[]
   /** The game's type, "Two-Headed Giant". */
@@ -57,6 +57,12 @@ export interface GameFilter {
   deck?: string
   tables?: number[]
   year?: number
+}
+
+/** "2 vs 2", or "1 vs 3", the smaller side first; null if everyone had a side of their own. */
+function teamsOf(sides: number[]): string | null {
+  const sizes = [...new Set(sides)].map(side => sides.filter(other => other === side).length)
+  return sizes.length < sides.length ? sizes.sort((a, b) => a - b).join(' vs ') : null
 }
 
 /**
@@ -104,7 +110,7 @@ export function nightsOf(games: GameRecord[], players: PlayerRecord[], decks: De
             drew: drew.map(seat => nameOf(seat.player)),
             others: seats.filter(seat => !won.includes(seat) && !drew.includes(seat)).map(seat => nameOf(seat.player)),
             seats: seats.length,
-            teams: new Set(seats.map(seat => seat.side)).size < seats.length,
+            teams: teamsOf(seats.map(seat => seat.side)),
             table: seats.map(seat => ({
               name: nameOf(seat.player),
               deck: deckRecords.get(deckOf(seat.deck)),

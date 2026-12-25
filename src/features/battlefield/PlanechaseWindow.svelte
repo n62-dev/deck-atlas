@@ -4,13 +4,14 @@
   import { costOf, currentOf, faceOf, type PlanarDeck } from '../../core/planar-deck'
   import { counterOf, isPhenomenon, type Part } from '../../core/planes'
   import type { Running } from '../../core/running'
-  import HoldButton from '../../ui/HoldButton.svelte'
   import Overlay from '../../ui/Overlay.svelte'
   import { planeCards } from '../../ui/planes.svelte'
+  import CardCounter from './CardCounter.svelte'
   import './planechase.css'
   import PlaneFace from './PlaneFace.svelte'
   import PlanePicture from './PlanePicture.svelte'
   import PlaneText from './PlaneText.svelte'
+  import { QuietWindow } from './quiet-window.svelte'
   import type { RunningGame } from './running-game.svelte'
   import { FACING, type Place, type Side } from './table-layout'
   import TapButton from './TapButton.svelte'
@@ -40,7 +41,7 @@
   const cards = $derived(planeCards.byId)
   const id = $derived(currentOf(deck))
   const card = $derived(id === null ? null : (cards[id] ?? null))
-  const turn = $derived(game.planeTurn)
+  const turn = $derived(game.cardTurn)
   const face = $derived(faceOf(deck, turn))
   const cost = $derived(costOf(deck, turn))
   const phenomenon = $derived(card !== null && isPhenomenon(card))
@@ -49,34 +50,15 @@
   /** The paragraph that matters now: chaos after a roll of chaos, what leaving does after a roll of planeswalk, what arriving does just after. */
   const marked = $derived<Part[]>([face === 'chaos' && 'chaos', face === 'planeswalk' && 'leave', deck.before && 'arrive'].filter(part => part !== false && part !== null) as Part[])
 
-  // "Show card": the picture inside this window. A tap beside it, or Back, goes back to the text first. The counters on the plane: a
-  // tap adds one, holding corrects them. Both end with the plane.
+  // "Show card": the picture inside this window. A tap beside it, or Back, goes back to the text first. It ends with the plane.
   let picture = $state(false)
-  let correcting = $state(false)
   $effect(() => {
     id
     picture = false
-    correcting = false
   })
   const close = () => (picture ? (picture = false) : onClose())
 
-  // Burn-in protection: the window wanders a pixel every 2 seconds, never while a finger is down, and closes after a minute untouched.
-  let shift = $state([0, 0])
-  let fingers = 0
-  let quietSince = Date.now()
-  $effect(() => {
-    if (!amoled) return
-    let step = 0
-    const timer = setInterval(() => {
-      if (Date.now() - quietSince >= 60_000) return onClose()
-      if (fingers > 0) return
-      step++
-      shift = [Math.round(3 * Math.sin(step / 5)), Math.round(3 * Math.sin(step / 7))]
-    }, 2000)
-    return () => clearInterval(timer)
-  })
-  const touched = () => ((fingers += 1), (quietSince = Date.now()))
-  const lifted = () => ((fingers = Math.max(0, fingers - 1)), (quietSince = Date.now()))
+  const quiet = new QuietWindow(() => amoled, () => onClose())
 </script>
 
 <Overlay onClose={close}>
@@ -85,15 +67,15 @@
     class:side={sideways}
     class:amoled
     style:--turn="{FACING[side]}deg"
-    style:--shift-x="{shift[0]}px"
-    style:--shift-y="{shift[1]}px"
+    style:--shift-x="{quiet.shift[0]}px"
+    style:--shift-y="{quiet.shift[1]}px"
     role="dialog"
     tabindex="-1"
     aria-modal="true"
     aria-label="Planechase"
-    onpointerdown={touched}
-    onpointerup={lifted}
-    onpointercancel={lifted}
+    onpointerdown={quiet.touched}
+    onpointerup={quiet.lifted}
+    onpointercancel={quiet.lifted}
   >
     <div class="head">
       <div class="title">
@@ -122,18 +104,7 @@
               <p class="note">The die works. Play with paper planes, or keep the cards on Wi-Fi: Settings › Battlefield › Planechase.</p>
             {/if}
             {#if counter}
-              {#if correcting}
-                <div class="correct">
-                  <HoldButton class="step" aria-label="Fewer {counter} counters" onPress={amount => game.setPlaneCounters(deck.counters - amount)}>−</HoldButton>
-                  <b>{deck.counters}</b>
-                  <HoldButton class="step" aria-label="More {counter} counters" onPress={amount => game.setPlaneCounters(deck.counters + amount)}>+</HoldButton>
-                  <TapButton class="pill" onTap={() => (correcting = false)}>Done</TapButton>
-                </div>
-              {:else}
-                <TapButton class="counter" onTap={() => game.setPlaneCounters(deck.counters + 1)} onHold={() => (correcting = true)}>
-                  <b>{deck.counters}</b>{counter} counter{deck.counters === 1 ? '' : 's'}
-                </TapButton>
-              {/if}
+              {#key id}<CardCounter name={counter} count={deck.counters} onSet={count => game.setPlaneCounters(count)} />{/key}
             {/if}
           </div>
           {#if card && !amoled}

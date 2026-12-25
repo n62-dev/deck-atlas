@@ -2,10 +2,11 @@
   import { Pencil } from '@lucide/svelte'
   import { onDestroy, onMount, untrack } from 'svelte'
   import { commanderNamesOf, deckName } from '../../core/deck-names'
-  import { balanceFor, MODES, teamsInColumns } from '../../core/game-types'
+  import { balanceFor, MODES, oneAgainstRest, teamsInColumns } from '../../core/game-types'
   import { damageOf, type Preferences } from '../../core/preferences'
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import { planeCards } from '../../ui/planes.svelte'
+  import { schemeCards } from '../../ui/schemes.svelte'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
@@ -47,9 +48,12 @@
     return () => (table.current = null)
   })
   const setup = $derived(table.current ?? opening())
-  // Planechase's cards are asked for while it is on here (if none are kept or they are a week old), never as the game starts.
+  /** Archenemy: who goes first is alone against the others and has schemes instead of planes (Norman, 2026-12-25). */
+  const alone = $derived(oneAgainstRest(setup.type))
+  // Planechase's cards, and the schemes, are asked for while they are on here (if none are kept or they are a week old), never as the game starts.
   $effect(() => {
     if (setup.planechase) void planeCards.refresh()
+    if (alone) void schemeCards.refresh()
   })
   const set = (next: Setup) => (table.current = next)
   let open = $state.raw<Sheet | null>(null)
@@ -120,9 +124,9 @@
       balance: prefs.turnOrderBalance,
       commanderDamage: damageOf(prefs, setup.type),
       sides: teams ? teamSides(count) : undefined,
-      planechase: setup.planechase,
-      planeIds: setup.planechase ? planeCards.deck(prefs.planeSets).map(card => card.id) : [],
-      first: firstAtStart(setup, prefs, teams),
+      planechase: setup.planechase && !alone,
+      planeIds: setup.planechase && !alone ? planeCards.deck(prefs.planeSets).map(card => card.id) : [],
+      first: firstAtStart(setup, prefs, teams || alone),
     })
   }
 </script>
@@ -133,7 +137,7 @@
     <button type="button" class="tap-area box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {MODES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
       <span class="what">{MODES[setup.type].label}<small>{count} players</small></span>
     </button>
-    <button type="button" class="tap-area box" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}>Planechase</button>
+    {#if !alone}<button type="button" class="tap-area box" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}>Planechase</button>{/if}
     <button type="button" class="tap-area box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>
       {setup.startingLife} life <Pencil />
     </button>
@@ -143,6 +147,7 @@
     {setup}
     {balance}
     {teams}
+    {alone}
     {nameOf}
     {deckLine}
     {lit}

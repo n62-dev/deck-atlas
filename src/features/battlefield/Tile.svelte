@@ -11,6 +11,7 @@
   import Gravestone from './Gravestone.svelte'
   import { ICONS } from './icons'
   import Marks from './Marks.svelte'
+  import SchemeFace from './SchemeFace.svelte'
   import { gridArea, miniArea, type Place } from './table-layout'
   import TapButton from './TapButton.svelte'
   import { waitAtFirst } from './waiting.svelte'
@@ -62,6 +63,8 @@
   const { index, places, names, seats, sides, markers, active, pick, bonuses, quick, under, columnEnd, warn, awake, fresh, epitaph, pictures, onLife, onOpen, onBonus, onChoose, onOut, onStillIn, onBackIn }: Props = $props()
 
   const seat = $derived(seats[index])
+  /** Alone against all the others: the archenemy, with the symbol before the name. */
+  const alone = $derived(new Set(sides).size === 2 && sides.length > 2 && sides.filter(side => side === sides[index]).length === 1)
   const name = $derived(names[index] ?? `Player ${index + 1}`)
   const place = $derived(places[index])
   const warnings = $derived(warn ? warningsOf(seat) : [])
@@ -153,7 +156,7 @@
         {:else if stillIn}
           <TapButton class="tap-area bonus state still" aria-label="Still in" onTap={() => (again = true)}><ICONS.stillIn /><span>Still in</span></TapButton>
         {/if}
-        <div class="name" class:active data-player-name-box><b data-player-name>{name}</b></div>
+        <div class="name" class:active data-player-name-box>{#if alone}<SchemeFace />{/if}<b data-player-name>{name}</b></div>
       {/if}
       <div class="bar">
         <Marks side="have" {markers} {seat} {index} />
@@ -163,7 +166,7 @@
               {#if j === index}
                 <span class="cell me" style:grid-area={miniArea(places, index, j)}>me</span>
               {:else if sides[j] === sides[index]}
-                <span class="cell me" style:grid-area={miniArea(places, index, j)}>team</span>
+                <span class="cell me mate" style:grid-area={miniArea(places, index, j)}>team</span>
               {:else}
                 <span class="cell" class:two={other.tax.length === 2} class:out={other.out !== null} style:grid-area={miniArea(places, index, j)}>
                   {#each seat.damage[j] as hit, c (c)}

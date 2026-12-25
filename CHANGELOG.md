@@ -4,10 +4,15 @@ What changed for people using Deck Atlas at [atlas.n62.dev](https://atlas.n62.de
 an entry is a day, not a version; the build in Settings › About names the exact one. Short and plain: what someone at the table
 notices. Fixes that could have changed a saved game or lost data come first, marked **Important**.
 
+## 2026-12-26
+
+- New type of game: Archenemy, for 4 to 6 players. One against all the others, 60 life each side; the team shares life and turns. The archenemy
+  is drawn or picked, and turns up schemes at the orb left of End turn (with 5 and 6 players at the bar's end), where Planechase is in other games.
+- The ranking counts only Free-for-all. Duel, Two-Headed Giant and Archenemy have their own lines, "Other games", on a player's and a deck's page. The list of games filters by number of players, so Two-Headed Giant is under 4.
+
 ## 2026-12-25
 
 - The heart orb beside End turn pings: every opponent of whoever's turn it is loses 1 life with one tap. Hold it to choose how much, and to drain (you gain it back).
-- The ranking counts only Free-for-all. Duel and Two-Headed Giant have their own lines, "Other games", on a player's and a deck's page. The list of games filters by number of players, so Two-Headed Giant is under 4.
 - **Important:** a running game keeps its latest changes also when the browser is stopped by force, and a finished one doesn't come back.
 - Admin › Guide: what the admin does when a phone is lost, someone leaves, there is a new phone, the recovery code is lost or something is
   broken. The recovery page on the other phones shows the steps for a lost admin phone.

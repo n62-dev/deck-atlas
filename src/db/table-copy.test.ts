@@ -9,7 +9,7 @@ const SEATS = ['a', 'b', 'c'].map(id => ({ player: `players/${id}`, deck: `decks
 function game(changes: number): SavedGame {
   let running = begin({ startingLife: 40, commanders: [1, 1, 1] })
   for (let at = 1; at <= changes; at++) running = change(running, { kind: 'life', seat: 0, delta: -1, at })
-  return { type: 'free-for-all', running, seats: SEATS, planechase: false, planes: null, startedAt: 5, ending: null }
+  return { type: 'free-for-all', running, seats: SEATS, planechase: false, planes: null, schemes: null, startedAt: 5, ending: null }
 }
 const key = keyOf(RUNNING_GAME_KEY)
 const life = () => loadRunningGame()?.running.table.seats[0].life

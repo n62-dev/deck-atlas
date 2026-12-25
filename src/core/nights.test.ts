@@ -53,11 +53,11 @@ describe('nights', () => {
       game('2026-12-11T23:30', three, [1, 2]),
     ], players, decks)
     expect(night.games.map(({ winners, drew, others, seats, teams }) => ({ winners, drew, others, seats, teams }))).toEqual([
-      { winners: [{ player: 'Cleo', deck: 'Moth' }], drew: [], others: ['Ada', 'Brik'], seats: 3, teams: false },
-      { winners: [{ player: 'Cleo', deck: 'Moth' }, { player: 'Dora', deck: 'Vale' }], drew: [], others: ['Ada', 'Brik'], seats: 4, teams: true },
-      { winners: [], drew: ['Ada', 'Dora'], others: [], seats: 2, teams: false },
+      { winners: [{ player: 'Cleo', deck: 'Moth' }], drew: [], others: ['Ada', 'Brik'], seats: 3, teams: null },
+      { winners: [{ player: 'Cleo', deck: 'Moth' }, { player: 'Dora', deck: 'Vale' }], drew: [], others: ['Ada', 'Brik'], seats: 4, teams: '2 vs 2' },
+      { winners: [], drew: ['Ada', 'Dora'], others: [], seats: 2, teams: null },
       // Only who drew; Ada went out before.
-      { winners: [], drew: ['Brik', 'Cleo'], others: ['Ada'], seats: 3, teams: false },
+      { winners: [], drew: ['Brik', 'Cleo'], others: ['Ada'], seats: 3, teams: null },
     ])
   })
 

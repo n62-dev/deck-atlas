@@ -35,7 +35,7 @@ type Random = () => number
 /** The turn a roll belongs to: the round and whose turn it is, so End turn starts again from free, and taking it back brings the count back. */
 export const turnKey = (turn: number, active: number | null): string => `${turn}:${active ?? '-'}`
 
-function shuffle(ids: string[], random: Random): string[] {
+export function shuffle(ids: string[], random: Random): string[] {
   const order = [...ids]
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))

@@ -169,19 +169,18 @@ test('the window for a new game: type orbs round the device, players, turn order
   await expect(count(4)).toHaveAttribute('aria-pressed', 'true')
   await expect(lights(page)).toHaveCount(4)
   await expectNoPageOverflow(page)
-  // The types stand where the portals stood, in the order of the list: the first at the top, the chosen one grown with its line under it.
-  await expect(page.getByRole('group', { name: 'Type of game' }).getByRole('button')).toHaveText([/Free-for-all/, /Duel/, /Two-Headed Giant/])
+  // The types stand evenly round the device in the order of the list: the first two above, the next two below, the chosen one grown with its line under it.
+  await expect(page.getByRole('group', { name: 'Type of game' }).getByRole('button')).toHaveText([/Free-for-all/, /Duel/, /Two-Headed Giant/, /Archenemy/])
   await expect(type('Free-for-all')).toContainText('4 players')
   // Measured once they have come out of the device and the chosen one has grown.
   await settled(page)
-  const [top, right, left] = await Promise.all(['Free-for-all', 'Duel', 'Two-Headed Giant'].map(async label => (await type(label).boundingBox())!))
-  expect(top.y).toBeLessThan(right.y)
-  expect(right.x).toBeGreaterThan(top.x)
-  expect(left.x).toBeLessThan(top.x)
-  expect(Math.abs(top.width - right.width * 1.32)).toBeLessThan(2)
+  const [chosen, duel, giant, archenemy] = await Promise.all(['Free-for-all', 'Duel', 'Two-Headed Giant', 'Archenemy'].map(async label => (await type(label).boundingBox())!))
+  for (const above of [chosen, duel]) for (const below of [giant, archenemy]) expect(above.y + above.height).toBeLessThan(below.y)
+  for (const [left, right] of [[duel, chosen], [archenemy, giant]]) expect(left.x + left.width).toBeLessThan(right.x)
+  expect(Math.abs(chosen.width - duel.width * 1.32)).toBeLessThan(2)
   // Nothing round the device touches the window below, and every orb is on the screen.
   const room = (await window.boundingBox())!
-  for (const label of ['Free-for-all', 'Duel', 'Two-Headed Giant']) {
+  for (const label of ['Free-for-all', 'Duel', 'Two-Headed Giant', 'Archenemy']) {
     const orb = (await type(label).boundingBox())!
     expect(orb.y + orb.height, label).toBeLessThan(room.y)
     expect(orb.x, label).toBeGreaterThanOrEqual(0)

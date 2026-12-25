@@ -32,7 +32,7 @@ export interface Mode {
   life: number
   /** How seats form teams: none, the two long sides of the table, or one player against the rest. */
   teams: 'none' | 'columns' | 'one-against-rest'
-  /** What a team shares. Two-Headed Giant's sharing is built; another mode with teams brings its own table code. */
+  /** What a team shares. Without poison each player has their own; a team without shared life isn't built. */
   shares: readonly ('life' | 'poison' | 'turns')[]
   /** Poison that knocks out a seat, or a team that shares it. */
   poison: number
@@ -40,7 +40,7 @@ export interface Mode {
   commanderDamage: readonly CommanderDamage[]
   /** Who skips the first draw (CR 103.8): nobody, the first player, or the first team. Not used by the app yet. */
   firstDrawSkip: 'none' | 'player' | 'team'
-  /** Who goes first: chosen at the table, or a seat the mode says. Only "chosen" is built. */
+  /** Who goes first: chosen at the table, or a seat the mode says. The archenemy is chosen the same way; the others aren't built. */
   firstPlayer: 'chosen' | 'archenemy' | 'emperor' | 'white'
   /** Turn order balance, per number of players: what each place in the turn order gets. None: the mode has no balance. */
   balance: Readonly<Partial<Record<number, Balance>>>
@@ -84,7 +84,7 @@ const LIST = {
   },
   archenemy: {
     label: 'Archenemy', about: 'One player against all the others.',
-    icon: ICON.archenemy, built: false, ranked: false, counts: [4, 5, 6], countPicksMode: false, life: 60, teams: 'one-against-rest', shares: ['life', 'turns'],
+    icon: ICON.archenemy, built: true, ranked: false, counts: [4, 5, 6], countPicksMode: false, life: 60, teams: 'one-against-rest', shares: ['life', 'turns'],
     poison: 10, commanderDamage: ['player'], firstDrawSkip: 'none', firstPlayer: 'archenemy', balance: {},
   },
   emperor: {
@@ -134,8 +134,12 @@ export function countFor(type: GameType, wanted: number): number {
 /** Seats form teams along the long sides of the table (Two-Headed Giant). */
 export const teamsInColumns = (type: GameType): boolean => mode(type).teams === 'columns'
 
-/** The line under the chosen mode's orb round the device: "4 players", or "2 teams of 2". */
-export const lineFor = (type: GameType, count: number): string => (teamsInColumns(type) ? `2 teams of ${count / 2}` : `${count} players`)
+/** One player against all the others (Archenemy): whoever goes first, who also turns up scheme cards. */
+export const oneAgainstRest = (type: GameType): boolean => mode(type).teams === 'one-against-rest'
+
+/** The line under the chosen mode's orb round the device: "4 players", "2 teams of 2", or "1 against 3". */
+export const lineFor = (type: GameType, count: number): string =>
+  teamsInColumns(type) ? `2 teams of ${count / 2}` : oneAgainstRest(type) ? `1 against ${count - 1}` : `${count} players`
 
 /** Whether turn order balance can be switched on for this mode. */
 export const hasBalance = (type: GameType): boolean => Object.keys(mode(type).balance).length > 0
@@ -194,11 +198,15 @@ export interface Choices {
   commanderDamage: CommanderDamage
 }
 
+/** Archenemy's teammates each have their own poison (CR 904.13c). */
+const poisonOf = (type: GameType) => (mode(type).teams !== 'none' && !mode(type).shares.includes('poison') ? { ownPoison: true } : {})
+
 /** The rules a new game is played with, from the mode and the choices. The game keeps them, so this list may change later. */
 export function setupFor(type: GameType, { startingLife, commanders, sides, balance, commanderDamage }: Choices): TableSetup {
   const bonuses = balanceFor(type, commanders.length, balance)
   return {
     startingLife, commanders, sides, poisonLimit: mode(type).poison, commanderDamage: commanderDamageOf(type, commanderDamage),
+    ...poisonOf(type), ...(oneAgainstRest(type) ? { alone: true } : {}),
     ...(bonuses ? { bonuses } : {}),
   }
 }
@@ -221,6 +229,7 @@ export function setupOf(game: Pick<GameRecord, 'result' | 'startingLife' | 'time
     sides: result.seats.map(seat => seat.side),
     poisonLimit: mode(result.type).poison,
     commanderDamage: game.commanderDamage ?? 'player',
+    ...poisonOf(result.type),
     ...(bonuses ? { bonuses } : {}),
   }
 }

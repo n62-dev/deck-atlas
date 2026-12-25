@@ -1,15 +1,16 @@
 import { BONUSES, bonusesLeft, type Balance } from './turn-order'
+import { countsBelow, isAsking, limitsReached, POISON_LIMIT, shownLife } from './seat-limits'
 import { COUNTERS, type Counter, type Direction, type Entry, type KnockOutHow, type Marker, type Sky } from './timeline'
+
+export { askedLimit, COMMANDER_DAMAGE_LIMIT, isAsking, isStillIn, limitsReached, POISON_LIMIT, shownLife, worstDamage } from './seat-limits'
 
 /**
  * The game on the table, worked out from its timeline: life, damage, turns and knock-outs. Nothing is kept besides the setup and the
  * entries, so undo takes the last entry away and works the table out again, after a reload as well.
- * Every seat is a side of its own, or teammates share a side (Two-Headed Giant): they share life and poison, take their turn together and
- * go out together. This file reads only the setup, never the mode or its rules (game-types.ts): a game keeps what it was played with.
+ * Every seat is a side of its own, or teammates share a side (Two-Headed Giant, Archenemy): they share life and mostly poison, take their
+ * turn together and go out together. This file reads only the setup, never the mode or its rules (game-types.ts): a game keeps what it was played with.
  */
 
-export const POISON_LIMIT = 10
-export const COMMANDER_DAMAGE_LIMIT = 21
 /** No number grows past this. */
 const MOST = 9999
 
@@ -26,6 +27,10 @@ export interface TableSetup {
   commanders: number[]
   /** Per seat, its side: teammates have the same one. Every seat has its own if missing. */
   sides?: number[]
+  /** Archenemy: whoever goes first is alone against all the others. The sides are known from then on. */
+  alone?: boolean
+  /** Teammates each have their own poison (Archenemy). */
+  ownPoison?: boolean
   /** Turn order balance: what each place in the turn order gets, the first player at 0. None if missing. */
   bonuses?: Balance
   /** Poison that knocks out a seat, or a team that shares it. 10 if missing. */
@@ -73,13 +78,15 @@ export interface Table {
   sky: Sky | null
   /** Per seat, its side; teammates (Two-Headed Giant) have the same one. */
   sides: number[]
+  alone: boolean
+  ownPoison: boolean
   /** Turn order balance by place in the turn order; empty if it is off. */
   balance: Balance
   commanderDamage: CommanderDamage
 }
 
 export function startTable({
-  startingLife, commanders, sides = commanders.map((_, seat) => seat), bonuses = [], poisonLimit = POISON_LIMIT, commanderDamage = 'player',
+  startingLife, commanders, sides = commanders.map((_, seat) => seat), bonuses = [], poisonLimit = POISON_LIMIT, commanderDamage = 'player', alone = false, ownPoison = false,
 }: TableSetup): Table {
   return {
     seats: commanders.map(count => ({
@@ -103,6 +110,8 @@ export function startTable({
     markers: { monarch: null, initiative: null },
     sky: null,
     sides,
+    alone,
+    ownPoison,
     balance: bonuses,
     commanderDamage,
   }
@@ -114,44 +123,11 @@ export const teamOf = (table: Pick<Table, 'sides'>, seat: number): number[] =>
 
 export const sameSide = (table: Pick<Table, 'sides'>, a: number, b: number): boolean => table.sides[a] === table.sides[b]
 
-/** Two-Headed Giant: some seats share a side. */
+/** Two-Headed Giant and Archenemy: some seats share a side. */
 export const hasTeams = (table: Pick<Table, 'sides'>): boolean => new Set(table.sides).size < table.sides.length
 
-/** Whose turn it is: the active player and their teammate. */
+/** Whose turn it is: the active player and their teammates. */
 export const isActive = (table: Table, seat: number): boolean => table.active !== null && sameSide(table, table.active, seat)
-
-/** Whether this player's life counts on below 0: they can't lose, or 0 life was answered with "Still in". */
-const countsBelow = (seat: SeatState): boolean => seat.cantLose || seat.answered.includes('life')
-
-/** The life to show. */
-export const shownLife = (seat: SeatState): number => (countsBelow(seat) ? seat.life : Math.max(0, seat.life))
-
-/** The most taken from any single commander; 21 of it is lethal. */
-export const worstDamage = (seat: SeatState): number => Math.max(0, ...seat.damage.flat())
-
-/**
- * The limits this seat has reached; knocking out for one of them gives it as the reason. The most telling comes first, for "Out": a commander's
- * 21st point that also took the last life is a commander-damage kill, and 0 life alone can be anything.
- */
-export function limitsReached(seat: SeatState): KnockOutHow[] {
-  return [
-    ...(seat.poison >= seat.poisonLimit ? ['poison' as const] : []),
-    ...(worstDamage(seat) >= COMMANDER_DAMAGE_LIMIT ? ['commander-damage' as const] : []),
-    ...(seat.life <= 0 ? ['life' as const] : []),
-  ]
-}
-
-/** Whether the table should ask "Out?": a limit is reached that nobody has answered yet, and the player can lose. */
-export const isAsking = (seat: SeatState): boolean => !seat.out && !seat.cantLose && limitsReached(seat).some(limit => !seat.answered.includes(limit))
-
-/** "Still in" stands on the tile: a limit was answered with it and is still reached. "Can't lose" says more, so then it doesn't. */
-export const isStillIn = (seat: SeatState): boolean => !seat.out && !seat.cantLose && !isAsking(seat) && seat.answered.length > 0
-
-/** The limit the question "Out?" is about, and the reason if the answer is "Out": the first one not answered yet. */
-export function askedLimit(seat: SeatState): KnockOutHow | undefined {
-  const reached = limitsReached(seat)
-  return reached.find(limit => !seat.answered.includes(limit)) ?? reached[0]
-}
 
 /** A change cut down to what really happens: nothing goes below `least` or past the most. */
 function fitted(current: number, delta: number, least = 0): number {
@@ -229,7 +205,7 @@ function nextSeat(table: Table): Table {
   return { ...table, active, turn }
 }
 
-/** Two-Headed Giant: the other team, whose lowest seat is the one that counts as active. The turn counts up when it passes the team that started. */
+/** With teams: the other one, whose lowest seat is the one that counts as active. The turn counts up when it passes the team that started. */
 function nextTeam(table: Table): Table {
   const sides = [...new Set(table.sides)]
   const here = sides.indexOf(table.sides[table.active!])
@@ -251,7 +227,7 @@ export function apply(table: Table, entry: Entry): Table {
     case 'life':
       return changeTeam(table, entry.seat, seat => ({ ...seat, life: shownLife(seat) + entry.delta, forgiven: seat.forgiven + shownLife(seat) - seat.life }))
     case 'poison':
-      return changeTeam(table, entry.seat, seat => ({ ...seat, poison: seat.poison + entry.delta }))
+      return (table.ownPoison ? changeSeat : changeTeam)(table, entry.seat, seat => ({ ...seat, poison: seat.poison + entry.delta }))
     case 'commander-damage':
       // The life it takes is the team's. The damage is the player's own, or with a team total the team's. A correction gives back less
       // by what gaining life already forgave.
@@ -267,7 +243,10 @@ export function apply(table: Table, entry: Entry): Table {
     case 'commander-tax':
       return changeSeat(table, entry.seat, seat => ({ ...seat, tax: seat.tax.map((tax, i) => (i === entry.commander ? tax + entry.delta : tax)) }))
     case 'first':
-      return { ...table, first: entry.seat, active: entry.seat, direction: entry.direction, turn: 1 }
+      return {
+        ...table, first: entry.seat, active: entry.seat, direction: entry.direction, turn: 1,
+        sides: table.alone ? table.sides.map((_, seat) => (seat === entry.seat ? 0 : 1)) : table.sides,
+      }
     case 'next-turn':
       return nextTurn(table)
     case 'knock-out': {
@@ -282,9 +261,9 @@ export function apply(table: Table, entry: Entry): Table {
     case 'back-in': // With a limit still reached it is as "Still in".
       return changeTeam(table, entry.seat, seat => ({ ...seat, out: null, answered: limitsReached(seat) }))
     case 'still-in':
-      // Commander damage counted per player is that player's own question, so a teammate's is left as it was.
+      // Commander damage or poison counted per player is that player's own question, so a teammate's is left as it was.
       return changeTeam(table, entry.seat, (seat, i) => ({ ...seat, answered: limitsReached(seat).filter(limit =>
-        i === entry.seat || limit !== 'commander-damage' || table.commanderDamage === 'team' || seat.answered.includes(limit)) }))
+        i === entry.seat || seat.answered.includes(limit) || (limit === 'commander-damage' ? table.commanderDamage === 'team' : limit !== 'poison' || !table.ownPoison)) }))
     case 'cant-lose':
       // Turned off at a limit it asks at once, also about one answered before.
       return changeTeam(table, entry.seat, seat => ({ ...seat, cantLose: entry.on, answered: [] }))

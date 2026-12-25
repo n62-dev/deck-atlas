@@ -27,7 +27,7 @@
         <b>{line.winners.length ? `${listOf(line.winners.map(winner => winner.player))} won` : 'Draw'}</b>
         <small>{dayOf(line.evening, line.evening.getFullYear() !== thisYear)}</small>
       </span>
-      <span class="size">{line.teams ? `${line.seats / 2} vs ${line.seats / 2}` : `${line.seats} players`}</span>
+      <span class="size">{line.teams ?? `${line.seats} players`}</span>
       <ChevronRight aria-hidden="true" size={20} />
     </button>
   {/each}

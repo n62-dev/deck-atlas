@@ -57,7 +57,7 @@
   </span>
   <span class="meta">
     <Users size={15} aria-hidden="true" />
-    {line.teams ? `${line.seats / 2} vs ${line.seats / 2} · ${line.type}` : countOf(line.seats, 'player')}
+    {line.teams ? `${line.teams} · ${line.type}` : countOf(line.seats, 'player')}
     {#if line.turns}· {countOf(line.turns, 'turn')}{/if}
     {#if line.minutes}· <Clock size={15} aria-hidden="true" />{lengthOf(line.minutes)}{/if}
   </span>

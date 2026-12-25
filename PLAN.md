@@ -282,7 +282,7 @@ are; "left:" says what Norman still tries. The longer texts of the ticks are in 
 
 Statistics from final places (2nd, 3rd, 4th are known for every live game from step 5, but don't count in the ranking), removing a
 member (a new group key that everyone else enters), life charts (the data is
-recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor, Star and Archenemy, adding a game afterwards
+recorded from step 5), trends, sharing over a hotspot (see [BACKLOG.md](BACKLOG.md)), Emperor and Star, adding a game afterwards
 (also team games) in a careful way, like an admin (see [docs/chronicle-design.md](docs/chronicle-design.md)), a dice button, plane cards, following a running game on another phone.
 
 ## Not doing

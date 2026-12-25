@@ -9,7 +9,7 @@ The full text, with file and line references of that day, is in git (before 2026
 
 | What | On 2026-12-16 | Likely later | When it hurts |
 |---|---|---|---|
-| Game modes | 3 | Emperor, Star, Archenemy are under "Later" | the first mode that isn't Free-for-all, Duel or Two-Headed Giant |
+| Game modes | 3 (4 since 2026-12-25, with Archenemy) | Emperor and Star are under "Later" | a mode with other sides or turns than those |
 | Players at a table | 2 to 6 | 6 is the phone's limit for tiles; stored games allow 8 | a 7th seat, or Two-Headed Giant with 6 (three teams) |
 | Games | 16 from the old page | about 150 a year: 600 after 4 years, 1000 after 7 | the reads and the Wi-Fi exchange, slowly |
 | Players and decks | 5 players, 20 decks | every guest stays a player for good; decks grow by a few a year per person | long pickers, a crowded map; no code limit |

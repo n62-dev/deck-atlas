@@ -1,0 +1,15 @@
+/* The schemes' window (SchemeWindow.svelte) beyond Planechase's (planechase.css), and their orb on the table. */
+@container (min-height: 300.1px) { .pc .schemes { overflow-y:auto; overscroll-behavior:contain; } }
+.pc .schemes > * { flex:none; }
+.pc .schemes h3 { margin:6px 8px 0; font-size:13px; font-weight:600; color:var(--soft); }
+.pc .ongoing { display:grid; gap:4px; width:100%; margin:0; padding:0; list-style:none; }
+.pc .ongoing li { display:flex; border-radius:12px; background:var(--raised); }
+.pc .ongoing li.on { box-shadow:inset 0 0 0 1.5px var(--strong); }
+.pc .ongoing button { min-height:48px; padding:4px 14px; font-weight:650; text-align:left; }
+.pc .ongoing button:first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+.pc .ongoing .abandon { flex:none; color:var(--soft); }
+
+/* Blue while a scheme waits; the number of ongoing ones at its corner. Both still. */
+.table .strip .torb.lit { --hub-bg:var(--strong); --hub-color:var(--on-strong); }
+.table .strip .torb .number { position:absolute; right:-3px; top:-3px; z-index:1; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:var(--text); color:var(--on-strong);
+  font-size:12px; line-height:18px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums; }

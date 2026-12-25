@@ -27,7 +27,7 @@
   const deckOf = (seat: number) => $deckNames?.[seat] ?? ''
 
   const table = $derived(running.table)
-  /** A seat on its own, or with teams (Two-Headed Giant) its whole team. */
+  /** A seat on its own, or with teams (Two-Headed Giant, Archenemy) its whole team. */
   const unit = (seat: number) => teamOf(table, seat)
   const unitName = (seat: number) => unit(seat).map(nameOf).join(' + ')
   const unitDecks = (seat: number) => unit(seat).map(deckOf).filter(Boolean).join(' · ')
@@ -35,7 +35,6 @@
   const firstOfUnit = (seat: number) => unit(seat)[0] === seat
 
   const draw = $derived(isDraw(table, ending.winners))
-  const teams = $derived(table.seats.some((_, seat) => unit(seat).length > 1))
   const places = $derived(placesOf(running, ending.winners).filter(({ seat }) => firstOfUnit(seat)))
   const facts = $derived(factsOf(running, ending.endedAt))
   const winners = $derived(listOf(draw ? ending.winners.filter(firstOfUnit).map(unitName) : ending.winners.map(nameOf)))
@@ -62,7 +61,7 @@
 <div class="end" class:shield role="region" aria-label="End of the game">
   <div class="page">
     <header>
-      <h1>{draw ? 'Draw' : `${winners} ${teams ? 'win' : 'wins'}`}</h1>
+      <h1>{draw ? 'Draw' : `${winners} ${ending.winners.length > 1 ? 'win' : 'wins'}`}</h1>
       <p>{draw ? winners : ending.winners.map(deckOf).filter(Boolean).join(' · ')}</p>
       {#if changing}
         <div class="change">

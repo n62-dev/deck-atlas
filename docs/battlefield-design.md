@@ -38,8 +38,8 @@ With Settings › Display › Home navigation set to "Bar with 4 tabs" there is 
   shrinks as far as needed to stay clear of the window, and the types of game come out where the portals stood. Without a group, or before
   the start screen has loaded, the core goes straight to Battlefield.
 - **The types of game are orbs round the device** (`TypeOrbs.svelte`, places from `src/ui/orbs.ts`), from `GAME_TYPES` in
-  `src/core/game-types.ts`: only the modes that can be started, today Free-for-all, Duel and Two-Headed Giant. *n* orbs stand evenly from
-  −120° to 120° through the top, so the bottom stays free for the window; the first type takes the top. The chosen one grows to 1.32 times,
+  `src/core/game-types.ts`: only the modes that can be started, today Free-for-all, Duel, Two-Headed Giant and Archenemy. *n* orbs stand evenly from
+  −120° to 120° through the top, so the bottom stays free for the window; the first type takes the top (with an even number, the place right of it). The chosen one grows to 1.32 times,
   turns blue and shows its second line ("4 players"). At most 6 round the device; with more types the sixth place is **More**, which turns
   to the next ones (Norman: 7 didn't fit on a small phone).
 - **The window** holds only Players (2 to 6, greyed out where the type doesn't take them), the turn order balance switch with its "?", and
@@ -216,7 +216,7 @@ grey bar, standing on the lines between the tiles so they cover no name, life to
   each side along the middle; on a narrow screen two and two beside the button. 5 and 6 players: at both ends of the slim bar.
 - **Their rings stand still** at a random angle each (Norman), so no two look alike; a tap spins the ring 90° to 270° on in 1 s while the orb
   does its job.
-- **Menu** opens the menu. **Planechase** opens its window (below); without Planechase it is dimmed and says "Planechase is off" (the table
+- **Menu** opens the menu. **Planechase** opens its window (below; in Archenemy the schemes' orb stands here); without Planechase it is dimmed and says "Planechase is off" (the table
   can't switch it: Norman, it is set on the start screen). **Dice** is dimmed and says "Dice: later"; what it
   will do is still to be decided.
 - **Ping** (the heart; Norman, 2026-12-25; it took the mana orb's place): a tap takes 1 life from every opponent of whoever's turn it is, at once and with nothing to
@@ -253,6 +253,22 @@ a turn back (Norman); the arrows turn it to another side.
 - **"Start over?" and "Discard this game?"** put **Keep playing** first, as the main button with the focus, so a hurried tap or Enter loses
   nothing (Norman); the action is the plain button with red text. The questions' look is the app's one look ([ui-kit.md](ui-kit.md)).
 - **Back** on a question goes to the menu's list, as Keep playing does; on the list it closes the menu (Norman).
+
+## Archenemy
+
+Norman's picks of 2026-12-25 from `mockups/archenemy.html`; the rules are Archenemy's Commander option (CR 904.13). 4 to 6 players, one against all the others.
+
+- **Whoever goes first is the archenemy**: drawn with "archenemy?" on the start screen, or picked on the table ("Pick archenemy"; along the slim bar, as the word is too
+  wide to stand in it). Only then are there sides (`alone` in `src/core/table.ts`): before, every seat is its own. No direction, no second to pick, no turn order balance.
+- **The team** shares 60 life, against the archenemy's 60, and its turn, and goes out together. Poison (10) and commander damage are each player's own, so "Out?" asks only on
+  the tile that reached a limit. A small symbol stands before the archenemy's name.
+- **Schemes take Planechase's orb** (Norman), so there is no Planechase in this mode; the dice orb keeps its place. The orb is blue while a scheme waits, once each of the
+  archenemy's turns, and has the number of ongoing schemes at its corner. It is dimmed until the archenemy is known.
+- **The window** (`SchemeWindow.svelte`, Planechase's look) faces the archenemy: the scheme's text, the ongoing ones to tap and read or to abandon, counters on those that count,
+  **Next scheme** (after this turn's, **One more scheme**, as some cards say so) and **Take back**, one step. Texts only, no pictures.
+- **The deck** (`src/core/scheme-deck.ts`) has every scheme Scryfall knows, one of each, shuffled as the game starts. It is kept with the running game and not in the
+  finished one. The texts are fetched while Archenemy is chosen on the start screen and kept for a week (`src/ui/scheme-cards.ts`). A phone without them says so; paper schemes work.
+- Like every mode but Free-for-all it doesn't count in the ranking.
 
 ## Planechase
 

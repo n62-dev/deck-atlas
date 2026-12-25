@@ -9,6 +9,8 @@ describe('a game’s row', () => {
     const names = (table: TableSeat[]) => sidesOf(table).map(side => side.map(one => one.name))
     expect(names([seat('Wren', 0), seat('Isolde', 1), seat('Tobin', 0), seat('Caspian', 1)])).toEqual([['Wren', 'Tobin'], ['Isolde', 'Caspian']])
     expect(names([seat('Wren', 0), seat('Tobin', 1), seat('Fenn', 2)])).toEqual([['Wren'], ['Tobin'], ['Fenn']])
+    // The archenemy stands before the team, wherever they sat.
+    expect(names([seat('Wren', 1), seat('Tobin', 0), seat('Fenn', 1), seat('Isolde', 1)])).toEqual([['Tobin'], ['Wren', 'Fenn', 'Isolde']])
   })
 
   it('says how long a game took and how many', () => {

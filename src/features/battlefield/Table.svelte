@@ -10,11 +10,12 @@
   import { bonusesLeft } from '../../core/turn-order'
   import { warningsOf } from '../../core/warnings'
   import Art from './Art.svelte'
+  import CardsOrb from './CardsOrb.svelte'
+  import CardsWindow from './CardsWindow.svelte'
   import Clock from './Clock.svelte'
   import { ICONS } from './icons'
   import { Lights } from './lights.svelte'
   import PingWindow from './PingWindow.svelte'
-  import PlanechaseWindow from './PlanechaseWindow.svelte'
   import PlayerWindow from './PlayerWindow.svelte'
   import type { RunningGame } from './running-game.svelte'
   import { columnEnd, FACING, placesFor, rowsFor, slimDevice, underStrip } from './table-layout'
@@ -22,6 +23,7 @@
   import TableMenu from './TableMenu.svelte'
   import './table.css'
   import './slim-table.css'
+  import './schemes.css'
   import './sideways-table.css'
   import TapButton from './TapButton.svelte'
   import Tile from './Tile.svelte'
@@ -40,22 +42,18 @@
   /** Whoever may be tapped now: everyone to go first, then the two beside the first to be second. */
   const seconds = $derived(secondChoices(running))
   const arrowTo = $derived(arrowedSecond(running))
-  const pickWords = $derived(picking === 'first' ? 'Pick first player' : picking === 'second' ? 'Pick second player' : null)
+  const pickWords = $derived(picking === 'first' ? (table.alone ? 'Pick archenemy' : 'Pick first player') : picking === 'second' ? 'Pick second player' : null)
   const partners = $derived(table.seats.some(seat => seat.tax.length === 2))
-  const facing = $derived(table.active === null || picking ? 0 : FACING[places[table.active].side])
+  /** "Pick archenemy" is too wide to stand upright in the slim bar, so there it lies along it. */
+  const facing = $derived(table.active === null || picking ? (slim && table.alone ? FACING.left : 0) : FACING[places[table.active].side])
   const sideways = $derived(Math.abs(facing) === 90)
 
   let menu = $state(false)
-  let planesOpen = $state(false)
   /** The ping orb was held: the window for the amount and drain is open. */
   let pinging = $state(false)
+  let cardsOpen = $state(false)
   /** O3: the current plane's name under End turn, facing the active player. */
   const plane = $derived(game.planes ? planeCards.byId[game.planes.order[0]]?.name : undefined)
-  function openPlanes() {
-    if (!game.planechase) return say('Planechase is off')
-    game.openPlanes(planeCards.deck(prefs.planeSets).map(card => card.id))
-    planesOpen = true
-  }
   /** The seat whose player window is open, and whether it opened at its Actions. */
   let opened = $state<{ seat: number; actions: boolean } | null>(null)
   const SkyIcon = $derived(table.sky ? ICONS[table.sky] : null)
@@ -266,10 +264,7 @@
     <TapButton class="tap-area torb" aria-label="Menu" style={at(0)} onTap={() => (orbs[0]?.spin(), unfolded() && (menu = true))}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[0]} still bind:this={orbs[0]}><Menu /></Orb>
     </TapButton>
-    <!-- Planechase is set on the start screen for the whole game; dimmed without it. -->
-    <TapButton class={['tap-area torb', { later: !game.planechase }]} aria-label="Planechase" style={at(1)} onTap={() => (orbs[1]?.spin(), unfolded() && openPlanes())}>
-      <Orb ring={88} groove={96} stud={8} anticlockwise={turns[1]} still bind:this={orbs[1]}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" /><path d="M17 9.5c3 .3 4.8 1.2 4.8 2.5 0 2-4.4 3.5-9.8 3.5S2.2 14 2.2 12c0-1.3 1.8-2.2 4.8-2.5" /></svg></Orb>
-    </TapButton>
+    <CardsOrb {game} {running} {prefs} style={at(1)} anticlockwise={turns[1]} {unfolded} {say} onOpen={() => (cardsOpen = true)} />
     <TapButton class="tap-area torb later" aria-label="Dice" style={at(2)} onTap={() => (orbs[2]?.spin(), unfolded() && say('Dice: later'))}>
       <Orb ring={88} groove={96} stud={8} anticlockwise={turns[2]} still bind:this={orbs[2]}><Dice5 /></Orb>
     </TapButton>
@@ -287,8 +282,8 @@
   <PlayerWindow {game} {running} index={opened.seat} actions={opened.actions} {places} warn={prefs.warnings} pictures={picturesOf(opened.seat)} onClose={() => (opened = null)} />
 {/if}
 
-{#if planesOpen && game.planes}
-  <PlanechaseWindow {game} deck={game.planes} {running} {places} {amoled} onClose={() => (planesOpen = false)} />
+{#if cardsOpen}
+  <CardsWindow {game} {running} {places} {amoled} onClose={() => (cardsOpen = false)} />
 {/if}
 
 {#if pinging && table.active !== null}

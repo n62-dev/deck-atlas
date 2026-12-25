@@ -19,6 +19,14 @@ export interface News {
 /** The newest first. */
 export const NEWS: News[] = [
   {
+    date: '2026-12-26',
+    lines: [
+      { text: 'Archenemy: one against all the others', where: 'New game, for 4 to 6 players' },
+      { text: 'Schemes for the archenemy', where: 'At the table: the orb where Planechase is' },
+      { text: 'Only Free-for-all counts in the ranking', where: 'Other games: on a player’s or deck’s page' },
+    ],
+  },
+  {
     date: '2026-12-25',
     lines: [
       { text: 'Ping: every opponent loses 1 life', where: 'At the table: tap the heart orb' },

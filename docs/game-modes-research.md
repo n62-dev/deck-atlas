@@ -70,7 +70,7 @@ CR 810, with shared team turns (805). The pieces that matter to a counter:
 - **A concession is the team's** (810.8b).
 
 ### Archenemy
-CR 904. Setup is two teams, one of them a single player, with attack-multiple-players and shared team turns (904.2). The archenemy always goes first (904.6, 103.1b), and sets a scheme in motion at the start of each of their precombat main phases (904.9), which needs a scheme deck (at least 20 cards, 904.3; the Commander option needs 10, 904.13d). Scryfall also has scheme cards (`layout:scheme`), not looked at here.
+CR 904. Setup is two teams, one of them a single player, with attack-multiple-players and shared team turns (904.2). The archenemy always goes first (904.6, 103.1b), and sets a scheme in motion at the start of each of their precombat main phases (904.9), which needs a scheme deck (at least 20 cards, 904.3; the Commander option needs 10, 904.13d). Scryfall has the scheme cards (`layout:scheme`, 102 on 2026-12-25); the app fetches their texts.
 **Life has two official setups:** standard 40 for the archenemy and 20 for each other player, separate (904.5, WotC [Archenemy page](https://magic.wizards.com/formats/archenemy)), or the Commander option with 60 for the archenemy and a **shared** 60 for the team (904.13b). In the Commander option poison is **not** shared: 10 each (904.13c). Commander damage is "the normal rules for Commander" (904.13a); the CR does not say how that interacts with the shared team life, the same gap as 2HG.
 The team wins when the archenemy loses; the archenemy wins when the whole team has lost (WotC page; CR 104.2c, 104.3g, which here does **not** say "either player loses, the team loses" as 2HG does). "Supervillain Rumble" (904.12) is a free-for-all where each player is an archenemy with their own scheme deck; the WotC page says 40 each.
 
@@ -186,7 +186,7 @@ Modes in the rules table (designed in now; only the first three can be started u
 | Free-for-all | 3–6 | 40 | none | per player | no skip (CR 103.8c); house malus in the balance table | Norman's table |
 | Duel | 2 | 40 | none | per player | first player skips (103.8a) | none |
 | Two-Headed Giant | 4 | **setting**, default 60 per team | 2 of 2, shared life and turns, poison 15 | **setting**, default **team total** (Wizards' 2HG page); per player as option | first team skips (103.8b) | none |
-| Archenemy (later) | 4–6 | **setting**, default 60 vs a shared 60 (CR 904.13); 40 vs 20 each as option | archenemy vs a team with shared turns; poison not shared | per player | no skip; archenemy goes first | none |
+| Archenemy (built 2026-12-25) | 4–6 | 60 vs a shared 60 (CR 904.13), only that (Norman) | archenemy vs a team with shared turns; poison not shared | per player | no skip; archenemy goes first | none |
 | Emperor (later) | 6 | 40 each | two teams of 3; the team loses when its emperor dies | per player | no skip | none |
 | Star (later) | 5 | 40 each | none; each seat is a colour of the pentagram, white goes first, your enemies are the two across | per player | no skip | none |
 

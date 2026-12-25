@@ -38,16 +38,17 @@ async function expectOrbsOnSockets(page: Page, label: string) {
   for (const orb of orbs) expect(Math.min(...sockets.map(socket => Math.hypot(socket.x - orb.x, socket.y - orb.y))), label).toBeLessThan(1.5)
 }
 
-test('each orb on the ring sits on a socket; the sockets stay while choosing, and sideways move to the type orbs by fading', async ({ page }) => {
+test('each orb on the ring sits on a socket; while choosing, the shared sockets stay and the others move to the type orbs by fading', async ({ page }) => {
   await openStart(page, 4)
   await wayBack(page).click()
   await expectOrbsOnSockets(page, 'at rest')
-  // Standing, the type orbs come out where the portals stood: the same sockets stay, fully there.
+  // Standing, the three portals are at 0° and ±120°, the four type orbs at ±40° and ±120°: the lower two sockets stay, the upper ones fade in.
   await page.locator('.home .beam').evaluateAll(beams => beams.forEach(beam => beam.setAttribute('data-was', '')))
   await page.getByRole('button', { name: 'Battlefield', exact: true }).click()
   await expectOrbsOnSockets(page, 'choosing')
-  expect(await page.locator('.home .beam').evaluateAll(beams => beams.map(beam => [beam.hasAttribute('data-was'), getComputedStyle(beam).opacity]))).toEqual([
-    [true, '1'],
+  expect(await page.locator('.home .beam').evaluateAll(beams => beams.map(beam => [beam.hasAttribute('data-was'), getComputedStyle(beam).opacity])).then(beams => beams.sort())).toEqual([
+    [false, '1'],
+    [false, '1'],
     [true, '1'],
     [true, '1'],
   ])
