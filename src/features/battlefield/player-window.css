@@ -71,11 +71,11 @@
 /* The two that end something stand out from the counters: K.O. in the kit's red, I win in its blue (Norman, 2026-12-19). */
 .pw .counters button.ko { background:#b4231f; color:#fff; } .pw .counters button.win { background:var(--strong); color:var(--on-strong); }
 .pw .counters :is(.ko, .win) small { color:inherit; }
-/* "Actions" takes two squares and opens a page of its own (Norman, 2026-12-24): four to a row as here, K.O. and I win as wide as two (2026-12-25). */
+/* "Actions" takes two squares and opens a page of its own (Norman, 2026-12-24): four to a row as here, a random opponent, K.O. and I win as wide as two (2026-12-25). */
 .pw .counters .actions { grid-column:span 2; }
 .pw .panel .counters { display:grid; grid-template-columns:repeat(4, 1fr); grid-auto-rows:64px; gap:5px; width:min(100%, 360px); }
-.pw .counters .wide { grid-column:span 2; } .pw .counters button:disabled, .pw .pill:disabled { opacity:.4; }
-.pw .pill.on { box-shadow:inset 0 0 0 2px var(--strong); color:var(--strong); } .pw .panel .drawn { max-width:100%; font-size:44px; overflow-wrap:anywhere; }
+.pw .counters .wide { grid-column:span 2; } .pw .counters button:disabled { opacity:.4; }
+.pw .panel .drawn { max-width:100%; font-size:44px; overflow-wrap:anywhere; }
 .pw .counters small { font-size:min(var(--label-max, 11.5px), 100cqi / 5.8); }
 /* Partners' tax (P2, et-36): two halves, one per commander, under one cell's look, so the grid keeps its rows as with one commander. */
 .pw .counters .pair { position:relative; display:flex; min-width:0; border-radius:12px; overflow:hidden; container-type:inline-size; }

@@ -31,7 +31,7 @@ test('"Can\'t lose" at 10: down to −7 nothing asks; off, it asks at once; Out'
   await gameOn(page, 0, 'clockwise', false, [hurt(0, -30)])
   await field(page, 0).click()
   await dialog(page).getByRole('button', { name: 'Actions' }).click()
-  await expect(dialog(page).locator('.counters button')).toHaveText(['Set life', '½Halve life', '×2Double life', 'Swap life', 'All lose', 'Proliferate', 'Random', "Can't lose", 'K.O.', 'I win'])
+  await expect(dialog(page).locator('.counters button')).toHaveText(['Set life', '½Halve life', '×2Double life', 'Swap life', 'Random opponent', "Can't lose", 'Take out', 'K.O.', 'I win'])
   const toggle = dialog(page).getByRole('button', { name: "Can't lose" })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await toggle.click()

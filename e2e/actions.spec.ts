@@ -3,7 +3,7 @@ import { gameOn, layoutProblems, resize, SIZES, unreachable, wideFont, ZOOM_150,
 import { chooseGame, openStart, pick, pickByHand, seatEveryone, startGame } from './helpers.js'
 import { preferences } from './table-art.js'
 
-/* A tap on a player's name opens Actions: set, halve, double and swap life, everyone loses, proliferate, a random opponent (Norman, 2026-12-25). */
+/* A tap on a player's name opens Actions: set, halve, double and swap life, take out, a random opponent (Norman, 2026-12-25). */
 
 test.use({ serviceWorkers: 'block' })
 
@@ -70,7 +70,7 @@ test('set, halve and double: the life on the table, each one Undo', async ({ pag
   await expect(lives(page)).toHaveText(['10', '37', '40', '40'])
 })
 
-test('swap life and everyone loses: one Undo each; who is out is not offered', async ({ page }) => {
+test('swap life: one Undo; who is out is not offered', async ({ page }) => {
   await startGame(page, 4)
   await gameOn(page, 0, 'clockwise', false, [hurt(0, -32), { kind: 'knock-out', seat: 3, how: 'gave-up' }])
   await act(page, 0, 'Swap life')
@@ -80,34 +80,24 @@ test('swap life and everyone loses: one Undo each; who is out is not offered', a
   await expect(lives(page)).toHaveText(['40', '40', '8'])
   await undo(page, 'Player 1: +32 life. Player 3: −32 life')
   await expect(lives(page)).toHaveText(['8', '40', '40'])
-  await act(page, 0, 'All lose')
-  for (let i = 0; i < 8; i++) await button(page, 'More').click()
-  await button(page, 'All lose 9').click()
-  await expect(lives(page)).toHaveText(['31', '31'])
-  await expect(page.getByText('0 life. Out or still in')).toBeVisible()
-  await undo(page, 'life')
-  await expect(lives(page)).toHaveText(['8', '40', '40'])
 })
 
-test('proliferate: who has counters, the usual ones chosen; back goes to Actions', async ({ page }) => {
-  await startGame(page, 4)
+test('Take out: an opponent loses the game by a card effect; Undo brings them back; the last one ends the game', async ({ page }) => {
+  await startGame(page, 3)
   await gameOn(page, 0, 'clockwise', false)
-  await nameOf(page, 0).click()
-  await expect(button(page, 'Proliferate')).toBeDisabled()
-  await button(page, 'Done').click()
-  await gameOn(page, 0, 'clockwise', false, [{ kind: 'poison', seat: 1, delta: 4 }, { kind: 'counter', seat: 0, counter: 'energy', delta: 2 }, { kind: 'counter', seat: 2, counter: 'experience', delta: 1 }])
-  await act(page, 0, 'Proliferate')
-  for (const [seat, on] of [[1, 'true'], [2, 'true'], [3, 'false']] as const) await expect(button(page, `Player ${seat}`)).toHaveAttribute('aria-pressed', on)
-  await shoot(page, 'proliferate')
-  await page.goBack()
-  await expect(dialog(page).getByRole('heading', { name: 'Actions' })).toBeVisible()
-  await button(page, 'Proliferate').click()
+  await act(page, 0, 'Take out')
+  await expect(dialog(page).locator('.pill')).toHaveText(['Player 2', 'Player 3'])
+  await shoot(page, 'target')
   await button(page, 'Player 3').click()
-  await button(page, '+1 each').click()
-  await undo(page, 'Player 1: +1 energy. Player 2: +1 poison. Player 3: +1 experience')
-  await act(page, 0, 'Proliferate')
-  await button(page, '+1 each').click()
-  await expect(page.locator('[data-player-id="1"] .poison')).toHaveText('5')
+  await expect(dialog(page)).toBeHidden()
+  await expect(page.locator('[data-player-id="2"]').getByRole('group', { name: /out in turn 1, card effect/i })).toBeVisible()
+  await undo(page, 'Player 3 is out, card effect')
+  await expect(lives(page)).toHaveText(['40', '40', '40'])
+  for (const seat of [3, 2]) {
+    await act(page, 0, 'Take out')
+    await button(page, `Player ${seat}`).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()
 })
 
 test('a random opponent: someone still in, never me, and nothing is counted', async ({ page }) => {
@@ -126,7 +116,7 @@ test('a random opponent: someone still in, never me, and nothing is counted', as
   await expect(lives(page)).toHaveText(['40', '40', '40'])
 })
 
-test('Two-Headed Giant: the teams swap, and all losing 1 takes 2 from each; while the table asks who starts, a name opens nothing', async ({ page }) => {
+test('Two-Headed Giant: the teams swap; while the table asks who starts, a name opens nothing', async ({ page }) => {
   await pickByHand(page)
   await openStart(page, 4)
   await chooseGame(page, { type: 'Two-Headed Giant' })
@@ -139,9 +129,6 @@ test('Two-Headed Giant: the teams swap, and all losing 1 takes 2 from each; whil
   await expect(dialog(page).locator('.pill')).toHaveText(['Player 2 + Player 3, 60'])
   await dialog(page).locator('.pill').click()
   await expect(lives(page)).toHaveText(['60', '30', '30', '60'])
-  await act(page, 0, 'All lose')
-  await button(page, 'All lose 1').click()
-  await expect(lives(page)).toHaveText(['58', '28', '28', '58'])
 })
 
 test.describe('with burn-in protection', () => {
@@ -169,7 +156,7 @@ for (const count of [2, 5, 6]) {
     test.setTimeout(120_000)
     await wideFont(page)
     await startGame(page, count)
-    await gameOn(page, 0, 'clockwise', false, Array.from({ length: count }, (_, seat) => [{ kind: 'poison', seat, delta: 3 }, hurt(seat, 95)]).flat())
+    await gameOn(page, 0, 'clockwise', false, Array.from({ length: count }, (_, seat) => hurt(seat, 95)))
     const sides = await page.locator('.table .seat').evaluateAll(tiles => tiles.map(tile => ['left', 'right', 'bottom', 'top'].find(side => tile.classList.contains(side))))
     for (const size of [...SIZES, ZOOM_150, ZOOM_200, { width: 800, height: 360 }]) {
       await resize(page, size)
@@ -182,7 +169,7 @@ for (const count of [2, 5, 6]) {
         }
         await nameOf(page, seat).click()
         await look('Actions')
-        for (const name of ['Set life', 'Halve life', 'Swap life', 'All lose', 'Proliferate', 'Random opponent']) {
+        for (const name of ['Set life', 'Halve life', 'Swap life', 'Take out', 'Random opponent']) {
           await button(page, name).click()
           await look(name)
           await page.goBack()

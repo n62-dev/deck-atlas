@@ -7,7 +7,7 @@ notices. Fixes that could have changed a saved game or lost data come first, mar
 ## 2026-12-28
 
 - A tap on a player's name opens their Actions. That strip of the tile no longer counts life.
-- Actions can do more: set, halve, double or swap life, every player loses life, proliferate, and draw a random opponent. Each is one Undo.
+- Actions can do more: set, halve, double or swap life, take out an opponent ("target player loses the game"). Each is one Undo. It can also draw a random opponent.
 - Archenemy with 4 players: the blue line round End turn is right again when it is the team's turn.
 - Emperor's end screen says whose life it shows, and a night's list names Star.
 

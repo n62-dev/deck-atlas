@@ -1,10 +1,10 @@
 import { resume, type Running } from './running'
 import { sameSide, shownLife, unitOf, type Table } from './table'
-import { COUNTERS, type Change, type Entry } from './timeline'
+import type { Change, Entry } from './timeline'
 import { reaches } from './winning'
 
 /**
- * The rarer changes of the player window's Actions (Norman, 2026-12-25). Each is made of the ordinary changes of life, poison and counters, all written at the same
+ * The rarer changes of the player window's Actions (Norman, 2026-12-25). Each is made of ordinary life changes, all written at the same
  * moment, so older versions read them; `changeStart` (running.ts) takes them for one change.
  */
 
@@ -30,28 +30,6 @@ export function exchangeLife(table: Table, a: number, b: number): Change[] {
   const [mine, theirs] = [a, b].map(seat => shownLife(table.seats[seat]))
   return [...setLife(table, a, theirs), ...setLife(table, b, mine)]
 }
-
-/** Every player loses this much, this seat too; a team in Two-Headed Giant for each of its players (CR 810.9). */
-export const everyoneLoses = (table: Table, seat: number, amount: number): Change[] =>
-  units(table, seat).map(other => ({ kind: 'life', seat: other, delta: -amount * unitOf(table, other).length }))
-
-/** What proliferate adds to besides poison: no treasure, which is a token. */
-const GROWING = COUNTERS.filter(counter => counter !== 'treasure')
-const harmed = (table: Table, seat: number) => table.seats[seat].poison > 0 || table.seats[seat].counters.rad > 0
-/** Whom proliferate can choose: whoever has a counter. */
-export const withCounters = (table: Table, seat: number): number[] =>
-  table.seats.flatMap((other, i) => (!other.out && reaches(table, seat, i) && (other.poison > 0 || GROWING.some(counter => other.counters[counter] > 0)) ? [i] : []))
-
-/** Who is chosen before anyone says otherwise: opponents with poison or rad, and one's own side without them. */
-export const usualTargets = (table: Table, seat: number): number[] =>
-  withCounters(table, seat).filter(other => harmed(table, other) !== sameSide(table, other, seat))
-
-/** Each of them gets one more of every kind they have (CR 701.34a). Teammates who share poison each have it, so two of them chosen add two (CR 810.10d). */
-export const proliferate = (table: Table, chosen: number[]): Change[] =>
-  chosen.flatMap(seat => [
-    ...(table.seats[seat].poison > 0 ? [{ kind: 'poison', seat, delta: 1 } as const] : []),
-    ...GROWING.filter(counter => table.seats[seat].counters[counter] > 0).map(counter => ({ kind: 'counter', seat, counter, delta: 1 }) as const),
-  ])
 
 /** The opponents one of whom a card picks at random: still in, in reach, and not on this side. */
 export const opponentsOf = (table: Table, seat: number): number[] =>

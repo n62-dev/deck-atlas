@@ -111,9 +111,10 @@ Four Free-for-all games with 3 players, all recorded live with a timeline (step 
 
 ## Actions: ideas left (2026-12-25)
 
-Built: set, halve, double and swap life, all lose, proliferate, a random opponent, and a tap on the name (docs/battlefield-design.md, "Player window").
+Built: set, halve, double and swap life, take out an opponent, a random opponent, and a tap on the name (docs/battlefield-design.md, "Player window").
 
 - **Speed** (1 to 4) and **the Ring** (four steps) as counters of a player: 41 and 54 cards. New kinds of change, so an older version can't open a running game that uses them.
+- **Not wanted** (Norman, 2026-12-25): proliferate (mostly counters on cards, which the app doesn't keep) and everyone loses life (too close to ping).
 - **Coin and dice** belong to the dice orb.
 
 ## Removed devices: what is still not told (2026-12-24)

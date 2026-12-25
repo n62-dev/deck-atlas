@@ -109,7 +109,7 @@ test('the table: start screen, strip, pills, windows, menu, who won, end screen'
   await look('player window')
   await page.getByRole('dialog').getByRole('button', { name: 'Actions' }).click()
   await look('player window, actions')
-  for (const name of ['Set life', 'Swap life', 'All lose', 'Random opponent']) {
+  for (const name of ['Set life', 'Swap life', 'Take out', 'Random opponent']) {
     await page.getByRole('dialog').getByRole('button', { name }).click()
     await look(`player window, ${name}`)
     await page.goBack()

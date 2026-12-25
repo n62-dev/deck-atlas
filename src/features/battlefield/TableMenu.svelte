@@ -7,7 +7,7 @@
   import { bonusOf } from '../../core/turn-order'
   import '../../ui/confirm.css'
   import Overlay from '../../ui/Overlay.svelte'
-  import { describe, describeSeveral } from './changes'
+  import { describe, describePing } from './changes'
   import type { RunningGame } from './running-game.svelte'
   import { FACING, type Place, type Side } from './table-layout'
   import TapButton from './TapButton.svelte'
@@ -43,8 +43,8 @@
   const log = $derived.by(() => {
     const lines: { text: string; turn: number }[] = []
     for (let end = running.timeline.length; end > 0; ) {
-      const from = running.timeline[end - 1].kind === 'first' ? end - 1 : changeStart(running.timeline, end)
-      lines.push({ text: from < end - 1 ? describeSeveral(running.timeline.slice(from, end), seat => game.names[seat] ?? `Player ${seat + 1}`, seat => game.teamName(seat)) : words(from), turn: turns[from] })
+      const from = running.timeline[end - 1].kind === 'life' ? changeStart(running.timeline, end) : end - 1
+      lines.push({ text: from < end - 1 ? describePing(running.timeline.slice(from, end), seat => game.teamName(seat)) : words(from), turn: turns[from] })
       end = from
     }
     return lines

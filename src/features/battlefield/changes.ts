@@ -55,15 +55,11 @@ export function describe(entry: Entry, names: string[], bonusOf: (seat: number) 
   }
 }
 
-/** One change in words that is several entries: a ping or an action, as "Tobin, Isolde: −1 life. Wren: +1 life". `team`: who shares the life of a seat. */
-export function describeSeveral(entries: Entry[], name: (seat: number) => string, team: (seat: number) => string): string {
-  const hit = new Map<string, string[]>()
-  for (const entry of entries) {
-    if (entry.kind !== 'life' && entry.kind !== 'poison' && entry.kind !== 'counter') continue
-    const what = `${SIGNED(entry.delta)} ${entry.kind === 'counter' ? entry.counter : entry.kind}`
-    hit.set(what, [...(hit.get(what) ?? []), (entry.kind === 'life' ? team : name)(entry.seat)])
-  }
-  return [...hit].map(([what, names]) => `${names.join(', ')}: ${what}`).join('. ')
+/** One change in words that is several entries: a ping, as "Tobin, Isolde: −1 life. Wren: +1 life". `who`: a seat's name, or its team's. */
+export function describePing(entries: Entry[], who: (seat: number) => string): string {
+  const hit = new Map<number, string[]>()
+  for (const entry of entries) if (entry.kind === 'life') hit.set(entry.delta, [...(hit.get(entry.delta) ?? []), who(entry.seat)])
+  return [...hit].map(([delta, names]) => `${names.join(', ')}: ${SIGNED(delta)} life`).join('. ')
 }
 
 /** What the question "Out?" is about: "0 life", "10 poison" or "21 commander damage". Life below 0 as it is: "−7 life". */

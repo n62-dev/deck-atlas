@@ -186,11 +186,9 @@ table shows dimmed round it. It faces the player who opened it; the X or a tap b
   **A tap on the player's name on the tile opens it at once** (Norman, 2026-12-25), so that strip no longer counts life. Done goes back to the window, or to the table if the
   name or the shield opened it. What changes numbers closes the window, so that the table shows it, and is one Undo and one line in the menu:
   - **Set life** (CR 119.5): a number with − and +, or 1, 10 and the starting life at once. **Halve life:** even life at once, odd life asks which way to round, as cards differ.
-    **Double life** at once. **Swap life** (CR 701.12c) with anyone still in, never a teammate (CR 810.9e).
-  - **All lose:** every player loses the amount, this one too; a team in Two-Headed Giant for each of its players (CR 810.9). In Emperor only who is in reach.
-  - **Proliferate** (CR 701.34a): whoever has counters can be chosen, and gets one more of each kind: poison, energy, experience, rad; treasure is a token. Opponents with poison
-    or rad and one's own side without them come chosen (ringed). Teammates who share poison add one each (CR 810.10d). Dimmed while nobody has counters.
-  - **Random:** draws an opponent still in, shown big; "Again" draws anew. Nothing is stored.
+    **Double life** at once. **Swap life** (CR 701.12c) with anyone still in, but never someone who shares the life (CR 810.9e); in Emperor a teammate in reach can be chosen.
+  - **Random opponent:** draws an opponent still in, shown big; "Again" draws anew. Nothing is stored.
+  - **Take out** (Norman, 2026-12-25): "target player loses the game". A tap on an opponent and they are out by card effect, with nothing more to ask; K.O. is for oneself.
   - **Can't lose**, **K.O.** in red and **I win** in blue (with a team "We win").
 - **K.O.** asks how: the limit that was reached, gave up, empty library, card effect, other. "Still in" is the last, quiet button of that
   row. **I win** asks for a confirmation.

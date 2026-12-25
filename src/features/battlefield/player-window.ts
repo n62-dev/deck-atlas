@@ -38,5 +38,5 @@ export function entryFor(target: Target, seat: number, delta: number): Change {
 }
 
 /** The pages of Actions (`PlayerActions.svelte`); how someone is out, and whether they won, are asked by the window itself. */
-export const ACTION_PAGES = ['actions', 'set', 'halve', 'swap', 'all', 'proliferate', 'random'] as const
+export const ACTION_PAGES = ['actions', 'set', 'halve', 'swap', 'target', 'random'] as const
 export type ActionPage = (typeof ACTION_PAGES)[number]

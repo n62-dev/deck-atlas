@@ -34,17 +34,14 @@ function sameNumber(a: Entry, b: Entry): boolean {
   return canonical(first) === canonical(second)
 }
 
-/** What several of can be one change: a ping's life, or the poison and counters of proliferate (actions.ts). */
-const COUNTED: Entry['kind'][] = ['life', 'poison', 'counter']
-
 /**
  * Where the change that ends before `end` begins. A ping is one life entry for each opponent and maybe one for the gain, all written at the same moment: one change
- * for Undo and in the menu's list, as are the actions that change several numbers. So are who starts and the direction rolled with it. Every other change is one entry.
+ * for Undo and in the menu's list. So are who starts and the direction rolled with it. Every other change is one entry.
  */
 export function changeStart(timeline: Entry[], end = timeline.length): number {
   const last = timeline[end - 1]
   let from = end - 1
-  if (last && COUNTED.includes(last.kind)) while (from > 0 && COUNTED.includes(timeline[from - 1].kind) && timeline[from - 1].at === last.at) from--
+  if (last?.kind === 'life') while (from > 0 && timeline[from - 1].kind === 'life' && timeline[from - 1].at === last.at) from--
   if (last?.kind === 'first') {
     const before = timeline[from - 1]
     if (before?.kind === 'first' && before.at === last.at && before.seat === last.seat) from--

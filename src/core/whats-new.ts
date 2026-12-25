@@ -23,7 +23,7 @@ export const NEWS: News[] = [
     lines: [
       { text: 'Actions with one tap', where: 'At the table: tap a player’s name' },
       { text: 'Set, halve, double or swap life', where: 'In Actions' },
-      { text: 'All lose life, proliferate, random opponent', where: 'In Actions' },
+      { text: 'Take out an opponent, or draw one', where: 'In Actions' },
     ],
   },
   {
