@@ -6,17 +6,25 @@
 :where(.start button) { color:inherit; touch-action:manipulation; }
 .start button:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
 
-/* On a narrow screen (Chrome's zoom, et-13) the three buttons at the top go on two or three lines rather than cut the type of game. */
+/* On a narrow screen (Chrome's zoom, et-13) the three buttons at the top go on two lines rather than cut the type of game. */
 .start .row { display:flex; flex-wrap:wrap; gap:8px; }
 .start .box { min-height:46px; border-radius:12px; background:var(--raised); display:flex; align-items:center; gap:8px; padding:0 14px; font-weight:600; white-space:nowrap; }
 .start .grow { flex:1; min-width:0; }
 .start .kind { color:var(--soft); }
+.start .long { display:flex; align-items:center; gap:8px; } .start .short { display:none; }
 .start .box[aria-pressed=true] { background:var(--strong); color:var(--on-strong); }
 /* The type of game and the number of players: they are chosen in the window for a new game, which this button opens. */
 .start .game { flex-basis:6.5em; padding-right:10px; }
 .start .what { min-width:0; overflow:hidden; text-overflow:ellipsis; line-height:1.15; }
 .start .what small { display:block; font-size:12px; font-weight:400; color:var(--soft); }
 @media (max-width:375px) { .start .row .box { padding-left:10px; padding-right:10px; font-size:15px; } }
+/* At 200 % they share one row (Norman, 2026-12-26, from mockups/start-zoom-200.png): a planet for Planechase and life as its number alone, so that the seats have room for the
+   deck and the place in the turn order. */
+@media (max-width:250px) {
+  .start { gap:8px; padding-top:6px; } .start .row { flex-wrap:nowrap; gap:5px; }
+  .start .row .box { min-width:38px; justify-content:center; padding:0 8px; } .start .row .game { flex-basis:0; justify-content:flex-start; font-size:13px; }
+  .start .what { white-space:normal; text-align:left; } .start .what small { font-size:11px; } .start .long { display:none; } .start .short { display:flex; } .start .short .face { position:static; padding:0; }
+}
 
 /* The table */
 .start .board { flex:1; min-height:0; position:relative; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
@@ -46,16 +54,21 @@
 
 /* Chrome's zoom (et-32). At 150 % the seats on the long sides are narrow, and "first?" or the arrow to the second player reach into their
    faces: names and decks stand further out. At 200 % the seats are too low for a name turned sideways: their faces stand upright, the name
-   smaller and first, the deck beside or under it where there is room, and "first?" is smaller; names keep clear of it on the inner side. */
-@container (max-width:150px) and (min-height:61px) { .start .seat:is(.left, .right) .face { padding:28px 8px 4px; } }
-@container (max-height:60px) {
-  .start .seat .face { flex-flow:row wrap; align-content:flex-start; gap:0 6px; padding:2px 6px; overflow:hidden; }
+   smaller and first, the deck, "same as last game" and the place in the turn order under it, and "first?" is smaller; names keep clear of it on the inner side. */
+@container (min-width:96px) and (max-width:150px) and (min-height:61px) { .start .seat:is(.left, .right) .face { padding:28px 8px 4px; } }
+@container (max-height:60px) or ((max-width:95px) and (max-height:130px)) or ((min-width:151px) and (max-width:185px) and (max-height:110px)) {
+  .start .seat .face { flex-flow:row wrap; align-content:safe center; gap:0 5px; padding:2px 6px; line-height:1.18; overflow:hidden; }
   .start .seat:is(.left, .right) .face { width:100cqw; height:100cqh; transform:translate(-50%,-50%); }
   .start .seat.left .face { padding-right:18px; } .start .seat.right .face { padding-left:18px; }
   .start .seat:is(.top, .bottom) .face { padding-top:18px; }
-  .start .seat .name { font-size:15px; }
+  .start .seat .name { font-size:15px; flex-basis:100%; } .start .seat .deck { font-size:12px; } .start .seat .deck:has(+ .again) { max-width:calc(100% - 18px); }
+  .start .seat .pill { margin-top:0; padding:0 5px; font-size:10px; flex:none; max-width:none; } .start .seat .pill.both { padding:0 3px; font-size:9px; } .start .seat .again svg { display:block; }
+  /* On a side: the inner edge of the seat stays free for "first?". */
+  .start .seat.left .face { justify-content:flex-start; text-align:left; } .start .seat.right .face { justify-content:flex-end; text-align:right; }
 }
-@media (max-width:250px) { .start .draw { width:44px; height:44px; } .start .draw.wide { width:72px; height:44px; border-radius:22px; } }
+@media (max-width:250px) { .start .draw { width:44px; height:44px; } .start .draw.wide { width:44px; height:44px; font-size:0; } .start .draw.wide svg { width:22px; height:22px; }
+  /* With the tab bar there is no way back, whose room the arrow takes in the corner (StartTable.svelte). */
+  .start:has(.arrow) .actions { margin-bottom:48px; } }
 
 .start .actions { display:flex; gap:8px; }
 /* With the way back (App.svelte sets data-way-back) it stands between the two buttons at the bottom. */

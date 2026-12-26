@@ -64,12 +64,14 @@
       range.selectNodeContents(el)
       return rect(range.getBoundingClientRect())
     }
-    const clear = [...[...table.querySelectorAll('.name, .deck')].map(text), ...[...table.querySelectorAll('.draw')].map(el => rect(el.getBoundingClientRect()))]
+    // Where the seats stand upright (200 %), their places in the turn order are near the line too.
+    const words = table.offsetWidth > 250 ? '.name, .deck' : '.name, .deck, .pill'
+    const clear = [...[...table.querySelectorAll(words)].map(text), ...[...table.querySelectorAll('.draw')].map(el => rect(el.getBoundingClientRect()))]
     const spot = arrowSpot(rect(seat(setup.first).getBoundingClientRect()), rect(seat(second).getBoundingClientRect()), { x: table.offsetWidth / 2, y: top }, clear)
-    // A table too low for it above "first?", or names that fill their tiles (Chrome’s zoom at 200 %, et-37): at the right end of the row
-    // above, beside "40 life" (its middle 33 px above the table: the 10 px gap and half the 46 px row).
+    // A table too low for it above "first?", or names that fill their tiles (Chrome’s zoom at 200 %, et-37): in the free corner under Start game, beside the way back
+    // (Norman, 2026-12-26; its middle 91 px below the table: the 8 px gap, the 54 px row, 4 px and half the arrow with 2 px).
     const covers = clear.some(r => spot.x + 23 > r.x && spot.x - 23 < r.x + r.width && spot.y + 23 > r.y && spot.y - 23 < r.y + r.height)
-    arrow = spot.y < 23 || covers ? { ...spot, x: table.offsetWidth - 23, y: -33 } : spot
+    arrow = spot.y < 23 || covers ? { ...spot, x: table.offsetWidth - 23, y: table.offsetHeight + 91 } : spot
   }
   onMount(() => {
     const watch = new ResizeObserver(place)
@@ -143,7 +145,7 @@
         {:else}
           <span class="add">+ Player</span>
         {/if}
-        {#if at !== null}<span class="pill" class:later={at > 0}>{alone ? 'Archenemy' : ordinal(at + 1)}{#if at > 0 && balance?.[at]}{` · ${BONUSES[balance[at]!].words}`}{/if}</span>{/if}
+        {#if at !== null}<span class="pill" class:later={at > 0} class:both={at > 0 && Boolean(balance?.[at])}>{alone ? 'Archenemy' : ordinal(at + 1)}{#if at > 0 && balance?.[at]}{` · ${BONUSES[balance[at]!].words}`}{/if}</span>{/if}
       </span>
     </button>
   {/each}

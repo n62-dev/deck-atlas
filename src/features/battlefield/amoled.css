@@ -21,6 +21,7 @@
 [data-amoled] .table .seat:not(.awake) .field { background:none; }
 [data-amoled] .table .seat:not(.awake) .cell { background:none; border-color:transparent; }
 [data-amoled] .table .seat:not(.awake) :is(.cell.me, .cell .zero, .poison.zero) { visibility:hidden; }
+[data-amoled] .table .seat:not(.awake) .cell.enemy { box-shadow:none; } /* Star's two rings */
 [data-amoled] .table .seat:not(.awake) .cell u + u { border-color:transparent; }
 [data-amoled] .table .seat:not(.awake) .field.nothing::after { content:"•••"; position:absolute; inset:0; display:grid; place-content:center; color:var(--soft); font-size:13px; letter-spacing:3px; }
 

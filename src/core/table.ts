@@ -1,7 +1,7 @@
 import { BONUSES, bonusesLeft, type Balance } from './turn-order'
 import { countsBelow, isAsking, limitsReached, POISON_LIMIT, shownLife } from './seat-limits'
 import { isDecided, type WinRule } from './winning'
-import { COUNTERS, type Counter, type Direction, type Entry, type KnockOutHow, type Marker, type Sky } from './timeline'
+import { COUNTERS, isStepCounter, LAST_STEP, type Counter, type Direction, type Entry, type KnockOutHow, type Marker, type Sky } from './timeline'
 
 export { askedLimit, COMMANDER_DAMAGE_LIMIT, isAsking, isStillIn, limitsReached, POISON_LIMIT, shownLife, worstDamage } from './seat-limits'
 
@@ -145,8 +145,8 @@ export const sharesTurns = (table: Pick<Table, 'sides' | 'apart'>): boolean => h
 export const isActive = (table: Table, seat: number): boolean => table.active !== null && unitOf(table, table.active).includes(seat)
 
 /** A change cut down to what really happens: nothing goes below `least` or past the most. */
-function fitted(current: number, delta: number, least = 0): number {
-  return Math.min(Math.max(current + delta, Math.min(current, least)), MOST) - current
+function fitted(current: number, delta: number, least = 0, most = MOST): number {
+  return Math.min(Math.max(current + delta, Math.min(current, least)), most) - current
 }
 
 /** The same entry with its delta cut to fit this table, or null if it would change nothing. Used for every entry that comes in. */
@@ -183,7 +183,7 @@ export function fit(table: Table, entry: Entry): Entry | null {
     case 'still-in':
       return isAsking(seat!) ? entry : null
     case 'counter':
-      return sized(fitted(seat!.counters[entry.counter], entry.delta))
+      return sized(fitted(seat!.counters[entry.counter], entry.delta, 0, isStepCounter(entry.counter) ? LAST_STEP : MOST))
     case 'marker':
       return table.markers[entry.marker] === entry.seat ? null : entry
     case 'ascend':

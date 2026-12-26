@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Building2, CirclePlus, Crosshair, Crown, Dices, DoorOpen, Droplet, Ellipsis, Eye, Gem, HeartMinus, HeartPulse, Moon, PencilLine, Pentagon, Radiation, Shield, Skull, Star, Sun, Trophy, X, Zap } from '@lucide/svelte'
+import { ArrowLeftRight, Building2, Circle, CirclePlus, Crosshair, Crown, Dices, DoorOpen, Droplet, Ellipsis, Eye, Gauge, Gem, HeartMinus, HeartPulse, Moon, PencilLine, Pentagon, Radiation, Shield, Skull, Star, Sun, Trophy, X, Zap } from '@lucide/svelte'
 
 /** The symbols of the player window, also used on the tiles. */
 export const ICONS = {
@@ -11,6 +11,8 @@ export const ICONS = {
   experience: Star,
   treasure: Gem,
   rad: Radiation,
+  speed: Gauge,
+  ring: Circle,
   day: Sun,
   night: Moon,
   actions: Ellipsis,

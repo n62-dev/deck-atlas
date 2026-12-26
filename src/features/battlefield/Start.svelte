@@ -7,6 +7,7 @@
   import type { DeckRecord, PlayerRecord } from '../../core/records'
   import { planeCards } from '../../ui/planes.svelte'
   import { schemeCards } from '../../ui/schemes.svelte'
+  import PlaneFace from './PlaneFace.svelte'
   import type { RunningGame } from './running-game.svelte'
   import Sheets from './Sheets.svelte'
   import {
@@ -136,9 +137,9 @@
     <button type="button" class="tap-area box grow game" aria-haspopup="dialog" aria-label="Type of game and players: {MODES[setup.type].label}, {count} players, change" onclick={onChooseGame}>
       <span class="what">{MODES[setup.type].label}<small>{count} players</small></span>
     </button>
-    {#if !alone}<button type="button" class="tap-area box" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}>Planechase</button>{/if}
+    {#if !alone}<button type="button" class="tap-area box" aria-label="Planechase" aria-pressed={setup.planechase} onclick={() => set({ ...setup, planechase: !setup.planechase })}><span class="long">Planechase</span><span class="short"><PlaneFace face="planeswalk" /></span></button>{/if}
     <button type="button" class="tap-area box" aria-label="Starting life {setup.startingLife}, change" onclick={() => (open = { kind: 'life' })}>
-      {setup.startingLife} life <Pencil />
+      {setup.startingLife}<span class="long">life <Pencil /></span>
     </button>
   </div>
 

@@ -8,9 +8,13 @@ import { isFields, oneOf, wholeWithin } from './values'
 
 export type Direction = (typeof DIRECTIONS)[number]
 
+/** Speed (CR 702.179) and how often the Ring tempted the player (CR 701.54): counters that stop at 4, as nothing happens after. */
+export const STEP_COUNTERS = ['speed', 'ring'] as const
 /** Counters a player keeps for themselves, besides poison and commander tax. */
-export const COUNTERS = ['energy', 'experience', 'treasure', 'rad'] as const
+export const COUNTERS = ['energy', 'experience', 'treasure', 'rad', ...STEP_COUNTERS] as const
 export type Counter = (typeof COUNTERS)[number]
+export const LAST_STEP = 4
+export const isStepCounter = (counter: Counter): boolean => STEP_COUNTERS.some(step => step === counter)
 /** What belongs to one player at a time. */
 export const MARKERS = ['monarch', 'initiative'] as const
 export type Marker = (typeof MARKERS)[number]

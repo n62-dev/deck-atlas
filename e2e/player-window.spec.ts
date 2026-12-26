@@ -66,6 +66,28 @@ test('holding a number opens the correction, which can go down but not below 0',
   await expect(field(page, 1)).toContainText('1')
 })
 
+test('Speed and Ring stop at 4, show on the tile, and holding Ring lists what it does so far', async ({ page }) => {
+  await startGame(page, 4)
+  await field(page, 0).click()
+  for (let i = 0; i < 5; i++) await number(page, /^Speed,/).click()
+  await expect(number(page, 'Speed, 4')).toBeVisible()
+  for (let i = 0; i < 2; i++) await number(page, /^Ring,/).click()
+  await hold(page, /^Ring,/)
+  await expect(page.locator('.pw .steps li')).toHaveCount(4)
+  await expect(page.locator('.pw .steps .has')).toHaveText(['Legendary; can’t be blocked by greater power', 'Attacks: draw, then discard'])
+  await number(page, 'More').click()
+  await expect(page.locator('.pw .steps .has')).toHaveCount(3)
+  for (const size of [{ width: 360, height: 620 }, ZOOM_150, ZOOM_200, { width: 800, height: 360 }, { width: 393, height: 727 }]) {
+    await resize(page, size)
+    expect(await unreachable(page, '.pw'), `${size.width}x${size.height}`).toEqual([])
+  }
+  await number(page, 'Done').click()
+  await close(page)
+  await expect(tile(page, 0).locator('.marks.count span')).toHaveText(['4', '3'])
+  await page.reload()
+  await expect(tile(page, 0).locator('.marks.count span')).toHaveText(['4', '3'])
+})
+
 test('commander tax goes up by 2, and a hold on a correction counts in fives', async ({ page }) => {
   await startGame(page, 3)
   await field(page, 2).click()
@@ -311,10 +333,10 @@ const cells = (page: Page) => page.locator('.pw .counters > *').evaluateAll(all 
   const box = cell as HTMLElement
   return { text: box.textContent!.replace(/\s+/g, ' ').trim(), x: box.offsetLeft, y: box.offsetTop, width: box.offsetWidth, height: box.offsetHeight }
 }))
-/** The cells that aren't as big as the first one; Actions takes two (its width may round 1 px off). */
+/** The cells that aren't as big as the first one; Actions takes the row (its width may round 1 px off). */
 async function unequalCells(page: Page): Promise<string[]> {
   const laid = await cells(page)
-  const wide = (cell: (typeof laid)[number]) => (cell.text === 'Actions' ? (cell.width - 5) / 2 : cell.width)
+  const wide = (cell: (typeof laid)[number]) => (cell.text === 'Actions' ? (cell.width + 5) / laid.filter(other => other.y === laid[0].y).length - 5 : cell.width)
   return laid.filter(cell => Math.abs(wide(cell) - laid[0].width) > 1 || cell.height !== laid[0].height).map(cell => `${cell.text} ${cell.width}x${cell.height}`)
 }
 const cutLabels = (page: Page) => page.locator('.pw .body small').evaluateAll(labels => labels.filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent))
@@ -363,8 +385,8 @@ for (const count of [2, 4, 6]) {
     for (const seat of [1, 0]) {
       await field(page, seat).click()
       await expect(page.locator('.pw')).toBeVisible()
-      // Laid out as a window with one commander: all cells of a size, and Actions as wide as two with the gap of 5 px between them.
-      expect(await cells(page)).toHaveLength(11)
+      // Laid out as a window with one commander: all cells of a size, and Actions as wide as a row with the gaps of 5 px between them.
+      expect(await cells(page)).toHaveLength(13)
       expect(await unequalCells(page)).toEqual([])
       if (seat === 1) await close(page)
     }

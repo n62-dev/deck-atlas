@@ -139,7 +139,7 @@ A game keeps the rule it started with: `setupFor` copies its row into the runnin
   damage takes beyond 0 is always remembered, so a correction or Undo gives back the right amount, and the question names it ("−4 life").
 - **The small field** shows the table in small: commander damage taken from each opponent, "me" on the player's own place, poison below.
   All places are the same size, so every field looks alike; partners are two numbers in one place. Used counters stand beside it: monarch,
-  initiative, ascend and tax left, energy, experience, treasure and rad right (`Marks.svelte`). The whole field opens the player window; the name opens its Actions.
+  initiative, ascend and tax left, energy, experience, treasure, rad, speed and the Ring right (`Marks.svelte`). The whole field opens the player window; the name opens its Actions.
 - **Warnings** are a glow from the tile's border inwards that grows towards the limit and never reaches the middle: dark red below 15 life,
   green above 6 poison, yellow at 12 or more commander damage from one commander (`src/core/warnings.ts`). The border takes the colour of
   whatever is closest to knocking the player out; the numbers are coloured too. Settings › Warning colours switches them off.
@@ -180,15 +180,16 @@ table shows dimmed round it. It faces the player who opened it; the X or a tap b
 - **One rule for every number:** a tap adds, holding opens a correction with a large − and +, where a tap is 1 and holding counts in fives.
   None of them goes below 0. Tax goes up by 2. Partners share one Tax cell with a half each. The "?" explains it ("How to count").
 - **Counters:** monarch and initiative belong to one player at a time (a tap takes them over); ascend is per player; day or night is for the
-  whole table (a tap switches, holding turns it off) and shows behind End turn. Also energy, experience, treasure, poison and rad. They are
+  whole table (a tap switches, holding turns it off) and shows behind End turn. Also energy, experience, treasure, poison and rad, and since 2026-12-26 **speed** (CR 702.179)
+  and **the Ring** (how often it tempted the player, CR 701.54; Norman's pick from `mockups/speed-ring.png`), which stop at 4; held, Ring lists what it does, what it does already in white. They are
   timeline entries, so Undo and a reload keep them, but they aren't saved with the finished game.
-- **Actions** (Norman, 2026-12-24; more of them 2026-12-25) is as wide as two squares and opens a page of the window (`PlayerActions.svelte`, rules in `src/core/actions.ts`).
+- **Actions** (Norman, 2026-12-24; more of them 2026-12-25) is a row of its own and opens a page of the window (`PlayerActions.svelte`, rules in `src/core/actions.ts`).
   **A tap on the player's name on the tile opens it at once** (Norman, 2026-12-25), so that strip no longer counts life. Done goes back to the window, or to the table if the
   name or the shield opened it. What changes numbers closes the window, so that the table shows it, and is one Undo and one line in the menu:
   - **Set life** (CR 119.5): a number with − and +, or 1, 10 and the starting life at once. **Halve life:** even life at once, odd life asks which way to round, as cards differ.
     **Double life** at once. **Swap life** (CR 701.12c) with anyone still in, but never someone who shares the life (CR 810.9e); in Emperor a teammate in reach can be chosen.
   - **Random opponent:** draws an opponent still in, shown big; "Again" draws anew. Nothing is stored.
-  - **Take out** (Norman, 2026-12-25): "target player loses the game". A tap on an opponent and they are out by card effect, with nothing more to ask; K.O. is for oneself.
+  - **Take out** (Norman, 2026-12-25): "target player loses the game". A tap on an opponent and they are out by card effect, with nothing more to ask; K.O. is for oneself. Who can't lose isn't offered.
   - **Can't lose**, **K.O.** in red and **I win** in blue (with a team "We win").
 - **K.O.** asks how: the limit that was reached, gave up, empty library, card effect, other. "Still in" is the last, quiet button of that
   row. **I win** asks for a confirmation.
@@ -452,6 +453,8 @@ at 150 %; at 200 % the life totals show and every button can be reached, even if
   small field at half size with the life between name and field (`narrow-tile.css`).
 - A low menu puts its items two to a row; a low player window stacks; what still doesn't fit scrolls inside the window, and there a finger
   on a button may pan.
+- At 200 % the start screen's three buttons share one row, Planechase as a planet and life as its number; the seats' text stands upright: name, deck, "same as last game", place. The arrow
+  goes to the free corner beside the way back where it would cover any of that (Norman, 2026-12-26, `mockups/start-zoom-200.png`).
 - `e2e/zoom.spec.ts` checks 150 % (fits as at every phone size) and 200 % (every button reachable, every total at least 18 px).
 
 ### Sideways
@@ -529,5 +532,5 @@ added later.
 | Final places, worked out from the winners and the knock-outs; shared when players were still in | end |
 | Corrected number of turns | end |
 
-Not recorded: "Can't lose", "Still in", monarch, initiative, ascend, day or night, energy, experience, treasure, rad. They are only an aid during the game, but they
+Not recorded: "Can't lose", "Still in", monarch, initiative, ascend, day or night, energy, experience, treasure, rad, speed, the Ring. They are only an aid during the game, but they
 survive a reload while it runs.

@@ -31,8 +31,8 @@
   const halves = $derived(halvesOf(life))
   const partners = $derived(partnersFor(table, index))
   const opponents = $derived(opponentsOf(table, index))
-  /** Whom a card of this player can make lose the game: a team by its lowest seat. */
-  const targets = $derived(opponents.filter(other => unitOf(table, other)[0] === other))
+  /** Whom a card of this player can make lose the game: a team by its lowest seat, and nobody who can't lose, whom "loses the game" (CR 104.3e) leaves in. */
+  const targets = $derived(opponents.filter(other => unitOf(table, other)[0] === other && !table.seats[other].cantLose))
 
   /** The life to set. */
   let amount = $state(0)

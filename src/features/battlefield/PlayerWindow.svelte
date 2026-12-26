@@ -13,7 +13,7 @@
   import { lifeText, reasonOf } from './changes'
   import { ICONS } from './icons'
   import PlayerActions from './PlayerActions.svelte'
-  import { ACTION_PAGES, COUNTER_TARGETS, entryFor, stepOf, valueOf, type ActionPage, type Target } from './player-window'
+  import { ACTION_PAGES, COUNTER_TARGETS, entryFor, RING_STEPS, STEP_TARGETS, stepOf, valueOf, type ActionPage, type Target } from './player-window'
   import './player-window.css'
   import type { RunningGame } from './running-game.svelte'
   import { FACING, miniArea, type Place } from './table-layout'
@@ -92,6 +92,15 @@
   const holder = (marker: (typeof MARKERS)[number]) => (table.markers[marker] === null ? null : (game.names[table.markers[marker]!] ?? ''))
 </script>
 
+{#snippet cell(what: Target)}
+  {@const Icon = iconOf(what)}
+  {@const value = valueOf(what, seat)}
+  <TapButton aria-label="{titleOf(what)}, {value}" {...press(what)}>
+    <span class="value"><Icon /><b class:zero={value === 0} class:is-green={warn && what.kind === 'poison' && value > 6}>{value}</b></span>
+    <small>{shortTitleOf(what)}</small>
+  </TapButton>
+{/snippet}
+
 <Overlay {onClose} onBack={back}>
   <div class="pw {side}" style:--turn="{FACING[side]}deg" role="dialog" aria-modal="true" aria-label={name}>
     <div class="head">
@@ -141,6 +150,9 @@
             <b data-panel-value>{valueOf(target, seat)}</b>
             <HoldButton class="step" aria-label="More" onPress={amount => add(target, amount * stepOf(target))}>+</HoldButton>
           </div>
+          {#if target.kind === 'counter' && target.counter === 'ring'}
+            <ol class="steps">{#each RING_STEPS as step, i (step)}<li class:has={valueOf(target, seat) > i}>{step}</li>{/each}</ol>
+          {/if}
           <small>{target.kind === 'damage' ? `${lifeText(shownLife(seat))} life left` : ''}</small>
           <TapButton class="pill main" onTap={() => (panel = null)}>Done</TapButton>
         </div>
@@ -187,14 +199,7 @@
             <span class="value"><SkyIcon /></span><small>{table.sky ? capital(table.sky) : 'Day/night'}</small>
           </TapButton>
 
-          {#each numbers as what (JSON.stringify(what))}
-            {@const Icon = iconOf(what)}
-            {@const value = valueOf(what, seat)}
-            <TapButton aria-label="{titleOf(what)}, {value}" {...press(what)}>
-              <span class="value"><Icon /><b class:zero={value === 0} class:is-green={warn && what.kind === 'poison' && value > 6}>{value}</b></span>
-              <small>{shortTitleOf(what)}</small>
-            </TapButton>
-          {/each}
+          {#each numbers as what (JSON.stringify(what))}{@render cell(what)}{/each}
           {#if partners}
             <!-- One Tax cell as with one commander (P2, et-36): each half counts one partner's, the first at the start as in the table above;
                  the numbers and the label lie over the two halves as in every cell. -->
@@ -213,6 +218,7 @@
               </span>
             </div>
           {/if}
+          {#each STEP_TARGETS as what (JSON.stringify(what))}{@render cell(what)}{/each}
           <TapButton class="actions" onTap={() => (panel = 'actions')}><span class="value"><ICONS.actions /></span><small>Actions</small></TapButton>
         </div>
       {/if}

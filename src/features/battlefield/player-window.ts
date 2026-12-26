@@ -1,4 +1,4 @@
-import { COUNTERS, type Change, type Counter } from '../../core/timeline'
+import { COUNTERS, isStepCounter, STEP_COUNTERS, type Change, type Counter } from '../../core/timeline'
 import type { SeatState } from '../../core/table'
 
 /**
@@ -12,8 +12,13 @@ export type Target =
   | { kind: 'tax'; commander: number }
   | { kind: 'counter'; counter: Counter }
 
-/** The counters in the order they are shown. */
-export const COUNTER_TARGETS: Target[] = COUNTERS.map(counter => ({ kind: 'counter', counter }))
+const targetOf = (counter: Counter): Target => ({ kind: 'counter', counter })
+/** The counters in the order they are shown; speed and the Ring come after poison and tax. */
+export const COUNTER_TARGETS: Target[] = COUNTERS.filter(counter => !isStepCounter(counter)).map(targetOf)
+export const STEP_TARGETS: Target[] = STEP_COUNTERS.map(targetOf)
+
+/** What the Ring does, one more with each time it tempts the player (CR 701.54c). */
+export const RING_STEPS = ['Legendary; can’t be blocked by greater power', 'Attacks: draw, then discard', 'Blocked: the blocker is sacrificed', 'Hits a player: each opponent loses 3']
 
 export const stepOf = (target: Target): number => (target.kind === 'tax' ? 2 : 1)
 

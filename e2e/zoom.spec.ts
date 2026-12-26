@@ -258,6 +258,40 @@ for (const count of [2, 4, 6]) {
   })
 }
 
+for (const count of [3, 4, 5, 6]) {
+  test(`${count} players at 200 %: one row on top, and each seat shows its deck, "same as last game" and its place, also with scry and mana (Norman, 2026-12-26)`, async ({ page }) => {
+    await wideFont(page)
+    await page.addInitScript(() => localStorage.setItem('deck-atlas-preferences', JSON.stringify({ oled: false, turnOrderBalance: true })))
+    await openStart(page, count)
+    await seatEveryone(page, count)
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'End game' }).click()
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Player 1', exact: true }).click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await resize(page, ZOOM_200)
+    expect(new Set(await page.locator('.start .row > *').evaluateAll(boxes => boxes.map(box => box.getBoundingClientRect().y))).size).toBe(1)
+    for (const way of ['clockwise', 'counterclockwise'] as const) for (let first = 0; first < count; first++) {
+      await drawFirstAs(page, first, way)
+      const label = `seat ${first + 1} first, ${way}`
+      await expect(page.locator('.start .seat .pill')).toHaveCount(count)
+      // Whole inside its tile, and not under the arrow.
+      expect(await page.evaluate(() => {
+        const arrow = document.querySelector('.start .arrow')!.getBoundingClientRect()
+        return [...document.querySelectorAll('.start .seat')].flatMap(seat => {
+          const tile = seat.getBoundingClientRect()
+          return [...seat.querySelectorAll('.deck, .again svg, .pill')].filter(part => {
+            const r = part.getBoundingClientRect()
+            const near = Math.hypot(Math.max(r.left - arrow.x - 23, 0, arrow.x + 23 - r.right), Math.max(r.top - arrow.y - 23, 0, arrow.y + 23 - r.bottom)) < 21
+            return near || r.left < tile.left || r.right > tile.right || r.top < tile.top || r.bottom > tile.bottom
+          }).map(part => `${seat.getAttribute('data-seat')}: ${part.className} ${part.textContent}`)
+        })
+      }), label).toEqual([])
+      expect(await namesUnderTheDraw(page), label).toEqual([])
+    }
+  })
+}
+
 /** Whether the arrow's middle lies on the line where the tiles of seats `one` and `two` meet (within 1 px), and not elsewhere on the screen. */
 const arrowOnBorder = (page: Page, one: number, two: number) => page.evaluate(([one, two]) => {
   const box = (selector: string) => document.querySelector(`.start ${selector}`)!.getBoundingClientRect()

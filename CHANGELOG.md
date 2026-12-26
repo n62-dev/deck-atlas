@@ -4,6 +4,14 @@ What changed for people using Deck Atlas at [atlas.n62.dev](https://atlas.n62.de
 an entry is a day, not a version; the build in Settings › About names the exact one. Short and plain: what someone at the table
 notices. Fixes that could have changed a saved game or lost data come first, marked **Important**.
 
+## 2026-12-29
+
+- The player window counts speed (1 to 4) and how often the Ring tempted you. Hold Ring to see what it does so far. A running game that uses them can't be opened by an older version.
+- Take out no longer offers someone who can't lose.
+- Large text (Chrome's zoom at 200 %): the start screen shows everyone's deck and place in the turn order again. At 150 % a finger on a button scrolls the player window.
+- With burn-in protection, the two rings in Star go dark with the rest.
+- Adding a device: four corner marks show where the camera looks.
+
 ## 2026-12-28
 
 - A tap on a player's name opens their Actions. That strip of the tile no longer counts life.

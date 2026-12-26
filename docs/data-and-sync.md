@@ -208,7 +208,7 @@ nothing marks it, and no statistic needs to ask. A game added afterwards by the 
   | `back-in` | `seat` | an out player is in again |
   | `still-in` | `seat` | the answer to "Out?"; running game only, left out when the game is saved (`recorded` in `src/core/timeline.ts`) |
   | `cant-lose` | `seat`, `on` | "Can't lose", for the player and their team; since 2026-12-24, running game only |
-  | `counter` | `seat`, `counter` (`energy`, `experience`, `treasure`, `rad`), `delta` | running game only, as `still-in` |
+  | `counter` | `seat`, `counter` (`energy`, `experience`, `treasure`, `rad`; since 2026-12-26 `speed` and `ring`, at most 4), `delta` | running game only, as `still-in`; an older version doesn't open a running game with the two new ones |
   | `marker` | `marker` (`monarch`, `initiative`), `seat` or null | who has it from now on, null for nobody; running game only |
   | `ascend` | `seat`, `on` | running game only |
   | `day-night` | `to` (`day`, `night` or null) | for the whole table; running game only |

@@ -23,6 +23,12 @@ test('Star: the enemies are ringed, and two neighbours win together, also in the
   await page.getByRole('button', { name: 'Start game' }).click()
   await startWith(page, 0)
   for (let seat = 0; seat < 5; seat++) await expect(tile(page, seat).locator('.cell.enemy')).toHaveCount(2)
+  // With burn-in protection the rings go dark with their cells (2026-12-26).
+  const ring = tile(page, 1).locator('.cell.enemy').first()
+  await expect(ring).not.toHaveCSS('box-shadow', 'none')
+  await page.evaluate(() => document.documentElement.setAttribute('data-amoled', ''))
+  await expect(ring).toHaveCSS('box-shadow', 'none')
+  await page.evaluate(() => document.documentElement.removeAttribute('data-amoled'))
   await page.getByRole('button', { name: 'Ping' }).click()
   for (const seat of [1, 2, 3, 4]) await expect(life(page, seat)).toHaveText('39')
 

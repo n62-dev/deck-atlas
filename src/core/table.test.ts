@@ -443,8 +443,8 @@ describe('aids for the table', () => {
     const g = game()
     g.do({ kind: 'counter', seat: 0, counter: 'energy', delta: 4 }, { kind: 'counter', seat: 0, counter: 'rad', delta: 1 }, { kind: 'counter', seat: 1, counter: 'energy', delta: -1 })
     expect(g.running.table.seats.map(seat => seat.counters)).toEqual([
-      { energy: 4, experience: 0, treasure: 0, rad: 1 }, { energy: 0, experience: 0, treasure: 0, rad: 0 },
-      { energy: 0, experience: 0, treasure: 0, rad: 0 }, { energy: 0, experience: 0, treasure: 0, rad: 0 },
+      { energy: 4, experience: 0, treasure: 0, rad: 1, speed: 0, ring: 0 }, { energy: 0, experience: 0, treasure: 0, rad: 0, speed: 0, ring: 0 },
+      { energy: 0, experience: 0, treasure: 0, rad: 0, speed: 0, ring: 0 }, { energy: 0, experience: 0, treasure: 0, rad: 0, speed: 0, ring: 0 },
     ])
     g.do({ kind: 'counter', seat: 0, counter: 'energy', delta: -9 })
     expect(g.running.timeline.at(-1)).toMatchObject({ delta: -4 })
@@ -461,6 +461,18 @@ describe('aids for the table', () => {
     const length = g.running.timeline.length
     g.do({ kind: 'marker', marker: 'monarch', seat: null }, { kind: 'marker', marker: 'initiative', seat: 1 }, { kind: 'marker', marker: 'monarch', seat: 4 })
     expect(g.running.timeline).toHaveLength(length)
+  })
+
+  it('count speed and the Ring up to 4 and no further (CR 702.179d, 701.54c), and take the steps back', () => {
+    const g = game()
+    for (const counter of ['speed', 'ring'] as const) {
+      g.do({ kind: 'counter', seat: 1, counter, delta: 3 }, { kind: 'counter', seat: 1, counter, delta: 5 })
+      expect(g.running.table.seats[1].counters[counter]).toBe(4)
+      const { length } = g.running.timeline
+      expect(g.do({ kind: 'counter', seat: 1, counter, delta: 1 }).timeline).toHaveLength(length)
+      g.do({ kind: 'counter', seat: 1, counter, delta: -9 })
+      expect(g.running.table.seats[1].counters[counter]).toBe(0)
+    }
   })
 
   it('switch ascend per player, and day and night for everyone', () => {

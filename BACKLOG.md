@@ -85,12 +85,11 @@ From `mockups/games-tab.html` (29d5d4d), picked on the train test: **Games A** a
 `src/kit-guard.test.ts` (2026-12-24) fails on a colour, corner or font size outside [docs/ui-kit.md](docs/ui-kit.md). Its list `KNOWN` names the one-off values from before, in 21 files:
 sort them when their screen is worked on, each with Norman's OK where the look changes.
 
-## Start screen at 200 % with 6 players (OT2-2, emulator test 2026-12-19)
+## Emulator tests: left open
 
-At Chrome's zoom of 200 % (about 206 x 391 css px) the type box, Planechase and "40 life" take three full-width rows, and the six seat
-tiles shrink to bars of about 90 x 29 px: only the names show. Deck names, "same as last game" and the places ("1st", "2nd", "4th · scry
-1") are cut off, so what "first?" drew can't be seen, and the arrow sits in the "40 life" row. Needs a layout decision from Norman.
-Report: `../deck-atlas-reports/2026-12-19-turn-order-2/findings.md`.
+- At 200 %, turn 1's arrow covers the dice orb (4 players) or the ping orb (6); sideways with 6 it covers part of two small fields. Gone after turn 1.
+- At 200 % the New game window's chosen Free-for-all orb covers the start of "Two-Headed Giant".
+  Both small, from `../deck-atlas-reports/2026-12-25/findings/round-3.md` (r3-4, r3-5).
 
 Not covered by the emulator tests yet: a tablet; the battlefield itself at 150 % and 200 % with 6 players (picking, the arrow); sideways
 (landscape) with 6 players; Chrome killed during the "first?" animation.
@@ -113,7 +112,6 @@ Four Free-for-all games with 3 players, all recorded live with a timeline (step 
 
 Built: set, halve, double and swap life, take out an opponent, a random opponent, and a tap on the name (docs/battlefield-design.md, "Player window").
 
-- **Speed** (1 to 4) and **the Ring** (four steps) as counters of a player: 41 and 54 cards. New kinds of change, so an older version can't open a running game that uses them.
 - **Not wanted** (Norman, 2026-12-25): proliferate (mostly counters on cards, which the app doesn't keep) and everyone loses life (too close to ping).
 - **Coin and dice** belong to the dice orb.
 
@@ -126,10 +124,6 @@ telling of the first; scanning in with the admin always tells it. No change plan
 
 In "+ Deck" the owner list (the admin's, and everyone else's) also offers people who use the app, though saving for them is refused. Norman, 2026-12-24: leave it.
 
-## Looks for later
-
-- **The QR scanner's viewfinder** (P15 of the polish audit, et-23, "later"): four soft-blue corner marks over the camera picture so it reads as a viewfinder, and Close as a quiet text button; today it is a grey box with an outlined Close.
-
 ## From the architecture pass
 
 Findings of the pass of 2026-12-16 that wait for a later change. The reports lie next to the repo, in
@@ -140,11 +134,5 @@ Findings of the pass of 2026-12-16 that wait for a later change. The reports lie
   Accepted until a full fix with a proper design; the case is named in "Which version wins" in [docs/data-and-sync.md](docs/data-and-sync.md). The design to decide from, with three ways
   and a recommendation: [docs/owner-gap.md](docs/owner-gap.md). Story 2 is closed (et-49, 2026-12-18): "Delete for good" only on your own decks;
   stories 1 and 3 stay.
-- `build-5`: the worker's behaviour is tested as text, and the e2e "new version" keeps the same version.
-- `build-10`: two retries in CI let a test that fails now and then pass without a trace.
-- `build-12`: `npm audit` stops every deploy at any advisory, and runs only when someone pushes.
-- `tests-9`: the iPhone half of CI runs no multi-touch, service-worker or Wi-Fi test.
-- `tests-15`: "600 games are 1.5 MB compressed" has no test or script behind it.
+- `tests-9`: the iPhone half of CI runs no service-worker or Wi-Fi test, as Playwright's WebKit can't; several fingers at once it does since 2026-12-26.
 - From fb-4: a new, empty phone freezes 0.8 s (1000 games) to 1.7 s (2000) while data arrives, because home reads all games again after each message. Left alone on purpose (2026-12-24): the group is far from 1000 games.
-- From a-4: the measuring scripts `tools/measure-burn-in.mjs` and `tools/measure-sharing/run.mjs` aren't type-checked; they would need types
-  for what they run inside the page (`build-17`).

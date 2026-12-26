@@ -100,6 +100,13 @@ test('Take out: an opponent loses the game by a card effect; Undo brings them ba
   await expect(page.getByRole('heading', { name: 'Player 1 wins' })).toBeVisible()
 })
 
+test('Take out does not offer who can’t lose', async ({ page }) => {
+  await startGame(page, 3)
+  await gameOn(page, 0, 'clockwise', false, [{ kind: 'cant-lose', seat: 1, on: true }])
+  await act(page, 0, 'Take out')
+  await expect(dialog(page).locator('.pill')).toHaveText(['Player 3'])
+})
+
 test('a random opponent: someone still in, never me, and nothing is counted', async ({ page }) => {
   await startGame(page, 4)
   await gameOn(page, 0, 'clockwise', false, [{ kind: 'knock-out', seat: 2, how: 'gave-up' }])
@@ -165,6 +172,9 @@ for (const count of [2, 5, 6]) {
         const look = async (what: string) => {
           if (SIZES.includes(size)) expect(await layoutProblems(page, '.pw'), label(what)).toEqual([])
           expect(await unreachable(page, '.pw'), label(what)).toEqual([])
+          // Where it scrolls, a finger that slides on a button scrolls too, and presses nothing.
+          expect(await page.locator('.pw .body').evaluate(body => body.scrollHeight <= body.clientHeight + 1 ||
+            [...body.querySelectorAll('button')].every(one => getComputedStyle(one).touchAction === 'manipulation')), label(what)).toBe(true)
           if (count === 6) await shoot(page, `${what}-${sides[seat]}-${size.width}x${size.height}`)
         }
         await nameOf(page, seat).click()

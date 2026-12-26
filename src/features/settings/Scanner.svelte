@@ -46,6 +46,7 @@
 {:else}
   <div class="camera pair-box">
     <!-- playsinline and muted, or an iPhone won't show the camera in the page. -->
+    {#each ['top left', 'top right', 'bottom left', 'bottom right'] as corner (corner)}<i class="corner {corner}" aria-hidden="true"></i>{/each}
     <video {@attach camera} playsinline muted autoplay aria-label="Camera"></video>
   </div>
   {#if otherCode}<p role="status" class="other">That isn’t a Deck Atlas code.</p>{/if}
@@ -57,14 +58,50 @@
     background: #000;
   }
 
-  .camera::after {
-    content: '';
+  /* Four marks near the corners, so that it reads as a viewfinder (Norman, 2026-12-26). */
+  .corner {
     position: absolute;
-    inset: 18%;
-    border: 3px solid var(--strong);
-    border-radius: 18px;
-    opacity: 0.8;
+    z-index: 1;
+    width: 34px;
+    height: 34px;
+    border: 0 solid var(--strong);
     pointer-events: none;
+  }
+
+  .top {
+    top: 14px;
+    border-top-width: 3px;
+  }
+
+  .bottom {
+    bottom: 14px;
+    border-bottom-width: 3px;
+  }
+
+  .left {
+    left: 14px;
+    border-left-width: 3px;
+  }
+
+  .right {
+    right: 14px;
+    border-right-width: 3px;
+  }
+
+  .top.left {
+    border-top-left-radius: 12px;
+  }
+
+  .top.right {
+    border-top-right-radius: 12px;
+  }
+
+  .bottom.left {
+    border-bottom-left-radius: 12px;
+  }
+
+  .bottom.right {
+    border-bottom-right-radius: 12px;
   }
 
   video {
