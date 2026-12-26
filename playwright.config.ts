@@ -10,7 +10,8 @@ export default defineConfig({
   retries: isCI ? 2 : 0,
   workers: isCI ? 1 : undefined,
   reporter: isCI
-    ? [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]]
+    // `github`: a test that passed only on a second try is named on the run's page; its trace is in the report, which is always kept (build-10).
+    ? [['list'], ['github'], ['html', { outputFolder: 'playwright-report', open: 'never' }]]
     : [['list']],
   use: {
     baseURL,

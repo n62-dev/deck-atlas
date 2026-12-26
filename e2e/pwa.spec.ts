@@ -22,6 +22,8 @@ test('publishes install metadata and required icons', async ({ page, request }) 
 })
 
 test.describe('service worker', () => {
+  // A second try would hide a fault that comes now and then (build-10).
+  test.describe.configure({ retries: 0 })
   test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright service-worker inspection is Chromium-only')
 
   let app: Awaited<ReturnType<typeof serveInSubfolder>>
@@ -39,13 +41,15 @@ test.describe('service worker', () => {
     await expect(firstScreen(page)).toBeVisible()
   })
 
-  test('takes a new version at once, but never during a game', async ({ page }) => {
+  test('takes a new version at once, but never during a game', async ({ page, context }) => {
     const update = page.getByRole('button', { name: 'Update' })
     await page.goto(app.url)
     await page.evaluate(() => navigator.serviceWorker.ready)
     // Another address, so a first start that asks about burn-in.
     await page.getByRole('dialog', { name: 'Protect from burn-in' }).getByRole('button', { name: 'No', exact: true }).click()
     await startGame(page, 3, null)
+    const caches = () => page.evaluate(async () => (await window.caches.keys()).filter(name => name.startsWith('deck-atlas ')))
+    const [before] = await caches()
 
     app.publishNewVersion()
     await page.evaluate(async () => {
@@ -61,6 +65,14 @@ test.describe('service worker', () => {
     await expect(firstScreen(page)).toBeVisible()
     await expect(update).toBeHidden()
     expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(false)
+
+    // Only the new version's files are kept, and the app opens from them offline, the renamed one too.
+    await expect.poll(caches).toHaveLength(1)
+    expect(await caches()).not.toEqual([before])
+    await context.setOffline(true)
+    await page.reload()
+    await expect(firstScreen(page)).toBeVisible()
+    expect(await page.evaluate(() => [...document.styleSheets].some(sheet => sheet.href?.endsWith('-v2.css') && sheet.cssRules.length > 0))).toBe(true)
   })
 
   test('offers a new version while a joining is open, and takes it when that is left', async ({ page }) => {

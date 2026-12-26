@@ -23,5 +23,6 @@ Deck Atlas, Norman's Commander group app (Atlas, Battlefield, Chronicle), at `at
 - Never commit the group's data (names, games, backups) or a group key. This repo is public, and every push to `main` that passes CI goes live.
 - Keep forty-life's notice in `LICENSE`. The life counter is our own design, built from what Norman
   describes. Don't inspect or copy Lifetap, and don't use LifeTrinket's code (AGPL).
+- CI audits only `dependencies` (`npm audit --omit=dev`); everything, the tools and Svelte too, is audited every Monday (`.github/workflows/audit.yml`), which stops no release.
 - npm 10 crashes on `npm audit fix` and `npm update` here ("edgesOut"); `npx npm@11 …` works.
 - Dependabot opens update requests. Major versions are for a separate change, as vitest 5 was (package v-1).

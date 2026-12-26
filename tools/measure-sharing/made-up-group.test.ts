@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { readStored } from '../../src/core/merge'
+import { gzip } from '../../src/sync/bytes'
 import { FILE, pack, unpack } from '../move-to-members/old-file'
 import { madeUpGroup } from './made-up-group'
 
@@ -17,4 +18,10 @@ it('makes a file of 10 years of games that opens, so far below the file’s limi
   expect(JSON.stringify(group).length).toBeLessThan(FILE.unpacked / 4 / 5)
   expect(file.length).toBeLessThan(FILE.packed / 10 / 5)
   expect(await unpack(file, 'key')).toHaveLength(group.length)
+})
+
+it('600 games are about 1 MB compressed (docs/scaling-review.md)', async () => {
+  const { byteLength } = await gzip(JSON.stringify(madeUpGroup(600)))
+  expect(byteLength).toBeGreaterThan(0.5e6)
+  expect(byteLength).toBeLessThan(1.5e6)
 })

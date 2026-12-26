@@ -16,11 +16,12 @@ const { moveToMembers, Problem } = (
 ).module
 
 try {
-  await moveToMembers(input, output, askHidden, line => console.log(line))
+  await moveToMembers(input, output, askHidden, (/** @type {string} */ line) => console.log(line))
   console.log(`\nWritten: ${output}. It holds the group's data unencrypted: delete it after the move.`)
 } catch (error) {
   // Only our own messages: any other could quote the data.
-  console.error(error instanceof Problem ? error.message : `Something unexpected went wrong (${error?.name ?? 'unknown'}). Nothing was written.`)
+  const { name, message } = error instanceof Error ? error : { name: 'unknown', message: '' }
+  console.error(error instanceof Problem ? message : `Something unexpected went wrong (${name}). Nothing was written.`)
   process.exit(1)
 }
 
@@ -35,7 +36,8 @@ function askHidden() {
     stdin.setEncoding('utf8')
     stdin.resume()
     stdin.on('data', function onData(chunk) {
-      for (const character of chunk) {
+      // Text, since setEncoding.
+      for (const character of String(chunk)) {
         if (character === '\u0003') {
           stdout.write('\n')
           process.exit(130)

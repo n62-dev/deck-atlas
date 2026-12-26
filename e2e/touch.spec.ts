@@ -5,6 +5,9 @@ import { openStart, pickByHand, seatEveryone, startGame, startWith } from './hel
  * A finger that stays down longer than a moment is a hold, which counts in fives (src/ui/press.ts). So that a slow computer doesn't turn the
  * taps here into holds, the page's clock stands still while fingers are down, and only goes on where a test moves it.
  */
+// Overlapping fingers go wrong now and then, not always: a second try would hide it (build-10).
+test.describe.configure({ retries: 0 })
+
 const START = new Date('2026-12-18T20:00:00')
 const STILL = new Date('2026-12-18T21:00:00')
 
@@ -60,6 +63,51 @@ test('several fingers at once count once each, and a hold stops when lifted', as
   await touch('touchEnd', [one])
   await page.clock.runFor(1_500)
   await expect(life(0)).toHaveText('29')
+})
+
+// The iPhone's engine too (tests-9): Playwright can't touch WebKit with several fingers, so the pointer events a browser makes of them are sent by hand, each finger with its own id.
+test('several fingers at once, as pointer events: each counts once, a hold stops when lifted or cancelled', async ({ page }) => {
+  await page.clock.install({ time: START })
+  await startGame(page, 4)
+  await page.clock.pauseAt(STILL)
+  const life = (id: number) => page.locator(`[data-player-id="${id}"] [data-life-total]`)
+  const button = (name: string) => page.getByRole('button', { name })
+  const send = (name: string, type: string, pointerId: number) =>
+    button(name).dispatchEvent(type, { pointerId, pointerType: 'touch', isPrimary: pointerId === 11, button: type === 'pointerdown' || type === 'pointerup' ? 0 : -1, bubbles: true })
+  const [one, two, three] = ["Decrease Player 1's life", "Decrease Player 2's life", "Increase Player 2's life"]
+
+  // Three fingers down together, lifted in another order.
+  await send(one, 'pointerdown', 11)
+  await send(two, 'pointerdown', 12)
+  await send(three, 'pointerdown', 13)
+  await send(two, 'pointerup', 12)
+  await expect(life(1)).toHaveText('39')
+  await expect(life(0)).toHaveText('40')
+  await send(three, 'pointerup', 13)
+  await send(one, 'pointerup', 11)
+  await expect(life(0)).toHaveText('39')
+  await expect(life(1)).toHaveText('40')
+
+  // A hold beside a tap; lifted, it stops.
+  await send(one, 'pointerdown', 11)
+  await send(three, 'pointerdown', 13)
+  await send(three, 'pointerup', 13)
+  await page.clock.runFor(550)
+  await expect(life(0)).toHaveText('34')
+  await send(one, 'pointerup', 11)
+  await page.clock.runFor(2_000)
+  await expect(life(0)).toHaveText('34')
+  await expect(life(1)).toHaveText('41')
+
+  // The system takes the touch over, as iOS does for its own gestures: the hold stops and the other finger's tap still counts.
+  await send(one, 'pointerdown', 11)
+  await send(two, 'pointerdown', 12)
+  await page.clock.runFor(550)
+  await expect(life(0)).toHaveText('29')
+  await send(one, 'pointercancel', 11)
+  await page.clock.runFor(2_000)
+  await expect(life(0)).toHaveText('29')
+  await send(two, 'pointercancel', 12)
 })
 
 // A real tap, also in WebKit (not through the Chromium debugging protocol): the browser's click comes after the finger lifts.

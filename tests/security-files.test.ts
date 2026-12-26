@@ -33,13 +33,4 @@ describe('deployed security boundaries', () => {
     expect(relays.length).toBeGreaterThan(0)
     for (const relay of relays) expect(relay).toMatch(/^wss:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/)
   })
-
-  it('caches only the app itself and never replaces a running version unasked', () => {
-    const worker = readProjectFile('offline/service-worker.js')
-
-    expect(worker).toContain("origin !== worker.location.origin) return")
-    expect(worker).not.toContain('cache.put')
-    expect(worker.match(/skipWaiting/g)).toHaveLength(1)
-    expect(worker).toContain("if (event.data === 'use-new-version') void worker.skipWaiting()")
-  })
 })

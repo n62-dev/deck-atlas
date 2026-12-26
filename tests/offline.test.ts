@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fillIn } from '../offline/vite-plugin.js'
+import { fillIn, readTemplate } from '../offline/vite-plugin.js'
 
 const template = "const VERSION = '__VERSION__'\nconst FILES = { __FILES__: '' }"
 const file = (name: string, content: string) => ({ name, content: Buffer.from(content) })
@@ -18,5 +18,12 @@ describe('service worker build', () => {
     expect(build('a')).toBe(build('a'))
     expect(build('a')).not.toBe(build('b'))
     expect(build('a').split('\n')[0]).not.toBe(build('a', `${template}\n// changed`).split('\n')[0])
+    expect(fillIn(template, [file('a.js', '1')]).split('\n')[0]).not.toBe(fillIn(template, [file('b.js', '1')]).split('\n')[0])
+  })
+
+  it('fills in the real worker, and stops the build if it can’t', () => {
+    expect(fillIn(readTemplate(), [file('index.html', '1')])).not.toMatch(/__VERSION__|__FILES__/)
+    expect(() => fillIn(readTemplate().replace("'__VERSION__'", '"__VERSION__"'), [])).toThrow('__VERSION__')
+    expect(() => fillIn(readTemplate().replace('__FILES__', 'FILES'), [])).toThrow('__FILES__')
   })
 })

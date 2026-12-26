@@ -12,10 +12,24 @@ export function fillIn(template: string, files: { name: string; content: Buffer 
     name === 'index.html' ? './' : name,
     `sha256-${createHash('sha256').update(content).digest('base64')}`,
   ])
-  return template
-    .replace("'__VERSION__'", JSON.stringify(hash.digest('hex').slice(0, 16)))
-    .replace("{ __FILES__: '' }", JSON.stringify(Object.fromEntries(list)))
+  // A function as the replacement, as `$` in a text would mean something. A worker without its list or version must not be shipped.
+  const put = (text: string, place: string, value: unknown) => {
+    if (text.split(place).length !== 2) throw new Error(`The service worker must have ${place} once`)
+    return text.replace(place, () => JSON.stringify(value))
+  }
+  return put(put(template, "'__VERSION__'", hash.digest('hex').slice(0, 16)), "{ __FILES__: '' }", Object.fromEntries(list))
 }
+
+export const readTemplate = (): string => readFileSync(new URL('./service-worker.js', import.meta.url), 'utf8')
+
+/** Every file of a build but the worker itself. */
+export const filesOf = (dir: string): { name: string; content: Buffer }[] =>
+  readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name).slice(join(dir, '/').length))
+    .filter(name => name !== 'sw.js')
+    .sort()
+    .map(name => ({ name, content: readFileSync(join(dir, name)) }))
 
 /** Writes dist/sw.js after every build. */
 export function offline(): Plugin {
@@ -23,14 +37,7 @@ export function offline(): Plugin {
     name: 'deck-atlas-offline',
     apply: 'build',
     writeBundle({ dir = 'dist' }) {
-      const files = readdirSync(dir, { recursive: true, withFileTypes: true })
-        .filter(entry => entry.isFile())
-        .map(entry => join(entry.parentPath, entry.name).slice(join(dir, '/').length))
-        .filter(name => name !== 'sw.js')
-        .sort()
-        .map(name => ({ name, content: readFileSync(join(dir, name)) }))
-      const template = readFileSync(new URL('./service-worker.js', import.meta.url), 'utf8')
-      writeFileSync(join(dir, 'sw.js'), fillIn(template, files))
+      writeFileSync(join(dir, 'sw.js'), fillIn(readTemplate(), filesOf(dir)))
     },
   }
 }
