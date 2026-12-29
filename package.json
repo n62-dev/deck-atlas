@@ -20,20 +20,20 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^24.19.5",
     "fake-indexeddb": "^6.2.9",
     "svelte": "^5.63.0",
-    "svelte-check": "^4.8.1",
+    "svelte-check": "^4.8.2",
     "tailwindcss": "^4.3.2",
     "typescript": "~6.0.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.94.0",
+    "@lucide/svelte": "^1.96.0",
     "dexie": "^4.4.7",
     "qr": "^0.7.2",
     "trystero": "0.27.0"
